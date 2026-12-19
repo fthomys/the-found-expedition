@@ -4,6 +4,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <SDL3/SDL_timer.h>
+
 #include "hash.h"
 #include "surfaces.h"
 
