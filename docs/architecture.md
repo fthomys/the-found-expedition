@@ -74,6 +74,7 @@ accepts only the `default.xbe` it was made from.
 | `script.c` | calls functions of the game's scripts at given times (`FE_CALLS`), for testing |
 | `manual.c` | reports calls to unknown addresses and untranslated instructions |
 | `manual_<version>.c` | replacements for single game functions |
+| `no_game.c` | takes the place of the generated code when there is none, as in the CI |
 
 The game brings Microsoft's Direct3D, DirectSound, XMV and XAPI inside its
 XBE. They are translated like the rest and talk to the hardware, so the

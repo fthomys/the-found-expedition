@@ -67,18 +67,36 @@ if(NOT WIN32)
 endif()
 
 # One program per translated version: their generated functions share names.
+set(VERSIONS germany europe usa)
 set(VERSIONS_FOUND "")
-foreach(version germany europe usa)
-    set(generated "${CMAKE_CURRENT_SOURCE_DIR}/gen/${version}/src")
-    if(NOT EXISTS "${generated}/recomp_funcs.h")
-        continue()
+foreach(version ${VERSIONS})
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/gen/${version}/src/recomp_funcs.h")
+        list(APPEND VERSIONS_FOUND ${version})
     endif()
-    list(APPEND VERSIONS_FOUND ${version})
+endforeach()
+message(STATUS "Versions: ${VERSIONS_FOUND}")
+
+# Without any, as in the CI, the programs have our code and an empty place for the
+# game's: enough to compile, link and start, not to play.
+set(WITHOUT_GAME OFF)
+if(NOT VERSIONS_FOUND)
+    message(WARNING "No translated version in gen/. Run tools/recompile.py to get a game.")
+    set(WITHOUT_GAME ON)
+    set(VERSIONS_FOUND ${VERSIONS})
+endif()
+
+foreach(version ${VERSIONS_FOUND})
+    set(generated "${CMAKE_CURRENT_SOURCE_DIR}/gen/${version}/src")
+    if(WITHOUT_GAME)
+        set(generated "${TOOLKIT_DIR}/templates/runtime")
+        set(generated_sources runtime/no_game.c)
+    else()
+        file(GLOB generated_sources CONFIGURE_DEPENDS "${generated}/*.c")
+    endif()
 
     file(READ "config/${version}.json" config)
     string(JSON xbe_sha256 GET "${config}" xbe_sha256)
     string(JSON refresh GET "${config}" refresh)
-    file(GLOB generated_sources CONFIGURE_DEPENDS "${generated}/*.c")
 
     set(target the-found-expedition-${version})
     add_executable(${target} ${RUNTIME_SOURCES} runtime/manual_${version}.c ${generated_sources})
@@ -100,6 +118,9 @@ foreach(version germany europe usa)
         # The stack: guest calls nest host calls, and 1 MB is not enough.
         target_link_options(${target} PRIVATE /DEBUG /OPT:REF /STACK:67108864)
 
+        if(WITHOUT_GAME)
+            continue()
+        endif()
         # MSVC 19.52 never finishes optimising some functions, see config/<version>.json.
         set(list "${CMAKE_CURRENT_SOURCE_DIR}/gen/${version}/unoptimized.txt")
         set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${list}")
@@ -110,8 +131,3 @@ foreach(version germany europe usa)
         endforeach()
     endif()
 endforeach()
-
-if(NOT VERSIONS_FOUND)
-    message(WARNING "No translated version in gen/. Run tools/recompile.py first.")
-endif()
-message(STATUS "Versions: ${VERSIONS_FOUND}")

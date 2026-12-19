@@ -61,6 +61,12 @@ and the generated code is 114 MB of C per version. After a new hook in
 again, but only the files with the hooked functions are compiled. A change
 elsewhere in `runtime/` takes seconds.
 
+Without a translated disc the same build makes programs that hold only our code and
+the toolkit (`runtime/no_game.c`). They start and print their options, which is
+what the CI checks (`.github/workflows/build.yml`): on Linux with every push that
+touches code, on Windows and macOS too once a week and with
+`gh workflow run build.yml`. No game file ever goes there.
+
 ## Running
 
 ```

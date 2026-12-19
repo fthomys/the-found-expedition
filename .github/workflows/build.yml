@@ -1,0 +1,75 @@
+# Compiles, links and starts our own code and the toolkit on every system. There is
+# no game here: without a translated disc CMake builds the programs with an empty
+# place for its code (runtime/no_game.c), and nobody can play with the result, so
+# nothing is kept. Linux runs on every push that touches code. Windows and macOS
+# count two and ten times as much against the minutes of a private repository: they
+# run once a week and by hand (gh workflow run build.yml).
+name: Build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**.md', '.claude/**']
+  pull_request:
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 tools/check.py
+
+  systems:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      runners: ${{ steps.pick.outputs.runners }}
+    steps:
+      - id: pick
+        env:
+          EVERYWHERE: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+        run: |
+          if [ "$EVERYWHERE" = true ]; then
+            echo 'runners=["ubuntu-latest", "windows-latest", "macos-latest"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'runners=["ubuntu-latest"]' >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: systems
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(needs.systems.outputs.runners) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Packages
+        run: python tools/deps.py
+      - name: Build
+        run: python tools/build.py
+      - name: Start
+        run: |
+          for version in germany europe usa; do
+            build/release/bin/the-found-expedition-$version --help
+          done
