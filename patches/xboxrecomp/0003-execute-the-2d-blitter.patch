@@ -1,0 +1,81 @@
+Execute the 2D blitter
+
+D3D's CopyRects does not draw, it uses the GPU's image blit class. The
+executor ran only the 3D class, so every copy was dropped. Pitfall: The Lost
+Expedition copies each film frame into the back buffer this way and showed
+black films.
+
+--- a/src/kernel/nv2a_pb_exec.c
++++ b/src/kernel/nv2a_pb_exec.c
+@@ -4513,6 +4513,61 @@
+     return 1;
+ }
+ 
++/* The 2D blitter, which D3D's CopyRects uses: class 0x62 (two surfaces) on
++ * subchannel 3 and class 0x9F (image blit) on subchannel 2, as XDK D3D binds
++ * them. The size starts the copy. Returns 0 for a method that is not its. */
++static int blit_method(uint32_t subch, uint32_t method, uint32_t param)
++{
++    static uint32_t format, pitches, offset[2], point[2];
++    const uint32_t ram = 64u << 20;
++    uint32_t bpp, width, height, y;
++    uint64_t at[2], pitch[2];
++    uint8_t *surface[2];
++    int i;
++
++    if (subch == 3) {
++        switch (method) {
++        case 0x0300: format = param; return 1;
++        case 0x0304: pitches = param; return 1;         /* source low, target high */
++        case 0x0308: offset[0] = param; return 1;
++        case 0x030C: offset[1] = param; return 1;
++        default: return 0;
++        }
++    }
++    if (subch != 2)
++        return 0;
++    if (method == 0x0300 || method == 0x0304) {
++        point[(method - 0x0300) / 4] = param;
++        return 1;
++    }
++    if (method != 0x0308)
++        return 0;
++
++    bpp = format == 1 ? 1 : format >= 2 && format <= 5 ? 2 : 4;   /* Y8, 16 bit, 32 bit */
++    width = (param & 0xFFFF) * bpp;
++    height = param >> 16;
++    pitch[0] = pitches & 0xFFFF;
++    pitch[1] = pitches >> 16;
++    if (!width || !height)
++        return 1;
++    for (i = 0; i < 2; i++) {
++        at[i] = (point[i] >> 16) * pitch[i] + (uint64_t)(point[i] & 0xFFFF) * bpp;
++        if ((offset[i] & (ram - 1)) + at[i] + (height - 1) * pitch[i] + width > ram) {
++            fprintf(stderr, "[GPU] blit outside RAM: %08X pitch %u, %ux%u\n",
++                    offset[i], (unsigned)pitch[i], param & 0xFFFF, height);
++            return 1;
++        }
++        surface[i] = (uint8_t *)xbox_GetMemoryOffset() + dma_resolve(offset[i] & (ram - 1))
++                     + at[i];
++    }
++    for (y = 0; y < height; y++) {
++        /* Upwards when the target lies behind the source in the same surface. */
++        uint32_t row = surface[1] > surface[0] ? height - 1 - y : y;
++        memmove(surface[1] + row * pitch[1], surface[0] + row * pitch[0], width);
++    }
++    return 1;
++}
++
+ void nv2a_pb_exec_method(uint32_t subch, uint32_t method, uint32_t param)
+ {
+     /* BACK_END_WRITE_SEMAPHORE_RELEASE. The title's pointer already names the
+@@ -4620,7 +4675,8 @@
+         return;
+     }
+     if (subch != 0) {                      /* 3D class lives on subchannel 0 */
+-        note_unhandled(method, param);
++        if (!blit_method(subch, method, param))
++            note_unhandled(method, param);
+         return;
+     }
+     switch (method) {
