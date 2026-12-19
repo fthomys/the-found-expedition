@@ -213,6 +213,11 @@ receives the result.
 | `StartLevel(r)` | 0x000E0F50 | 0x000E3790 | calls the level manager's start (0x0014F190 in the US version) itself instead of asking for it |
 | `StartSaveUi()` | 0x000E2920 | 0x000E5160 | opens the page for saving: writes 5 to +0x28 of the interface object (pointer at 0x0046E520 in the US version) |
 
+`KillHarry` is empty in the released game; `SetHarryCurHealth(0)` does it. Dying
+takes about nine seconds, then Harry stands at the last safe place with full
+health. The game has no camera in that time, so a `LoadLevel` then ends in a
+null pointer. Health goes along from level to level.
+
 ## Archives
 
 ### `index.ind`

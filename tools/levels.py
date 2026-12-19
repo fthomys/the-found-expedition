@@ -6,7 +6,8 @@
 
 Each program goes from level to level with the game's own LoadLevel and waits
 until GetCurLevel names the new one. Then it presses buttons for a while. After
-a crash a new program goes on with the next level.
+a fault a new program goes on with the next level. Nobody asks for a level while
+Harry is dying: the game has no camera then and follows a null pointer.
 
 build/runs/levels-<version>/ holds a picture and the log of every level, and
 sheet.png with six pictures a row in the order of the report. The pictures show
@@ -30,7 +31,8 @@ ROOT = Path(__file__).resolve().parent.parent
 TROUBLE = re.compile(NOTEWORTHY.pattern + r"|not supported", re.IGNORECASE)
 # In every run, and known: docs/roadmap.md and the GPU's own summary.
 USUAL = re.compile(r"`(cli|sti)`|unhandled methods")
-CURRENT = re.compile(r"\[SCRIPT\] ([0-9A-F]{8}) with 0 arguments, result ([0-9A-F]{8})")
+FAULT = re.compile(r"\[(ICALL|CRASH)\]")
+ANSWER = re.compile(r"\[SCRIPT\] ([0-9A-F]{8}) with 0 arguments, result ([0-9A-F]{8})")
 FRAMES = re.compile(r"\[GPU\] ([0-9.]+) fps")
 # Run ahead, jump, strike, look around: enough to move the world.
 MOVES = ["lup:1500", "a", "x", "lup+a:700", "lright:900", "b", "rright:700", "lup:1500", "x"]
@@ -46,9 +48,9 @@ class Session:
         self.calls, self.pad = folder / "calls.txt", folder / "pad.txt"
         self.calls.write_text("")
         self.pad.write_text("")
-        self.get_level = xbe.encode_call("GetCurLevel")
+        self.codes = {name: xbe.encode_call(name) for name in ("GetCurLevel", "IsHarryDying")}
         self.load_level = xbe.encode_call("LoadLevel:x").split(":")[0]
-        self.lines, self.level, self.answers = [], 0, 0
+        self.lines, self.answers, self.answered = [], {}, threading.Condition()
         self.process = start(version, folder,
                              env={"FE_CALLS": self.calls, "RECOMP_PAD_LIVE": self.pad})
         self.reader = threading.Thread(target=self.read, daemon=True)
@@ -58,36 +60,49 @@ class Session:
         with open(self.folder / "run.log", "w", encoding="utf-8") as log:
             for line in self.process.stdout:
                 log.write(line)
-                if (m := CURRENT.search(line)) and m[1] == self.get_level:
-                    self.level = int(m[2], 16)
-                    self.answers += 1
+                if m := ANSWER.search(line):
+                    with self.answered:
+                        count, _ = self.answers.get(m[1], (0, 0))
+                        self.answers[m[1]] = count + 1, int(m[2], 16)
+                        self.answered.notify_all()
                 else:
                     self.lines.append(line.rstrip())
+
+    def ask(self, name, seconds=10):
+        """Call a function without arguments and return what it answers."""
+        code = self.codes[name]
+        with self.answered:
+            before, _ = self.answers.get(code, (0, 0))
+            append_line(self.calls, code)
+            if self.answered.wait_for(lambda: self.answers.get(code, (0, 0))[0] > before, seconds):
+                return self.answers[code][1]
+        return None
 
     def running(self):
         return self.process.poll() is None
 
-    def wait_for(self, ready, seconds, buttons=()):
-        """Ask for the current level twice a second until `ready` likes it."""
+    def wait_for(self, name, ready, seconds, buttons=()):
+        """Ask the game twice a second until `ready` likes the answer."""
         end = time.monotonic() + seconds
         step = 0
         while time.monotonic() < end and self.running():
-            append_line(self.calls, self.get_level)
+            answer = self.ask(name, 2)
+            if answer is not None and ready(answer):
+                return True
             if buttons and step % 4 == 0:
                 append_line(self.pad, buttons[step // 4 % len(buttons)])
             step += 1
             time.sleep(0.5)
-            if self.answers and ready(self.level):
-                return True
         return False
 
     def begin_game(self):
         """LoadLevel does nothing before a game runs: past the films to New Game."""
-        return self.wait_for(lambda level: level != 0, 120, buttons=["start", "a"])
+        return self.wait_for("GetCurLevel", lambda level: level != 0, 120, buttons=["start", "a"])
 
     def load(self, value):
+        self.wait_for("IsHarryDying", lambda dying: not dying, 20)
         append_line(self.calls, f"{self.load_level}:{value:08X}")
-        return self.wait_for(lambda level: level == value, 60)
+        return self.wait_for("GetCurLevel", lambda level: level == value, 60)
 
     def play(self, seconds):
         end = time.monotonic() + seconds
@@ -96,10 +111,6 @@ class Session:
             append_line(self.pad, MOVES[step % len(MOVES)])
             step += 1
             time.sleep(min(1.6, seconds))
-
-    def answers_now(self):
-        before = self.answers
-        return self.wait_for(lambda _: self.answers > before, 10)
 
     def picture(self):
         for path in reversed(sorted(self.folder.glob("shot-*.bmp"))):
@@ -123,19 +134,22 @@ def visit(session, value, seconds):
         outcome = "does not load" if session.running() else "crashes while loading"
     else:
         session.play(seconds)
-        if session.running() and session.answers_now():
-            outcome = "ok"
-        else:
+        if session.ask("GetCurLevel") is None:
             outcome = "hangs" if session.running() else "crashes"
+        else:
+            outcome = "ok"
     if not session.running():
         session.reader.join()
-    return outcome, session.lines[first:]
+    lines = session.lines[first:]
+    if outcome == "ok" and any(FAULT.search(line) for line in lines):
+        outcome = "goes on after a fault"
+    return outcome, lines
 
 
 def work(number, version, levels, args, xbe, names, results):
     folder = ROOT / "build" / "runs" / f"levels-{version}"
-    session = None
-    while True:
+    session, failed_starts = None, 0
+    while failed_starts < 3:
         try:
             value = levels.get_nowait()
         except queue.Empty:
@@ -145,7 +159,10 @@ def work(number, version, levels, args, xbe, names, results):
             if not session.begin_game():
                 print(f"program {number} never reached a level", flush=True)
                 session.close()
-                return
+                session = None
+                failed_starts += 1
+                levels.put(value)
+                continue
         outcome, lines = visit(session, value, args.play)
         name = names.get(value, f"{value:08X}")
         (folder / f"{name}.log").write_text("\n".join(lines), encoding="utf-8")
