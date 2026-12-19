@@ -1,0 +1,155 @@
+Software-method traps on Linux
+
+RECOMP_PGRAPH_TRAP was Windows only: on POSIX xbox_Nv2aPgraphTrapOn answered
+0, so a title that waits for D3D's software methods (XDK 3925 flips this way,
+and Pitfall: The Lost Expedition on XDK 5659 too) waited for its first frame
+forever. The Windows code is reused as it stands, since the platform layer has
+critical sections, events and VirtualProtect. Only the write is done
+differently: there is no single step from a signal handler, so the x86-64 or
+arm64 decoder performs it, as for the AC'97 page, and xbox_PosixMmioFault
+passes the page's faults on first.
+
+--- a/src/kernel/xbox_memory_layout.c
++++ b/src/kernel/xbox_memory_layout.c
+@@ -848,18 +848,22 @@ int xbox_VehMmioFault(void *exception_pointers)
+ #if defined(__aarch64__) || (defined(__x86_64__) && defined(__linux__))
+ extern bool apu_hook_handle_mmio_posix(void *ucv, uintptr_t fault_addr,
+                                        uint32_t fault_xbox_va, int is_write);
++static int pgraph_posix_fault(void *ucv, uintptr_t fault);
+ #endif
+ 
+ /* POSIX: call from the title's SIGBUS/SIGSEGV handler (SA_SIGINFO) with its
+  * ucontext_t * and si_addr; on 1, return from the handler and the thread
+- * resumes after the emulated instruction. APU, then AC'97, then OHCI. Linux
+- * arm64 and Linux x86-64 have decoders; elsewhere nothing is trapped and this
+- * returns 0. */
++ * resumes after the emulated instruction. PGRAPH, then APU, AC'97 and OHCI.
++ * Linux arm64 and Linux x86-64 have decoders; elsewhere nothing is trapped and
++ * this returns 0. */
++
+ int xbox_PosixMmioFault(void *ucv, uintptr_t fault)
+ {
+ #if defined(__aarch64__) || (defined(__x86_64__) && defined(__linux__))
+     uint32_t va;
+ 
++    if (pgraph_posix_fault(ucv, fault))
++        return 1;
+     if (!mmio_fault_va(fault, &va))
+         return 0;
+     /* The APU decodes the direction from the opcode; is_write is advisory. */
+@@ -1508,13 +1512,23 @@ volatile uint32_t *xbox_Nv2aRegPtr(uint32_t offset)
+ #define PGRAPH_NSOURCE_NOTIFY  (1u << 0)
+ #define PMC_INTR_PGRAPH        (1u << 12)
+ 
+-#if defined(_WIN32)
++#if defined(_WIN32) || defined(__aarch64__) \
++        || (defined(__x86_64__) && defined(__linux__))
++#define PGRAPH_TRAP_HOST 1
++#endif
++
++#if defined(PGRAPH_TRAP_HOST)
+ static char *g_pgraph_page;
+ static CRITICAL_SECTION g_pgraph_cs;          /* the page's open window */
+ static HANDLE g_pgraph_acked;
++#if defined(_WIN32)
+ static RECOMP_TLS int s_pg_stepping;
+ static RECOMP_TLS uint32_t s_pg_intr_before;
+ static RECOMP_TLS int s_pg_intr_write;
++#else
++#include <sched.h>
++#define YieldProcessor() sched_yield()
++#endif
+ static volatile LONG g_pgraph_fifo_gate;      /* the FIFO was open at the raise */
+ 
+ #define PG_REG(off) (*(volatile uint32_t *)(g_pgraph_page + (off)))
+@@ -1545,6 +1559,7 @@ static void pgraph_intr_settled(uint32_t v)
+         InterlockedAnd(pmc, (LONG)~PMC_INTR_PGRAPH);
+ }
+ 
++#if defined(_WIN32)
+ static LONG CALLBACK pgraph_write_veh(PEXCEPTION_POINTERS ep)
+ {
+     DWORD code = ep->ExceptionRecord->ExceptionCode;
+@@ -1588,6 +1603,56 @@ static LONG CALLBACK pgraph_write_veh(PEXCEPTION_POINTERS ep)
+     }
+     return EXCEPTION_CONTINUE_SEARCH;
+ }
++#else
++/* POSIX has no single step to hand: the decoder performs the write instead,
++ * with the same write-1-to-clear rule for PGRAPH_INTR. */
++static uint64_t pgraph_posix_rd(void *page, uint32_t off, int size)
++{
++    uint64_t v = 0;
++
++    memcpy(&v, (char *)page + off, (size_t)size);
++    return v;
++}
++
++static void pgraph_posix_wr(void *page, uint32_t off, uint64_t val, int size)
++{
++    uint32_t before = PG_REG(PGRAPH_INTR_OFF), v;
++
++    memcpy((char *)page + off, &val, (size_t)size);
++    if (off + (uint32_t)size > PGRAPH_INTR_OFF && off < PGRAPH_INTR_OFF + 4) {
++        v = before & ~PG_REG(PGRAPH_INTR_OFF);
++        PG_REG(PGRAPH_INTR_OFF) = v;
++        pgraph_intr_settled(v);
++    }
++}
++
++static int pgraph_posix_fault(void *ucv, uintptr_t fault)
++{
++    uintptr_t base = (uintptr_t)g_pgraph_page;
++    DWORD old;
++    int ok;
++
++    if (!g_pgraph_page || fault < base || fault >= base + 0x1000)
++        return 0;
++    EnterCriticalSection(&g_pgraph_cs);
++    if (!VirtualProtect(g_pgraph_page, 0x1000, PAGE_READWRITE, &old)) {
++        LeaveCriticalSection(&g_pgraph_cs);
++        return 0;
++    }
++#if defined(__aarch64__)
++    ok = mmio_emulate_a64((ucontext_t *)ucv, (uint32_t)(fault - base),
++                          g_pgraph_page, pgraph_posix_rd, pgraph_posix_wr);
++#else
++    ok = mmio_emulate_x86_64((ucontext_t *)ucv, (uint32_t)(fault - base),
++                             g_pgraph_page, pgraph_posix_rd, pgraph_posix_wr);
++#endif
++    VirtualProtect(g_pgraph_page, 0x1000, PAGE_READONLY, &old);
++    LeaveCriticalSection(&g_pgraph_cs);
++    if (ok && pgraph_trap_over())
++        SetEvent(g_pgraph_acked);
++    return ok;
++}
++#endif
+ 
+ static void pgraph_trap_init(void)
+ {
+@@ -1599,10 +1664,16 @@ static void pgraph_trap_init(void)
+         g_pgraph_page = (char *)g_nv2a_memory + PGRAPH_PAGE;
+         InitializeCriticalSection(&g_pgraph_cs);
+         g_pgraph_acked = CreateEventW(NULL, FALSE, FALSE, NULL);
++#if defined(_WIN32)
+         /* First, before the title's crash reporter, as for AC'97. */
+         if (g_pgraph_acked && AddVectoredExceptionHandler(1, pgraph_write_veh)
+                 && VirtualProtect(g_pgraph_page, 0x1000, PAGE_READONLY, &old))
+             on = 1;
++#else
++        /* The title's SIGSEGV handler passes the writes on (xbox_PosixMmioFault). */
++        if (g_pgraph_acked && VirtualProtect(g_pgraph_page, 0x1000, PAGE_READONLY, &old))
++            on = 1;
++#endif
+         fprintf(stderr, "  [GPU] software-method traps %s\n",
+                 on ? "on (PGRAPH_INTR write-1-to-clear)" : "could not be armed");
+         fflush(stderr);
+@@ -1714,7 +1785,7 @@ int xbox_Nv2aPgraphWaitAck(uint32_t timeout_ms)
+     }
+     return 0;
+ }
+-#else
++#else /* !PGRAPH_TRAP_HOST */
+ int xbox_Nv2aPgraphTrapOn(void) { g_pgraph_trap_on = 0; return 0; }
+ int xbox_Nv2aPgraphRaise(uint32_t trapped_addr, uint32_t data)
+ {
