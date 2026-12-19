@@ -79,6 +79,8 @@ python tools/run.py usa --window                     # with the window
 
 `FE_GPU_DEBUG=1` turns on SDL's checks and, where they are installed,
 Vulkan's validation layers.
+`FE_GPU_SURFACES=DIR` saves everything the game draws into, such as shadow
+textures, together with each picture of `--shots`.
 
 The pictures show the game's artwork: look at them, never commit them.
 

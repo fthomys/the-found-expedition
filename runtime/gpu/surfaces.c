@@ -168,7 +168,10 @@ static int read_shape(Surface *wanted, const uint32_t *reg)
     static int told;
     uint32_t format = REG(SET_SURFACE_FORMAT), vertical = REG(SET_SURFACE_CLIP_VERTICAL);
 
-    wanted->swizzled = (format >> 8 & 0xF) == 2;
+    /* D3D clears a swizzled texture as a linear one. The size in the format,
+     * which only swizzled ones have, gives it away. */
+    wanted->swizzled = (format >> 8 & 0xF) == 2
+                       || (format >> 16 && (wanted->bytes << (format >> 16 & 0xF)) == wanted->pitch);
     if (wanted->swizzled) {
         wanted->width = 1u << (format >> 16 & 0xF);
         wanted->height = 1u << (format >> 24 & 0xF);
@@ -372,6 +375,16 @@ uint32_t *surface_read(const Surface *surface)
     SDL_ReleaseGPUTransferBuffer(device, transfer);
     SDL_ReleaseGPUTexture(device, small);
     return pixels;
+}
+
+Surface *surface_number(int number)
+{
+    return surfaces[number].picture && !surfaces[number].depth ? &surfaces[number] : NULL;
+}
+
+int surfaces_count(void)
+{
+    return SURFACES;
 }
 
 void surfaces_next_frame(void)

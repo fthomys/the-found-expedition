@@ -651,6 +651,32 @@ static void write_bmp(const char *path, const uint32_t *pixels, uint32_t width, 
     SDL_DestroySurface(image);
 }
 
+static void save_surface(const Surface *surface, const char *path)
+{
+    uint32_t *pixels = surface_read(surface);
+
+    if (pixels)
+        write_bmp(path, pixels, surface->width, surface->height);
+    free(pixels);
+}
+
+/* FE_GPU_SURFACES=DIR keeps the latest picture of everything the game draws
+ * into, taken together with each screenshot. */
+static void save_all_surfaces(void)
+{
+    const char *folder = getenv("FE_GPU_SURFACES");
+    char path[1200];
+
+    for (int i = 0; folder && i < surfaces_count(); i++) {
+        const Surface *surface = surface_number(i);
+
+        if (!surface)
+            continue;
+        snprintf(path, sizeof path, "%s/surface-%08X.bmp", folder, surface->address);
+        save_surface(surface, path);
+    }
+}
+
 void gpu_screenshot(const char *path)
 {
     SDL_LockMutex(output.lock);
@@ -732,11 +758,8 @@ static void present(uint32_t address, uint32_t pitch)
         screenshot_path[0] = 0;
         SDL_UnlockMutex(output.lock);
         if (path[0]) {
-            uint32_t *pixels = surface_read(surface);
-
-            if (pixels)
-                write_bmp(path, pixels, surface->width, surface->height);
-            free(pixels);
+            save_surface(surface, path);
+            save_all_surfaces();
         }
         publish(surface);
     } else {

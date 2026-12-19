@@ -45,6 +45,10 @@ SDL_GPUTexture *surface_copy(const Surface *surface);
 /* Its pixels as 0xAARRGGBB in the game's size, from the card. Free them. */
 uint32_t *surface_read(const Surface *surface);
 
+/* The colour surfaces by number, NULL where there is none, up to surfaces_count(). */
+Surface *surface_number(int number);
+int surfaces_count(void);
+
 void surfaces_next_frame(void);
 
 #endif
