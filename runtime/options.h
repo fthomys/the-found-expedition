@@ -7,6 +7,8 @@ typedef struct {
     char scale[4];
     int headless;
     int mute;
+    int dump_threads;
+    int language;
 } Options;
 
 /* Returns -1 to go on, or the exit code of the process. */

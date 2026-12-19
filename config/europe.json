@@ -5,6 +5,7 @@
   "xbe_version": 2,
   "region": "Rest of World",
   "entry_point": "0x00163E3B",
+  "refresh": 50,
   "unoptimized": [
     "0x00349A36"
   ]

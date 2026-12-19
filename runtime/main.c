@@ -8,9 +8,11 @@
 
 #include <xbox/xboxrecomp.h>
 
+#include "console.h"
 #include "crash.h"
 #include "options.h"
 #include "sha256.h"
+#include "threads.h"
 #include "video/video_player.h"
 
 /* Thread-local in the runtime: a plain extern would write a copy the guest never reads. */
@@ -92,6 +94,7 @@ static int boot(void)
     xbox_path_init(options.game_dir, options.user_dir);
     xbox_kernel_bridge_init();
     g_esp = XBOX_STACK_TOP;
+    console_set_language(options.language);
 
     if (!recomp_dispatch_init())
         fprintf(stderr, "[BOOT] flat dispatch table unavailable, indirect calls will be slow\n");
@@ -117,6 +120,8 @@ int main(int argc, char **argv)
     setvbuf(stdout, NULL, _IONBF, 0);
     setvbuf(stderr, NULL, _IONBF, 0);
     crash_handler_install();
+    if (options.dump_threads > 0)
+        threads_dump_every(options.dump_threads);
 #ifdef _WIN32
     return boot();
 #else

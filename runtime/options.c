@@ -1,5 +1,7 @@
 #include "options.h"
 
+#include "console.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -38,9 +40,12 @@ static void usage(const char *program)
     printf("Usage: %s [options]\n\n"
            "  --game DIR       unpacked disc, the folder with default.xbe (orig/%s)\n"
            "  --user-dir DIR   saved games and cache\n"
+           "  --language NAME  english, german, french, spanish, italian or japanese;\n"
+           "                   the system's when left out\n"
            "  --headless       no window\n"
            "  --mute           no sound\n"
            "  --scale N        window size, 1 to 8 times 640x480\n"
+           "  --dump-threads N print every thread's calls every N seconds\n"
            "  --help           this text\n",
            program, FE_VERSION);
 }
@@ -53,7 +58,10 @@ static void apply_runtime_defaults(const Options *o)
      * GPU, the APU and the USB host have to answer at register level. */
     set_default("RECOMP_PB_EXEC", "1");
     set_default("RECOMP_PB_WALK", "dma");
-    set_default("RECOMP_VBLANK", "paced");
+    /* Direct3D asks to be woken through software methods, which interrupt. */
+    set_default("RECOMP_PGRAPH_TRAP", "1");
+    /* "paced" is 60 Hz, any other value 50. */
+    set_default("RECOMP_VBLANK", FE_REFRESH == 50 ? "50" : "paced");
     set_default("RECOMP_AC97_READY", "1");
     set_default("RECOMP_USB", "1");
     set_default("RECOMP_KEYBOARD", "1");
@@ -89,6 +97,12 @@ int options_parse(Options *o, int argc, char **argv)
             i++;
         } else if (value && !strcmp(arg, "--user-dir")) {
             snprintf(o->user_dir, sizeof o->user_dir, "%s", value);
+            i++;
+        } else if (value && !strcmp(arg, "--language") && console_language(value)) {
+            o->language = console_language(value);
+            i++;
+        } else if (value && !strcmp(arg, "--dump-threads")) {
+            o->dump_threads = atoi(value);
             i++;
         } else if (value && !strcmp(arg, "--scale")) {
             snprintf(o->scale, sizeof o->scale, "%s", value);

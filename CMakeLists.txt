@@ -24,9 +24,14 @@ add_subdirectory(${XBOXRECOMP_DIR} ${CMAKE_BINARY_DIR}/xboxrecomp)
 set(RUNTIME_SOURCES
     runtime/main.c
     runtime/options.c
+    runtime/console.c
     runtime/crash.c
+    runtime/d3d.c
+    runtime/guest_threads.c
+    runtime/imports.c
     runtime/sha256.c
     runtime/manual.c
+    runtime/threads.c
 )
 
 # One program per translated version: their generated functions share names.
@@ -40,6 +45,7 @@ foreach(version germany europe usa)
 
     file(READ "config/${version}.json" config)
     string(JSON xbe_sha256 GET "${config}" xbe_sha256)
+    string(JSON refresh GET "${config}" refresh)
     file(GLOB generated_sources CONFIGURE_DEPENDS "${generated}/*.c")
 
     set(target found-expedition-${version})
@@ -47,6 +53,7 @@ foreach(version germany europe usa)
     target_compile_definitions(${target} PRIVATE
         FE_VERSION="${version}"
         FE_XBE_SHA256="${xbe_sha256}"
+        FE_REFRESH=${refresh}
     )
     target_include_directories(${target} PRIVATE runtime "${generated}" ${XBOXRECOMP_DIR}/include)
     target_link_libraries(${target} PRIVATE xboxrecomp)
