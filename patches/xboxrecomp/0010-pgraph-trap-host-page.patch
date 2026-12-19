@@ -1,0 +1,114 @@
+PGRAPH trap on 16 KB host pages
+
+The software-method trap protects 4 KB from NV_PGRAPH on, but mprotect works
+in host pages, and on Apple silicon those are 16 KB. The first write to a
+PGRAPH register after the first 4 KB (0xFD401A88 in Pitfall: The Lost
+Expedition) then faults outside the range pgraph_posix_fault accepts, and the
+title's handler reports it as a crash. The trapped range is now the host page
+on POSIX, so those writes are performed by the decoder like the others.
+Windows keeps 4 KB.
+
+--- a/src/kernel/xbox_memory_layout.c
++++ b/src/kernel/xbox_memory_layout.c
+@@ -1519,6 +1519,9 @@ volatile uint32_t *xbox_Nv2aRegPtr(uint32_t offset)
+ 
+ #if defined(PGRAPH_TRAP_HOST)
+ static char *g_pgraph_page;
++/* What a protection change covers: a 16 KB host page on Apple silicon takes
++ * the PGRAPH registers after the first 4 KB along. */
++static size_t g_pgraph_span = 0x1000;
+ static CRITICAL_SECTION g_pgraph_cs;          /* the page's open window */
+ static HANDLE g_pgraph_acked;
+ #if defined(_WIN32)
+@@ -1575,7 +1578,7 @@ static LONG CALLBACK pgraph_write_veh(PEXCEPTION_POINTERS ep)
+         }
+         if (pgraph_trap_over())
+             SetEvent(g_pgraph_acked);
+-        VirtualProtect(g_pgraph_page, 0x1000, PAGE_READONLY, &old);
++        VirtualProtect(g_pgraph_page, g_pgraph_span, PAGE_READONLY, &old);
+         LeaveCriticalSection(&g_pgraph_cs);
+         ep->ContextRecord->EFlags &= ~0x100u;
+         return EXCEPTION_CONTINUE_EXECUTION;
+@@ -1590,7 +1593,7 @@ static LONG CALLBACK pgraph_write_veh(PEXCEPTION_POINTERS ep)
+         /* Held until the step: one write at a time, and none beside the
+          * GPU thread's raise. */
+         EnterCriticalSection(&g_pgraph_cs);
+-        if (!VirtualProtect(g_pgraph_page, 0x1000, PAGE_READWRITE, &old)) {
++        if (!VirtualProtect(g_pgraph_page, g_pgraph_span, PAGE_READWRITE, &old)) {
+             LeaveCriticalSection(&g_pgraph_cs);
+             return EXCEPTION_CONTINUE_SEARCH;
+         }
+@@ -1632,10 +1635,10 @@ static int pgraph_posix_fault(void *ucv, uintptr_t fault)
+     DWORD old;
+     int ok;
+ 
+-    if (!g_pgraph_page || fault < base || fault >= base + 0x1000)
++    if (!g_pgraph_page || fault < base || fault >= base + g_pgraph_span)
+         return 0;
+     EnterCriticalSection(&g_pgraph_cs);
+-    if (!VirtualProtect(g_pgraph_page, 0x1000, PAGE_READWRITE, &old)) {
++    if (!VirtualProtect(g_pgraph_page, g_pgraph_span, PAGE_READWRITE, &old)) {
+         LeaveCriticalSection(&g_pgraph_cs);
+         return 0;
+     }
+@@ -1646,7 +1649,7 @@ static int pgraph_posix_fault(void *ucv, uintptr_t fault)
+     ok = mmio_emulate_x86_64((ucontext_t *)ucv, (uint32_t)(fault - base),
+                              g_pgraph_page, pgraph_posix_rd, pgraph_posix_wr);
+ #endif
+-    VirtualProtect(g_pgraph_page, 0x1000, PAGE_READONLY, &old);
++    VirtualProtect(g_pgraph_page, g_pgraph_span, PAGE_READONLY, &old);
+     LeaveCriticalSection(&g_pgraph_cs);
+     if (ok && pgraph_trap_over())
+         SetEvent(g_pgraph_acked);
+@@ -1662,16 +1665,20 @@ static void pgraph_trap_init(void)
+ 
+     if (e && *e == '1' && g_nv2a_memory) {
+         g_pgraph_page = (char *)g_nv2a_memory + PGRAPH_PAGE;
++#if !defined(_WIN32)
++        if ((size_t)sysconf(_SC_PAGESIZE) > g_pgraph_span)
++            g_pgraph_span = (size_t)sysconf(_SC_PAGESIZE);
++#endif
+         InitializeCriticalSection(&g_pgraph_cs);
+         g_pgraph_acked = CreateEventW(NULL, FALSE, FALSE, NULL);
+ #if defined(_WIN32)
+         /* First, before the title's crash reporter, as for AC'97. */
+         if (g_pgraph_acked && AddVectoredExceptionHandler(1, pgraph_write_veh)
+-                && VirtualProtect(g_pgraph_page, 0x1000, PAGE_READONLY, &old))
++                && VirtualProtect(g_pgraph_page, g_pgraph_span, PAGE_READONLY, &old))
+             on = 1;
+ #else
+         /* The title's SIGSEGV handler passes the writes on (xbox_PosixMmioFault). */
+-        if (g_pgraph_acked && VirtualProtect(g_pgraph_page, 0x1000, PAGE_READONLY, &old))
++        if (g_pgraph_acked && VirtualProtect(g_pgraph_page, g_pgraph_span, PAGE_READONLY, &old))
+             on = 1;
+ #endif
+         fprintf(stderr, "  [GPU] software-method traps %s\n",
+@@ -1708,14 +1715,14 @@ int xbox_Nv2aPgraphRaise(uint32_t trapped_addr, uint32_t data)
+     if (!bit)
+         return 0;
+     EnterCriticalSection(&g_pgraph_cs);
+-    VirtualProtect(g_pgraph_page, 0x1000, PAGE_READWRITE, &old);
++    VirtualProtect(g_pgraph_page, g_pgraph_span, PAGE_READWRITE, &old);
+     PG_REG(PGRAPH_TRAPPED_ADDR) = trapped_addr;
+     PG_REG(PGRAPH_TRAPPED_DATA) = data;
+     PG_REG(PGRAPH_NSOURCE_OFF) = PGRAPH_NSOURCE_NOTIFY;
+     InterlockedExchange(&g_pgraph_fifo_gate, PG_REG(PGRAPH_FIFO_OFF) & 1);
+     PG_REG(PGRAPH_INTR_OFF) |= bit;
+     ResetEvent(g_pgraph_acked);
+-    VirtualProtect(g_pgraph_page, 0x1000, PAGE_READONLY, &old);
++    VirtualProtect(g_pgraph_page, g_pgraph_span, PAGE_READONLY, &old);
+     LeaveCriticalSection(&g_pgraph_cs);
+     InterlockedOr((volatile LONG *)((char *)g_nv2a_memory + NV2A_ACK_PMC_INTR_0),
+                   (LONG)PMC_INTR_PGRAPH);
+@@ -1773,9 +1780,9 @@ int xbox_Nv2aPgraphWaitAck(uint32_t timeout_ms)
+             return 1;
+     }
+     EnterCriticalSection(&g_pgraph_cs);
+-    VirtualProtect(g_pgraph_page, 0x1000, PAGE_READWRITE, &old);
++    VirtualProtect(g_pgraph_page, g_pgraph_span, PAGE_READWRITE, &old);
+     PG_REG(PGRAPH_INTR_OFF) = 0;
+-    VirtualProtect(g_pgraph_page, 0x1000, PAGE_READONLY, &old);
++    VirtualProtect(g_pgraph_page, g_pgraph_span, PAGE_READONLY, &old);
+     LeaveCriticalSection(&g_pgraph_cs);
+     pgraph_intr_settled(0);
+     if (InterlockedIncrement(&giveups) <= 3) {
