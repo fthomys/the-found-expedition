@@ -3,7 +3,9 @@
     python tools/recompile.py                      every disc in orig/
     python tools/recompile.py germany usa          only these versions
     python tools/recompile.py --iso path/to.iso    a disc image from elsewhere
-    python tools/recompile.py --from recomp        start at a later stage
+    python tools/recompile.py --from recomp        redo this stage and the later ones
+
+A stage whose inputs have not changed since the last run is skipped.
 
 A version is recognised by the sha256 of its default.xbe (config/<version>.json).
 Output goes to gen/<version>/, the unpacked disc to orig/<version>/. Both are
@@ -14,6 +16,7 @@ import argparse
 import concurrent.futures
 import hashlib
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -81,20 +84,34 @@ def import_iso(iso, configs):
     return version
 
 
+def stage_keys(version):
+    """What each stage's result depends on, as one hash per stage."""
+    commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=TOOLKIT,
+                            capture_output=True, text=True).stdout.strip()
+    seeds = "".join(p.read_text(encoding="utf-8") for p in seed_files(version))
+    # Only which functions are written by hand matters to the translator, not how.
+    manual = (ROOT / "runtime" / f"manual_{version}.c").read_text(encoding="utf-8")
+    overrides = " ".join(sorted(set(re.findall(r"sub_[0-9A-F]{8}\w*", manual))))
+    analysis = hashlib.sha256((commit + version + seeds).encode()).hexdigest()
+    recomp = hashlib.sha256((analysis + overrides).encode()).hexdigest()
+    return {stage: recomp if stage == "recomp" else analysis for stage in STAGES}
+
+
+def seed_files(version):
+    return [path for name in ("common.seeds.json", f"{version}.seeds.json")
+            if (path := CONFIG / name).exists()]
+
+
 def recompile(version, first_stage):
     xbe = ORIG / version / "default.xbe"
     out = GEN / version
     work = out / "analysis"
     work.mkdir(parents=True, exist_ok=True)
     log = out / "recompile.log"
-    log.write_text("", encoding="utf-8")
     analysis = work / "default_analysis.json"
     disasm, func_id, abi = work / "disasm", work / "func_id", work / "abi"
 
-    seeds = []
-    for name in ("common.seeds.json", f"{version}.seeds.json"):
-        if (CONFIG / name).exists():
-            seeds += ["--seed-functions", CONFIG / name]
+    seeds = [arg for path in seed_files(version) for arg in ("--seed-functions", path)]
 
     commands = {
         "parse": ["tools.xbe_parser", xbe, "--json", analysis],
@@ -111,9 +128,21 @@ def recompile(version, first_stage):
                    "--exclude-manual", ROOT / "runtime" / f"manual_{version}.c",
                    "--game-name", "Pitfall: The Lost Expedition"],
     }
-    for stage in STAGES[STAGES.index(first_stage):]:
+    stamp = out / "stamp.json"
+    done = json.loads(stamp.read_text(encoding="utf-8")) if stamp.exists() else {}
+    keys = stage_keys(version)
+    stale = [stage for stage in STAGES if done.get(stage) != keys[stage]]
+    first = min((STAGES.index(s) for s in stale + ([first_stage] if first_stage else [])),
+                default=len(STAGES))
+    if first < len(STAGES):
+        log.write_text("", encoding="utf-8")
+    for stage in STAGES[first:]:
+        done.pop(stage, None)
+        stamp.write_text(json.dumps(done, indent=2), encoding="utf-8")
         started = time.monotonic()
         toolkit(commands[stage], log)
+        done[stage] = keys[stage]
+        stamp.write_text(json.dumps(done, indent=2), encoding="utf-8")
         print(f"{version}: {stage} {time.monotonic() - started:.0f} s", flush=True)
 
 
@@ -122,7 +151,7 @@ def main():
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("versions", nargs="*", help="versions to translate (default: all found)")
     parser.add_argument("--iso", action="append", default=[], help="a disc image to unpack first")
-    parser.add_argument("--from", dest="first_stage", choices=STAGES, default=STAGES[0])
+    parser.add_argument("--from", dest="first_stage", choices=STAGES)
     args = parser.parse_args()
 
     configs = load_configs()
@@ -154,7 +183,7 @@ def main():
         for job in concurrent.futures.as_completed(jobs):
             try:
                 job.result()
-                print(f"{jobs[job]}: done, code in gen/{jobs[job]}/src", flush=True)
+                print(f"{jobs[job]}: up to date in gen/{jobs[job]}/src", flush=True)
             except RuntimeError as error:
                 failed = True
                 print(f"{jobs[job]}: {error}", file=sys.stderr, flush=True)
