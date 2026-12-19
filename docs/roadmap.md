@@ -27,9 +27,8 @@ the order.
 
 - [ ] Full speed, which needs the graphics card: the toolkit's renderer
       runs on the CPU and manages 4 to 12 frames a second in the first level
-- [ ] 50 Hz for the European discs: the toolkit's paced vertical blank is
-      always 60 Hz, so they run about a fifth too fast
-- [ ] Menu and first level on the German and European version
+- [x] 50 Hz for the European discs
+- [x] Menu and first level on the German and European version
 - [ ] Controller, and the keyboard as a stand-in
 - [ ] Sound effects, streamed music and speech
 - [ ] First level without a stop
