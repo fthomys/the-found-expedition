@@ -12,6 +12,7 @@ player brings their own disc.
 | APU and NV2A code from [xemu](https://github.com/xemu-project/xemu) (espes, Jannik Vogel, Matt Borgerson) | `xboxrecomp/src/apu/`, `xboxrecomp/src/nv2a/`, files listed in `xboxrecomp/NOTICE` | LGPL-2.1-or-later |
 | [SDL3](https://www.libsdl.org/) 3.4.22 by Sam Lantinga and contributors: window, input and the graphics card | downloaded by the build | zlib |
 | [glslang](https://github.com/KhronosGroup/glslang) 16.7.0 by the Khronos Group and contributors: compiles shaders while the game runs | downloaded by the build | BSD 3-clause and others, see its `LICENSE.txt` |
+| [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross) 1.4.370 by the Khronos Group and contributors: translates shaders for Direct3D 12 and Metal | downloaded by the build | Apache-2.0 |
 | [Capstone](https://www.capstone-engine.org/), the disassembler of the translator | Python package, not part of the repository | BSD 3-clause |
 
 SDL2, libepoxy and OpenSSL are linked on Linux and macOS.

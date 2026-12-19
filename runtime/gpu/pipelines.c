@@ -1,6 +1,7 @@
 #include "pipelines.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "hash.h"
@@ -114,6 +115,7 @@ static SDL_GPUGraphicsPipeline *create(SDL_GPUDevice *device, const PipelineStat
                                                      : SDL_GPU_TEXTUREFORMAT_INVALID
         }
     };
+    const Uint64 start = SDL_GetTicksNS();
     SDL_GPUGraphicsPipeline *pipeline;
 
     if (state->blend) {
@@ -132,6 +134,8 @@ static SDL_GPUGraphicsPipeline *create(SDL_GPUDevice *device, const PipelineStat
     pipeline = SDL_CreateGPUGraphicsPipeline(device, &info);
     if (!pipeline)
         fprintf(stderr, "[GPU] pipeline: %s\n", SDL_GetError());
+    if (getenv("FE_GPU_DEBUG"))
+        fprintf(stderr, "[GPU] pipeline took %.1f ms\n", (double)(SDL_GetTicksNS() - start) / 1e6);
     return pipeline;
 }
 

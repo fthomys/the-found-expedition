@@ -6,7 +6,7 @@ player's machine and links it with a native runtime.
 ```
 orig/*.iso -> tools/recompile.py -> gen/<version>/src/*.c --+
                 (xboxrecomp/tools)                          +-> compiler -> found-expedition-<version>
-                runtime/, xboxrecomp/src/, SDL3, glslang ---+
+                runtime/, xboxrecomp/src/, SDL3 ------------+
 ```
 
 ## Repository
@@ -89,9 +89,10 @@ guest thread is a thread of the system.
 ## Renderer
 
 `runtime/gpu/` draws with the GPU interface of SDL3, a thin layer over
-Vulkan, Direct3D 12 and Metal. One renderer serves all three systems that
-way. Only Vulkan is in use so far: the other two need the shaders in their
-own languages.
+Vulkan, Direct3D 12 and Metal, so one renderer serves all three systems.
+Vulkan comes first on Windows and Linux: a new vertex shader takes about
+3 ms there and 47 ms with Direct3D 12, whose compiler is Microsoft's. The
+way to Metal is written but has not run on a Mac yet.
 
 The toolkit's executor hands over each batch as the game sent it, with the
 registers of the graphics chip (patch 0005). Everything runs on the
@@ -103,6 +104,7 @@ executor's thread:
 | `vertex_shader.c` | a vertex program of the chip as GLSL |
 | `pixel_shader.c` | the register combiners and texture stages as GLSL |
 | `shader_compiler.c` | GLSL to SPIR-V with glslang, while the game runs |
+| `shader_cross.c` | SPIR-V to HLSL for Direct3D 12 and to Metal's language, with SPIRV-Cross |
 | `vertices.c` | the game's vertex formats and primitives as one stream and a list |
 | `textures.c` | swizzled, palette and compressed textures; uploads them again when a hash says the game changed them |
 | `surfaces.c` | what the game draws into; lives on the card and can be larger than the game's picture |

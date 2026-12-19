@@ -1,8 +1,8 @@
 # Privacy
 
 The Found Expedition collects nothing. The game program never opens a
-network connection. Building it downloads two libraries from GitHub, SDL3
-and glslang, the first time.
+network connection. Building it downloads three libraries from GitHub the
+first time: SDL3, glslang and SPIRV-Cross.
 
 Saved games and the game's cache go to one folder on your computer
 ([where](docs/development.md#running)). When you report a problem, you

@@ -25,7 +25,8 @@ metadata:
   answers that only this game needs are in `runtime/imports.c` instead.
 - The renderer uses SDL3's GPU interface, not OpenGL (deprecated on macOS)
   and not Vulkan directly (macOS would need a translation layer, and it is
-  far more code for no speed). It draws with Direct3D 12, Vulkan or Metal.
+  far more code for no speed). It draws with Vulkan, Direct3D 12 or Metal;
+  Vulkan is the default because Microsoft's shader compiler stutters.
 - Vertex programs and register combiners become GLSL and then SPIR-V while
   the game runs. Running vertex programs on the CPU and passing on finished
   triangles, as the toolkit's own back end interface does, would keep the

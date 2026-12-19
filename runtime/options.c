@@ -46,7 +46,7 @@ static void usage(const char *program)
            "  --mute           no sound\n"
            "  --window-size N  1 to 8 times 640x480, 2 when left out\n"
            "  --render-scale N pictures are drawn N times larger than on the Xbox, 1 to 8\n"
-           "  --gpu NAME       vulkan; the system's choice when left out\n"
+           "  --gpu NAME       vulkan, direct3d12 or metal; the best there is when left out\n"
            "  --software       draw on the CPU with the toolkit's renderer, slow\n"
            "  --shots DIR      save the picture to DIR once a second\n"
            "  --dump-threads N print every thread's calls every N seconds\n"

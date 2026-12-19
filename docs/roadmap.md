@@ -25,11 +25,12 @@ the order.
 
 ## 3. Playable from start to end
 
-- [x] Full speed: our own renderer on the graphics card (Vulkan)
+- [x] Full speed: our own renderer on the graphics card (Vulkan, Direct3D 12)
 - [x] 50 Hz for the European discs
 - [x] Menu and first level on the German and European version
 - [ ] Controller, and the keyboard as a stand-in
-- [ ] Sound effects, streamed music and speech
+- [ ] Sound effects, streamed music and speech: a recording has sound from the
+      logos to the first level without gaps, but nobody has listened yet
 - [ ] First level without a stop
 - [ ] Saving and loading
 - [ ] The extras, with the old Atari games in them
@@ -38,8 +39,7 @@ the order.
 
 ## 4. Linux and macOS
 
-- [ ] The renderer with Metal on macOS, and with Direct3D 12 as a choice on
-      Windows: both need the shaders in another language
+- [ ] The renderer with Metal, whose shader translation is written but untried
 - [ ] Linux build in the CI for our own code and the toolkit (no game there)
 - [ ] The game at the same point on Linux
 - [ ] The game at the same point on macOS, Apple Silicon first

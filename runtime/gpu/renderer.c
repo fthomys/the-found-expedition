@@ -783,8 +783,14 @@ int gpu_start(const GpuOptions *options)
         .present = present
     };
 
-    device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, getenv("FE_GPU_DEBUG") != NULL,
-                                 options->driver);
+    const bool debug = getenv("FE_GPU_DEBUG") != NULL;
+
+    /* Vulkan first: Microsoft's shader compiler is slow enough to be seen as a
+     * stutter when something new appears. */
+    if (!options->driver)
+        device = SDL_CreateGPUDevice(shader_formats(), debug, "vulkan");
+    if (!device)
+        device = SDL_CreateGPUDevice(shader_formats(), debug, options->driver);
     if (!device) {
         fprintf(stderr, "[GPU] %s\n", SDL_GetError());
         return 0;

@@ -41,6 +41,7 @@ set(RUNTIME_SOURCES
     runtime/gpu/pixel_shader.c
     runtime/gpu/renderer.c
     runtime/gpu/shader_compiler.c
+    runtime/gpu/shader_cross.c
     runtime/gpu/surfaces.c
     runtime/gpu/text.c
     runtime/gpu/textures.c
@@ -71,9 +72,9 @@ foreach(version germany europe usa)
     )
     target_include_directories(${target} PRIVATE runtime "${generated}" ${TOOLKIT_DIR}/include)
     target_link_libraries(${target} PRIVATE xboxrecomp SDL3::SDL3 glslang SPIRV
-        glslang-default-resource-limits)
+        glslang-default-resource-limits spirv-cross-c)
     if(WIN32)
-        target_link_libraries(${target} PRIVATE d3d11 dxgi dxguid winmm dbghelp)
+        target_link_libraries(${target} PRIVATE d3d11 d3dcompiler dxgi dxguid winmm dbghelp)
     endif()
     if(MSVC)
         target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)

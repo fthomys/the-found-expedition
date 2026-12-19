@@ -9,7 +9,7 @@ European or the US one, or several. Put the `.iso` files into `orig/`.
 
 | System | What to install |
 |---|---|
-| All | Python 3.10 or newer with `pip install capstone`, CMake 3.28 or newer, GNU Make, a graphics card with Vulkan |
+| All | Python 3.10 or newer with `pip install capstone`, CMake 3.28 or newer, GNU Make, a graphics card with Vulkan, Direct3D 12 or Metal |
 | Windows | Visual Studio 2022 or newer with "Desktop development with C++", which includes Ninja |
 | Linux | GCC or Clang, Ninja, and `bash xboxrecomp/tools/linux/install_deps.sh` (SDL2, libepoxy, OpenSSL, ffmpeg) |
 | macOS | Clang, Ninja, and `bash xboxrecomp/tools/macos/setup.sh` |
@@ -31,7 +31,8 @@ make check                # dashes, dead links, files of the game
 make clean                # build/, and clean-gen for gen/
 ```
 
-The first build downloads SDL3 and glslang (`cmake/Dependencies.cmake`).
+The first build downloads SDL3, glslang and SPIRV-Cross
+(`cmake/Dependencies.cmake`).
 
 `make` calls `tools/recompile.py` and `tools/build.py`, which work without
 it as well. `build.py` finds Visual Studio by itself, so any shell will do.
@@ -57,7 +58,7 @@ make run GAME=germany ARGS="--render-scale 2 --window-size 3"
 | `--dump-threads N` | print the call stack of every thread every `N` seconds (Windows) |
 | `--window-size N` | 1 to 8 times 640x480, default 2 |
 | `--render-scale N` | draw the picture `N` times larger than the Xbox did, default 1 |
-| `--gpu NAME` | `vulkan`, the only one so far |
+| `--gpu NAME` | `vulkan`, `direct3d12` (Windows) or `metal` (macOS); default Vulkan where there is one |
 | `--software` | draw on the CPU with the toolkit's renderer, a few frames a second |
 
 Any `RECOMP_*` variable of
@@ -78,9 +79,16 @@ python tools/run.py usa --window                     # with the window
 ```
 
 `FE_GPU_DEBUG=1` turns on SDL's checks and, where they are installed,
-Vulkan's validation layers.
+Vulkan's validation layers, and prints how long each shader took.
 `FE_GPU_SURFACES=DIR` saves everything the game draws into, such as shadow
 textures, together with each picture of `--shots`.
+
+Sound can be judged without a speaker:
+
+```
+python tools/run.py usa --env RECOMP_AUDIO_WAV=build/runs/usa.wav
+python tools/sound.py build/runs/usa.wav --picture   # loudness, holes, spectrogram
+```
 
 The pictures show the game's artwork: look at them, never commit them.
 
