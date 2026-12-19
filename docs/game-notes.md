@@ -126,6 +126,29 @@ GPU stops and interrupts. The low five bits choose the job:
 | 6, 7 | callback: function in register 0x401A88, context in 0x40186C |
 | 9 | write register: offset in 0x401A88, value in 0x40186C |
 
+### A frame
+
+Surfaces as the GPU is told them (physical addresses, the same in all three
+versions up to the first level; the last three seen in the US version):
+
+| Address | What |
+|---|---|
+| 0x00104000 | the scene, 640x480 in 32 bits; scenes with black bars clip it to 640x448 from line 16 |
+| 0x00488000 | its depth buffer, 24 bits and stencil |
+| 0x00230000, 0x0035C000 | back buffers; one triangle copies the scene into them |
+| 0x01A0A000 | shadow texture, 64x64, swizzled: white where the figure is |
+
+- A frame of the first level has about 650 batches and 37,000 vertices,
+  nearly all strips.
+- Everything from the logos to the first level goes through vertex
+  programs and register combiners (one or two stages). The fixed vertex
+  pipeline, fog, stencil, anti-aliasing and visibility tests were not used.
+- Textures there: DXT1, DXT3, 8-bit palette, L8, and 32 bits for surfaces.
+- A vertex stream with stride 0 gives all vertices the same value. Colours
+  arrive that way; read as missing, the glow of fire and hands disappears.
+- D3D clears a swizzled texture by calling it linear for that moment
+  (surface format type 1 instead of 2) with the size bits still set.
+
 ### Films
 
 The game has a film class of its own (methods from 0x002EBB00 on). Per
