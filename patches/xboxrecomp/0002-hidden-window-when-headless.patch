@@ -1,0 +1,18 @@
+Keep the window hidden with RECOMP_HEADLESS on Windows
+
+The variable is documented as "no window" and only the SDL presenter read it.
+A title that plays films through PVIDEO waits for the presenter to take each
+frame in, so a run without a window needs the presenter, not the window.
+
+--- a/src/video/fb_present.c
++++ b/src/video/fb_present.c
+@@ -531,7 +531,8 @@
+                 break;
+         }
+         hwnd = CreateWindowExA(0, "XboxRecompFramebuffer", "Xbox Recomp - Framebuffer",
+-                               WS_OVERLAPPEDWINDOW | WS_VISIBLE,
++                               /* Hidden, it still takes in the overlay. */
++                               WS_OVERLAPPEDWINDOW | (getenv("RECOMP_HEADLESS") ? 0 : WS_VISIBLE),
+                                work.left + ((work.right - work.left) - (r.right - r.left)) / 2,
+                                work.top + ((work.bottom - work.top) - (r.bottom - r.top)) / 2,
+                                r.right - r.left, r.bottom - r.top,
