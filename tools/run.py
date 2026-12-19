@@ -30,7 +30,8 @@ NOTEWORTHY = re.compile(r"\[(CRASH|UNIMPL|STUB|WAIT|WATCHDOG|ICALL)\]|not found 
                         r"unimplemented|unhandled|NOT FOUND|missing", re.IGNORECASE)
 
 
-def bmp_to_png(path):
+def read_bmp(path):
+    """Width and the rows of an uncompressed picture, top first, as RGB."""
     data = path.read_bytes()
     offset, = struct.unpack_from("<I", data, 10)
     width, height = struct.unpack_from("<ii", data, 18)
@@ -42,17 +43,44 @@ def bmp_to_png(path):
         pixels = data[row:row + width * step]
         rgb = bytearray(3 * width)
         rgb[0::3], rgb[1::3], rgb[2::3] = pixels[2::step], pixels[1::step], pixels[0::step]
-        rows.append(b"\0" + rgb)
+        rows.append(bytes(rgb))
+    return width, rows
 
+
+def write_png(path, width, rows):
     def chunk(kind, body):
         return (struct.pack(">I", len(body)) + kind + body
                 + struct.pack(">I", zlib.crc32(kind + body)))
 
-    path.with_suffix(".png").write_bytes(
+    path.write_bytes(
         b"\x89PNG\r\n\x1a\n"
-        + chunk(b"IHDR", struct.pack(">IIBBBBB", width, abs(height), 8, 2, 0, 0, 0))
-        + chunk(b"IDAT", zlib.compress(b"".join(rows), 6)) + chunk(b"IEND", b""))
-    path.unlink()
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", width, len(rows), 8, 2, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(b"".join(b"\0" + row for row in rows), 6))
+        + chunk(b"IEND", b""))
+
+
+def convert_pictures(folder):
+    """Turn the pictures into PNGs, and at most 24 of them into sheet.png."""
+    pictures = sorted(folder.glob("shot-*.bmp"))
+    step = max(1, -(-len(pictures) // 24))
+    columns, lines = 6, []
+    for number, path in enumerate(pictures):
+        try:
+            width, rows = read_bmp(path)
+        except struct.error:
+            continue  # cut off when the run was stopped
+        write_png(path.with_suffix(".png"), width, rows)
+        path.unlink()
+        if number % step:
+            continue
+        small = [b"".join(row[x:x + 3] for x in range(0, 3 * width, 9)) for row in rows[::3]]
+        if number // step % columns == 0:
+            lines.append([b""] * len(small))
+        lines[-1] = [a + b for a, b in zip(lines[-1], small)]
+    if lines:
+        wide = max(len(row) for line in lines for row in line)
+        write_png(folder / "sheet.png", wide // 3,
+                  [row.ljust(wide, b"\0") for line in lines for row in line])
 
 
 def run(version, args, results):
@@ -95,8 +123,7 @@ def run(version, args, results):
               "stopped at the time limit" if seconds >= args.seconds else
               f"ended by itself with exit code {code & 0xffffffff:#x}")
     results[version] = (log, f"{ending} after {seconds:.0f} s")
-    for frame in folder.glob("shot-*.bmp"):
-        bmp_to_png(frame)
+    convert_pictures(folder)
 
 
 def report(version, log, ending, lines):
@@ -111,7 +138,8 @@ def report(version, log, ending, lines):
                     (text[crash:crash + 30] if crash is not None else text[-lines:])))
     frames = sorted(log.parent.glob("shot-*.png"))
     if frames:
-        print(f"  {len(frames)} pictures, one a second, last {frames[-1].relative_to(ROOT)}")
+        print(f"  {len(frames)} pictures, one a second, overview in "
+              f"{(log.parent / 'sheet.png').relative_to(ROOT)}")
 
 
 def main():
