@@ -7,29 +7,28 @@ The rules for changes are in [CONTRIBUTING.md](../CONTRIBUTING.md).
 You need your own disc of the Xbox game as an image: the German, the
 European or the US one, or several. Put the `.iso` files into `orig/`.
 
-| System | What to install |
-|---|---|
-| All | Python 3.10 or newer with `pip install capstone`, CMake 3.28 or newer, GNU Make, a graphics card with Vulkan, Direct3D 12 or Metal |
-| Windows | Visual Studio 2022 or newer with "Desktop development with C++", which includes Ninja |
-| Linux | see below |
-| macOS | Clang, Ninja, and `bash xboxrecomp/tools/macos/setup.sh` |
-
 ```
 git clone --recurse-submodules git@github.com:fthomys/found-expedition.git
+cd found-expedition
+make deps
 ```
 
-On Linux, from the project folder. The second line is for Debian and Ubuntu;
-[SDL lists](https://github.com/libsdl-org/SDL/blob/main/docs/README-linux.md#build-dependencies)
-what Fedora and Arch call the same packages. Nobody has built the game on
-Linux yet, and the [roadmap](roadmap.md#4-linux-and-macos) says what is known
-to stand in the way.
+`make deps` (`tools/deps.py`) recognises the system and installs the rest;
+`python tools/deps.py --list` only shows what it would do.
 
-```
-bash xboxrecomp/tools/linux/install_deps.sh     # compiler, SDL2, libepoxy, OpenSSL, ffmpeg
-sudo apt install ninja-build python3-venv libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev libdecor-0-dev libegl1-mesa-dev libdrm-dev libgbm-dev libasound2-dev libpulse-dev libpipewire-0.3-dev libudev-dev libdbus-1-dev
-python3 -m venv .venv && . .venv/bin/activate
-pip install capstone
-```
+| System | Needed before | What it installs |
+|---|---|---|
+| Windows | Python 3.10 or newer, GNU Make, Visual Studio 2022 or newer with "Desktop development with C++" | the Python package `capstone`; says so if Visual Studio is missing |
+| Linux | Python 3.10 or newer, GNU Make, Git | the compiler, CMake, Ninja and the headers for the toolkit and SDL3, with the package manager of Debian, Ubuntu, Fedora or Arch; `capstone` in `.venv`, and a newer CMake there if the system's is older than 3.28 |
+| Aurora, Bazzite, Silverblue | Distrobox, which they bring along | a container `found-expedition` with the packages of Fedora; `make` and `make run` then work in it by themselves |
+| macOS | Xcode's command line tools, Python 3.10 or newer, Homebrew | CMake, Ninja, SDL2 and libepoxy; `capstone` in `.venv` |
+
+Without GNU Make on the system, `python3 tools/deps.py` does the same as
+`make deps`.
+
+The graphics card needs a driver for Vulkan, Direct3D 12 or Metal. Nobody has
+built the game on Linux or macOS yet, and the
+[roadmap](roadmap.md#4-linux-and-macos) says what is known to stand in the way.
 
 ## Building
 

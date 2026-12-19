@@ -1,5 +1,6 @@
 # The Found Expedition: Pitfall: The Lost Expedition (Xbox) recompilation.
 #
+#   make deps        install what building needs, on Windows, macOS and Linux
 #   make             unpack the discs in orig/, translate them to C and build
 #   make run         build and start the game, GAME=usa picks the version and
 #                    ARGS="--render-scale 2" passes options on
@@ -27,7 +28,14 @@ ifeq ($(OS),Windows_NT)
 PYTHON ?= python
 EXE := .exe
 else
-PYTHON ?= python3
+# make deps puts the Python packages into .venv
+PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
+# Read-only systems such as Aurora build and play in the container of make deps
+ifneq ($(wildcard /run/ostree-booted),)
+ifeq ($(wildcard /run/.containerenv),)
+BOX := distrobox enter --name found-expedition --
+endif
+endif
 endif
 
 VERSIONS := $(patsubst orig/%/default.xbe,%,$(wildcard orig/*/default.xbe))
@@ -35,22 +43,25 @@ PLAY := $(or $(GAME),$(firstword $(VERSIONS)))
 # The recipes also run in cmd.exe, which has no rm
 REMOVE = $(PYTHON) -c "import shutil, sys; [shutil.rmtree(d, ignore_errors=True) for d in sys.argv[1:]]"
 
-.PHONY: all translate run test report check clean clean-gen help
+.PHONY: all deps translate run test report check clean clean-gen help
 
 all: translate
-	$(PYTHON) tools/build.py --preset $(PRESET) $(if $(JOBS),-j $(JOBS)) $(GAME)
+	$(BOX) $(PYTHON) tools/build.py --preset $(PRESET) $(if $(JOBS),-j $(JOBS)) $(GAME)
+
+deps:
+	$(if $(filter Windows_NT,$(OS)),$(PYTHON),python3) tools/deps.py
 
 translate:
-	@$(PYTHON) tools/recompile.py $(if $(ISO),--iso "$(ISO)") $(GAME)
+	@$(BOX) $(PYTHON) tools/recompile.py $(if $(ISO),--iso "$(ISO)") $(GAME)
 
 run: all
-	"build/$(PRESET)/bin/found-expedition-$(PLAY)$(EXE)" --game orig/$(PLAY) $(ARGS)
+	$(BOX) "build/$(PRESET)/bin/found-expedition-$(PLAY)$(EXE)" --game orig/$(PLAY) $(ARGS)
 
 test: all
-	$(PYTHON) tools/run.py --preset $(PRESET) --seconds $(SECONDS) $(or $(GAME),$(VERSIONS)) $(ARGS)
+	$(BOX) $(PYTHON) tools/run.py --preset $(PRESET) --seconds $(SECONDS) $(or $(GAME),$(VERSIONS)) $(ARGS)
 
 report: translate
-	$(PYTHON) tools/coverage.py
+	$(BOX) $(PYTHON) tools/coverage.py
 
 check:
 	$(PYTHON) tools/check.py

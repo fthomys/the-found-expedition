@@ -46,6 +46,9 @@ def main():
     if sys.platform == "win32" and not shutil.which("cl"):
         env = visual_studio_environment()
     search = env.get("PATH") or env.get("Path")
+    if sys.platform != "win32":
+        # tools/deps.py puts a newer CMake next to this Python when the system's is too old.
+        search = env["PATH"] = f"{Path(sys.executable).parent}{os.pathsep}{search}"
     cmake = shutil.which("cmake", path=search)
     if not cmake:
         raise SystemExit("CMake not found.")

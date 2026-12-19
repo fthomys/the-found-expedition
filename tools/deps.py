@@ -1,0 +1,153 @@
+"""Install what building the game needs: python tools/deps.py, or make deps.
+
+    python tools/deps.py            install
+    python tools/deps.py --list     only print the commands
+
+Linux (Debian, Ubuntu, Fedora, Arch and their relatives): through the system's
+package manager, which asks for the password. macOS: through Homebrew. Both get
+a Python environment in .venv, which make uses by itself, with a newer CMake if
+the system's is too old. Windows: the Python package, and a word on what else is
+missing.
+
+Aurora, Bazzite, Silverblue and other read-only Fedoras: a Distrobox container
+with the packages in it. The Makefile builds and plays in there.
+"""
+
+import os
+import platform
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CMAKE_NEEDED = (3, 28)
+# The Makefile uses the same name.
+BOX = "found-expedition"
+
+# The toolkit links SDL2, libepoxy and OpenSSL. SDL3 is built from source and
+# leaves out every part of the system whose headers are missing.
+LINUX = {
+    "debian": (["sudo", "apt-get", "install", "-y"], """
+        build-essential git cmake ninja-build pkg-config python3-venv
+        libsdl2-dev libepoxy-dev libssl-dev libgl1-mesa-dev
+        libvulkan1 mesa-vulkan-drivers
+        libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev
+        libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev libdecor-0-dev
+        libegl1-mesa-dev libdrm-dev libgbm-dev libasound2-dev libpulse-dev
+        libpipewire-0.3-dev libudev-dev libdbus-1-dev"""),
+    "fedora": (["sudo", "dnf", "install", "-y"], """
+        gcc gcc-c++ make git cmake ninja-build pkgconf-pkg-config python3
+        SDL2-devel libepoxy-devel openssl-devel mesa-libGL-devel
+        vulkan-loader mesa-vulkan-drivers
+        libX11-devel libXext-devel libXrandr-devel libXcursor-devel libXfixes-devel
+        libXi-devel libXScrnSaver-devel libXtst-devel libxkbcommon-devel wayland-devel
+        wayland-protocols-devel libdecor-devel mesa-libEGL-devel libdrm-devel
+        mesa-libgbm-devel alsa-lib-devel pulseaudio-libs-devel pipewire-devel
+        systemd-devel dbus-devel"""),
+    "arch": (["sudo", "pacman", "-S", "--needed", "--noconfirm"], """
+        base-devel git cmake ninja python sdl2-compat libepoxy openssl
+        vulkan-icd-loader libx11 libxext libxrandr libxcursor libxfixes libxi libxss
+        libxtst libxkbcommon wayland wayland-protocols libdecor mesa libdrm alsa-lib
+        libpulse pipewire dbus"""),
+}
+MACOS = ["cmake", "ninja", "sdl2", "libepoxy"]
+
+
+def os_release():
+    path = Path("/etc/os-release")
+    text = path.read_text() if path.exists() else ""
+    return dict(re.findall(r'^([A-Z_]+)="?([^"\n]*)"?$', text, re.MULTILINE))
+
+
+def linux_family(release):
+    names = f"{release.get('ID', '')} {release.get('ID_LIKE', '')}".split()
+    relatives = {"debian": {"debian", "ubuntu"}, "arch": {"arch", "archlinux"},
+                 "fedora": {"fedora", "rhel", "centos"}}
+    return next((family for family, ids in relatives.items() if ids & set(names)), None)
+
+
+def is_read_only():
+    in_container = Path("/run/.containerenv").exists() or Path("/.dockerenv").exists()
+    return Path("/run/ostree-booted").exists() and not in_container
+
+
+def system_commands():
+    if sys.platform == "darwin":
+        return [["brew", "install", *MACOS]]
+    family = linux_family(os_release())
+    if not family:
+        sys.exit("Unknown Linux. Install these by hand, under the names it has for them:\n"
+                 + " ".join(LINUX["debian"][1].split()))
+    install, packages = LINUX[family]
+    refresh = [["sudo", "apt-get", "update"]] if family == "debian" else []
+    return [*refresh, [*install, *packages.split()]]
+
+
+def box_commands():
+    version = os_release().get("VERSION_ID", "")
+    image = f"registry.fedoraproject.org/fedora-toolbox:{version if version.isdigit() else 'latest'}"
+    nvidia = ["--nvidia"] if Path("/proc/driver/nvidia/version").exists() else []
+    return [["distrobox", "create", "--yes", "--name", BOX, "--image", image, *nvidia],
+            ["distrobox", "enter", "--name", BOX, "--", "bash", "-c",
+             "sudo dnf install -y python3 && python3 tools/deps.py"]]
+
+
+def cmake_is_new_enough():
+    cmake = shutil.which("cmake")
+    if not cmake:
+        return False
+    version = subprocess.run([cmake, "--version"], capture_output=True, text=True).stdout
+    found = re.search(r"(\d+)\.(\d+)", version)
+    return bool(found) and tuple(map(int, found.groups())) >= CMAKE_NEEDED
+
+
+def run(command, listing):
+    print("$ " + shlex.join(map(str, command)), flush=True)
+    if not listing and subprocess.run(command, cwd=ROOT).returncode:
+        sys.exit("That failed. Fix it and run this again; what is installed stays.")
+
+
+def install_unix(listing):
+    if is_read_only():
+        if not shutil.which("distrobox"):
+            sys.exit("This system is read-only. Install Distrobox first: https://distrobox.it")
+        for command in box_commands():
+            run(command, listing)
+        return
+    for command in system_commands():
+        run(command, listing)
+    python = ROOT / ".venv" / "bin" / "python"
+    if not python.exists():
+        run([sys.executable, "-m", "venv", ".venv"], listing)
+    wanted = ["capstone"] if cmake_is_new_enough() else ["capstone", "cmake"]
+    run([python, "-m", "pip", "install", "--quiet", *wanted], listing)
+
+
+def install_windows(listing):
+    run([sys.executable, "-m", "pip", "install", "--quiet", "capstone"], listing)
+    installer = Path(os.environ["ProgramFiles(x86)"]) / "Microsoft Visual Studio" / "Installer"
+    studio = installer / "vswhere.exe"
+    found = studio.exists() and subprocess.run(
+        [studio, "-latest", "-products", "*", "-property", "installationPath",
+         "-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64"],
+        capture_output=True, text=True).stdout.strip()
+    if not found:
+        print('Missing: Visual Studio with "Desktop development with C++", from '
+              "https://visualstudio.microsoft.com/downloads/")
+
+
+def main():
+    listing = "--list" in sys.argv[1:]
+    if sys.version_info < (3, 10):
+        sys.exit(f"Python 3.10 or newer is needed, this is {platform.python_version()}.")
+    if not (ROOT / "xboxrecomp" / "tools").exists():
+        run(["git", "submodule", "update", "--init", "--recursive"], listing)
+    install_windows(listing) if sys.platform == "win32" else install_unix(listing)
+    print("Ready. Put the image of your disc into orig/, then run make.")
+
+
+if __name__ == "__main__":
+    main()

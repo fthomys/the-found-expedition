@@ -26,11 +26,13 @@ Windows is the system it is developed on. Linux and macOS are planned.
 
 ## Trying it
 
-With [the tools installed](docs/development.md#setup):
+[What has to be there first](docs/development.md#setup) depends on the system;
+`make deps` installs the rest.
 
 ```
 git clone --recurse-submodules git@github.com:fthomys/found-expedition.git
 cd found-expedition
+make deps
 # put your disc image into orig/
 make
 make run
