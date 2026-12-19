@@ -9,11 +9,13 @@ Homebrew. Both get a Python environment in .venv, which make uses by itself, wit
 a newer CMake if the system's is too old. Windows: the Python package, and a word
 on what else is missing.
 
-Aurora, Bazzite, Silverblue and other read-only Fedoras: nothing more when all
-packages are there. Otherwise a Distrobox container with the packages in it; the
-file .box then tells the Makefile to build and play in there.
+Read-only systems (Aurora, Bazzite, Silverblue, SteamOS, openSUSE Aeon and so on):
+nothing more when all packages are there. Otherwise a Distrobox container of
+Fedora with the packages in it; the file .box then tells the Makefile to build and
+play in there.
 """
 
+import errno
 import os
 import platform
 import re
@@ -28,6 +30,7 @@ CMAKE_NEEDED = (3, 28)
 # The Makefile uses the same name, and the box only while the marker is there.
 BOX = "found-expedition"
 BOX_MARKER = ROOT / ".box"
+BOX_IMAGE = "registry.fedoraproject.org/fedora-toolbox:45"
 
 # The toolkit links SDL2, libepoxy and OpenSSL. SDL3 is built from source and
 # leaves out every part of the system whose headers are missing.
@@ -72,8 +75,18 @@ def linux_family(release):
 
 
 def is_read_only():
-    in_container = Path("/run/.containerenv").exists() or Path("/.dockerenv").exists()
-    return Path("/run/ostree-booted").exists() and not in_container
+    if Path("/run/.containerenv").exists() or Path("/.dockerenv").exists():
+        return False
+    if Path("/run/ostree-booted").exists():
+        return True
+    # A read-only file system says so before anyone asks about permissions.
+    probe = "/usr/.found-expedition"
+    try:
+        os.mkdir(probe)
+        os.rmdir(probe)
+    except OSError as error:
+        return error.errno == errno.EROFS
+    return False
 
 
 def is_installed(family, package):
@@ -87,15 +100,6 @@ def is_installed(family, package):
     return result.returncode == 0 and (family != "debian" or result.stdout == "installed")
 
 
-def missing_packages():
-    """The family of this Linux and the packages it still needs."""
-    family = linux_family(os_release())
-    if not family:
-        sys.exit("Unknown Linux. Install these by hand, under the names it has for them:\n"
-                 + " ".join(LINUX["debian"][1].split()))
-    return family, [p for p in LINUX[family][1].split() if not is_installed(family, p)]
-
-
 def install_commands(family, packages):
     if not packages:
         return []
@@ -104,10 +108,8 @@ def install_commands(family, packages):
 
 
 def box_commands():
-    version = os_release().get("VERSION_ID", "")
-    image = f"registry.fedoraproject.org/fedora-toolbox:{version if version.isdigit() else 'latest'}"
     nvidia = ["--nvidia"] if Path("/proc/driver/nvidia/version").exists() else []
-    return [["distrobox", "create", "--yes", "--name", BOX, "--image", image, *nvidia],
+    return [["distrobox", "create", "--yes", "--name", BOX, "--image", BOX_IMAGE, *nvidia],
             ["distrobox", "enter", "--name", BOX, "--", "bash", "-c",
              "sudo dnf install -y python3 && python3 tools/deps.py"]]
 
@@ -129,7 +131,8 @@ def run(command, listing):
 
 def make_box(listing):
     if not shutil.which("distrobox"):
-        sys.exit("This system is read-only. Install Distrobox first: https://distrobox.it")
+        sys.exit("This system is read-only, so the packages need a container.\n"
+                 "Install Distrobox first, then run this again: https://distrobox.it")
     for command in box_commands():
         run(command, listing)
     if not listing:
@@ -140,13 +143,18 @@ def install_unix(listing):
     if sys.platform == "darwin":
         commands = [["brew", "install", *MACOS]]
     else:
-        family, packages = missing_packages()
+        family, read_only = linux_family(os_release()), is_read_only()
+        if not family and read_only:
+            return make_box(listing)
+        if not family:
+            sys.exit("Unknown Linux. Install these by hand, under the names it has for them:\n"
+                     + " ".join(LINUX["debian"][1].split()))
+        packages = [p for p in LINUX[family][1].split() if not is_installed(family, p)]
         print("Missing: " + " ".join(packages) if packages else "All packages are there.")
-        if is_read_only():
-            if packages:
-                return make_box(listing)
-            if not listing:
-                BOX_MARKER.unlink(missing_ok=True)
+        if read_only and packages:
+            return make_box(listing)
+        if read_only and not listing:
+            BOX_MARKER.unlink(missing_ok=True)
         commands = install_commands(family, packages)
     for command in commands:
         run(command, listing)
