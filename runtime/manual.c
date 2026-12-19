@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "crash.h"
+
 /* Counts repeats per address and says when to print: at 1, 10, 100 and so on.
  * A bad pointer usually sits in a loop, and the growing count shows that. */
 static uint64_t seen(uint32_t va)
@@ -34,6 +36,8 @@ void recomp_icall_fail_log(uint32_t va)
     for (uint32_t i = 12; i < 16; i++)
         fprintf(stderr, " %08X", g_icall_trace[(g_icall_trace_idx + i) & 15]);
     fprintf(stderr, "\n");
+    if (hits == 1)
+        crash_print_calls();
 }
 
 void recomp_icall_not_code_log(uint32_t va)
@@ -43,6 +47,8 @@ void recomp_icall_not_code_log(uint32_t va)
     if (hits)
         fprintf(stderr, "[ICALL] target 0x%08X is not code, skipped %llu times\n", va,
                 (unsigned long long)hits);
+    if (hits == 1)
+        crash_print_calls();
 }
 
 void recomp_unimpl(const char *text, uint32_t va)

@@ -69,6 +69,14 @@ static void print_host_stack(CONTEXT context)
     }
 }
 
+void crash_print_calls(void)
+{
+    CONTEXT context;
+
+    RtlCaptureContext(&context);
+    print_host_stack(context);
+}
+
 static LONG CALLBACK on_exception(PEXCEPTION_POINTERS info)
 {
     const EXCEPTION_RECORD *record = info->ExceptionRecord;
@@ -105,6 +113,11 @@ void crash_handler_install(void)
 
 #include <signal.h>
 #include <string.h>
+
+void crash_print_calls(void)
+{
+    crash_print_guest_state();
+}
 
 static void on_signal(int signal_number, siginfo_t *info, void *context)
 {
