@@ -13,7 +13,7 @@ without an emulator.
 
 In development. The game runs from the logos through the menu into the
 first level at full speed, saves and loads, and every level has been started
-and run for a few seconds. Nobody has played it through yet.
+and run for a few seconds. It plays well so far, but nobody has played it through yet.
 What works and what comes next is in the [roadmap](docs/roadmap.md).
 
 | Disc | Seen working |

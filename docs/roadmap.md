@@ -28,9 +28,11 @@ the order.
 - [x] Full speed: our own renderer on the graphics card (Vulkan, Direct3D 12)
 - [x] 50 Hz for the European discs
 - [x] Menu and first level on the German and European version
-- [ ] Controller, and the keyboard as a stand-in
-- [ ] Sound effects, streamed music and speech: a recording has sound from the
-      logos to the first level without gaps, but nobody has listened yet
+- [x] Controls, played by the owner
+- [ ] The keyboard as a stand-in for the controller
+- [x] Sound effects, streamed music and speech, by ear
+- [ ] The sound modes in the options: the console reports stereo. Whether Dolby
+      Pro Logic II, mono and Dolby Digital do anything has not been looked at
 - [ ] First level without a stop
 - [x] Saving and loading, tried in the first level on every version
 - [x] Every level loads and runs on every version (`tools/levels.py`), twelve
@@ -77,6 +79,5 @@ the order.
 
 - [ ] Is the final name free to use? "The Found Expedition" is the
       working title
-- [ ] Is there a Mac to test on?
 - [ ] The licence duties of the LGPL parts before a release
       ([CREDITS.md](../CREDITS.md))
