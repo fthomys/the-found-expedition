@@ -92,7 +92,8 @@ the order.
 - [ ] Saved games as on a PC: one file per place with date, level and playing time
       in its name, backups, and reading the ones of the Xbox. They are in the
       user's folder already, but laid out as on the console's hard disk
-- [ ] Skipping logos and films
+- [x] A quick start, straight to the title screen: no legal notice, no logos, no
+      film before the title. The way of 2004 is a choice on the page "Game"
 - [ ] Button pictures that match the controller in use. The Xbox's black and
       white buttons are LB and RB today and have to look like it, its L and R
       are LT and RT. A PlayStation controller is recognised and gets its own
@@ -101,10 +102,11 @@ the order.
       mouse later
 - [x] Settings in one place, kept for the next start, that take effect while the
       game runs. The first start has the good picture, not the Xbox's
-- [x] "The Found Expedition" as an entry of its own below Video in the game's
-      options, drawn by the game in Harry's notebook, with the picture: As in
-      2004, Good, Best or Custom, and what is behind them
-- [ ] More pages there: window and monitor, sound, controls, game
+- [x] "The Found Expedition" as an entry of its own in the main menu and the pause
+      menu, drawn by the game in Harry's notebook, with pages for the picture (As in
+      2004, Good, Best or Custom, and what is behind them) and the game
+- [x] "Exit Game" in the main menu, which ends the program after a question
+- [ ] More pages there: window and monitor, sound, controls
 - [x] F10 switches between the picture of 2004 and ours while playing
 - [ ] A photo mode: stop the game, move the camera, hide the display, save a
       picture at full size

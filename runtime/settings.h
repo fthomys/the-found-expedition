@@ -12,6 +12,7 @@ typedef enum {
     SETTING_RENDER_SCALE,       /* times 640x480, 0: as large as the window */
     SETTING_ANTI_ALIASING,      /* samples a pixel */
     SETTING_ANISOTROPY,
+    SETTING_QUICK_START,        /* no legal notice, logos and film before the title */
     SETTINGS
 } SettingId;
 

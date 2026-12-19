@@ -56,7 +56,10 @@ The programs are `build/<preset>/bin/the-found-expedition-<version>`.
 
 On a 16-thread machine, `make` takes nine minutes from a fresh clone to one
 finished version. Translating all three takes about four and a half of them,
-and the generated code is 114 MB of C per version.
+and the generated code is 114 MB of C per version. After a new hook in
+`runtime/manual_<version>.c` all three take two minutes: the translation runs
+again, but only the files with the hooked functions are compiled. A change
+elsewhere in `runtime/` takes seconds.
 
 ## Running
 
@@ -88,6 +91,7 @@ well, which then counts for this run only:
 | `--render-scale N` | 0 | the picture is drawn 1 to 8 times larger than on the Xbox; 0 for as large as the window |
 | `--anti-aliasing N` | 4 | smooth edges with 2, 4 or 8 samples a pixel, leaves and grass included; 1 is off |
 | `--anisotropy N` | 16 | textures stay sharp at an angle, 2 to 16; 1 is off |
+| `--quick-start N` | 1 | straight to the title screen; 0 shows the legal notice, the logos and the film first |
 
 Any `RECOMP_*` variable of
 [the toolkit](../xboxrecomp/docs/runtime/environment-variables.md) set in
@@ -145,7 +149,9 @@ python tools/compare_options.py usa a05 "--original-picture 1" "--render-scale 3
 ```
 
 Buttons are pressed with the toolkit's `RECOMP_PAD_SCRIPT`, such as
-`--env "RECOMP_PAD_SCRIPT=27000:start,31000:start"`.
+`--env "RECOMP_PAD_SCRIPT=6000:start,10000:down"`. The title screen is there two
+seconds after the start; with `--quick-start 0` the films come first, which takes
+more than half a minute.
 
 `tools/compare_pictures.py 60 70` puts the pictures of all versions at these
 seconds into one file. `tools/show_code.py usa 14F790` prints the machine code

@@ -25,6 +25,7 @@ static Setting settings[SETTINGS] = {
     [SETTING_RENDER_SCALE] = { "render-scale", 0, 8, 0, 0, { 0 } },
     [SETTING_ANTI_ALIASING] = { "anti-aliasing", 1, 8, 4, 4, { 4 } },
     [SETTING_ANISOTROPY] = { "anisotropy", 1, 16, 16, 16, { 16 } },
+    [SETTING_QUICK_START] = { "quick-start", 0, 1, 1, 1, { 1 } },
 };
 
 static char path[1200];

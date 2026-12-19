@@ -65,7 +65,8 @@ accepts only the `default.xbe` it was made from.
 | `files.c` | lets other programs read a file the game opened for itself alone |
 | `d3d.c` | tells the GPU where to report its progress |
 | `window.c` | the window and its keyboard; shows the renderer's pictures |
-| `menu.c` | "The Found Expedition" in the game's options: pages in the notebook that change our settings |
+| `startup.c` | the quick start, past the legal notice, the logos and the film before the title |
+| `menu.c` | "The Found Expedition" in the main menu and the pause menu: pages in the notebook that change our settings; and "Exit Game" |
 | `widescreen.c` | answers the game's question for the shape of the screen, and keeps its cameras up to date when the window changes |
 | `gamepads.c` | controllers through SDL3, in place of the toolkit's XInput and SDL2; off without a window, so that tests do not follow someone else's controller |
 | `sound_device.c` | the sound device through SDL3 on Linux and macOS, where the toolkit's own is SDL2 (patch 0006); Windows uses its XAudio2 |

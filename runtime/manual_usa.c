@@ -3,6 +3,7 @@
 #include "manual.h"
 #include "menu.h"
 #include "script.h"
+#include "startup.h"
 #include "widescreen.h"
 
 /* Direct3D calls this with its device right after it made the GPU semaphore. */
@@ -60,6 +61,21 @@ void sub_002AF1A0(void)
 void sub_0012AA40_enter(void)
 {
     menu_choice_made();
+}
+
+void sub_000D9C70_enter(void)
+{
+    menu_command();
+}
+
+void sub_000C6020_enter(void)
+{
+    startup_step();
+}
+
+void sub_0006C1A0_enter(void)
+{
+    startup_title();
 }
 
 recomp_func_t recomp_lookup_manual(uint32_t va)

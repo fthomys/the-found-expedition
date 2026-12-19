@@ -45,6 +45,7 @@ set(RUNTIME_SOURCES
     runtime/manual.c
     runtime/menu.c
     runtime/script.c
+    runtime/startup.c
     runtime/threads.c
     runtime/widescreen.c
     runtime/window.c

@@ -5,6 +5,7 @@
 
 #include "recomp_types.h"
 #include "settings.h"
+#include "window.h"
 #include "xbox_memory_layout.h"
 
 /* Records of the game's data set `ui`, see docs/game-notes.md. */
@@ -17,7 +18,8 @@ enum {
     PAGE_PICTURE = 0x38, PAGE_ITEMS = 0x3C, PAGE_SIZE = 0x48,
     ITEM_TEXT = 2, ITEM_CHOICE = 4, ITEM_SIZE = 0x0C,
 
-    TEXT_X = 0x00, TEXT_Y = 0x08, TEXT_LINK_KIND = 0x14, TEXT_LINK = 0x18, TEXT_CAPTION = 0x20,
+    TEXT_X = 0x00, TEXT_Y = 0x08, TEXT_COMMAND = 0x0C, TEXT_LINK_KIND = 0x14, TEXT_LINK = 0x18,
+    TEXT_CAPTION = 0x20,
     TEXT_HEIGHT = 0x2C, TEXT_SIZE = 0x4C,
     CHOICE_VALUE_X = 0x00, CHOICE_LIST = 0x18, CHOICE_DEFAULT = 0x1C, CHOICE_X = 0x24, CHOICE_Y = 0x2C,
     CHOICE_CAPTION = 0x44, CHOICE_HEIGHT = 0x48, CHOICE_SIZE = 0x68,
@@ -25,13 +27,19 @@ enum {
     /* A choice on a page that is shown. */
     SHOWN_RECORD = 0x110, SHOWN_VALUE = 0x118,
 
-    LINK_TO_PAGE = 1,
-    MEMORY = 0x4000
+    DIALOG_ANSWERS = 0x0C, DIALOG_TEXT = 0x10, DIALOG_SIZE = 0x14,
+    ANSWER_TEXT = 0x00, ANSWER_COMMAND = 0x04, ANSWER_SIZE = 0x08,
+
+    LINK_TO_PAGE = 1, LINK_TO_DIALOG = 7,
+    COMMAND_CANCEL = 100, COMMAND_OPEN = 101, COMMAND_ASK = 115,
+    COMMAND_EXIT = 0x1000,      /* ours, the game ignores what it does not know */
+
+    MEMORY = 0x8000
 };
 
-#define PAGE_OPTIONS "PauseOptions"
-#define PAGE_OURS "FoundExpedition"
 #define PREFIX "fe."
+#define PAGE_OURS PREFIX "pages"
+#define DIALOG_EXIT PREFIX "exit"
 /* A choice's value is called 4, its kind, then its name and this. */
 #define VALUE_PREFIX "4" PREFIX
 #define VALUE_END "AdjustableValue"
@@ -40,7 +48,14 @@ enum { ENGLISH, GERMAN, LANGUAGES };
 enum { STAGE_ORIGINAL, STAGE_GOOD, STAGE_BEST, STAGE_OWN };
 enum { MOST_VALUES = 9 };
 
+enum { PAGE_OF_PICTURE, PAGE_OF_GAME, PAGES };
+static const struct { const char *name, *caption[LANGUAGES]; } pages[PAGES] = {
+    [PAGE_OF_PICTURE] = { PREFIX "page.picture", { "PICTURE", "BILD" } },
+    [PAGE_OF_GAME] = { PREFIX "page.game", { "GAME", "SPIEL" } },
+};
+
 typedef struct {
+    int page;
     const char *name;
     SettingId setting;          /* SETTINGS for the stage of the picture */
     const char *caption[LANGUAGES];     /* Latin-1 */
@@ -50,42 +65,59 @@ typedef struct {
 } Choice;
 
 static const Choice choices[] = {
-    { PREFIX "picture", SETTINGS, { "Picture", "Bild" }, 4,
+    { PAGE_OF_PICTURE, PREFIX "picture", SETTINGS, { "Picture", "Bild" }, 4,
       { STAGE_ORIGINAL, STAGE_GOOD, STAGE_BEST, STAGE_OWN },
       { { "As in 2004", "Good", "Best", "Custom" },
         { "Wie 2004", "Sch\xF6n", "Maximal", "Eigenes" } } },
-    { PREFIX "render-scale", SETTING_RENDER_SCALE, { "Resolution", "Aufl\xF6sung" }, 8,
+    { PAGE_OF_PICTURE, PREFIX "render-scale", SETTING_RENDER_SCALE, { "Resolution", "Aufl\xF6sung" }, 8,
       { 0, 1, 2, 3, 4, 5, 6, 8 },
       { { "Screen", "480", "960", "1440", "1920", "2400", "2880", "3840" },
         { "Bildschirm", "480", "960", "1440", "1920", "2400", "2880", "3840" } } },
-    { PREFIX "anti-aliasing", SETTING_ANTI_ALIASING, { "Smooth Edges", "Glatte Kanten" }, 4,
+    { PAGE_OF_PICTURE, PREFIX "anti-aliasing", SETTING_ANTI_ALIASING, { "Smooth Edges", "Glatte Kanten" }, 4,
       { 1, 2, 4, 8 },
       { { "Off", "2x", "4x", "8x" }, { "Aus", "2x", "4x", "8x" } } },
-    { PREFIX "anisotropy", SETTING_ANISOTROPY, { "Sharp Textures", "Scharfe Texturen" }, 5,
+    { PAGE_OF_PICTURE, PREFIX "anisotropy", SETTING_ANISOTROPY, { "Sharp Textures", "Scharfe Texturen" }, 5,
       { 1, 2, 4, 8, 16 },
       { { "Off", "2x", "4x", "8x", "16x" }, { "Aus", "2x", "4x", "8x", "16x" } } },
-    { PREFIX "widescreen", SETTING_WIDESCREEN, { "Widescreen", "Breitbild" }, 2, { 0, 1 },
+    { PAGE_OF_PICTURE, PREFIX "widescreen", SETTING_WIDESCREEN, { "Widescreen", "Breitbild" }, 2, { 0, 1 },
       { { "Off", "On" }, { "Aus", "An" } } },
-    { PREFIX "fullscreen", SETTING_FULLSCREEN, { "Full Screen", "Vollbild" }, 2, { 0, 1 },
+    { PAGE_OF_PICTURE, PREFIX "fullscreen", SETTING_FULLSCREEN, { "Full Screen", "Vollbild" }, 2, { 0, 1 },
       { { "Off", "On" }, { "Aus", "An" } } },
+    { PAGE_OF_GAME, PREFIX "quick-start", SETTING_QUICK_START, { "Start", "Start" }, 2, { 0, 1 },
+      { { "As in 2004", "Quick" }, { "Wie 2004", "Schnell" } } },
 };
 enum { CHOICES = sizeof choices / sizeof choices[0] };
 
-/* These move up a little on the game's page, so that ours fits under them and
- * above the drawings. */
-static const struct { const char *name; float y; } moved[] = {
-    { "opt.controls", 0.395f }, { "opt.audio", 0.468f }, { "opt.video", 0.541f }
+/* What the game's own pages get, where their drawings leave room. */
+enum { PAGE_MAIN, PAGE_PAUSE, GAME_PAGES };
+static const char *const game_pages[GAME_PAGES] = { "FrontEndMain", "PauseMain" };
+
+static const struct {
+    const char *name, *caption[LANGUAGES];
+    int command, link_kind;
+    const char *link;
+    struct { float x, y, height; } at[GAME_PAGES];      /* no height: not on this page */
+} entries[] = {
+    { PREFIX "open", { "THE FOUND EXPEDITION", "THE FOUND EXPEDITION" },
+      COMMAND_OPEN, LINK_TO_PAGE, PAGE_OURS, { { 0.647f, 0.535f, 11.0f }, { 0.72f, 0.485f, 11.0f } } },
+    { PREFIX "exit", { "EXIT GAME", "SPIEL BEENDEN" },
+      COMMAND_ASK, LINK_TO_DIALOG, DIALOG_EXIT, { { 0.25f, 0.862f, 15.0f } } },
 };
-enum { MOVED = sizeof moved / sizeof moved[0] };
-#define LINK_Y 0.614f
+enum { ENTRIES = sizeof entries / sizeof entries[0] };
+
+/* The credits move up a little for the line below them. */
+#define CREDITS "front.credits"
+#define CREDITS_Y 0.475f
 
 /* Where our records are in the game's memory. */
 static struct {
     uint32_t memory, used;
     uint32_t types;             /* what they were made from */
-    uint32_t options, page;
-    uint32_t link, moved[MOVED];        /* text items */
+    uint32_t game_page[GAME_PAGES], entry[GAME_PAGES][ENTRIES], credits;
+    uint32_t start, page[PAGES], link[PAGES];
+    uint32_t exit_dialog;
     uint32_t choice[CHOICES];
+    int open;                   /* the game's page that was looked up last */
 } ours;
 static uint32_t shown[CHOICES]; /* objects on the page */
 
@@ -201,10 +233,10 @@ static uint32_t write_list(uint32_t count, uint32_t bytes)
     return at + 4;
 }
 
-static void write_item(uint32_t at, uint32_t kind, uint32_t name)
+static void write_item(uint32_t at, uint32_t kind, const char *name)
 {
     MEM32(at) = kind;
-    MEM32(at + 4) = name;
+    MEM32(at + 4) = write_name(name);
     MEM32(at + 8) = 0;
 }
 
@@ -227,67 +259,125 @@ static void write_choice(int i, float y, uint32_t like)
     ours.choice[i] = record;
 }
 
-static uint32_t write_link(uint32_t like)
+static uint32_t write_link(uint32_t like, float y, const char *caption, int command, int kind,
+                           const char *link)
 {
     const uint32_t record = copy_of(like, TEXT_SIZE);
 
-    MEMF(record + TEXT_Y) = LINK_Y;
-    MEMF(record + TEXT_HEIGHT) = 13.0f;
-    MEM32(record + TEXT_LINK_KIND) = LINK_TO_PAGE;
-    MEM32(record + TEXT_LINK) = write_name(PAGE_OURS);
-    MEM32(record + TEXT_CAPTION) = write_text("THE FOUND EXPEDITION");
+    MEMF(record + TEXT_Y) = y;
+    MEM32(record + TEXT_COMMAND) = (uint32_t)command;
+    MEM32(record + TEXT_LINK_KIND) = (uint32_t)kind;
+    MEM32(record + TEXT_LINK) = write_name(link);
+    MEM32(record + TEXT_CAPTION) = write_text(caption);
     return record;
 }
 
-/* The game's own options with one more item, and our page. */
+/* One of the game's pages with our entries at its end. */
+static void write_game_page(int page, uint32_t theirs, uint32_t like)
+{
+    const uint32_t before = MEM32(theirs + PAGE_ITEMS), count = MEM32(before - 4);
+    uint32_t items, used = count;
+
+    for (int i = 0; i < ENTRIES; i++)
+        used += entries[i].at[page].height > 0;
+    items = write_list(used, ITEM_SIZE);
+    memcpy((void *)XBOX_PTR(items), (const void *)XBOX_PTR(before), count * ITEM_SIZE);
+    used = count;
+    for (int i = 0; i < ENTRIES; i++) {
+        uint32_t record;
+
+        if (entries[i].at[page].height <= 0)
+            continue;
+        record = write_link(like, entries[i].at[page].y, entries[i].caption[language()],
+                            entries[i].command, entries[i].link_kind, entries[i].link);
+        MEMF(record + TEXT_X) = entries[i].at[page].x;
+        MEMF(record + TEXT_HEIGHT) = entries[i].at[page].height;
+        ours.entry[page][i] = record;
+        write_item(items + used++ * ITEM_SIZE, ITEM_TEXT, entries[i].name);
+    }
+    ours.game_page[page] = copy_of(theirs, PAGE_SIZE);
+    MEM32(ours.game_page[page] + PAGE_ITEMS) = items;
+}
+
+static uint32_t write_page(uint32_t like, uint32_t picture, uint32_t items)
+{
+    const uint32_t page = copy_of(like, PAGE_SIZE);
+
+    MEM32(page + PAGE_PICTURE) = picture;
+    MEM32(page + PAGE_ITEMS) = items;
+    return page;
+}
+
+static void write_choices(int page, uint32_t options, uint32_t paper, uint32_t like)
+{
+    uint32_t items, count = 0, used = 0;
+
+    for (int i = 0; i < CHOICES; i++)
+        count += choices[i].page == page;
+    items = write_list(count + 1, ITEM_SIZE);
+    for (int i = 0; i < CHOICES; i++) {
+        if (choices[i].page != page)
+            continue;
+        write_choice(i, 0.24f + 0.085f * (float)used, like);
+        write_item(items + used++ * ITEM_SIZE, ITEM_CHOICE, choices[i].name);
+    }
+    write_item(items + used * ITEM_SIZE, ITEM_TEXT, "options.default");
+    ours.page[page] = write_page(options, paper, items);
+}
+
+static uint32_t write_question(uint32_t like)
+{
+    static const char *const question[LANGUAGES] = { "Exit the game?", "Spiel beenden?" };
+    static const char *const no[LANGUAGES] = { "No", "Nein" }, *const yes[LANGUAGES] = { "Yes", "Ja" };
+    const uint32_t dialog = copy_of(like, DIALOG_SIZE), answers = write_list(2, ANSWER_SIZE);
+
+    MEM32(answers + ANSWER_TEXT) = write_text(no[language()]);
+    MEM32(answers + ANSWER_COMMAND) = COMMAND_CANCEL;
+    MEM32(answers + ANSWER_SIZE + ANSWER_TEXT) = write_text(yes[language()]);
+    MEM32(answers + ANSWER_SIZE + ANSWER_COMMAND) = COMMAND_EXIT;
+    MEM32(dialog + DIALOG_ANSWERS) = answers;
+    MEM32(dialog + DIALOG_TEXT) = write_text(question[language()]);
+    return dialog;
+}
+
 static void write_pages(uint32_t types)
 {
-    const uint32_t options = find_in(types, "UIDDMenuDef", PAGE_OPTIONS);
+    const uint32_t options = find_in(types, "UIDDMenuDef", "PauseOptions");
     const uint32_t empty = find_in(types, "UIDDMenuDef", "PauseTest");
     const uint32_t text = find_in(types, "UIDDTextIconDef", "opt.video");
+    const uint32_t credits = find_in(types, "UIDDTextIconDef", CREDITS);
     const uint32_t choice = find_in(types, "UIDDAdjustableIconDef", "video.hidehud");
-    uint32_t items, theirs, count, before = 0;
+    const uint32_t quit = find_in(types, "UIDDDialogMenuDef", "QuitGame");
+    uint32_t theirs[GAME_PAGES], items, paper;
+    int complete = options && empty && text && credits && choice && quit;
 
+    for (int i = 0; i < GAME_PAGES; i++)
+        complete &= (theirs[i] = find_in(types, "UIDDMenuDef", game_pages[i])) != 0;
     ours.types = types;
-    ours.options = ours.page = 0;
-    if (!options || !empty || !text || !choice) {
-        fprintf(stderr, "[MENU] the options are not as expected, ours stay out\n");
+    ours.start = 0;
+    if (!complete) {
+        fprintf(stderr, "[MENU] the menus are not as expected, ours stay out\n");
         return;
     }
     if (!ours.memory)
         ours.memory = xbox_HeapAlloc(MEMORY, 16);
     ours.used = 0;
 
-    ours.link = write_link(text);
+    for (int i = 0; i < GAME_PAGES; i++)
+        write_game_page(i, theirs[i], credits);
+    ours.credits = copy_of(credits, TEXT_SIZE);
+    MEMF(ours.credits + TEXT_Y) = CREDITS_Y;
+    ours.exit_dialog = write_question(quit);
 
-    ours.options = copy_of(options, PAGE_SIZE);
-    theirs = MEM32(options + PAGE_ITEMS);
-    count = MEM32(theirs - 4);
-    items = write_list(count + 1, ITEM_SIZE);
-    while (before < count && !same(MEM32(theirs + before * ITEM_SIZE + 4), "options.cancel"))
-        before++;
-    memcpy((void *)XBOX_PTR(items), (const void *)XBOX_PTR(theirs), before * ITEM_SIZE);
-    write_item(items + before * ITEM_SIZE, ITEM_TEXT, write_name(PREFIX "open"));
-    memcpy((void *)XBOX_PTR(items + (before + 1) * ITEM_SIZE),
-           (const void *)XBOX_PTR(theirs + before * ITEM_SIZE), (count - before) * ITEM_SIZE);
-    MEM32(ours.options + PAGE_ITEMS) = items;
-    for (int i = 0; i < MOVED; i++) {
-        const uint32_t record = find_in(types, "UIDDTextIconDef", moved[i].name);
-
-        ours.moved[i] = record ? copy_of(record, TEXT_SIZE) : 0;
-        if (record)
-            MEMF(ours.moved[i] + TEXT_Y) = moved[i].y;
+    paper = MEM32(empty + PAGE_PICTURE);
+    items = write_list(PAGES, ITEM_SIZE);
+    for (int i = 0; i < PAGES; i++) {
+        ours.link[i] = write_link(text, 0.3f + 0.09f * (float)i, pages[i].caption[language()],
+                                  COMMAND_OPEN, LINK_TO_PAGE, pages[i].name);
+        write_item(items + i * ITEM_SIZE, ITEM_TEXT, pages[i].name);
+        write_choices(i, options, paper, choice);
     }
-
-    ours.page = copy_of(options, PAGE_SIZE);
-    MEM32(ours.page + PAGE_PICTURE) = MEM32(empty + PAGE_PICTURE);
-    items = write_list(CHOICES + 1, ITEM_SIZE);
-    for (int i = 0; i < CHOICES; i++) {
-        write_choice(i, 0.24f + 0.085f * (float)i, choice);
-        write_item(items + i * ITEM_SIZE, ITEM_CHOICE, write_name(choices[i].name));
-    }
-    write_item(items + CHOICES * ITEM_SIZE, ITEM_TEXT, write_name("options.default"));
-    MEM32(ours.page + PAGE_ITEMS) = items;
+    ours.start = write_page(options, paper, items);
 }
 
 /* Values ----------------------------------------------------------------- */
@@ -340,7 +430,7 @@ static void choose(const Choice *choice, uint32_t value)
         change_stage(choice->values[value]);
     } else {
         setting_change(choice->setting, choice->values[value]);
-        if (choice->setting != SETTING_FULLSCREEN)
+        if (choice->page == PAGE_OF_PICTURE && choice->setting != SETTING_FULLSCREEN)
             setting_change(SETTING_ORIGINAL_PICTURE, 0);
     }
     show_settings();
@@ -348,6 +438,31 @@ static void choose(const Choice *choice, uint32_t value)
 
 /* What the game calls ---------------------------------------------------- */
 
+static uint32_t find_page(uint32_t name)
+{
+    for (int i = 0; i < GAME_PAGES; i++)
+        if (same(name, game_pages[i])) {
+            ours.open = i;
+            return ours.game_page[i];
+        }
+    for (int i = 0; i < PAGES; i++)
+        if (same(name, pages[i].name))
+            return ours.page[i];
+    return same(name, PAGE_OURS) ? ours.start : 0;
+}
+
+static uint32_t find_text(uint32_t name)
+{
+    for (int i = 0; i < ENTRIES; i++)
+        if (same(name, entries[i].name))
+            return ours.entry[ours.open][i];
+    for (int i = 0; i < PAGES; i++)
+        if (same(name, pages[i].name))
+            return ours.link[i];
+    return same(name, CREDITS) ? ours.credits : 0;
+}
+
+/* 0 for what is not ours. */
 static uint32_t find_ours(uint32_t set, uint32_t row, uint32_t name)
 {
     const uint32_t type = MEM32(row + ROW_NAME);
@@ -355,22 +470,18 @@ static uint32_t find_ours(uint32_t set, uint32_t row, uint32_t name)
     if (same(type, "UIDDMenuDef")) {
         if (ours.types != MEM32(set + SET_TYPES))
             write_pages(MEM32(set + SET_TYPES));
-        if (same(name, PAGE_OPTIONS))
-            return ours.options;
-        if (same(name, PAGE_OURS))
-            return ours.page;
-    } else if (ours.page && same(type, "UIDDTextIconDef")) {
-        for (int i = 0; i < MOVED; i++)
-            if (same(name, moved[i].name))
-                return ours.moved[i];
+        return ours.start ? find_page(name) : 0;
     }
-    if (ours.page && !strncmp(text_at(name), PREFIX, sizeof PREFIX - 1)) {
-        if (same(name, PREFIX "open"))
-            return ours.link;
+    if (!ours.start)
+        return 0;
+    if (same(type, "UIDDTextIconDef"))
+        return find_text(name);
+    if (same(type, "UIDDDialogMenuDef"))
+        return same(name, DIALOG_EXIT) ? ours.exit_dialog : 0;
+    if (same(type, "UIDDAdjustableIconDef"))
         for (int i = 0; i < CHOICES; i++)
             if (same(name, choices[i].name))
                 return ours.choice[i];
-    }
     return 0;
 }
 
@@ -454,4 +565,10 @@ void menu_choice_made(void)
     for (int i = 0; i < CHOICES; i++)
         if (ours.choice[i] && MEM32(g_ecx + SHOWN_RECORD) == ours.choice[i])
             shown[i] = g_ecx;
+}
+
+void menu_command(void)
+{
+    if (MEM32(g_esp + 4) == COMMAND_EXIT)
+        window_close_game();
 }

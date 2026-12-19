@@ -7,4 +7,7 @@
  * process. Call after gpu_start(). */
 int window_run(int (*game)(void), int visible);
 
+/* Ends the program at once, on any thread. */
+void window_close_game(void);
+
 #endif

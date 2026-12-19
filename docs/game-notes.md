@@ -74,8 +74,27 @@ descriptors and no vtable that points to one.
 | 6 | 0x00277B90 | engine `Init`: takes 40 MiB of contiguous memory, then graphics, files, sound and the rest; any of them failing ends the game without a message |
 | 7 | 0x00277300 | end of each frame in `Run` |
 
-The first picture is the legal notice, then come the films `atvi_logo` and
-`eor_logo`.
+Two functions lead to the main menu, each from one numbered state to the next.
+0x000C6080 (Europe, USA: 0x000C6020) keeps its state at +0x64, the next one at
++0x68 and the time spent in it at +0x6C:
+
+| State | What happens |
+|---|---|
+| 0x16 to 0x19 | legal notice: its pictures are loaded, 0.3 s, 5.5 s, 0.3 s |
+| 0x1A, 0x1B | film `atvi_logo` |
+| 0x1C, 0x1D | film `eor_logo` |
+| 0x1E to 0x27 | gives the pictures back, loads what every menu needs |
+| 0x28 | done, the title screen takes over |
+
+0x0006C200 (0x0006C1A0) is the title screen, with its state at +0x0C and the next
+one at +0x10:
+
+| State | What happens |
+|---|---|
+| 0 | loads |
+| 1, 2 | film `attract`, and its end when a button is pressed |
+| 3, 4 | the title; after a while without a button state 5 leads back to the film |
+| 6, 7 | the main menu |
 
 ## Threads
 
@@ -313,12 +332,27 @@ is shown. Lists have their length in front.
 
 | Kind | Record | Fields known |
 |---|---|---|
-| 2, text | `UIDDTextIconDef`, 76 bytes | +0x00 and +0x08 x and y from 0 to 1, +0x10 hash of the font, +0x14 kind of what it opens (1: a page) and +0x18 its name, +0x20 the text, +0x2C size |
+| 2, text | `UIDDTextIconDef`, 76 bytes | +0x00 and +0x08 x and y from 0 to 1, +0x0C its command, +0x10 hash of the font, +0x14 kind of what it opens (1: a page, 7: a question) and +0x18 its name, +0x20 the text, +0x2C size |
 | 3, slider | `UIDDSliderIconDef`, 76 bytes | x and y at +0x24 and +0x2C, font +0x40, text +0x44, size +0x48; the slider itself to the right of that by +0x00, its start value +0x18, its step +0x1C |
 | 4, choice | `UIDDAdjustableIconDef`, 104 bytes | as the slider; +0x18 the list of texts to choose from, +0x1C the one "Default Values" sets |
 
 A text is a pointer to a pointer to UTF-16. `PauseTest` is a page without items on
-blank paper that nothing opens.
+blank paper that nothing opens. The main menu is `FrontEndMain`, the one in a
+running game `PauseMain`.
+
+A question is a `UIDDDialogMenuDef` (20 bytes): +0x00 x, +0x04 y, +0x08 width,
++0x0C its answers, +0x10 its text. An answer is its text and its command.
+`QuitGame` is one. Commands are numbers, and one that the game does not know does
+nothing:
+
+| Command | What |
+|---|---|
+| 100 | no, close the question |
+| 101, 115 | open the page, ask the question named in the record |
+| 109 | leave the running game |
+| 122 | "Default Values" |
+| 126, 152 | new game, credits |
+| 153, 154 | `main.emu_1` and `main.emu_2`, Pitfall and Pitfall II |
 
 The options are `PauseOptions`, `PauseOptionsControls`, `PauseOptionsVideo` and,
 with a type of its own, `PauseOptionsAudio`. A slider's or a choice's value is in
@@ -331,6 +365,7 @@ and `SliderValue` or `AdjustableValue` behind it, such as
 | 0x0028E050 | 0x00290750 | finds a type in a data set by its name; `this` is the set, which keeps its types at +0x14 |
 | 0x0028E140 | 0x00290840 | finds a record by type and name; every menu goes through here |
 | 0x00126050 | 0x00128820 | makes the items of a page |
+| 0x000D7430 | 0x000D9C70 | carries out a command, its first argument |
 | 0x00128270 | 0x0012AA40 | makes a choice ready; it keeps its record at +0x110 and the entry shown at +0x118 |
 | 0x002ACA00, 0x002ACAA0 | 0x002AF100, 0x002AF1A0 | read and write a whole number in the list of values |
 

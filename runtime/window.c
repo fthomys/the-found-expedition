@@ -228,7 +228,7 @@ static int SDLCALL game_thread(void *unused)
     return status;
 }
 
-static void close_game(void)
+void window_close_game(void)
 {
     recomp_exit_hook_run("window");
     fflush(stdout);
@@ -248,7 +248,7 @@ static void handle(const SDL_Event *event)
     switch (event->type) {
     case SDL_EVENT_QUIT:
     case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
-        close_game();
+        window_close_game();
         break;
     case SDL_EVENT_KEY_DOWN:
         if (event->key.key == SDLK_F11
