@@ -7,6 +7,7 @@
  * discs import the same functions in the same order, and the toolkit gives
  * import n the address 0xFE000000 + 4n. */
 #define IMPORT(n) (0xFE000000u + 4 * (n))
+#define IMPORT_NT_CREATE_FILE IMPORT(8)
 #define IMPORT_EX_QUERY_NON_VOLATILE_SETTING IMPORT(50)
 #define IMPORT_KE_BUG_CHECK IMPORT(116)
 #define IMPORT_PS_CREATE_SYSTEM_THREAD_EX IMPORT(67)
@@ -24,6 +25,7 @@ recomp_func_t imports_lookup(uint32_t va);
 void on_av_send_tv_encoder_option(void);
 void on_ex_query_non_volatile_setting(void);
 void on_ke_bug_check(void);
+void on_nt_create_file(void);
 void on_ps_create_system_thread_ex(void);
 void on_thread_start(void);
 

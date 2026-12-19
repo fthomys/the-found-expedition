@@ -61,6 +61,7 @@ accepts only the `default.xbe` it was made from.
 | `console.c` | the console's TV standard and language |
 | `guest_threads.c` | ids of the game's threads |
 | `imports.c` | the kernel functions we answer instead of the toolkit |
+| `files.c` | lets other programs read a file the game opened for itself alone |
 | `d3d.c` | tells the GPU where to report its progress |
 | `window.c` | the window and its keyboard; shows the renderer's pictures |
 | `screenshots.c`, `threads.c` | pictures and call stacks for testing |

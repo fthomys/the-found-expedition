@@ -67,7 +67,7 @@ run, and listed in `config/<version>.seeds.json`:
 | Part | Where |
 |---|---|
 | 160 kernel functions and variables the game imports | `xboxrecomp/src/kernel/` |
-| four of them answered by us: TV standard, console settings, new threads, halting the console | `runtime/console.c`, `runtime/guest_threads.c`, `runtime/imports.c` |
+| five of them answered by us: TV standard, console settings, new threads, opening files, halting the console | `runtime/console.c`, `runtime/guest_threads.c`, `runtime/files.c`, `runtime/imports.c` |
 | GPU, sound chip, USB controllers | `xboxrecomp/src/` (see [architecture.md](architecture.md#runtime)) |
 
 No game function is replaced. Two have a hook at their start:

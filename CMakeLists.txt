@@ -30,6 +30,7 @@ set(RUNTIME_SOURCES
     runtime/console.c
     runtime/crash.c
     runtime/d3d.c
+    runtime/files.c
     runtime/guest_threads.c
     runtime/imports.c
     runtime/sha256.c
