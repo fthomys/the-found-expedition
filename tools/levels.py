@@ -6,8 +6,9 @@
 
 Each program goes from level to level with the game's own LoadLevel and waits
 until GetCurLevel names the new one. Then it presses buttons for a while. After
-a fault a new program goes on with the next level. Nobody asks for a level while
-Harry is dying: the game has no camera then and follows a null pointer.
+a fault a new program goes on with the next level. It never asks for a level
+while Harry is dying, when the game has no camera and follows a null pointer, or
+while the first level still fades in, when the screen would stay black for good.
 
 build/runs/levels-<version>/ holds a picture and the log of every level, and
 sheet.png with six pictures a row in the order of the report. The pictures show
@@ -97,7 +98,10 @@ class Session:
 
     def begin_game(self):
         """LoadLevel does nothing before a game runs: past the films to New Game."""
-        return self.wait_for("GetCurLevel", lambda level: level != 0, 120, buttons=["start", "a"])
+        if not self.wait_for("GetCurLevel", lambda level: level != 0, 120, buttons=["start", "a"]):
+            return False
+        time.sleep(10)  # no script function tells when the fade is over
+        return True
 
     def load(self, value):
         self.wait_for("IsHarryDying", lambda dying: not dying, 20)
@@ -125,6 +129,12 @@ class Session:
             self.process.kill()
         self.process.wait()
         self.reader.join()
+
+
+def brightness(rows):
+    """Mean of some of the pixels, 0 to 255."""
+    samples = [value for row in rows[::7] for value in row[::97]]
+    return sum(samples) / len(samples)
 
 
 def visit(session, value, seconds):
@@ -180,10 +190,11 @@ def work(number, version, levels, args, xbe, names, results):
 def report(wanted, names, results, folder):
     first_seen = {}
     for value in wanted:
-        outcome, lines, _ = results.get(value, ("not visited", [], None))
+        outcome, lines, rows = results.get(value, ("not visited", [], None))
         rates = [float(m[1]) for line in lines if (m := FRAMES.search(line))]
         slowest = f"{min(rates):.0f} fps" if rates else ""
-        print(f"{names.get(value, f'{value:08X}'):20} {outcome:22} {slowest}")
+        dark = "dark picture" if rows and brightness(rows) < 3 else ""
+        print(f"{names.get(value, f'{value:08X}'):20} {outcome:22} {slowest:8} {dark}".rstrip())
         for line in lines:
             if TROUBLE.search(line) and not USUAL.search(line):
                 text = re.sub(r"\d+ times?.*", "", line.strip())
