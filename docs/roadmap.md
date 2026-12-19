@@ -73,8 +73,11 @@ the order.
 - [ ] Skipping logos and films
 - [ ] Button pictures that match the controller in use. The Xbox's black and
       white buttons are LB and RB today and have to look like it, its L and R
-      are LT and RT; a PlayStation controller gets its own signs
-      ([game-notes.md](game-notes.md#button-pictures))
+      are LT and RT. A PlayStation controller is recognised and gets its own
+      signs, whose pictures are on the disc
+      ([game-notes.md](game-notes.md#button-pictures)), and so do keyboard and
+      mouse later. Windows has to read controllers through SDL3 for that:
+      XInput knows only Xbox ones
 - [ ] A "PC Settings" page in the game's own options menu, drawn by the
       game: display, graphics, sound, controls, keys
 
