@@ -48,10 +48,10 @@ make run GAME=germany ARGS="--scale 3"
 |---|---|
 | `--game DIR` | the unpacked disc, the folder with `default.xbe`; default `orig/<version>` |
 | `--user-dir DIR` | saved games and cache; default `%LOCALAPPDATA%\FoundExpedition`, `~/Library/Application Support/FoundExpedition` or `~/.local/share/found-expedition` |
-| `--headless` | no visible window |
+| `--headless` | keep the window hidden |
 | `--mute` | no sound |
 | `--language NAME` | the console's language: `english`, `german`, `french`, `spanish`, `italian`, `japanese`; default the system's |
-| `--shots DIR` | save the picture once a second, films included |
+| `--shots DIR` | save the picture once a second |
 | `--dump-threads N` | print the call stack of every thread every `N` seconds (Windows) |
 | `--scale N` | window size, 1 to 8 times 640x480 |
 

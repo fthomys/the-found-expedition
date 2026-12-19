@@ -42,8 +42,10 @@ hold state tables, shader assembler tables and Huffman tables.
 | 8: `cli`, `sti`, `sgdt`, `ljmp` | 0x00163A20, 0x00168CC8, 0x0040074C | privileged code of the XDK libraries |
 | 56: `outs`, `ins`, `bound`, `arpl`, `das` | around 0x003A9000 in `XGRPH` | text the analysis takes for code |
 
-None was reached in a run so far. The log names each one that is
-(`[UNIMPL]`).
+Reached so far: only the `cli` and `sti` in `XPP`, all the time. They keep
+the USB interrupt out of a few instructions, and nothing does that here:
+the interrupt runs on another thread. No fault has been traced to it yet.
+The log names every such instruction that is reached (`[UNIMPL]`).
 
 ## Functions the analysis cannot see
 

@@ -126,8 +126,20 @@ GPU stops and interrupts. The low five bits choose the job:
 | 6, 7 | callback: function in register 0x401A88, context in 0x40186C |
 | 9 | write register: offset in 0x401A88, value in 0x40186C |
 
-Films go to the GPU's video overlay (registers from 0x8000 on, set at
-0x00379830).
+### Films
+
+The game has a film class of its own (methods from 0x002EBB00 on). Per
+frame 0x002EC000 asks the XDK's decoder (0x003D2702) for the next picture,
+which goes into a 32-bit surface, and 0x002E5E80 copies that into the back
+buffer with `CopyRects` (0x003660D0). `CopyRects` uses the GPU's 2D blitter:
+
+| Subchannel | Class | Methods |
+|---|---|---|
+| 3 | 0x62, two surfaces | 0x300 format, 0x304 pitches (source low, target high), 0x308 source, 0x30C target |
+| 2 | 0x9F, image blit | 0x300 source point, 0x304 target point, 0x308 size, which starts the copy |
+
+The XDK's own player, which would use the video overlay, is in the program
+but never called.
 
 ## TV standard
 
@@ -135,6 +147,22 @@ The word at 0x00408F30 (Europe and USA: 0x0040BAD0) is 1 on the European
 discs and 0 on the American one. 1 asks for 640x480 at 50 Hz, 0 at 60 Hz,
 and the frame time follows it. A console that reports the other standard
 has no matching row in the mode table and `CreateDevice` fails.
+
+## Frame time
+
+The game aims at 60 frames a second, 50 on the European discs, and scales
+its movement by the time a frame took: 746 instructions read it from
+0x00462190. The end of each frame (0x00277300) works it out.
+
+| Address | Meaning |
+|---|---|
+| 0x00462190 | frame time in seconds, the mean of the last measurements |
+| 0x004751E0 | shortest frame time, 1/50 or 1/60, set at 0x00277A53; shorter ones count as this, and longer ones count as 15 times this at most |
+| 0x0046218C | pictures of the screen per frame, 1 to 15 |
+| application object +0x05 | not 0: every frame counts as a fixed time instead of the measured one |
+
+Above 50 or 60 frames a second the game would therefore run too fast.
+Whether Havok takes the same time or steps on its own is not known.
 
 ## Archives
 

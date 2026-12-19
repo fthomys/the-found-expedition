@@ -17,9 +17,9 @@ the order.
 - [x] C runtime, kernel imports, the game's own threads
 - [x] Direct3D device with the TV standard of the disc (50 Hz on the European ones)
 - [x] The engine starts and reads its archives
-- [x] The main loop draws its first frames
-- [ ] The GPU's frame callback, so the main loop goes on
-- [ ] Company logos and the opening film
+- [x] The main loop runs, with the GPU's callback at the end of each frame
+- [x] Legal notice, company logos and the demo film
+- [x] The controller is found and the title screen comes up, at 60 frames a second
 - [ ] Main menu
 - [ ] The European and US versions at the same point as the German one
 
@@ -56,7 +56,10 @@ the order.
 - [ ] Higher render resolutions
 - [ ] Widescreen without stretching, the interface in place
 - [ ] 60 Hz on the European versions
-- [ ] More than 60 frames a second, if the game's timing allows it
+- [ ] Unlocked frame rate, 120 and more on a PC that can do it. The game
+      already measures its frame time, but not below 1/60 of a second
+      ([game-notes.md](game-notes.md#frame-time)); that limit has to go,
+      and the physics have to be checked at higher rates
 - [ ] Skipping logos and films
 - [ ] Button pictures that match the controller in use
 
