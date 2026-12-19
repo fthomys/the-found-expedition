@@ -37,6 +37,7 @@ TAKES_POINTER = {"push", "mov"}
 NO_FALL_THROUGH = {"ret", "jmp", "int3"}
 PADDING = {"int3", "nop"}
 FRAME_SETUP = b"\x55\x8b\xec"
+CPP_EXCEPTION = 0xE06D7363
 
 
 def load(version):
@@ -99,14 +100,18 @@ def ends_flow(code, order, va, returns_never):
     return False
 
 
-def never_returning(functions, code, order):
-    """Functions without any ret or jump out, taken as ones that do not return."""
+def never_returning(functions, code, order, read_word):
+    """Functions without any ret or jump out, taken as ones that do not return,
+    and the one behind every throw, which has a ret but never gets there."""
     result = set()
     for f in functions:
         start, end = int(f["start"], 16), int(f["end"], 16)
         body = order[bisect.bisect_left(order, start):bisect.bisect_left(order, end)]
         names = {code[va][1] for va in body}
         if body and "ret" not in names and "jmp" not in names and "call" in names:
+            result.add(start)
+        if any(read_word(int(m[1], 16)) == CPP_EXCEPTION for va in body if code[va][1] == "mov"
+               for m in IMMEDIATE.finditer(code[va][2])):
             result.add(start)
     return result
 
@@ -119,7 +124,14 @@ def candidates(version):
     sections = [(int(s["virtual_addr"], 16), int(s["virtual_addr"], 16) + s["raw_size"])
                 for s in analysis["sections"] if s["name"] in {f["section"] for f in functions}]
     targets = label_addresses(labels)
-    stuck = never_returning(functions, code, order)
+    images = [(int(s["virtual_addr"], 16), int(s["raw_addr"], 16), s["raw_size"])
+              for s in analysis["sections"]]
+
+    def read_word(va):
+        return next((struct.unpack_from("<I", xbe, raw + va - base)[0]
+                     for base, raw, size in images if base <= va <= base + size - 4), None)
+
+    stuck = never_returning(functions, code, order, read_word)
 
     def inside(va):
         return any(a <= va < b for a, b in sections)
@@ -146,9 +158,6 @@ def candidates(version):
             after = code.get(source + size, (0, "", ""))[1]
             return not (mnemonic == "mov" and after in ("ret", "jmp"))
         return any(holds.get(source + step) in starts for step in (-4, 4))
-
-    images = [(int(s["virtual_addr"], 16), int(s["raw_addr"], 16), s["raw_size"])
-              for s in analysis["sections"]]
 
     def starts_a_frame(va):
         return any(base <= va < base + size and xbe[raw + va - base:][:3] == FRAME_SETUP

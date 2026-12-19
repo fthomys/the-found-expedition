@@ -4,6 +4,10 @@
     "note": "pointer at 0x0034FDA7"
   },
   {
+    "start": "0x000B83E0",
+    "note": "pointer at 0x000B91AF"
+  },
+  {
     "start": "0x00141230",
     "note": "pointer at 0x00141279"
   },
