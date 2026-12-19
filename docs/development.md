@@ -46,6 +46,10 @@ make clean                # build/, and clean-gen for gen/
 The first build downloads SDL3, glslang and SPIRV-Cross
 (`cmake/Dependencies.cmake`).
 
+While it translates, each version has a line with the step, the time and what
+the toolkit is doing; from the second time on it also says how long the step
+took last time. The full log is `gen/<version>/recompile.log`.
+
 `make` calls `tools/recompile.py` and `tools/build.py`, which work without
 it as well. `build.py` finds Visual Studio by itself, so any shell will do.
 The programs are `build/<preset>/bin/found-expedition-<version>`.

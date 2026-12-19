@@ -32,4 +32,7 @@ FetchContent_Declare(spirv_cross
     URL https://github.com/KhronosGroup/SPIRV-Cross/archive/refs/tags/vulkan-sdk-1.4.370.0.tar.gz
     URL_HASH SHA256=b18cbcbc564ba21853e2d77956de949157cf70cf50928a7f97a5287e70494093
     EXCLUDE_FROM_ALL SYSTEM)
+if(NOT EXISTS "${FETCHCONTENT_BASE_DIR}/spirv_cross-src")
+    message(STATUS "Downloading SDL3, glslang and SPIRV-Cross, 23 MB")
+endif()
 FetchContent_MakeAvailable(SDL3 glslang spirv_cross)
