@@ -1,0 +1,165 @@
+"""Translate a disc of Pitfall: The Lost Expedition to C.
+
+    python tools/recompile.py                      every disc in orig/
+    python tools/recompile.py germany usa          only these versions
+    python tools/recompile.py --iso path/to.iso    a disc image from elsewhere
+    python tools/recompile.py --from recomp        start at a later stage
+
+A version is recognised by the sha256 of its default.xbe (config/<version>.json).
+Output goes to gen/<version>/, the unpacked disc to orig/<version>/. Both are
+derived from the game and ignored by git.
+"""
+
+import argparse
+import concurrent.futures
+import hashlib
+import json
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TOOLKIT = ROOT / "xboxrecomp"
+ORIG = ROOT / "orig"
+GEN = ROOT / "gen"
+CONFIG = ROOT / "config"
+
+STAGES = ["parse", "disasm", "func_id", "abi", "recomp"]
+
+
+def load_configs():
+    configs = {}
+    for path in sorted(CONFIG.glob("*.json")):
+        if path.name.endswith(".seeds.json"):
+            continue
+        configs[path.stem] = json.loads(path.read_text(encoding="utf-8"))
+    return configs
+
+
+def sha256(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        while chunk := f.read(1 << 20):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def identify(xbe, configs):
+    digest = sha256(xbe)
+    for name, config in configs.items():
+        if config["xbe_sha256"] == digest:
+            return name
+    known = ", ".join(c["title"] for c in configs.values())
+    raise SystemExit(f"{xbe}: unknown default.xbe (sha256 {digest}).\nSupported: {known}")
+
+
+def toolkit(args, log):
+    """Run one toolkit module from inside the submodule, where its package lives."""
+    with open(log, "a", encoding="utf-8", errors="replace") as out:
+        out.write(f"$ python -m {' '.join(map(str, args))}\n")
+        out.flush()
+        result = subprocess.run([sys.executable, "-m", *map(str, args)],
+                                cwd=TOOLKIT, stdout=out, stderr=subprocess.STDOUT)
+    if result.returncode:
+        tail = Path(log).read_text(encoding="utf-8", errors="replace").splitlines()[-15:]
+        raise RuntimeError(f"{args[0]} failed, see {log}\n" + "\n".join(tail))
+
+
+def import_iso(iso, configs):
+    """Unpack a disc image into orig/<version>/ and return the version."""
+    ORIG.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=ORIG, prefix=".probe-") as probe:
+        toolkit(["tools.xiso", "get", iso, "default.xbe", "-o", probe], Path(probe) / "log.txt")
+        version = identify(Path(probe) / "default.xbe", configs)
+    target = ORIG / version
+    if not (target / "default.xbe").exists():
+        GEN.mkdir(exist_ok=True)
+        print(f"{version}: unpacking {Path(iso).name}", flush=True)
+        toolkit(["tools.xiso", "unpack", iso, "-o", target], GEN / f"{version}-unpack.log")
+    return version
+
+
+def recompile(version, first_stage):
+    xbe = ORIG / version / "default.xbe"
+    out = GEN / version
+    work = out / "analysis"
+    work.mkdir(parents=True, exist_ok=True)
+    log = out / "recompile.log"
+    log.write_text("", encoding="utf-8")
+    analysis = work / "default_analysis.json"
+    disasm, func_id, abi = work / "disasm", work / "func_id", work / "abi"
+
+    seeds = []
+    for name in ("common.seeds.json", f"{version}.seeds.json"):
+        if (CONFIG / name).exists():
+            seeds += ["--seed-functions", CONFIG / name]
+
+    commands = {
+        "parse": ["tools.xbe_parser", xbe, "--json", analysis],
+        "disasm": ["tools.disasm", xbe, "--analysis-json", analysis, "-o", disasm, "-v", *seeds],
+        "func_id": ["tools.func_id", xbe, "--functions", disasm / "functions.json",
+                    "--strings", disasm / "strings.json", "--xrefs", disasm / "xrefs.json",
+                    "-o", func_id, "-v"],
+        "abi": ["tools.abi_analysis", xbe, "--disasm-dir", disasm, "--func-id-dir", func_id,
+                "--output-dir", abi, "-v"],
+        # 250 functions a file: larger units can run the compiler out of memory.
+        "recomp": ["tools.recomp", xbe, "--all", "--split", "250", "--gen-dir", out / "src",
+                   "--output-dir", work / "recomp", "--disasm-dir", disasm,
+                   "--func-id-dir", func_id, "--abi-dir", abi,
+                   "--exclude-manual", ROOT / "runtime" / f"manual_{version}.c",
+                   "--game-name", "Pitfall: The Lost Expedition"],
+    }
+    for stage in STAGES[STAGES.index(first_stage):]:
+        started = time.monotonic()
+        toolkit(commands[stage], log)
+        print(f"{version}: {stage} {time.monotonic() - started:.0f} s", flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("versions", nargs="*", help="versions to translate (default: all found)")
+    parser.add_argument("--iso", action="append", default=[], help="a disc image to unpack first")
+    parser.add_argument("--from", dest="first_stage", choices=STAGES, default=STAGES[0])
+    args = parser.parse_args()
+
+    configs = load_configs()
+    unknown = set(args.versions) - set(configs)
+    if unknown:
+        parser.error(f"unknown version {', '.join(sorted(unknown))}; have {', '.join(configs)}")
+
+    isos = [Path(p).resolve() for p in args.iso]
+    if not isos and not all((ORIG / v / "default.xbe").exists() for v in args.versions or configs):
+        isos = sorted(ORIG.glob("*.iso"))
+    found = {import_iso(iso, configs) for iso in isos}
+    found |= {v for v in configs if (ORIG / v / "default.xbe").exists()}
+    if args.iso and not args.versions:
+        found = {v for v in found if v in {import_iso(i, configs) for i in isos}}
+
+    versions = [v for v in configs if v in (args.versions or found)]
+    missing = [v for v in versions if v not in found]
+    if missing or not versions:
+        raise SystemExit(f"No disc found for {', '.join(missing) or 'any version'}. "
+                         f"Put the ISO into {ORIG} or pass --iso.")
+    for version in versions:
+        actual = identify(ORIG / version / "default.xbe", configs)
+        if actual != version:
+            raise SystemExit(f"orig/{version} holds the {actual} version.")
+
+    failed = False
+    with concurrent.futures.ThreadPoolExecutor(len(versions)) as pool:
+        jobs = {pool.submit(recompile, v, args.first_stage): v for v in versions}
+        for job in concurrent.futures.as_completed(jobs):
+            try:
+                job.result()
+                print(f"{jobs[job]}: done, code in gen/{jobs[job]}/src", flush=True)
+            except RuntimeError as error:
+                failed = True
+                print(f"{jobs[job]}: {error}", file=sys.stderr, flush=True)
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
