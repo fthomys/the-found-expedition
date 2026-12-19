@@ -64,6 +64,7 @@ accepts only the `default.xbe` it was made from.
 | `files.c` | lets other programs read a file the game opened for itself alone |
 | `d3d.c` | tells the GPU where to report its progress |
 | `window.c` | the window and its keyboard; shows the renderer's pictures |
+| `gamepads.c`, `sound_device.c` | controllers and the sound device through SDL3 on Linux and macOS, where the toolkit's own are SDL2 (patch 0006); Windows uses its XInput and XAudio2 |
 | `screenshots.c`, `threads.c` | pictures and call stacks for testing |
 | `script.c` | calls functions of the game's scripts at given times (`FE_CALLS`), for testing |
 | `manual.c` | reports calls to unknown addresses and untranslated instructions |

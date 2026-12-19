@@ -15,7 +15,7 @@ player brings their own disc.
 | [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross) 1.4.370 by the Khronos Group and contributors: translates shaders for Direct3D 12 and Metal | downloaded by the build | Apache-2.0 |
 | [Capstone](https://www.capstone-engine.org/), the disassembler of the translator | Python package, not part of the repository | BSD 3-clause |
 
-SDL2, libepoxy and OpenSSL are linked on Linux and macOS.
+OpenSSL is linked on Linux and macOS.
 
 ## Our own
 

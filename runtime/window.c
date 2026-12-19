@@ -106,6 +106,17 @@ static void show_frame(void)
     SDL_SubmitGPUCommandBuffer(commands);
 }
 
+#ifndef _WIN32
+/* The toolkit's executor reports to its CPU picture's window, which is left
+ * out here (patch 0006); the renderer shows the frames instead. */
+void xbox_FramebufferWindowStart(void) {}
+void xbox_FramebufferWindowSet(uint32_t va, uint32_t pitch) { (void)va; (void)pitch; }
+void xbox_FramebufferWindowSetAA(uint32_t rows) { (void)rows; }
+void xbox_FramebufferWindowPresent(uint32_t va, uint32_t pitch) { (void)va; (void)pitch; }
+void xbox_FramebufferWindowSetTitle(const uint16_t *name, int length) { (void)name; (void)length; }
+void xbox_FramebufferWindowFrameStats(uint32_t draws) { (void)draws; }
+#endif
+
 static void show_rate(void)
 {
     static Uint64 since;

@@ -32,12 +32,12 @@ BOX = "found-expedition"
 BOX_MARKER = ROOT / ".box"
 BOX_IMAGE = "registry.fedoraproject.org/fedora-toolbox:45"
 
-# The toolkit links SDL2, libepoxy and OpenSSL. SDL3 is built from source and
-# leaves out every part of the system whose headers are missing.
+# The toolkit links OpenSSL. SDL3 is built from source and leaves out every part
+# of the system whose headers are missing.
 LINUX = {
     "debian": (["sudo", "apt-get", "install", "-y"], """
         build-essential git cmake ninja-build pkg-config python3-venv
-        libsdl2-dev libepoxy-dev libssl-dev libgl1-mesa-dev
+        libssl-dev libgl1-mesa-dev
         libvulkan1 mesa-vulkan-drivers
         libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev
         libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev libdecor-0-dev
@@ -45,7 +45,7 @@ LINUX = {
         libpipewire-0.3-dev libudev-dev libdbus-1-dev"""),
     "fedora": (["sudo", "dnf", "install", "-y"], """
         gcc gcc-c++ make git cmake ninja-build pkgconf-pkg-config python3
-        SDL2-devel libepoxy-devel openssl-devel mesa-libGL-devel
+        openssl-devel mesa-libGL-devel
         vulkan-loader mesa-vulkan-drivers
         libX11-devel libXext-devel libXrandr-devel libXcursor-devel libXfixes-devel
         libXi-devel libXScrnSaver-devel libXtst-devel libxkbcommon-devel wayland-devel
@@ -53,12 +53,12 @@ LINUX = {
         mesa-libgbm-devel alsa-lib-devel pulseaudio-libs-devel pipewire-devel
         systemd-devel dbus-devel"""),
     "arch": (["sudo", "pacman", "-S", "--needed", "--noconfirm"], """
-        base-devel git cmake ninja python sdl2-compat libepoxy openssl
+        base-devel git cmake ninja python openssl
         vulkan-icd-loader libx11 libxext libxrandr libxcursor libxfixes libxi libxss
         libxtst libxkbcommon wayland wayland-protocols libdecor mesa libdrm alsa-lib
         libpulse pipewire dbus"""),
 }
-MACOS = ["cmake", "ninja", "sdl2", "libepoxy"]
+MACOS = ["cmake", "ninja"]
 
 
 def os_release():

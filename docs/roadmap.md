@@ -45,9 +45,11 @@ the order.
 
 - [ ] The renderer with Metal, whose shader translation is written but untried
 - [ ] Linux build in the CI for our own code and the toolkit (no game there)
-- [ ] One SDL on Linux and macOS: the toolkit uses SDL2 for sound and controllers
-      there, we use SDL3, and functions of the same name cannot be in one program
-- [ ] The game at the same point on Linux
+- [x] One SDL on Linux and macOS: our SDL3 sound and controllers replace the toolkit's SDL2 ones
+- [ ] `--software` on Linux and macOS: the toolkit's window for it is SDL2 and left out
+- [ ] The game at the same point on Linux. The German version reaches the title
+      screen and the menu with Vulkan; the films stay black. Not tried: the European
+      and US versions, a real controller, playing a level
 - [ ] The game at the same point on macOS, Apple Silicon first
 
 ## 5. Launcher and packages

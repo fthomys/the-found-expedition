@@ -19,6 +19,12 @@ endif()
 add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX)
 
 set(XBOXRECOMP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/xboxrecomp" CACHE PATH "The xboxrecomp toolkit")
+if(NOT WIN32)
+    # The toolkit's sound, controllers and windows are SDL2 there, whose functions
+    # have the same names as SDL3's: ours replace them (patch 0006).
+    set(XBOXRECOMP_SDL2 OFF)
+    set(XBOXRECOMP_BUILD_D3D8 OFF)
+endif()
 include(cmake/PatchedToolkit.cmake)
 add_subdirectory(${TOOLKIT_DIR} ${CMAKE_BINARY_DIR}/xboxrecomp)
 include(cmake/Dependencies.cmake)
@@ -50,6 +56,9 @@ set(RUNTIME_SOURCES
     runtime/gpu/vertex_shader.c
     runtime/gpu/vertices.c
 )
+if(NOT WIN32)
+    list(APPEND RUNTIME_SOURCES runtime/gamepads.c runtime/sound_device.c)
+endif()
 
 # One program per translated version: their generated functions share names.
 set(VERSIONS_FOUND "")

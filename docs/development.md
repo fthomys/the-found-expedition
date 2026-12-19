@@ -21,14 +21,14 @@ make deps
 | Windows | Python 3.10 or newer, GNU Make, Visual Studio 2022 or newer with "Desktop development with C++" | the Python package `capstone`; says so if Visual Studio is missing |
 | Linux | Python 3.10 or newer, GNU Make, Git | the compiler, CMake, Ninja and the headers for the toolkit and SDL3, as far as they are missing, with the package manager of Debian, Ubuntu, Fedora or Arch; `capstone` in `.venv`, and a newer CMake there if the system's is older than 3.28 |
 | Read-only Linux: Aurora, Bazzite, Silverblue, SteamOS, openSUSE Aeon and others | Distrobox; many bring it along, Silverblue does not | only `capstone` in `.venv` if every package is there already; otherwise a container `found-expedition` with the packages of Fedora, and `make` and `make run` then work in it by themselves |
-| macOS | Xcode's command line tools, Python 3.10 or newer, Homebrew | CMake, Ninja, SDL2 and libepoxy; `capstone` in `.venv` |
+| macOS | Xcode's command line tools, Python 3.10 or newer, Homebrew | CMake and Ninja; `capstone` in `.venv` |
 
 Without GNU Make on the system, `python3 tools/deps.py` does the same as
 `make deps`.
 
-The graphics card needs a driver for Vulkan, Direct3D 12 or Metal. Nobody has
-built the game on Linux or macOS yet, and the
-[roadmap](roadmap.md#4-linux-and-macos) says what is known to stand in the way.
+The graphics card needs a driver for Vulkan, Direct3D 12 or Metal. On Linux
+the game runs up to the menu, nobody has built it on macOS yet; the
+[roadmap](roadmap.md#4-linux-and-macos) says what is still missing.
 
 ## Building
 
@@ -75,7 +75,7 @@ make run GAME=germany ARGS="--render-scale 2 --window-size 3"
 | `--window-size N` | 1 to 8 times 640x480, default 2 |
 | `--render-scale N` | draw the picture `N` times larger than the Xbox did, default 1 |
 | `--gpu NAME` | `vulkan`, `direct3d12` (Windows) or `metal` (macOS); default Vulkan where there is one |
-| `--software` | draw on the CPU with the toolkit's renderer, a few frames a second |
+| `--software` | draw on the CPU with the toolkit's renderer, a few frames a second (Windows) |
 
 Any `RECOMP_*` variable of
 [the toolkit](../xboxrecomp/docs/runtime/environment-variables.md) set in
@@ -141,6 +141,11 @@ The pictures show the game's artwork: look at them, never commit them.
 | `[UNIMPL]` | an instruction without translation was reached | check that it is code at all, then report it to the toolkit |
 | `[CRASH]` | a bad memory access, with guest function and call chain | look the function up in `gen/<version>/analysis/disasm/asm/` |
 | nothing more | the game waits for something | `tools/run.py <version> --threads 10` shows where every thread stands |
+
+On Linux there is no `--dump-threads` yet, `gdb` shows the stacks instead. The
+toolkit answers hardware registers through `SIGSEGV`, and its memory layout
+fails without ASLR, so tell it `handle SIGSEGV nostop noprint pass` and
+`set disable-randomization off` before `run`.
 
 An address belongs into a seed file only if a run called it or the
 disassembly shows a function there. Data seeded as code cuts real

@@ -123,7 +123,12 @@ static int start_gpu(void)
 
     if (options.software)
         return 0;
+#ifdef _WIN32
     if (!SDL_Init(SDL_INIT_VIDEO)) {
+#else
+    /* Controllers come through SDL here (gamepads.c), through XInput on Windows. */
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
+#endif
         fprintf(stderr, "[BOOT] %s\n", SDL_GetError());
         return 0;
     }
@@ -149,12 +154,14 @@ int main(int argc, char **argv)
             screenshots_start(options.shots_dir, gpu_screenshot);
         return window_run(boot, !options.headless, options.window_size);
     }
+#ifdef _WIN32
     options_use_software(&options);
     if (options.shots_dir[0])
         screenshots_start(options.shots_dir, NULL);
-#ifdef _WIN32
     return boot();
 #else
-    return xbox_HostWindowMain(boot);
+    /* The toolkit's window for it is SDL2, which cannot be linked next to SDL3. */
+    fprintf(stderr, "[BOOT] drawing on the CPU (--software) is only there on Windows so far\n");
+    return 1;
 #endif
 }
