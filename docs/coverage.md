@@ -11,13 +11,13 @@ the same shares.
 
 | Section | Code | Functions | Claimed | Padding | Rest | Coverage |
 |---|---|---|---|---|---|---|
-| `.text` | 3404 KiB | 34012 | 3122 KiB | 246 KiB | 36.2 KiB | 98.9% |
+| `.text` | 3404 KiB | 34016 | 3122 KiB | 246 KiB | 36.0 KiB | 98.9% |
 | `D3D` | 127 KiB | 718 | 80 KiB | 5 KiB | 41.2 KiB | 66.1% |
 | `XGRPH` | 141 KiB | 778 | 127 KiB | 0 KiB | 14.1 KiB | 90.0% |
 | `DSOUND` | 152 KiB | 790 | 68 KiB | 0 KiB | 83.7 KiB | 44.9% |
 | `XMV` | 161 KiB | 80 | 133 KiB | 0 KiB | 27.5 KiB | 82.9% |
-| `XPP` | 32 KiB | 248 | 31 KiB | 0 KiB | 1.1 KiB | 96.6% |
-| **all** | 4017 KiB | 36626 | 3561 KiB | 252 KiB | 203.7 KiB | 94.6% |
+| `XPP` | 32 KiB | 249 | 31 KiB | 0 KiB | 0.8 KiB | 97.4% |
+| **all** | 4017 KiB | 36631 | 3562 KiB | 252 KiB | 203.3 KiB | 94.6% |
 
 | Column | Meaning |
 |---|---|
@@ -55,6 +55,7 @@ run, and listed in `config/<version>.seeds.json`:
 | Germany | Europe, USA | What |
 |---|---|---|
 | 0x0002D5A0 | 0x0002D5A0 | method, named in a static initialiser |
+| 0x000B83E0 | 0x000B8380 | callback of the swinging vines, behind a `throw` |
 | 0x00141230 | 0x00143940 | constructor callback |
 | 0x00141250 | 0x00143960 | destructor callback |
 | 0x00340100 | 0x003427D0 | a case of the C runtime's `fmod` table |
@@ -66,12 +67,15 @@ run, and listed in `config/<version>.seeds.json`:
 | Part | Where |
 |---|---|
 | 160 kernel functions and variables the game imports | `xboxrecomp/src/kernel/` |
-| three of them answered by us: TV standard, console settings, new threads | `runtime/console.c`, `runtime/guest_threads.c` |
+| four of them answered by us: TV standard, console settings, new threads, halting the console | `runtime/console.c`, `runtime/guest_threads.c`, `runtime/imports.c` |
 | GPU, sound chip, USB controllers | `xboxrecomp/src/` (see [architecture.md](architecture.md#runtime)) |
 
-No game function is replaced. One has a hook at its start, Direct3D's
-0x0036B930 (0x0036E4D0 on the others), which tells the runtime where the
-GPU has to report its progress.
+No game function is replaced. Two have a hook at their start:
+
+| Germany | Europe, USA | What |
+|---|---|---|
+| 0x0036B930 | 0x0036E4D0 | Direct3D, tells the runtime where the GPU has to report its progress |
+| 0x00277300 | 0x00279A00 | end of a frame, where `runtime/script.c` makes its calls |
 
 Everything here is what the analysis reached, not what a run has
 exercised: how far the game gets is in the [roadmap](roadmap.md).
