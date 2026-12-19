@@ -38,8 +38,9 @@ The first build downloads SDL3, glslang and SPIRV-Cross
 it as well. `build.py` finds Visual Studio by itself, so any shell will do.
 The programs are `build/<preset>/bin/found-expedition-<version>`.
 
-On a 16-thread machine, translating the three versions takes about four
-and a half minutes. The generated code is 114 MB of C per version.
+On a 16-thread machine, `make` takes nine minutes from a fresh clone to one
+finished version. Translating all three takes about four and a half of them,
+and the generated code is 114 MB of C per version.
 
 ## Running
 
