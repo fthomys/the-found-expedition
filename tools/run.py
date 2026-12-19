@@ -3,7 +3,8 @@
     python tools/run.py germany                     until it ends, 60 s at most
     python tools/run.py germany europe usa          side by side, one folder each
     python tools/run.py usa --until "Movies"        stop at the first matching log line
-    python tools/run.py usa --env RECOMP_WATCHDOG_SECS=20
+    python tools/run.py usa --threads 10           print every thread's calls every 10 s
+    python tools/run.py usa --env RECOMP_WAIT_LOG=1
     python tools/run.py usa --seeds                 add functions the run discovered
     python tools/run.py usa --window                with the window, for looking at it
 
@@ -66,6 +67,8 @@ def run(version, args, results):
     env = dict(os.environ, RECOMP_FB_DUMP=str(folder / "frame"), RECOMP_PB_REPORT_MS="2000")
     env.update(pair.split("=", 1) for pair in args.env)
     command = [program, "--game", ROOT / "orig" / version, "--user-dir", folder / "user"]
+    if args.threads:
+        command += ["--dump-threads", args.threads]
     if not args.window:
         command += ["--headless", "--mute"]
 
@@ -117,6 +120,7 @@ def main():
     parser.add_argument("--seconds", type=float, default=60)
     parser.add_argument("--until", help="stop at the first log line matching this expression")
     parser.add_argument("--env", action="append", default=[], metavar="NAME=VALUE")
+    parser.add_argument("--threads", type=int, default=0, metavar="N")
     parser.add_argument("--preset", default="release")
     parser.add_argument("--window", action="store_true")
     parser.add_argument("--keep", action="store_true", help="keep the saves of the last run")
