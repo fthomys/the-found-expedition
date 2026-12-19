@@ -19,7 +19,8 @@ endif()
 add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX)
 
 set(XBOXRECOMP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/xboxrecomp" CACHE PATH "The xboxrecomp toolkit")
-add_subdirectory(${XBOXRECOMP_DIR} ${CMAKE_BINARY_DIR}/xboxrecomp)
+include(cmake/PatchedToolkit.cmake)
+add_subdirectory(${TOOLKIT_DIR} ${CMAKE_BINARY_DIR}/xboxrecomp)
 
 set(RUNTIME_SOURCES
     runtime/main.c
@@ -55,7 +56,7 @@ foreach(version germany europe usa)
         FE_XBE_SHA256="${xbe_sha256}"
         FE_REFRESH=${refresh}
     )
-    target_include_directories(${target} PRIVATE runtime "${generated}" ${XBOXRECOMP_DIR}/include)
+    target_include_directories(${target} PRIVATE runtime "${generated}" ${TOOLKIT_DIR}/include)
     target_link_libraries(${target} PRIVATE xboxrecomp)
     if(WIN32)
         target_link_libraries(${target} PRIVATE d3d11 dxgi dxguid winmm dbghelp)

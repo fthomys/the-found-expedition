@@ -1,0 +1,25 @@
+Latch the colour clear value in PGRAPH 0x40186C
+
+D3D 5659 sends InsertCallback's function and context as the depth and
+colour clear values and reads both registers back in its software method
+handler. Only the first was kept, so every callback got context 0.
+
+--- a/src/kernel/nv2a_pb_exec.c
++++ b/src/kernel/nv2a_pb_exec.c
+@@ -4652,9 +4652,15 @@
+             fprintf(stderr, "[FTRACE] color offset -> %08X%c", param, 10);
+         s_gpu.color_offset = param;
+         break;
+-    case NV097_SET_COLOR_CLEAR_VALUE:
++    case NV097_SET_COLOR_CLEAR_VALUE: {
++        /* Latched in PGRAPH 0x40186C. D3D's InsertCallback passes the
++         * callback's context in it, next to the function in 0x401A88. */
++        volatile uint32_t *r = xbox_Nv2aRegPtr(0x40186C);
+         s_gpu.clear_color = param;
++        if (r)
++            *r = param;
+         break;
++    }
+     case NV097_SET_BLEND_ENABLE:
+         s_gpu.blend_enable = param;
+         break;
