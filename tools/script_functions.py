@@ -61,9 +61,10 @@ class Program:
     def encode_call(self, text):
         """StartLevel:a01 as the runtime wants it in FE_CALLS: address and words in hex.
 
-        set:render-scale:3 changes one of our own settings."""
+        set:render-scale:3 changes one of our own settings, poke:411464:3FE38E39 a word
+        of the game's memory, and peek:46D180:10:24 reads along a chain of pointers."""
         wanted, *arguments = text.split(":")
-        if wanted == "set":
+        if wanted in ("set", "poke", "peek"):
             return " ".join([wanted, *arguments])
         for name, parameters, _, function, _ in self.script_functions():
             parameters = parameters.replace("0", "")

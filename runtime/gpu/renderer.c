@@ -16,6 +16,7 @@
 #include "surfaces.h"
 #include "textures.h"
 #include "vertices.h"
+#include "wide.h"
 
 static SDL_GPUDevice *device;
 
@@ -54,7 +55,9 @@ typedef struct {
     uint64_t hash;
     SDL_GPUShader *shader;
     uint32_t inputs;
+    int flat;                   /* draws on the screen instead of in the world */
 } VertexShader;
+
 
 static const VertexShader *vertex_shader(const Nv2aRawBatch *batch, int flat)
 {
@@ -81,6 +84,7 @@ static const VertexShader *vertex_shader(const Nv2aRawBatch *batch, int flat)
         vertex_shader_write(&source, batch->program, batch->program_start, flat);
         known[place].hash = hash;
         known[place].inputs = vertex_program_inputs(batch->program, batch->program_start);
+        known[place].flat = wide_is_flat(batch->program, batch->program_start);
         known[place].shader = shader_compile(device, SDL_GPU_SHADERSTAGE_VERTEX, source.start, 0, 2);
         text_free(&source);
     }
@@ -253,8 +257,10 @@ static SDL_GPUTexture *blank(void)
     return texture;
 }
 
+/* `first` becomes what the first stage shows, unless the game drew it itself. */
 static uint32_t read_textures(const uint32_t *reg, const Surface *target, PixelState *state,
-                              PixelUniforms *uniforms, SDL_GPUTextureSamplerBinding *bindings)
+                              PixelUniforms *uniforms, SDL_GPUTextureSamplerBinding *bindings,
+                              Texture *first)
 {
     uint32_t count = 0;
 
@@ -269,6 +275,8 @@ static uint32_t read_textures(const uint32_t *reg, const Surface *target, PixelS
         texture_read(&texture, reg, i);
         uniforms->texture_scale[i][0] = uniforms->texture_scale[i][1] = 1.0f;
         surface = texture.cube ? NULL : surface_behind(&texture);
+        if (!i && !surface)
+            *first = texture;
         if (surface) {
             surface_refresh(surface);
             surface->used = target->used;
@@ -383,6 +391,36 @@ static void send_uniforms(const Nv2aRawBatch *batch, const VertexUniforms *verte
     }
 }
 
+/* FE_GPU_BATCHES=FILE lists what the frame after each screenshot draws. */
+static FILE *batch_list;
+
+static void list_batch(const Nv2aRawBatch *batch, const uint32_t *reg)
+{
+    uint32_t length = vertex_program_length(batch->program, batch->program_start);
+
+    fprintf(batch_list, "draw target %08X program %08X depth %u%u func %X blend %u clip %08X %08X\n",
+            REG(SET_SURFACE_COLOR_OFFSET),
+            (uint32_t)hash_bytes(batch->program[batch->program_start], 16ull * length, 0),
+            REG(SET_DEPTH_TEST_ENABLE), REG(SET_DEPTH_MASK), REG(SET_DEPTH_FUNC),
+            REG(SET_BLEND_ENABLE), REG(SET_SURFACE_CLIP_HORIZONTAL), REG(SET_SURFACE_CLIP_VERTICAL));
+    for (int i = 0; i < 2; i++)
+        if (pixel_stage_samples(REG(SET_SHADER_STAGE_PROGRAM), i)) {
+            Texture texture;
+
+            texture_read(&texture, reg, i);
+            fprintf(batch_list, "  texture %08X %ux%u format %02X\n", texture.address,
+                    texture.width, texture.height, texture.format);
+        }
+    /* Direct3D calls the 96th constant the first. */
+    for (int i = 0; i < 96; i++) {
+        const float *c = batch->constants[96 + i];
+
+        if (!c[0] && !c[1] && !c[2] && !c[3])
+            continue;
+        fprintf(batch_list, "  c%d %g %g %g %g\n", i, c[0], c[1], c[2], c[3]);
+    }
+}
+
 static void draw_batch(const Nv2aRawBatch *batch)
 {
     const uint32_t *reg = nv2a_registers();
@@ -399,11 +437,15 @@ static void draw_batch(const Nv2aRawBatch *batch)
     SDL_Rect clip;
     Targets targets = { 0 };
     uint32_t texture_count;
+    Texture first = { 0 };
+    WideChange change;
 
     if ((REG(SET_TRANSFORM_EXECUTION_MODE) & 3) != 2) {
         missing("the fixed vertex pipeline");
         return;
     }
+    if (batch_list)
+        list_batch(batch, reg);
     color = surface_color(reg);
     if (!color) {
         missing("a draw without a colour surface");
@@ -421,9 +463,13 @@ static void draw_batch(const Nv2aRawBatch *batch)
     if (!vertex || !vertex->shader)
         return;
     surface_refresh(color);
-    texture_count = read_textures(reg, color, &pixel_state, &pixel_uniforms, textures);
+    texture_count = read_textures(reg, color, &pixel_state, &pixel_uniforms, textures,
+                                  &first);
     pixel_state.every_sample = has_holes(reg, &pixel_state);
     read_vertex_uniforms(&vertex_uniforms, reg, color);
+    change = wide_change(batch, vertex->flat, first.width ? &first : NULL);
+    vertex_uniforms.wide[0] = change.scale;
+    vertex_uniforms.wide[1] = change.offset;
     read_pixel_uniforms(&pixel_uniforms, reg);
     read_pipeline(&state, reg, depth != NULL);
     state.vertex = vertex->shader;
@@ -778,7 +824,7 @@ static void publish(Surface *surface)
 static struct {
     SDL_Mutex *lock;
     GpuPicture wanted;
-} picture = { .wanted = { 1, 1, 1 } };
+} picture = { .wanted = { 1, 1, 1, 1.0f } };
 
 void gpu_set_picture(const GpuPicture *wanted)
 {
@@ -796,6 +842,7 @@ static void change_picture(void)
     SDL_UnlockMutex(picture.lock);
     surfaces_change((uint32_t)wanted.scale, (uint32_t)wanted.samples);
     textures_set_anisotropy((uint32_t)wanted.anisotropy);
+    wide_set_squeeze(wanted.squeeze);
 }
 
 static void present(uint32_t address, uint32_t pitch)
@@ -805,6 +852,10 @@ static void present(uint32_t address, uint32_t pitch)
     Surface *surface = surface_at(address, pitch, (vertical & 0xFFFF) + (vertical >> 16));
     char path[sizeof screenshot_path];
 
+    if (batch_list) {
+        fclose(batch_list);
+        batch_list = NULL;
+    }
     if (surface) {
         surface_refresh(surface);
         SDL_LockMutex(output.lock);
@@ -814,6 +865,8 @@ static void present(uint32_t address, uint32_t pitch)
         if (path[0]) {
             save_surface(surface, path);
             save_all_surfaces();
+            if (getenv("FE_GPU_BATCHES"))
+                batch_list = fopen(getenv("FE_GPU_BATCHES"), "w");
         }
         publish(surface);
     } else {

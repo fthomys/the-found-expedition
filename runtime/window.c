@@ -9,6 +9,7 @@
 #include "keyboard.h"           /* the toolkit's key table */
 #include "recomp_exit_hook.h"
 #include "settings.h"
+#include "widescreen.h"
 
 enum { GUEST_STACK = 64 << 20 };
 
@@ -74,39 +75,71 @@ static void set_key(const SDL_KeyboardEvent *event)
         xbox_InputKeySet(either, event->down);
 }
 
-/* The part of the window the picture fills: 4:3, whatever the window's shape. */
-static SDL_Rect picture_area(int width, int height)
+/* The game leaves this many of its 480 lines black at the top and bottom, which
+ * a TV hid behind its frame. */
+enum { BLACK_LINES = 16 };
+
+/* Width over height of the picture in a window of this size. */
+static float picture_shape(int width, int height)
 {
-    int fit_width = width * 3 > height * 4 ? height * 4 / 3 : width;
-    int fit_height = width * 3 > height * 4 ? height : width * 3 / 4;
+    const float narrowest = 4.0f / 3.0f, widest = 32.0f / 9.0f;
+
+    if (setting(SETTING_ORIGINAL_PICTURE) || !setting(SETTING_WIDESCREEN))
+        return narrowest;
+    return SDL_clamp((float)width / (float)height, narrowest, widest);
+}
+
+/* The part of the window that a picture of this shape fills. */
+static SDL_Rect picture_area(int width, int height, float shape)
+{
+    int fit_width = SDL_min(width, (int)((float)height * shape + 0.5f));
+    int fit_height = SDL_min(height, (int)((float)width / shape + 0.5f));
 
     return (SDL_Rect){ (width - fit_width) / 2, (height - fit_height) / 2, fit_width, fit_height };
+}
+
+/* Of a new window, and what tests without one draw for. */
+static void start_size(int *width, int *height)
+{
+    const bool wide = setting(SETTING_WIDESCREEN) && !setting(SETTING_ORIGINAL_PICTURE);
+
+    *height = 480 * setting(SETTING_WINDOW_SIZE);
+    *width = wide ? *height * 16 / 9 : *height * 4 / 3;
 }
 
 /* Hands changed settings to the renderer, and the size of the window. */
 static void use_settings(void)
 {
-    static int revision = -1, last_height;
-    int width = 640 * setting(SETTING_WINDOW_SIZE), height = 480 * setting(SETTING_WINDOW_SIZE);
+    static int revision = -1, last_width, last_height;
+    int width, height;
+    SDL_Rect area;
+    float shape;
     GpuPicture picture = {
         .scale = setting(SETTING_RENDER_SCALE), .samples = setting(SETTING_ANTI_ALIASING),
         .anisotropy = setting(SETTING_ANISOTROPY)
     };
 
-    if (window) {
+    start_size(&width, &height);
+    if (window)
         SDL_GetWindowSizeInPixels(window, &width, &height);
-        height = picture_area(width, height).h;
-    }
-    if (settings_revision() == revision && height == last_height)
+    if (settings_revision() == revision && width == last_width && height == last_height)
         return;
     if (window && settings_revision() != revision)
         SDL_SetWindowFullscreen(window, setting(SETTING_FULLSCREEN) != 0);
     revision = settings_revision();
+    last_width = width;
     last_height = height;
-    if (setting(SETTING_ORIGINAL_PICTURE))
-        picture = (GpuPicture){ 1, 1, 1 };
-    else if (!picture.scale)
-        picture.scale = SDL_clamp((height + 479) / 480, 1, 8);
+    if (setting(SETTING_ORIGINAL_PICTURE)) {
+        picture = (GpuPicture){ 1, 1, 1, 1.0f };
+        shape = 0.0f;
+    } else {
+        shape = picture_shape(width, height);
+        area = picture_area(width, height, shape);
+        if (!picture.scale)
+            picture.scale = SDL_clamp(SDL_max((area.w + 639) / 640, (area.h + 447) / 448), 1, 8);
+        picture.squeeze = WIDESCREEN_FLAT / shape;
+    }
+    widescreen_set(shape);
     gpu_set_picture(&picture);
 }
 
@@ -125,8 +158,10 @@ static void show_frame(void)
         return;
     if (SDL_WaitAndAcquireGPUSwapchainTexture(commands, window, &screen, &width, &height)
         && screen) {
-        const SDL_Rect area = picture_area((int)width, (int)height);
-        Uint32 level = 0;
+        const bool whole = setting(SETTING_ORIGINAL_PICTURE) != 0;
+        const SDL_Rect area = picture_area((int)width, (int)height,
+            whole ? 4.0f / 3.0f : picture_shape((int)width, (int)height));
+        Uint32 level = 0, hidden;
         SDL_GPUBlitInfo info = {
             .destination = {
                 .texture = screen, .x = (Uint32)area.x, .y = (Uint32)area.y,
@@ -139,9 +174,10 @@ static void show_frame(void)
         /* From more than twice the size pixels would be skipped. */
         while (level + 1 < frame.levels && frame.height >> (level + 1) >= (Uint32)area.h)
             level++;
+        hidden = whole ? 0 : (frame.height >> level) * BLACK_LINES / 480;
         info.source = (SDL_GPUBlitRegion){
-            .texture = frame.texture, .mip_level = level,
-            .w = frame.width >> level, .h = frame.height >> level
+            .texture = frame.texture, .mip_level = level, .y = hidden,
+            .w = frame.width >> level, .h = (frame.height >> level) - 2 * hidden
         };
         SDL_BlitGPUTexture(commands, &info);
     }
@@ -245,7 +281,7 @@ static void handle(const SDL_Event *event)
 
 int window_run(int (*game)(void), int visible)
 {
-    const int size = setting(SETTING_WINDOW_SIZE);
+    int width, height;
     SDL_PropertiesID properties = SDL_CreateProperties();
     SDL_Thread *thread;
     SDL_Event event;
@@ -254,7 +290,8 @@ int window_run(int (*game)(void), int visible)
     frame_event = SDL_RegisterEvents(2);
     end_event = frame_event + 1;
     if (visible) {
-        window = SDL_CreateWindow("The Found Expedition", 640 * size, 480 * size,
+        start_size(&width, &height);
+        window = SDL_CreateWindow("The Found Expedition", width, height,
                                   SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY
                                   | (getenv("FE_HIDE_WINDOW") ? SDL_WINDOW_HIDDEN : 0));
         if (!window || !SDL_ClaimWindowForGPUDevice(gpu_device(), window)) {

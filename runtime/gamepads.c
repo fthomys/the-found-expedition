@@ -1,5 +1,5 @@
-/* The controllers behind the emulated USB ports, from SDL3's gamepads on Linux
- * and macOS, where the toolkit's own reader is SDL2. Windows keeps XInput. */
+/* The controllers behind the emulated USB ports, from SDL3's gamepads. These
+ * functions take the place of the toolkit's, which know XInput or SDL2. */
 #include <stdio.h>
 #include <string.h>
 
@@ -87,7 +87,6 @@ static void read_pad(SDL_Gamepad *gamepad, XBOX_GAMEPAD *out)
     out->bAnalogButtons[XBOX_BUTTON_B] = pressed(gamepad, SDL_GAMEPAD_BUTTON_EAST);
     out->bAnalogButtons[XBOX_BUTTON_X] = pressed(gamepad, SDL_GAMEPAD_BUTTON_WEST);
     out->bAnalogButtons[XBOX_BUTTON_Y] = pressed(gamepad, SDL_GAMEPAD_BUTTON_NORTH);
-    /* The same places as the toolkit's XInput reader on Windows. */
     out->bAnalogButtons[XBOX_BUTTON_BLACK] = pressed(gamepad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
     out->bAnalogButtons[XBOX_BUTTON_WHITE] = pressed(gamepad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
     out->bAnalogButtons[XBOX_BUTTON_LTRIGGER] =
@@ -125,6 +124,9 @@ DWORD xbox_InputGetState(DWORD port, XBOX_INPUT_STATE *state)
 
     if (port >= XBOX_MAX_CONTROLLERS || !state)
         return ERROR_DEVICE_NOT_CONNECTED;
+    /* The window's thread can be a picture behind, waiting for the screen. */
+    if (port == 0)
+        SDL_UpdateGamepads();
     SDL_LockJoysticks();
     gamepad = pad(port);
     if (gamepad) {

@@ -18,4 +18,8 @@ typedef struct {
 int vertices_write(const Nv2aRawBatch *batch, uint32_t inputs, PipelineState *state,
                    VertexRange *range);
 
+/* From where to where attribute 0 goes along x (axis 0) or y (1). 0 when it is
+ * not made of floats. */
+int vertices_span(const Nv2aRawBatch *batch, int axis, float *low, float *high);
+
 #endif

@@ -38,12 +38,14 @@ set(RUNTIME_SOURCES
     runtime/crash.c
     runtime/d3d.c
     runtime/files.c
+    runtime/gamepads.c
     runtime/guest_threads.c
     runtime/imports.c
     runtime/sha256.c
     runtime/manual.c
     runtime/script.c
     runtime/threads.c
+    runtime/widescreen.c
     runtime/window.c
     runtime/gpu/commands.c
     runtime/gpu/pipelines.c
@@ -56,9 +58,10 @@ set(RUNTIME_SOURCES
     runtime/gpu/textures.c
     runtime/gpu/vertex_shader.c
     runtime/gpu/vertices.c
+    runtime/gpu/wide.c
 )
 if(NOT WIN32)
-    list(APPEND RUNTIME_SOURCES runtime/gamepads.c runtime/sound_device.c)
+    list(APPEND RUNTIME_SOURCES runtime/sound_device.c)
 endif()
 
 # One program per translated version: their generated functions share names.

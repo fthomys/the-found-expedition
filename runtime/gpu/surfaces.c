@@ -10,6 +10,7 @@
 #include "nv2a.h"
 #include "pipelines.h"
 #include "shader_compiler.h"
+#include "wide.h"
 
 extern uint32_t nv2a_resolve(uint32_t offset);
 
@@ -414,6 +415,29 @@ static const uint8_t *memory_behind(const Surface *surface, uint32_t *size)
     return guest_memory(surface->address, *size);
 }
 
+/* Where what the game wrote itself goes on the card. On a wide screen films and
+ * such keep their shape, between black sides. */
+static SDL_GPUBlitRegion written_area(Surface *surface, uint32_t x, uint32_t y, uint32_t width,
+                                      uint32_t height)
+{
+    const float squeeze = surface->width == 640 && !surface->swizzled ? wide_squeeze() : 1.0f;
+    const uint32_t margin = (uint32_t)((float)(surface->width * scale) * (1.0f - squeeze) / 2.0f);
+
+    if (squeeze != 1.0f && width == surface->width) {
+        const SDL_GPUColorTargetInfo black = {
+            .texture = surface_picture_to_change(surface), .clear_color = { 0, 0, 0, 1 },
+            .load_op = SDL_GPU_LOADOP_CLEAR, .store_op = SDL_GPU_STOREOP_STORE
+        };
+
+        commands_end_pass();
+        SDL_EndGPURenderPass(SDL_BeginGPURenderPass(commands_buffer(), &black, 1, NULL));
+    }
+    return (SDL_GPUBlitRegion){
+        .x = margin + (uint32_t)((float)(x * scale) * squeeze), .y = y * scale,
+        .w = (uint32_t)((float)(width * scale) * squeeze), .h = height * scale
+    };
+}
+
 void surface_written(Surface *surface, uint32_t x, uint32_t y, uint32_t width, uint32_t height)
 {
     Texture texture = {
@@ -422,9 +446,6 @@ void surface_written(Surface *surface, uint32_t x, uint32_t y, uint32_t width, u
     };
     SDL_GPUTextureRegion region = { .x = x, .y = y, .w = width, .h = height, .d = 1 };
     const SDL_GPUBlitRegion source = { .x = x, .y = y, .w = width, .h = height };
-    const SDL_GPUBlitRegion target = {
-        .x = x * scale, .y = y * scale, .w = width * scale, .h = height * scale
-    };
     uint32_t size;
     const uint8_t *data = memory_behind(surface, &size);
     uint32_t *room;
@@ -443,7 +464,8 @@ void surface_written(Surface *surface, uint32_t x, uint32_t y, uint32_t width, u
         return;
     texture_decode(&texture, data + y * surface->pitch + x * surface->bytes, room);
     surface->uploaded = commands_number();
-    blit(surface->upload, source, surface_picture_to_change(surface), target);
+    blit(surface->upload, source, surface_picture_to_change(surface),
+         written_area(surface, x, y, width, height));
     surface->hash = hash_bytes(data, size, 0);
     surface->checked = frame;
 }

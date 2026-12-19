@@ -12,6 +12,7 @@ typedef struct {
     float screen[4];            /* 2 / width, 2 / height, 1 / deepest */
     float fog[4];               /* bias, scale, mode - 0x800, enabled */
     float point[4];             /* size, what to multiply it by */
+    float wide[4];              /* what to multiply x by, what to add */
 } VertexUniforms;
 
 typedef struct {
@@ -27,6 +28,8 @@ typedef struct {
  * has no end, and the attributes it reads as a mask. */
 uint32_t vertex_program_length(const uint32_t (*program)[4], uint32_t start);
 uint32_t vertex_program_inputs(const uint32_t (*program)[4], uint32_t start);
+/* Whether it reads a constant, named with its number in the program. */
+int vertex_program_reads(const uint32_t (*program)[4], uint32_t start, uint32_t constant);
 void vertex_shader_write(Text *out, const uint32_t (*program)[4], uint32_t start, int flat);
 
 enum { TEXTURE_PLAIN, TEXTURE_CUBE };

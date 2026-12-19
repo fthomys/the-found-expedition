@@ -2,7 +2,9 @@
  * FE_CALLS names a file. Every line added to it is one call, made at the end of
  * the next frame: "000E3790:33752DC8", function and arguments in hex, the words
  * of a vector joined by /, a text after a '. tools/run.py --call writes them.
- * "set render-scale 3" changes one of our own settings instead. */
+ * "set render-scale 3" changes one of our own settings instead, and
+ * "poke 00411464 3FE38E39" a word of the game's memory. "peek 46D180 10 24" reads
+ * the word at 46D180, then the one 10 bytes behind where that points, and so on. */
 
 #include "script.h"
 
@@ -89,6 +91,39 @@ static void call(const char *line)
     g_esp = esp;
 }
 
+static int poke(const char *line)
+{
+    uint32_t address, value;
+
+    if (sscanf(line, "poke %x %x", &address, &value) != 2)
+        return 0;
+    fprintf(stderr, "[SCRIPT] %s, was %08X\n", line, MEM32(address));
+    MEM32(address) = value;
+    return 1;
+}
+
+static int peek(const char *line)
+{
+    uint32_t address = 0;
+    char *next;
+
+    if (strncmp(line, "peek ", 5))
+        return 0;
+    fprintf(stderr, "[SCRIPT] %s:", line);
+    for (line += 5; *line; line = next) {
+        float number;
+
+        address += strtoul(line, &next, 16);
+        if (next == line || address < 0x10000 || address >= 0x84000000u)
+            break;
+        address = MEM32(address);
+        memcpy(&number, &address, sizeof number);
+        fprintf(stderr, " %08X (%g)", address, number);
+    }
+    fprintf(stderr, "\n");
+    return 1;
+}
+
 static int change_setting(const char *line)
 {
     char name[64];
@@ -122,7 +157,7 @@ void script_run_calls(void)
     while (fgets(line, sizeof line, file) && strchr(line, '\n')) {
         done = ftell(file);
         line[strcspn(line, "\r\n")] = 0;
-        if (!change_setting(line))
+        if (!change_setting(line) && !poke(line) && !peek(line))
             call(line);
     }
     fclose(file);

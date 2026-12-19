@@ -21,6 +21,7 @@ typedef struct {
     int scale;                  /* this many times larger than on the Xbox */
     int samples;                /* per pixel, for smooth edges: 1, 2, 4 or 8 */
     int anisotropy;             /* 1 to 16, for sharp textures at an angle */
+    float squeeze;              /* the width of what is made for 4:3 over the screen's */
 } GpuPicture;
 
 void gpu_set_picture(const GpuPicture *picture);

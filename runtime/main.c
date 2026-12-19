@@ -118,14 +118,13 @@ static int boot(void)
 
 static int start_gpu(void)
 {
+    /* Without a window nobody is playing: a test must not follow the controller
+     * someone else plays with. */
+    if (!options.headless && !SDL_Init(SDL_INIT_GAMEPAD))
+        fprintf(stderr, "[BOOT] no controllers: %s\n", SDL_GetError());
     if (options.software)
         return 0;
-#ifdef _WIN32
     if (!SDL_Init(SDL_INIT_VIDEO)) {
-#else
-    /* Controllers come through SDL here (gamepads.c), through XInput on Windows. */
-    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
-#endif
         fprintf(stderr, "[BOOT] %s\n", SDL_GetError());
         return 0;
     }

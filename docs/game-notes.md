@@ -149,6 +149,37 @@ versions up to the first level; the last three seen in the US version):
 - D3D clears a swizzled texture by calling it linear for that moment
   (surface format type 1 instead of 2) with the size bits still set.
 
+The vertex programs read these rows of constants (Direct3D's numbers; the chip
+counts 96 more):
+
+| Rows | What |
+|---|---|
+| c20 to c23 | from 0..1 across the picture to pixels: 640 wide, 448 high from line 16 |
+| c24 to c27 | projection; c25.y / c24.x is the width of the picture over its height |
+| c32 to c35, c36 to c39 | view and projection together, view alone |
+| c44 to c46 and on | world or bones, three rows each |
+
+Programs that read c20 draw on the screen itself: texts, fades, black bars and
+the copy of the scene. The display (health and so on) is 3D, drawn last into the
+same surface by a camera with the shape 640/448.
+
+### Camera and shape of the screen
+
+| Germany | Europe, USA | What |
+|---|---|---|
+| 0x002AEB10 | 0x002B1210 | returns width over height of the screen, 1.31 on the American disc and 1.38 on the European ones; virtual method +0x7C of the graphics object |
+| 0x0028A120 | 0x0028C820 | sets a camera's projection: vertical angle in degrees, width over height, near, far; virtual method +0x24 |
+| 0x0029BEA0 | 0x0029E5A0 | the same method of the plain camera class, which keeps only the matrix (+0x170); the notebook calls it every frame with a fixed 1.31 on every disc |
+| 0x00289FD0 | 0x0028C6D0 | draws with a camera from now on; virtual method +0x04 |
+| 0x0029B0F0 | 0x0029D7F0 | the main camera hands its angle (+0x5D58) and shape (+0x5D5C) to the method above |
+| 0x0005D190 | 0x0005D190 | scenes with black bars: the shape moves to 16:9, the bars cover what is left |
+
+A camera keeps its values behind the pointer at +0x220: angle +0x38, shape
++0x3C, near +0x40, far +0x44. The main one is 0x10 into the object whose address
+is at 0x0046D180 (Europe and USA). 1.31 instead of 640/448 makes up for the TV,
+which shows 640 pixels narrower than square ones. The game has no wide mode of
+its own: it asks the console for its video flags only to see whether 480p is on.
+
 ### Films
 
 The game has a film class of its own (methods from 0x002EBB00 on). Per
@@ -263,6 +294,31 @@ hashing every word, among them 62 of the 90 levels.
 | Fonts | 2 | | AudioStreams | 68 |
 | Movies | 4 | | Scripts | 3584 |
 | ParticleTypes | 650 | | Datasets | 266 |
+
+### `quickdat.arc`
+
+Each entry is a set of named records, loaded to an address of its own (`ui` to
+0x00500000), so its pointers are ready to use. `tools/quick_data.py` shows them.
+
+| Offset | Content |
+|---|---|
+| 0x2C | the address the part from 0x30 on is loaded to |
+| 0x30 | pointer to the source file's name, number of types |
+| 0x38 | a row of five words per type: name, records, names of the records (0: they belong to others), number, size |
+
+The menus are in `ui`. A page is a `UIDDMenuDef` (72 bytes): frame colours and
+sizes first, +0x38 its picture (`UIMenuPageDataset`), +0x3C its items. An item is
+three words: kind, record, and 0, or 1 and 2 for variants of which one is shown.
+
+| Kind | Record | Fields known |
+|---|---|---|
+| 2, text | `UIDDTextIconDef`, 76 bytes | +0x00 and +0x08 x and y from 0 to 1, +0x0C number of the text, +0x10 hash of the font, +0x18 the page it opens, +0x2C size |
+| 3, slider | `UIDDSliderIconDef`, 76 bytes | the same at +0x24, +0x2C, +0x20, +0x40 and +0x48; the slider itself at +0x00, its start value +0x18, its step +0x1C |
+| 4, choice | `UIDDAdjustableIconDef`, 104 bytes | as the slider; +0x18 points to the texts to choose from |
+
+The options are `PauseOptions`, `PauseOptionsControls`, `PauseOptionsVideo` and,
+with a type of its own, `PauseOptionsAudio`. A slider's or a choice's value is
+found by the name of its record with `SliderValue` or `AdjustableValue` behind it.
 
 ### Button pictures
 

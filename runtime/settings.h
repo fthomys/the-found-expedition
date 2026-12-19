@@ -8,6 +8,7 @@ typedef enum {
     SETTING_WINDOW_SIZE,        /* times 640x480 */
     SETTING_FULLSCREEN,
     SETTING_ORIGINAL_PICTURE,   /* as on the Xbox, whatever the ones below say */
+    SETTING_WIDESCREEN,         /* the world fills a window wider than 4:3 */
     SETTING_RENDER_SCALE,       /* times 640x480, 0: as large as the window */
     SETTING_ANTI_ALIASING,      /* samples a pixel */
     SETTING_ANISOTROPY,

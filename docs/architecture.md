@@ -65,7 +65,9 @@ accepts only the `default.xbe` it was made from.
 | `files.c` | lets other programs read a file the game opened for itself alone |
 | `d3d.c` | tells the GPU where to report its progress |
 | `window.c` | the window and its keyboard; shows the renderer's pictures |
-| `gamepads.c`, `sound_device.c` | controllers and the sound device through SDL3 on Linux and macOS, where the toolkit's own are SDL2 (patch 0006); Windows uses its XInput and XAudio2 |
+| `widescreen.c` | answers the game's question for the shape of the screen, and keeps its cameras up to date when the window changes |
+| `gamepads.c` | controllers through SDL3, in place of the toolkit's XInput and SDL2; off without a window, so that tests do not follow someone else's controller |
+| `sound_device.c` | the sound device through SDL3 on Linux and macOS, where the toolkit's own is SDL2 (patch 0006); Windows uses its XAudio2 |
 | `screenshots.c`, `threads.c` | pictures and call stacks for testing |
 | `script.c` | calls functions of the game's scripts at given times (`FE_CALLS`), for testing |
 | `manual.c` | reports calls to unknown addresses and untranslated instructions |
@@ -113,6 +115,7 @@ executor's thread:
 | `textures.c` | swizzled, palette and compressed textures; uploads them again when a hash says the game changed them |
 | `surfaces.c` | what the game draws into; lives on the card and can be larger than the game's picture |
 | `pipelines.c` | blending, depth, stencil and culling as pipelines, kept once made |
+| `wide.c` | on a wide screen: gives texts and the display, made for 4:3, their shape back and puts the display to the edges; `surfaces.c` does it for films |
 | `commands.c` | records uploads and draws and sends both to the card |
 
 With `--anti-aliasing` a surface has two textures: one with several samples a

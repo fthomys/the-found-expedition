@@ -59,6 +59,12 @@ the order.
 - [ ] Choosing between several installed versions. That is the choice of language
       too: each disc has only one
 - [ ] The launcher itself in English and German
+- [ ] The first start recognises the monitor, its resolution and its refresh rate
+      and picks a window or the whole screen to match
+- [ ] The choice of the monitor when there are several, in the launcher and in the
+      game's settings; a monitor that is gone falls back to the main one
+- [ ] Window, borderless fullscreen and exclusive fullscreen to choose from, the
+      last one with resolution and refresh rate. F11 is borderless so far
 - [ ] A compiler in the package, so players install nothing else
 - [ ] Packages for Windows, Linux and macOS, with updates
 
@@ -66,20 +72,26 @@ the order.
 
 - [ ] Keyboard and mouse: camera on the mouse, keys of one's own choice
 - [x] Higher render resolutions, sharper textures at an angle, smooth edges
-- [ ] Widescreen (16:9 and wider) without stretching, the interface in place
+- [x] Widescreen without stretching, the interface in place. Scenes with black
+      bars fill a 16:9 screen, films and the legal notice stay 4:3
+- [ ] Wider than 16:9 (21:9, 32:9), which is there but has not been looked at
+- [ ] The display with everything it can show (items, amounts, bosses) on a wide
+      screen; seen so far: the health
 - [ ] 60 Hz on the European versions
 - [ ] Unlocked frame rate, 120 and more on a PC that can do it. The game
       already measures its frame time, but not below 1/60 of a second
       ([game-notes.md](game-notes.md#frame-time)); that limit has to go,
       and the physics have to be checked at higher rates
+- [ ] Saved games as on a PC: one file per place with date, level and playing time
+      in its name, backups, and reading the ones of the Xbox. They are in the
+      user's folder already, but laid out as on the console's hard disk
 - [ ] Skipping logos and films
 - [ ] Button pictures that match the controller in use. The Xbox's black and
       white buttons are LB and RB today and have to look like it, its L and R
       are LT and RT. A PlayStation controller is recognised and gets its own
       signs, whose pictures are on the disc
       ([game-notes.md](game-notes.md#button-pictures)), and so do keyboard and
-      mouse later. Windows has to read controllers through SDL3 for that, as
-      Linux does (`runtime/gamepads.c`): XInput knows only Xbox ones
+      mouse later
 - [x] Settings in one place, kept for the next start, that take effect while the
       game runs. The first start has the good picture, not the Xbox's
 - [ ] "The Found Expedition" as an entry of its own below Video in the game's

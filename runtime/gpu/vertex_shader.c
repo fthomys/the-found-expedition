@@ -36,6 +36,17 @@ uint32_t vertex_program_inputs(const uint32_t (*program)[4], uint32_t start)
     return inputs;
 }
 
+int vertex_program_reads(const uint32_t (*program)[4], uint32_t start, uint32_t constant)
+{
+    uint32_t count = vertex_program_length(program, start);
+
+    /* Instructions that read none have 0 there, which no caller asks for. */
+    for (uint32_t i = 0; i < count; i++)
+        if (field(program[start + i], 1, 13, 8) == constant)
+            return 1;
+    return 0;
+}
+
 static const char *const helpers =
     /* Anything times 0 is 0, infinity too. */
     "vec4 mul(vec4 a, vec4 b) {\n"
@@ -230,7 +241,7 @@ void vertex_shader_write(Text *out, const uint32_t (*program)[4], uint32_t start
     text_add(out, "#version 450\n"
                   "layout(std140, set = 1, binding = 0) uniform Constants { vec4 c[192]; };\n"
                   "layout(std140, set = 1, binding = 1) uniform Draw {\n"
-                  "    vec4 screen;\n    vec4 fog;\n    vec4 point;\n};\n"
+                  "    vec4 screen;\n    vec4 fog;\n    vec4 point;\n    vec4 wide;\n};\n"
                   "out gl_PerVertex { invariant vec4 gl_Position; float gl_PointSize; };\n");
     shader_varyings(out, "out", "out", flat);
     for (int i = 0; i < 16; i++)
@@ -253,6 +264,7 @@ void vertex_shader_write(Text *out, const uint32_t (*program)[4], uint32_t start
                   "        p.w = 1.0;\n"
                   "    gl_Position = vec4((p.x * screen.x - 1.0) * p.w,\n"
                   "                       (1.0 - p.y * screen.y) * p.w, p.z * screen.z * p.w, p.w);\n"
+                  "    gl_Position.x = gl_Position.x * wide.x + gl_Position.w * wide.y;\n"
                   "    gl_PointSize = %s * point.y;\n"
                   "    color0 = clamp(o[3], 0.0, 1.0);\n"
                   "    color1 = clamp(o[4], 0.0, 1.0);\n"

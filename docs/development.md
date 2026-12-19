@@ -81,9 +81,10 @@ well, which then counts for this run only:
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `--window-size N` | 2 | 1 to 8 times 640x480 |
+| `--window-size N` | 2 | height of the window, 1 to 8 times 480 |
 | `--fullscreen N` | 0 | 1 for the whole screen; F11 or Alt+Enter switches |
 | `--original-picture N` | 0 | 1 for the picture of the Xbox, whatever the rest says; F10 switches |
+| `--widescreen N` | 1 | the world fills a window that is wider than 4:3; 0 keeps 4:3 |
 | `--render-scale N` | 0 | the picture is drawn 1 to 8 times larger than on the Xbox; 0 for as large as the window |
 | `--anti-aliasing N` | 4 | smooth edges with 2, 4 or 8 samples a pixel, leaves and grass included; 1 is off |
 | `--anisotropy N` | 16 | textures stay sharp at an angle, 2 to 16; 1 is off |
@@ -128,6 +129,14 @@ python tools/levels.py usa                      # all, four programs at once
 python tools/levels.py germany a05 b01 --jobs 1 # only these
 ```
 
+`tools/walk.py` does a list of things in a level and takes pictures on the way,
+such as opening the notebook. It can also read and change the game's memory:
+
+```
+python tools/walk.py usa a05 shot press:start shot press:down shot
+python tools/walk.py usa a05 peek:46D180:5D58 poke:411464:3FE38E39 wait:2 shot
+```
+
 `tools/compare_options.py` shows the same place with different options of the
 program, at the size it was drawn:
 
@@ -145,7 +154,8 @@ of a function, and with `--refs` who uses an address.
 `FE_GPU_DEBUG=1` turns on SDL's checks and, where they are installed,
 Vulkan's validation layers, and prints how long each shader took.
 `FE_GPU_SURFACES=DIR` saves everything the game draws into, such as shadow
-textures, together with each picture of `--shots`. Pictures are saved in the
+textures, together with each picture of `--shots`, and `FE_GPU_BATCHES=FILE`
+lists what the frame after it draws, with its textures and matrices. Pictures are saved in the
 game's size, with `FE_GPU_FULL_SHOTS=1` as large as they were drawn.
 `FE_HIDE_WINDOW=1` with `--window` goes through everything a window does without
 showing it.
