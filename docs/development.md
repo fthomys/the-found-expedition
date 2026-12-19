@@ -117,6 +117,10 @@ python tools/levels.py germany a05 b01 --jobs 1 # only these
 Buttons are pressed with the toolkit's `RECOMP_PAD_SCRIPT`, such as
 `--env "RECOMP_PAD_SCRIPT=27000:start,31000:start"`.
 
+`tools/compare_pictures.py 60 70` puts the pictures of all versions at these
+seconds into one file. `tools/show_code.py usa 14F790` prints the machine code
+of a function, and with `--refs` who uses an address.
+
 `FE_GPU_DEBUG=1` turns on SDL's checks and, where they are installed,
 Vulkan's validation layers, and prints how long each shader took.
 `FE_GPU_SURFACES=DIR` saves everything the game draws into, such as shadow
