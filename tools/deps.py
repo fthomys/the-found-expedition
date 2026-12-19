@@ -67,6 +67,15 @@ def os_release():
     return dict(re.findall(r'^([A-Z_]+)="?([^"\n]*)"?$', text, re.MULTILINE))
 
 
+def system_name():
+    if sys.platform == "win32":
+        return f"Windows {platform.release()}"
+    if sys.platform == "darwin":
+        return f"macOS {platform.mac_ver()[0]}, {platform.machine()}"
+    name = os_release().get("PRETTY_NAME", "Linux")
+    return f"{name}, read-only" if is_read_only() else name
+
+
 def linux_family(release):
     names = f"{release.get('ID', '')} {release.get('ID_LIKE', '')}".split()
     relatives = {"debian": {"debian", "ubuntu"}, "arch": {"arch", "archlinux"},
@@ -185,6 +194,7 @@ def main():
     listing = "--list" in sys.argv[1:]
     if sys.version_info < (3, 10):
         sys.exit(f"Python 3.10 or newer is needed, this is {platform.python_version()}.")
+    print(f"System: {system_name()}")
     if not (ROOT / "xboxrecomp" / "tools").exists():
         run(["git", "submodule", "update", "--init", "--recursive"], listing)
     install_windows(listing) if sys.platform == "win32" else install_unix(listing)
