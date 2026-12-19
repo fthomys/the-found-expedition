@@ -1,0 +1,69 @@
+# Roadmap
+
+What is planned, in order: `[x]` done, `[ ]` open. Tick a box in the
+commit that finishes it and add what it leaves open. The owner decides
+the order.
+
+## 1. Translate and build: done
+
+- [x] Unpack the German, European and US disc and recognise them by hash
+- [x] Translate all three to C, every code section included
+- [x] Find functions that are reached only through a pointer (`tools/find_seeds.py`)
+- [x] Build on Windows with Visual Studio 2026
+- [x] One command for everything (`make`)
+
+## 2. Boot to the first picture: in progress
+
+- [x] C runtime, kernel imports, the game's own threads
+- [x] Direct3D device with the TV standard of the disc (50 Hz on the European ones)
+- [x] The engine starts and reads its archives
+- [x] The main loop draws its first frames
+- [ ] The GPU's frame callback, so the main loop goes on
+- [ ] Company logos and the opening film
+- [ ] Main menu
+- [ ] The European and US versions at the same point as the German one
+
+## 3. Playable from start to end
+
+- [ ] Controller, and the keyboard as a stand-in
+- [ ] Sound effects, streamed music and speech
+- [ ] First level without a stop
+- [ ] Saving and loading
+- [ ] The extras, with the old Atari games in them
+- [ ] The whole game played through on every version
+- [ ] Full speed on an ordinary PC, which needs the graphics card: the
+      toolkit's renderer runs on the CPU
+- [ ] Every language the European disc has
+
+## 4. Linux and macOS
+
+- [ ] Linux build in the CI for our own code and the toolkit (no game there)
+- [ ] The game at the same point on Linux
+- [ ] The game at the same point on macOS, Apple Silicon first
+
+## 5. Launcher and packages
+
+- [ ] A launcher that takes the player's disc image, recognises the
+      version and translates it on their machine
+- [ ] Choosing between several installed versions and their languages
+- [ ] The launcher itself in English and German
+- [ ] A compiler in the package, so players install nothing else
+- [ ] Packages for Windows, Linux and macOS, with updates
+
+## 6. Better than the original, each switchable
+
+- [ ] Keyboard and mouse: camera on the mouse, keys of one's own choice
+- [ ] Higher render resolutions
+- [ ] Widescreen without stretching, the interface in place
+- [ ] 60 Hz on the European versions
+- [ ] More than 60 frames a second, if the game's timing allows it
+- [ ] Skipping logos and films
+- [ ] Button pictures that match the controller in use
+
+## Open questions
+
+- [ ] Is the final name free to use? "The Found Expedition" is the
+      working title
+- [ ] Is there a Mac to test on?
+- [ ] The licence duties of the LGPL parts before a release
+      ([CREDITS.md](../CREDITS.md))

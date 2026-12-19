@@ -1,0 +1,53 @@
+# The Found Expedition
+
+A static recompilation of *Pitfall: The Lost Expedition* for the original
+Xbox. The game's own code is translated to C and runs as a native program,
+without an emulator.
+
+> [!IMPORTANT]
+> **No game files are included.** You need your own Xbox disc of the game
+> as an image: the German, European or US version. It is translated on
+> your computer.
+
+## State
+
+In development and not playable yet. The game starts, sets up its engine
+and draws its first frames; the menu is the next goal. What works and what
+comes next is in the [roadmap](docs/roadmap.md).
+
+| Disc | Translates | Builds | Starts |
+|---|---|---|---|
+| Germany | yes | yes | yes |
+| Europe | yes | not finished | not tried |
+| USA | yes | not finished | not tried |
+
+Windows is the system it is developed on. Linux and macOS are planned.
+
+## Trying it
+
+With [the tools installed](docs/development.md#setup):
+
+```
+git clone --recurse-submodules git@github.com:fthomys/found-expedition.git
+cd found-expedition
+# put your disc image into orig/
+make
+make run
+```
+
+Several versions can lie side by side in `orig/`; `make run GAME=usa`
+picks one.
+
+## Documentation
+
+| Page | For |
+|---|---|
+| [docs/development.md](docs/development.md) | setup, building, running, finding faults |
+| [docs/architecture.md](docs/architecture.md) | how it works |
+| [docs/coverage.md](docs/coverage.md) | how much of the game is translated |
+| [docs/game-notes.md](docs/game-notes.md) | what is known about the game |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | the rules for changes |
+
+[Credits](CREDITS.md), [Privacy](PRIVACY.md), [Legal](LEGAL.md). Our own
+code is licensed under GPL-3.0-or-later. This project is not affiliated
+with Activision, Edge of Reality or Microsoft.

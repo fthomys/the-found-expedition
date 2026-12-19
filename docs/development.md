@@ -1,0 +1,87 @@
+# Development
+
+The rules for changes are in [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+## Setup
+
+You need your own disc of the Xbox game as an image: the German, the
+European or the US one, or several. Put the `.iso` files into `orig/`.
+
+| System | What to install |
+|---|---|
+| All | Python 3.10 or newer with `pip install capstone`, CMake 3.20 or newer, GNU Make |
+| Windows | Visual Studio 2022 or newer with "Desktop development with C++", which includes Ninja |
+| Linux | GCC or Clang, Ninja, and `bash xboxrecomp/tools/linux/install_deps.sh` (SDL2, libepoxy, OpenSSL, ffmpeg) |
+| macOS | Clang, Ninja, and `bash xboxrecomp/tools/macos/setup.sh` |
+
+```
+git clone --recurse-submodules git@github.com:fthomys/found-expedition.git
+```
+
+## Building
+
+```
+make                      # translate every disc in orig/ and build
+make GAME=usa             # one version
+make JOBS=6               # fewer compilers at once, when memory runs short
+make PRESET=abi-check     # checks stack and registers at every guest call, slow
+make translate            # only the C code, in gen/
+make report               # the numbers for coverage.md
+make check                # dashes, dead links, files of the game
+make clean                # build/, and clean-gen for gen/
+```
+
+`make` calls `tools/recompile.py` and `tools/build.py`, which work without
+it as well. `build.py` finds Visual Studio by itself, so any shell will do.
+The programs are `build/<preset>/bin/found-expedition-<version>`.
+
+On a 16-thread machine, translating the three versions takes about four
+and a half minutes. The generated code is 114 MB of C per version.
+
+## Running
+
+```
+make run GAME=germany ARGS="--scale 3"
+```
+
+| Option | Meaning |
+|---|---|
+| `--game DIR` | the unpacked disc, the folder with `default.xbe`; default `orig/<version>` |
+| `--user-dir DIR` | saved games and cache; default `%LOCALAPPDATA%\FoundExpedition`, `~/Library/Application Support/FoundExpedition` or `~/.local/share/found-expedition` |
+| `--headless` | no window |
+| `--mute` | no sound |
+| `--scale N` | window size, 1 to 8 times 640x480 |
+
+Any `RECOMP_*` variable of
+[the toolkit](../xboxrecomp/docs/runtime/environment-variables.md) set in
+the environment wins over the program's own defaults.
+
+## Testing
+
+`make test` runs every built version without a window and prints how it
+ended, the warnings by frequency and the crash if there was one. Log,
+saves and frames are in `build/runs/<version>/`.
+
+```
+python tools/run.py germany --seconds 120            # stops earlier if the game ends
+python tools/run.py usa --until "Failed to resolve"  # stop at the first matching line
+python tools/run.py usa --env RECOMP_WATCHDOG_SECS=20
+python tools/run.py usa --window                     # with the window
+```
+
+The frames show the game's artwork: look at them, never commit them.
+
+## When it stops
+
+| The log says | Meaning | What to do |
+|---|---|---|
+| `[ICALL] Failed to resolve VA` | a call to code the analysis did not find | `tools/run.py <version> --seeds` adds it to `config/<version>.seeds.json`, then `make` |
+| `start routine ... not found in dispatch` | the same for a thread | the same |
+| `[ICALL] target ... is not code` | a null or broken function pointer | find who should have set it: `RECOMP_WATCH=<address>` |
+| `[UNIMPL]` | an instruction without translation was reached | check that it is code at all, then report it to the toolkit |
+| `[CRASH]` | a bad memory access, with guest function and call chain | look the function up in `gen/<version>/analysis/disasm/asm/` |
+| nothing more | the game waits for something | `RECOMP_WATCHDOG_SECS=20`, `RECOMP_WAIT_LOG=1` |
+
+An address belongs into a seed file only if a run called it or the
+disassembly shows a function there. Data seeded as code cuts real
+functions apart.

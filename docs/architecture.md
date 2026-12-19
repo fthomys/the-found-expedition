@@ -1,0 +1,78 @@
+# Architecture
+
+The Found Expedition turns the x86 code of the Xbox game into C on the
+player's machine and links it with a native runtime.
+
+```
+orig/*.iso -> tools/recompile.py -> gen/<version>/src/*.c --+
+                (xboxrecomp/tools)                          +-> compiler -> found-expedition-<version>
+                runtime/*.c, xboxrecomp/src/*.c ------------+
+```
+
+## Repository
+
+| Folder | What |
+|---|---|
+| `config/` | one file per disc: sha256 of its `default.xbe`, entry point, and addresses the analysis needs to be told (`*.seeds.json`) |
+| `runtime/` | the program around the game: start, options, crash report, overrides |
+| `tools/` | translating, building, running, checking |
+| `xboxrecomp/` | the toolkit, an unmodified submodule: translator, Xbox kernel, GPU, sound, USB |
+| `docs/` | this documentation |
+| `orig/`, `gen/`, `build/` | the discs, the translated code, the programs; ignored by git |
+
+## Translating
+
+`tools/recompile.py` unpacks each disc image into `orig/<version>/`,
+recognises the version by its hash and runs the toolkit's stages for all
+versions side by side:
+
+| Stage | Result in `gen/<version>/analysis/` |
+|---|---|
+| parse | sections, libraries and kernel imports of the XBE |
+| disasm | functions, jump targets and references, from every code section |
+| func_id | which functions are library code or virtual methods |
+| abi | calling convention and parameters of every function |
+| recomp | the C code, in `gen/<version>/src/` |
+
+A stage runs again only when its inputs changed: the seeds, the toolkit's
+commit or the list of overridden functions (`gen/<version>/stamp.json`).
+
+Every guest function becomes one C function named after its address, such
+as `sub_0016173B`. The x86 registers are thread-local variables, guest
+memory is one block reached through an offset, and an indirect call looks
+its target up in a table of all functions.
+
+## One program per disc
+
+The generated names are addresses, so two versions cannot be linked into
+one program. CMake makes one target for each version in `gen/`, with the
+runtime compiled in and the toolkit's libraries shared. Each program
+accepts only the `default.xbe` it was made from.
+
+## Runtime
+
+| File | Does |
+|---|---|
+| `main.c` | checks the XBE, maps guest memory, starts kernel and sound, calls the game's entry point |
+| `options.c` | command line, the save folder, the toolkit's switches |
+| `crash.c` | passes trapped sound and USB registers on; names the guest function and call chain of a crash |
+| `manual.c` | reports calls to unknown addresses and untranslated instructions |
+| `manual_<version>.c` | replacements for single game functions |
+
+The game brings Microsoft's Direct3D, DirectSound, XMV and XAPI inside its
+XBE. They are translated like the rest and talk to the hardware, so the
+toolkit answers at register level:
+
+| Hardware | Answered by |
+|---|---|
+| GPU (NV2A) | the pushbuffer executor, which draws into guest memory with a CPU rasteriser (`RECOMP_PB_EXEC`) |
+| sound chip (APU) | xemu's voice processor (`RECOMP_AC97_READY`) |
+| controllers | an emulated USB host with one Xbox controller, fed by a gamepad or the keyboard (`RECOMP_USB`) |
+| screen timing | vertical blanks at 60 Hz (`RECOMP_VBLANK`) |
+
+`options.c` sets these switches unless the environment already has them.
+All of them are described in
+[the toolkit's list](../xboxrecomp/docs/runtime/environment-variables.md).
+
+The game's main thread runs on the program's main thread inside the entry
+point's call; further guest threads are threads of the system.
