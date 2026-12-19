@@ -12,7 +12,7 @@ the order.
 - [x] Build on Windows with Visual Studio 2026
 - [x] One command for everything (`make`)
 
-## 2. Boot to the first picture: in progress
+## 2. Boot to the menu: done
 
 - [x] C runtime, kernel imports, the game's own threads
 - [x] Direct3D device with the TV standard of the disc (50 Hz on the European ones)
@@ -20,19 +20,22 @@ the order.
 - [x] The main loop runs, with the GPU's callback at the end of each frame
 - [x] Legal notice, company logos and the demo film
 - [x] The controller is found and the title screen comes up, at 60 frames a second
-- [ ] Main menu
-- [ ] The European and US versions at the same point as the German one
+- [x] Main menu, a new game, its first scene and the first level (US version)
+- [x] All three versions load the title screen
 
 ## 3. Playable from start to end
 
+- [ ] Full speed, which needs the graphics card: the toolkit's renderer
+      runs on the CPU and manages 4 to 12 frames a second in the first level
+- [ ] 50 Hz for the European discs: the toolkit's paced vertical blank is
+      always 60 Hz, so they run about a fifth too fast
+- [ ] Menu and first level on the German and European version
 - [ ] Controller, and the keyboard as a stand-in
 - [ ] Sound effects, streamed music and speech
 - [ ] First level without a stop
 - [ ] Saving and loading
 - [ ] The extras, with the old Atari games in them
 - [ ] The whole game played through on every version
-- [ ] Full speed on an ordinary PC, which needs the graphics card: the
-      toolkit's renderer runs on the CPU
 - [ ] Every language the European disc has
 
 ## 4. Linux and macOS

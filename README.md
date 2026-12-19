@@ -11,15 +11,16 @@ without an emulator.
 
 ## State
 
-In development and not playable yet. The game starts, sets up its engine
-and draws its first frames; the menu is the next goal. What works and what
-comes next is in the [roadmap](docs/roadmap.md).
+In development and not playable yet. The game runs from the logos through
+the menu into the first level, but the level is drawn on the CPU, at 4 to
+12 frames a second. What works and what comes next is in the
+[roadmap](docs/roadmap.md).
 
-| Disc | Translates | Builds | Starts |
-|---|---|---|---|
-| Germany | yes | yes | yes |
-| Europe | yes | not finished | not tried |
-| USA | yes | not finished | not tried |
+| Disc | Seen working |
+|---|---|
+| USA | logos, films, title screen, menu, new game, first level |
+| Germany | logos, films, up to the title screen |
+| Europe | logos, films, up to the title screen |
 
 Windows is the system it is developed on. Linux and macOS are planned.
 
