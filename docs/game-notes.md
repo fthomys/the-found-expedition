@@ -209,7 +209,7 @@ receives the result.
 
 | Function | Germany | Europe, USA | What |
 |---|---|---|---|
-| `LoadLevel(r)` | 0x000E0F10 | 0x000E3750 | asks the level manager (0x00460998 in the US version) for a level |
+| `LoadLevel(r)` | 0x000E0F10 | 0x000E3750 | asks the level manager (0x00460998 in the US version) for a level; ignored in the menus, before a game runs |
 | `StartLevel(r)` | 0x000E0F50 | 0x000E3790 | calls the level manager's start (0x0014F190 in the US version) itself instead of asking for it |
 | `StartSaveUi()` | 0x000E2920 | 0x000E5160 | opens the page for saving: writes 5 to +0x28 of the interface object (pointer at 0x0046E520 in the US version) |
 

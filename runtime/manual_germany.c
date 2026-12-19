@@ -12,7 +12,7 @@ void sub_0036B930_enter(void)
 /* The end of a frame in the main loop. */
 void sub_00277300_enter(void)
 {
-    script_run_due();
+    script_run_calls();
 }
 
 recomp_func_t recomp_lookup_manual(uint32_t va)

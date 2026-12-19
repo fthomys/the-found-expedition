@@ -88,6 +88,16 @@ python tools/resource_names.py usa Levels               # names of the levels
 python tools/run.py usa --call 60000:LoadLevel:b01 --call 90000:StartSaveUi
 ```
 
+`LoadLevel` does nothing before a game has been started from the menu.
+`tools/levels.py` takes care of that and visits all 90 levels by itself. It
+reports crashes, hangs, the frame rate and everything the log complains
+about, with a picture of each level:
+
+```
+python tools/levels.py usa                      # all, four programs at once
+python tools/levels.py germany a05 b01 --jobs 1 # only these
+```
+
 Buttons are pressed with the toolkit's `RECOMP_PAD_SCRIPT`, such as
 `--env "RECOMP_PAD_SCRIPT=27000:start,31000:start"`.
 

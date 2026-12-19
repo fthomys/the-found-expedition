@@ -1,0 +1,225 @@
+"""Visit the levels one after another and report what goes wrong in them.
+
+    python tools/levels.py usa                       all 90, four programs at once
+    python tools/levels.py germany a05 b01           only these
+    python tools/levels.py usa --play 30 --jobs 2    half a minute in each, two at once
+
+Each program goes from level to level with the game's own LoadLevel and waits
+until GetCurLevel names the new one. Then it presses buttons for a while. After
+a crash a new program goes on with the next level.
+
+build/runs/levels-<version>/ holds a picture and the log of every level, and
+sheet.png with six pictures a row in the order of the report. The pictures show
+the game's artwork: look at them, never commit them.
+"""
+
+import argparse
+import queue
+import re
+import shutil
+import sys
+import threading
+import time
+from pathlib import Path
+
+from resource_names import find_names, name_hash, read_index
+from run import NOTEWORTHY, append_line, read_bmp, start, write_png
+from script_functions import Program
+
+ROOT = Path(__file__).resolve().parent.parent
+TROUBLE = re.compile(NOTEWORTHY.pattern + r"|not supported", re.IGNORECASE)
+# In every run, and known: docs/roadmap.md and the GPU's own summary.
+USUAL = re.compile(r"`(cli|sti)`|unhandled methods")
+CURRENT = re.compile(r"\[SCRIPT\] ([0-9A-F]{8}) with 0 arguments, result ([0-9A-F]{8})")
+FRAMES = re.compile(r"\[GPU\] ([0-9.]+) fps")
+# Run ahead, jump, strike, look around: enough to move the world.
+MOVES = ["lup:1500", "a", "x", "lup+a:700", "lright:900", "b", "rright:700", "lup:1500", "x"]
+
+
+class Session:
+    """One running program that is sent from level to level."""
+
+    def __init__(self, version, folder, xbe):
+        self.folder = folder
+        shutil.rmtree(folder, ignore_errors=True)
+        (folder / "user").mkdir(parents=True)
+        self.calls, self.pad = folder / "calls.txt", folder / "pad.txt"
+        self.calls.write_text("")
+        self.pad.write_text("")
+        self.get_level = xbe.encode_call("GetCurLevel")
+        self.load_level = xbe.encode_call("LoadLevel:x").split(":")[0]
+        self.lines, self.level, self.answers = [], 0, 0
+        self.process = start(version, folder,
+                             env={"FE_CALLS": self.calls, "RECOMP_PAD_LIVE": self.pad})
+        self.reader = threading.Thread(target=self.read, daemon=True)
+        self.reader.start()
+
+    def read(self):
+        with open(self.folder / "run.log", "w", encoding="utf-8") as log:
+            for line in self.process.stdout:
+                log.write(line)
+                if (m := CURRENT.search(line)) and m[1] == self.get_level:
+                    self.level = int(m[2], 16)
+                    self.answers += 1
+                else:
+                    self.lines.append(line.rstrip())
+
+    def running(self):
+        return self.process.poll() is None
+
+    def wait_for(self, ready, seconds, buttons=()):
+        """Ask for the current level twice a second until `ready` likes it."""
+        end = time.monotonic() + seconds
+        step = 0
+        while time.monotonic() < end and self.running():
+            append_line(self.calls, self.get_level)
+            if buttons and step % 4 == 0:
+                append_line(self.pad, buttons[step // 4 % len(buttons)])
+            step += 1
+            time.sleep(0.5)
+            if self.answers and ready(self.level):
+                return True
+        return False
+
+    def begin_game(self):
+        """LoadLevel does nothing before a game runs: past the films to New Game."""
+        return self.wait_for(lambda level: level != 0, 120, buttons=["start", "a"])
+
+    def load(self, value):
+        append_line(self.calls, f"{self.load_level}:{value:08X}")
+        return self.wait_for(lambda level: level == value, 60)
+
+    def play(self, seconds):
+        end = time.monotonic() + seconds
+        step = 0
+        while time.monotonic() < end and self.running():
+            append_line(self.pad, MOVES[step % len(MOVES)])
+            step += 1
+            time.sleep(min(1.6, seconds))
+
+    def answers_now(self):
+        before = self.answers
+        return self.wait_for(lambda _: self.answers > before, 10)
+
+    def picture(self):
+        for path in reversed(sorted(self.folder.glob("shot-*.bmp"))):
+            try:
+                return read_bmp(path)
+            except Exception:
+                continue  # still being written
+        return 640, [bytes(1920)] * 480
+
+    def close(self):
+        if self.running():
+            self.process.kill()
+        self.process.wait()
+        self.reader.join()
+
+
+def visit(session, value, seconds):
+    """Load and play one level: what happened, and the log lines of it."""
+    first = len(session.lines)
+    if not session.load(value):
+        outcome = "does not load" if session.running() else "crashes while loading"
+    else:
+        session.play(seconds)
+        if session.running() and session.answers_now():
+            outcome = "ok"
+        else:
+            outcome = "hangs" if session.running() else "crashes"
+    if not session.running():
+        session.reader.join()
+    return outcome, session.lines[first:]
+
+
+def work(number, version, levels, args, xbe, names, results):
+    folder = ROOT / "build" / "runs" / f"levels-{version}"
+    session = None
+    while True:
+        try:
+            value = levels.get_nowait()
+        except queue.Empty:
+            break
+        if session is None:
+            session = Session(version, folder / f"program-{number}", xbe)
+            if not session.begin_game():
+                print(f"program {number} never reached a level", flush=True)
+                session.close()
+                return
+        outcome, lines = visit(session, value, args.play)
+        name = names.get(value, f"{value:08X}")
+        (folder / f"{name}.log").write_text("\n".join(lines), encoding="utf-8")
+        width, rows = session.picture()
+        write_png(folder / f"{name}.png", width, rows)
+        results[value] = outcome, lines, rows
+        print(f"{name:20} {outcome}", flush=True)
+        if outcome != "ok":
+            session.close()
+            session = None
+    if session:
+        session.close()
+
+
+def report(wanted, names, results, folder):
+    first_seen = {}
+    for value in wanted:
+        outcome, lines, _ = results.get(value, ("not visited", [], None))
+        rates = [float(m[1]) for line in lines if (m := FRAMES.search(line))]
+        slowest = f"{min(rates):.0f} fps" if rates else ""
+        print(f"{names.get(value, f'{value:08X}'):20} {outcome:22} {slowest}")
+        for line in lines:
+            if TROUBLE.search(line) and not USUAL.search(line):
+                text = re.sub(r"\d+ times?.*", "", line.strip())
+                first_seen.setdefault(text, []).append(names.get(value, f"{value:08X}"))
+    print("\nIn the log, with the levels it came up in:")
+    for text, where in first_seen.items():
+        places = list(dict.fromkeys(where))
+        print(f"  {text[:150]}\n      {' '.join(places[:12])}{' ...' if len(places) > 12 else ''}")
+
+    shown = [results[value][2] for value in wanted if value in results]
+    lines = []
+    for at in range(0, len(shown), 6):
+        small = [[b"".join(row[x:x + 3] for x in range(0, len(row), 9)) for row in rows[::3]]
+                 for rows in shown[at:at + 6]]
+        lines += [b"".join(row).ljust(6 * 642, b"\0") for row in zip(*small)]
+    if lines:
+        write_png(folder / "sheet.png", len(lines[0]) // 3, lines)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("version", choices=("germany", "europe", "usa"))
+    parser.add_argument("levels", nargs="*", help="names or hashes (default: all)")
+    parser.add_argument("--play", type=float, default=12, help="seconds in each level")
+    parser.add_argument("--jobs", type=int, default=4, help="programs at once")
+    args = parser.parse_args()
+
+    disc = ROOT / "orig" / args.version
+    known = read_index(disc / "index.ind")["Levels"]
+    names = find_names(disc, known)
+    wanted = sorted(known, key=lambda value: names.get(value, f"~{value:08X}"))
+    if args.levels:
+        wanted = [value if (value := name_hash(text)) in known else int(text, 16)
+                  for text in args.levels]
+    folder = ROOT / "build" / "runs" / f"levels-{args.version}"
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir(parents=True)
+
+    levels = queue.Queue()
+    for value in wanted:
+        levels.put(value)
+    xbe, results = Program(disc / "default.xbe"), {}
+    workers = [threading.Thread(target=work,
+                                args=(number, args.version, levels, args, xbe, names, results))
+               for number in range(min(args.jobs, len(wanted)))]
+    for worker in workers:
+        worker.start()
+    for worker in workers:
+        worker.join()
+    print()
+    report(wanted, names, results, folder)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

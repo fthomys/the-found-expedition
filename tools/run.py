@@ -89,38 +89,56 @@ def convert_pictures(folder):
                   [row.ljust(wide, b"\0") for line in lines for row in line])
 
 
-def run(version, args, results):
-    program = ROOT / "build" / args.preset / "bin" / f"found-expedition-{version}"
+def append_line(path, line):
+    with open(path, "a", encoding="latin-1", newline="\n") as out:
+        out.write(line + "\n")
+
+
+def start(version, folder, options=(), env=(), preset="release", hidden=True):
+    """Start the program with its log on stdout, and saves and pictures in `folder`."""
+    program = ROOT / "build" / preset / "bin" / f"found-expedition-{version}"
     if sys.platform == "win32":
         program = program.with_suffix(".exe")
+    command = [program, "--game", ROOT / "orig" / version, "--user-dir", folder / "user",
+               "--shots", folder, *options]
+    if hidden:
+        command += ["--headless", "--mute"]
+    # The controller on the desk stays still.
+    everything = {**os.environ, "RECOMP_RUMBLE": "0", **{k: str(v) for k, v in dict(env).items()}}
+    return subprocess.Popen(list(map(str, command)), cwd=ROOT, env=everything, text=True,
+                            encoding="utf-8", errors="replace",
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+
+
+def run(version, args, results):
     folder = ROOT / "build" / "runs" / version
     if folder.exists() and not args.keep:
         shutil.rmtree(folder)
     (folder / "user").mkdir(parents=True, exist_ok=True)
 
-    env = dict(os.environ, RECOMP_RUMBLE="0")  # the controller on the desk stays still
-    env.update(pair.split("=", 1) for pair in args.env)
+    env = dict(pair.split("=", 1) for pair in args.env)
+    options = list(args.arg)
+    if args.threads:
+        options += ["--dump-threads", args.threads]
+    timers = []
     if args.call:
         xbe = Program(ROOT / "orig" / version / "default.xbe")
-        calls = (call.split(":", 1) for call in args.call)
-        env["FE_CALLS"] = ",".join(f"{at}:{xbe.encode_call(text)}" for at, text in calls)
-    command = [program, "--game", ROOT / "orig" / version, "--user-dir", folder / "user",
-               "--shots", folder]
-    if args.threads:
-        command += ["--dump-threads", args.threads]
-    command += args.arg
-    if not args.window:
-        command += ["--headless", "--mute"]
+        calls = folder / "calls.txt"
+        calls.write_text("")
+        env["FE_CALLS"] = calls
+        for call in args.call:
+            at, text = call.split(":", 1)
+            timers.append(threading.Timer(int(at) / 1000, append_line,
+                                          [calls, xbe.encode_call(text)]))
 
     log = folder / "run.log"
     until = re.compile(args.until) if args.until else None
     started = time.monotonic()
     with open(log, "w", encoding="utf-8", errors="replace") as out:
-        process = subprocess.Popen(list(map(str, command)), cwd=ROOT, env=env, text=True,
-                                   encoding="utf-8", errors="replace",
-                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        timer = threading.Timer(args.seconds, process.kill)
-        timer.start()
+        process = start(version, folder, options, env, args.preset, not args.window)
+        timers.append(threading.Timer(args.seconds, process.kill))
+        for timer in timers:
+            timer.start()
         matched = False
         for line in process.stdout:
             out.write(line)
@@ -128,7 +146,8 @@ def run(version, args, results):
                 matched = True
                 process.kill()
         code = process.wait()
-        timer.cancel()
+        for timer in timers:
+            timer.cancel()
     seconds = time.monotonic() - started
     ending = ("matched --until" if matched else
               "stopped at the time limit" if seconds >= args.seconds else

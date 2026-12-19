@@ -1,15 +1,13 @@
-/* Calls functions of the game's script language at given times, for testing.
- * FE_CALLS="47000:000E5160,60000:000E3790:33752DC8": milliseconds, function and
- * its arguments in hex, the words of a vector joined by /, a text after a '.
- * tools/run.py --call writes this from names. */
+/* Calls functions of the game's script language while it runs, for testing.
+ * FE_CALLS names a file. Every line added to it is one call, made at the end of
+ * the next frame: "000E3790:33752DC8", function and arguments in hex, the words
+ * of a vector joined by /, a text after a '. tools/run.py --call writes them. */
 
 #include "script.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-#include <SDL3/SDL.h>
 
 #include "recomp_types.h"
 
@@ -43,8 +41,10 @@ static void store_argument(uint32_t cell, const char *text, size_t length, uint3
     }
 }
 
-static void call(uint32_t function, const char *arguments, const char *end)
+static void call(const char *line)
 {
+    char *arguments;
+    uint32_t function = strtoul(line, &arguments, 16);
     recomp_func_t code = recomp_lookup(function);
     uint32_t eax = g_eax, ecx = g_ecx, edx = g_edx, ebp = g_ebp, esp = g_esp;
     uint32_t context, cell, strings;
@@ -65,11 +65,11 @@ static void call(uint32_t function, const char *arguments, const char *end)
         MEM32(context + CONTEXT_CELLS + 4 * count) = cell;
         MEM32(cell + CELL_REFERENCES) = 0x10000;
         if (count) {
-            size_t length = strcspn(arguments, ":,");
+            size_t length = strcspn(arguments, ":");
             store_argument(cell, arguments, length, &strings);
             arguments += length;
         }
-        if (count == MAX_ARGUMENTS || arguments >= end || *arguments != ':')
+        if (count == MAX_ARGUMENTS || *arguments != ':')
             break;
         arguments++;
     }
@@ -87,28 +87,26 @@ static void call(uint32_t function, const char *arguments, const char *end)
     g_esp = esp;
 }
 
-void script_run_due(void)
+void script_run_calls(void)
 {
-    static const char *next;
+    static const char *path;
     static int started;
+    static long done;
+    char line[512];
+    FILE *file;
 
     if (!started) {
         started = 1;
-        next = getenv("FE_CALLS");
+        path = getenv("FE_CALLS");
     }
-    while (next && *next) {
-        const char *end = next + strcspn(next, ",");
-        char *at;
-
-        if (SDL_GetTicks() < strtoul(next, &at, 10))
-            return;
-        if (*at == ':') {
-            uint32_t function = strtoul(at + 1, &at, 16);
-            next = *end ? end + 1 : end;
-            call(function, at, end);
-        } else {
-            fprintf(stderr, "[SCRIPT] cannot read %s\n", next);
-            next = NULL;
-        }
+    if (!path || !(file = fopen(path, "rb")))
+        return;
+    fseek(file, done, SEEK_SET);
+    /* A line without its end is still being written. */
+    while (fgets(line, sizeof line, file) && strchr(line, '\n')) {
+        done = ftell(file);
+        line[strcspn(line, "\r\n")] = 0;
+        call(line);
     }
+    fclose(file);
 }
