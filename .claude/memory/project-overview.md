@@ -16,7 +16,8 @@ The owner's standing decisions:
 - The German, European and US discs all have to run, so players use the
   disc and the language they have. No version is the main one.
 - First the whole game as it was. Keyboard and mouse, higher render
-  resolutions and other improvements come after that, switchable.
+  resolutions, an unlocked frame rate (120 and more) and other
+  improvements come after that, switchable.
 - Windows first, Linux built early, macOS last.
 - A launcher comes late: it takes the player's disc, translates it there
   and lets them choose version and language.

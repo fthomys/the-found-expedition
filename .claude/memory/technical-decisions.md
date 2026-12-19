@@ -20,7 +20,11 @@ metadata:
 - The runtime checks the sha256 of `default.xbe` at start. Code and data of
   two different discs together would fail much later and unclearly.
 - `xboxrecomp/` stays an unmodified submodule, so updates remain a
-  checkout of a newer tag.
+  checkout of a newer tag. Fixes to it are patches in
+  `patches/xboxrecomp/`, applied to a copy in the build folder. Kernel
+  answers that only this game needs are in `runtime/imports.c` instead.
+- The game is never run for a test while a build is going: under that load
+  it managed 49 frames in 70 seconds, and the result said nothing.
 
 **How to apply:** the current state is in `docs/architecture.md`. Related:
 [[project-overview]].
