@@ -264,6 +264,14 @@ hashing every word, among them 62 of the 90 levels.
 | Movies | 4 | | Scripts | 3584 |
 | ParticleTypes | 650 | | Datasets | 266 |
 
+### Button pictures
+
+The hints show shaders with a texture of the same name each:
+`button_xbx_` with `a`, `b`, `x`, `y`, `l`, `r`, `black`, `white`, `start`,
+`dpad_up` and so on, `analog_left_up` and so on. The sets of the other two
+consoles are on the disc as well: `button_ps2_` with `circle`, `l1`, `l2`,
+`r1`, `r2` and the rest, and `button_ngc_` for the GameCube.
+
 ### `movies.arc`
 
 u32 entry count twice, then per entry u32 name hash, u32 offset, u32

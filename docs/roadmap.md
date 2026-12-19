@@ -71,7 +71,10 @@ the order.
       ([game-notes.md](game-notes.md#frame-time)); that limit has to go,
       and the physics have to be checked at higher rates
 - [ ] Skipping logos and films
-- [ ] Button pictures that match the controller in use
+- [ ] Button pictures that match the controller in use. The Xbox's black and
+      white buttons are LB and RB today and have to look like it, its L and R
+      are LT and RT; a PlayStation controller gets its own signs
+      ([game-notes.md](game-notes.md#button-pictures))
 - [ ] A "PC Settings" page in the game's own options menu, drawn by the
       game: display, graphics, sound, controls, keys
 
