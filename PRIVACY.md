@@ -1,7 +1,8 @@
 # Privacy
 
-The Found Expedition collects nothing and never goes online. Neither the
-tools nor the game program open a network connection.
+The Found Expedition collects nothing. The game program never opens a
+network connection. Building it downloads two libraries from GitHub, SDL3
+and glslang, the first time.
 
 Saved games and the game's cache go to one folder on your computer
 ([where](docs/development.md#running)). When you report a problem, you

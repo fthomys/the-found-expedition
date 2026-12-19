@@ -23,6 +23,16 @@ metadata:
   checkout of a newer tag. Fixes to it are patches in
   `patches/xboxrecomp/`, applied to a copy in the build folder. Kernel
   answers that only this game needs are in `runtime/imports.c` instead.
+- The renderer uses SDL3's GPU interface, not OpenGL (deprecated on macOS)
+  and not Vulkan directly (macOS would need a translation layer, and it is
+  far more code for no speed). It draws with Direct3D 12, Vulkan or Metal.
+- Vertex programs and register combiners become GLSL and then SPIR-V while
+  the game runs. Running vertex programs on the CPU and passing on finished
+  triangles, as the toolkit's own back end interface does, would keep the
+  slowest part where it was.
+- The game's memory does not see what the card draws. Surfaces are found
+  again by their address, and a hash of the memory behind them tells
+  whether the game itself wrote there.
 - The game is never run for a test while a build is going: under that load
   it managed 49 frames in 70 seconds, and the result said nothing.
 

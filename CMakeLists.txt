@@ -1,5 +1,5 @@
-cmake_minimum_required(VERSION 3.20)
-project(found_expedition C)
+cmake_minimum_required(VERSION 3.28)
+project(found_expedition C CXX)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -21,6 +21,7 @@ add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX)
 set(XBOXRECOMP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/xboxrecomp" CACHE PATH "The xboxrecomp toolkit")
 include(cmake/PatchedToolkit.cmake)
 add_subdirectory(${TOOLKIT_DIR} ${CMAKE_BINARY_DIR}/xboxrecomp)
+include(cmake/Dependencies.cmake)
 
 set(RUNTIME_SOURCES
     runtime/main.c
@@ -34,6 +35,17 @@ set(RUNTIME_SOURCES
     runtime/sha256.c
     runtime/manual.c
     runtime/threads.c
+    runtime/window.c
+    runtime/gpu/commands.c
+    runtime/gpu/pipelines.c
+    runtime/gpu/pixel_shader.c
+    runtime/gpu/renderer.c
+    runtime/gpu/shader_compiler.c
+    runtime/gpu/surfaces.c
+    runtime/gpu/text.c
+    runtime/gpu/textures.c
+    runtime/gpu/vertex_shader.c
+    runtime/gpu/vertices.c
 )
 
 # One program per translated version: their generated functions share names.
@@ -58,7 +70,8 @@ foreach(version germany europe usa)
         FE_REFRESH=${refresh}
     )
     target_include_directories(${target} PRIVATE runtime "${generated}" ${TOOLKIT_DIR}/include)
-    target_link_libraries(${target} PRIVATE xboxrecomp)
+    target_link_libraries(${target} PRIVATE xboxrecomp SDL3::SDL3 glslang SPIRV
+        glslang-default-resource-limits)
     if(WIN32)
         target_link_libraries(${target} PRIVATE d3d11 dxgi dxguid winmm dbghelp)
     endif()

@@ -1,7 +1,8 @@
 #ifndef FOUND_EXPEDITION_SCREENSHOTS_H
 #define FOUND_EXPEDITION_SCREENSHOTS_H
 
-/* Writes what the window shows to DIR/shot-0001.bmp and so on, once a second. */
-void screenshots_start(const char *dir);
+/* Saves the game's picture to `dir` once a second, through `request` or, when
+ * that is NULL, from the toolkit's window. */
+void screenshots_start(const char *dir, void (*request)(const char *path));
 
 #endif

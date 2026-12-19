@@ -40,14 +40,38 @@ void crash_print_guest_state(void)
 #include <windows.h>
 #include <dbghelp.h>
 
-static LONG CALLBACK on_exception(PEXCEPTION_POINTERS info)
+static void print_host_stack(CONTEXT context)
 {
-    const EXCEPTION_RECORD *record = info->ExceptionRecord;
+    HANDLE process = GetCurrentProcess();
     union {
         SYMBOL_INFO info;
         char bytes[sizeof(SYMBOL_INFO) + 256];
     } symbol = {0};
-    DWORD64 offset = 0;
+    STACKFRAME64 frame = {
+        .AddrPC = { .Offset = context.Rip, .Mode = AddrModeFlat },
+        .AddrFrame = { .Offset = context.Rbp, .Mode = AddrModeFlat },
+        .AddrStack = { .Offset = context.Rsp, .Mode = AddrModeFlat }
+    };
+    DWORD64 offset;
+
+    symbol.info.SizeOfStruct = sizeof(SYMBOL_INFO);
+    symbol.info.MaxNameLen = 255;
+    for (int i = 0; i < 16; i++) {
+        if (!StackWalk64(IMAGE_FILE_MACHINE_AMD64, process, GetCurrentThread(), &frame, &context,
+                         NULL, SymFunctionTableAccess64, SymGetModuleBase64, NULL)
+            || !frame.AddrPC.Offset)
+            break;
+        if (SymFromAddr(process, frame.AddrPC.Offset, &offset, &symbol.info))
+            fprintf(stderr, "  %s %s+0x%llX\n", i ? "from" : "in", symbol.info.Name,
+                    (unsigned long long)offset);
+        else
+            fprintf(stderr, "  %s %p\n", i ? "from" : "in", (void *)frame.AddrPC.Offset);
+    }
+}
+
+static LONG CALLBACK on_exception(PEXCEPTION_POINTERS info)
+{
+    const EXCEPTION_RECORD *record = info->ExceptionRecord;
 
     if (record->ExceptionCode != EXCEPTION_ACCESS_VIOLATION)
         return EXCEPTION_CONTINUE_SEARCH;
@@ -62,10 +86,7 @@ static LONG CALLBACK on_exception(PEXCEPTION_POINTERS info)
     fprintf(stderr, "[CRASH] %s of guest address %08llX (host %p)\n",
             record->ExceptionInformation[0] ? "write" : "read",
             (unsigned long long)(fault - (uintptr_t)g_xbox_mem_offset), (void *)fault);
-    symbol.info.SizeOfStruct = sizeof(SYMBOL_INFO);
-    symbol.info.MaxNameLen = 255;
-    if (SymFromAddr(GetCurrentProcess(), info->ContextRecord->Rip, &offset, &symbol.info))
-        fprintf(stderr, "  in %s+0x%llX\n", symbol.info.Name, (unsigned long long)offset);
+    print_host_stack(*info->ContextRecord);
     crash_print_guest_state();
     return EXCEPTION_CONTINUE_SEARCH;
 }

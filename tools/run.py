@@ -7,6 +7,7 @@
     python tools/run.py usa --env RECOMP_WAIT_LOG=1
     python tools/run.py usa --seeds                 add functions the run discovered
     python tools/run.py usa --window                with the window, for looking at it
+    python tools/run.py usa --arg=--render-scale --arg=2     options of the program itself
 
 Log, saves and a picture a second go to build/runs/<version>/, which git ignores.
 The pictures show the game's artwork: look at them, never commit them.
@@ -98,6 +99,7 @@ def run(version, args, results):
                "--shots", folder]
     if args.threads:
         command += ["--dump-threads", args.threads]
+    command += args.arg
     if not args.window:
         command += ["--headless", "--mute"]
 
@@ -149,6 +151,8 @@ def main():
     parser.add_argument("--seconds", type=float, default=60)
     parser.add_argument("--until", help="stop at the first log line matching this expression")
     parser.add_argument("--env", action="append", default=[], metavar="NAME=VALUE")
+    parser.add_argument("--arg", action="append", default=[], metavar="OPTION",
+                        help="passed on to the program")
     parser.add_argument("--threads", type=int, default=0, metavar="N")
     parser.add_argument("--preset", default="release")
     parser.add_argument("--window", action="store_true")

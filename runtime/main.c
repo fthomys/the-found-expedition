@@ -6,16 +6,19 @@
 #include <windows.h>
 #endif
 
+#include <SDL3/SDL.h>
 #include <xbox/xboxrecomp.h>
 
 #include "console.h"
 #include "crash.h"
+#include "gpu/gpu.h"
 #include "ohci.h"
 #include "options.h"
 #include "screenshots.h"
 #include "sha256.h"
 #include "threads.h"
 #include "video/video_player.h"
+#include "window.h"
 
 /* Thread-local in the runtime: a plain extern would write a copy the guest never reads. */
 extern RECOMP_TLS uint32_t g_esp;
@@ -103,8 +106,6 @@ static int boot(void)
         fprintf(stderr, "[BOOT] flat dispatch table unavailable, indirect calls will be slow\n");
     xbox_WatchdogStart();
 
-    if (options.shots_dir[0])
-        screenshots_start(options.shots_dir);
     fprintf(stderr, "[BOOT] %s version, game %s, saves %s\n",
             FE_VERSION, options.game_dir, options.user_dir);
     xbe_entry_point();
@@ -113,6 +114,24 @@ static int boot(void)
     xbox_kernel_shutdown();
     xbox_MemoryLayoutShutdown();
     free(xbe);
+    return 0;
+}
+
+static int start_gpu(void)
+{
+    const GpuOptions gpu = {
+        .scale = options.render_scale, .driver = options.gpu[0] ? options.gpu : NULL
+    };
+
+    if (options.software)
+        return 0;
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
+        fprintf(stderr, "[BOOT] %s\n", SDL_GetError());
+        return 0;
+    }
+    if (gpu_start(&gpu))
+        return 1;
+    fprintf(stderr, "[BOOT] no usable graphics card, drawing on the CPU\n");
     return 0;
 }
 
@@ -127,6 +146,14 @@ int main(int argc, char **argv)
     crash_handler_install();
     if (options.dump_threads > 0)
         threads_dump_every(options.dump_threads);
+    if (start_gpu()) {
+        if (options.shots_dir[0])
+            screenshots_start(options.shots_dir, gpu_screenshot);
+        return window_run(boot, !options.headless, options.window_size);
+    }
+    options_use_software(&options);
+    if (options.shots_dir[0])
+        screenshots_start(options.shots_dir, NULL);
 #ifdef _WIN32
     return boot();
 #else

@@ -25,8 +25,7 @@ the order.
 
 ## 3. Playable from start to end
 
-- [ ] Full speed, which needs the graphics card: the toolkit's renderer
-      runs on the CPU and manages 4 to 12 frames a second in the first level
+- [x] Full speed: our own renderer on the graphics card (Vulkan)
 - [x] 50 Hz for the European discs
 - [x] Menu and first level on the German and European version
 - [ ] Controller, and the keyboard as a stand-in
@@ -39,6 +38,8 @@ the order.
 
 ## 4. Linux and macOS
 
+- [ ] The renderer with Metal on macOS, and with Direct3D 12 as a choice on
+      Windows: both need the shaders in another language
 - [ ] Linux build in the CI for our own code and the toolkit (no game there)
 - [ ] The game at the same point on Linux
 - [ ] The game at the same point on macOS, Apple Silicon first
@@ -55,8 +56,8 @@ the order.
 ## 6. Better than the original, each switchable
 
 - [ ] Keyboard and mouse: camera on the mouse, keys of one's own choice
-- [ ] Higher render resolutions
-- [ ] Widescreen without stretching, the interface in place
+- [ ] Higher render resolutions, sharper textures at an angle, smooth edges
+- [ ] Widescreen (16:9 and wider) without stretching, the interface in place
 - [ ] 60 Hz on the European versions
 - [ ] Unlocked frame rate, 120 and more on a PC that can do it. The game
       already measures its frame time, but not below 1/60 of a second
@@ -64,6 +65,8 @@ the order.
       and the physics have to be checked at higher rates
 - [ ] Skipping logos and films
 - [ ] Button pictures that match the controller in use
+- [ ] A "PC Settings" page in the game's own options menu, drawn by the
+      game: display, graphics, sound, controls, keys
 
 ## Open questions
 

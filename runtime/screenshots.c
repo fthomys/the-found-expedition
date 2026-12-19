@@ -2,37 +2,36 @@
 
 #include <stdio.h>
 
+#include <SDL3/SDL.h>
+
 #include "video/video_player.h"
 
-#ifdef _WIN32
+static const char *folder;
+static void (*take)(const char *path);
 
-#include <windows.h>
-
-static DWORD WINAPI shot_loop(void *dir)
+static int SDLCALL shot_loop(void *unused)
 {
     char path[1200];
 
+    (void)unused;
     for (int number = 1;;) {
-        Sleep(1000);
-        snprintf(path, sizeof path, "%s/shot-%04d.bmp", (const char *)dir, number);
-        if (xbox_FramebufferDumpBmp(path) == 0)
+        SDL_Delay(1000);
+        snprintf(path, sizeof path, "%s/shot-%04d.bmp", folder, number);
+        if (take) {
+            take(path);
             number++;
+        }
+#ifdef _WIN32
+        else if (xbox_FramebufferDumpBmp(path) == 0) {
+            number++;
+        }
+#endif
     }
 }
 
-void screenshots_start(const char *dir)
+void screenshots_start(const char *dir, void (*request)(const char *path))
 {
-    HANDLE thread = CreateThread(NULL, 0, shot_loop, (void *)dir, 0, NULL);
-    if (thread)
-        CloseHandle(thread);
+    folder = dir;
+    take = request;
+    SDL_DetachThread(SDL_CreateThread(shot_loop, "screenshots", NULL));
 }
-
-#else
-
-void screenshots_start(const char *dir)
-{
-    (void)dir;
-    fprintf(stderr, "--shots works on Windows only\n");
-}
-
-#endif

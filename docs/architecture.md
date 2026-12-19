@@ -6,7 +6,7 @@ player's machine and links it with a native runtime.
 ```
 orig/*.iso -> tools/recompile.py -> gen/<version>/src/*.c --+
                 (xboxrecomp/tools)                          +-> compiler -> found-expedition-<version>
-                runtime/*.c, xboxrecomp/src/*.c ------------+
+                runtime/, xboxrecomp/src/, SDL3, glslang ---+
 ```
 
 ## Repository
@@ -14,7 +14,8 @@ orig/*.iso -> tools/recompile.py -> gen/<version>/src/*.c --+
 | Folder | What |
 |---|---|
 | `config/` | one file per disc: sha256 of its `default.xbe`, entry point, and addresses the analysis needs to be told (`*.seeds.json`) |
-| `runtime/` | the program around the game: start, options, crash report, overrides |
+| `runtime/` | the program around the game: start, options, window, crash report, overrides |
+| `runtime/gpu/` | the renderer |
 | `patches/` | fixes to the toolkit, applied to a copy of it in the build folder (`cmake/PatchedToolkit.cmake`) |
 | `tools/` | translating, building, running, checking |
 | `xboxrecomp/` | the toolkit, an unmodified submodule: translator, Xbox kernel, GPU, sound, USB |
@@ -61,6 +62,7 @@ accepts only the `default.xbe` it was made from.
 | `guest_threads.c` | ids of the game's threads |
 | `imports.c` | the kernel functions we answer instead of the toolkit |
 | `d3d.c` | tells the GPU where to report its progress |
+| `window.c` | the window and its keyboard; shows the renderer's pictures |
 | `screenshots.c`, `threads.c` | pictures and call stacks for testing |
 | `manual.c` | reports calls to unknown addresses and untranslated instructions |
 | `manual_<version>.c` | replacements for single game functions |
@@ -71,7 +73,7 @@ toolkit answers at register level:
 
 | Hardware | Answered by |
 |---|---|
-| GPU (NV2A) | the pushbuffer executor, which draws into guest memory with a CPU rasteriser (`RECOMP_PB_EXEC`); its 2D blitter, which shows the films, is our patch |
+| GPU (NV2A) | the pushbuffer executor, which reads the game's commands (`RECOMP_PB_EXEC`), and our renderer behind it; the 2D blitter, which shows the films, is our patch |
 | sound chip (APU) | xemu's voice processor (`RECOMP_AC97_READY`) |
 | controllers | an emulated USB host with one Xbox controller, fed by a gamepad or the keyboard (`RECOMP_USB`) |
 | screen timing | vertical blanks at 50 or 60 Hz, as the disc wants; the rate (`RECOMP_VBLANK_HZ`) is our patch |
@@ -80,5 +82,37 @@ toolkit answers at register level:
 All of them are described in
 [the toolkit's list](../xboxrecomp/docs/runtime/environment-variables.md).
 
-The game's main thread runs on the program's main thread inside the entry
-point's call; further guest threads are threads of the system.
+The program's main thread belongs to the window, as macOS demands. The
+game starts on a thread of its own with a stack of 64 MB, and every further
+guest thread is a thread of the system.
+
+## Renderer
+
+`runtime/gpu/` draws with the GPU interface of SDL3, a thin layer over
+Vulkan, Direct3D 12 and Metal. One renderer serves all three systems that
+way. Only Vulkan is in use so far: the other two need the shaders in their
+own languages.
+
+The toolkit's executor hands over each batch as the game sent it, with the
+registers of the graphics chip (patch 0005). Everything runs on the
+executor's thread:
+
+| File | Does |
+|---|---|
+| `renderer.c` | a batch, a clear, a copy or a finished frame: reads the registers, picks shaders, textures and targets, records the draw |
+| `vertex_shader.c` | a vertex program of the chip as GLSL |
+| `pixel_shader.c` | the register combiners and texture stages as GLSL |
+| `shader_compiler.c` | GLSL to SPIR-V with glslang, while the game runs |
+| `vertices.c` | the game's vertex formats and primitives as one stream and a list |
+| `textures.c` | swizzled, palette and compressed textures; uploads them again when a hash says the game changed them |
+| `surfaces.c` | what the game draws into; lives on the card and can be larger than the game's picture |
+| `pipelines.c` | blending, depth, stencil and culling as pipelines, kept once made |
+| `commands.c` | records uploads and draws and sends both to the card |
+
+The game's memory never sees what was drawn. A copy with the 2D blitter out
+of a surface is the exception: it goes back if the target is ordinary
+memory. Anything the renderer cannot do is said once in the log as
+`[GPU] ... is not supported`.
+
+`--software` uses the toolkit's renderer on the CPU instead, which is slow
+and good for comparing pictures.

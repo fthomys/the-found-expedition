@@ -44,7 +44,10 @@ static void usage(const char *program)
            "                   the system's when left out\n"
            "  --headless       no window\n"
            "  --mute           no sound\n"
-           "  --scale N        window size, 1 to 8 times 640x480\n"
+           "  --window-size N  1 to 8 times 640x480, 2 when left out\n"
+           "  --render-scale N pictures are drawn N times larger than on the Xbox, 1 to 8\n"
+           "  --gpu NAME       vulkan; the system's choice when left out\n"
+           "  --software       draw on the CPU with the toolkit's renderer, slow\n"
            "  --shots DIR      save the picture to DIR once a second\n"
            "  --dump-threads N print every thread's calls every N seconds\n"
            "  --help           this text\n",
@@ -70,14 +73,25 @@ static void apply_runtime_defaults(const Options *o)
     /* The XDK's multimedia timer builds its wake-up event by hand. */
     set_default("RECOMP_TITLE_KEVENTS", "1");
     set_default("RECOMP_KEYBOARD", "1");
-    /* --shots saves what the window holds, so --headless only hides it. */
-    set_default("RECOMP_FB_WINDOW", "1");
     if (o->headless)
         set_default("RECOMP_HEADLESS", "1");
     if (o->mute)
         set_default("RECOMP_MUTE", "1");
-    if (o->scale[0])
-        set_default("RECOMP_WINDOW_SCALE", o->scale);
+}
+
+static int in_range(const char *value, int low, int high)
+{
+    return atoi(value) >= low && atoi(value) <= high;
+}
+
+void options_use_software(const Options *o)
+{
+    char size[12];
+
+    /* The toolkit's window. --shots saves what it holds, so --headless only hides it. */
+    set_default("RECOMP_FB_WINDOW", "1");
+    snprintf(size, sizeof size, "%d", o->window_size);
+    set_default("RECOMP_WINDOW_SCALE", size);
 }
 
 int options_parse(Options *o, int argc, char **argv)
@@ -85,6 +99,8 @@ int options_parse(Options *o, int argc, char **argv)
     memset(o, 0, sizeof *o);
     snprintf(o->game_dir, sizeof o->game_dir, "orig/%s", FE_VERSION);
     default_user_dir(o->user_dir, sizeof o->user_dir);
+    o->window_size = 2;
+    o->render_scale = 1;
 
     for (int i = 1; i < argc; i++) {
         const char *arg = argv[i];
@@ -112,8 +128,16 @@ int options_parse(Options *o, int argc, char **argv)
         } else if (value && !strcmp(arg, "--shots")) {
             snprintf(o->shots_dir, sizeof o->shots_dir, "%s", value);
             i++;
-        } else if (value && !strcmp(arg, "--scale")) {
-            snprintf(o->scale, sizeof o->scale, "%s", value);
+        } else if (!strcmp(arg, "--software")) {
+            o->software = 1;
+        } else if (value && !strcmp(arg, "--window-size") && in_range(value, 1, 8)) {
+            o->window_size = atoi(value);
+            i++;
+        } else if (value && !strcmp(arg, "--render-scale") && in_range(value, 1, 8)) {
+            o->render_scale = atoi(value);
+            i++;
+        } else if (value && !strcmp(arg, "--gpu")) {
+            snprintf(o->gpu, sizeof o->gpu, "%s", value);
             i++;
         } else {
             fprintf(stderr, "Unknown or incomplete option %s\n", arg);

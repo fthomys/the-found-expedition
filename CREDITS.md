@@ -10,6 +10,8 @@ player brings their own disc.
 |---|---|---|
 | [xboxrecomp](https://github.com/sp00nznet/xboxrecomp) 0.19.0 by sp00nznet and contributors: the x86 to C translator, the Xbox kernel replacement and the graphics, sound and USB models | submodule `xboxrecomp/` | MIT, with the parts below |
 | APU and NV2A code from [xemu](https://github.com/xemu-project/xemu) (espes, Jannik Vogel, Matt Borgerson) | `xboxrecomp/src/apu/`, `xboxrecomp/src/nv2a/`, files listed in `xboxrecomp/NOTICE` | LGPL-2.1-or-later |
+| [SDL3](https://www.libsdl.org/) 3.4.22 by Sam Lantinga and contributors: window, input and the graphics card | downloaded by the build | zlib |
+| [glslang](https://github.com/KhronosGroup/glslang) 16.7.0 by the Khronos Group and contributors: compiles shaders while the game runs | downloaded by the build | BSD 3-clause and others, see its `LICENSE.txt` |
 | [Capstone](https://www.capstone-engine.org/), the disassembler of the translator | Python package, not part of the repository | BSD 3-clause |
 
 SDL2, libepoxy and OpenSSL are linked on Linux and macOS.

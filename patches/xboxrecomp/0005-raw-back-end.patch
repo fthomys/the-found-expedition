@@ -1,0 +1,221 @@
+Add a back end that gets batches before they are transformed
+
+Nv2aBackend passes on texture stage 0 and the vertex colour after the CPU has
+run the vertex program, so a title that uses the combiners cannot be drawn with
+it, and the vertices alone take longer than a frame. Nv2aRawBackend gets the
+batch as the title sent it, and the whole register file.
+
+--- a/src/kernel/nv2a_backend.h
++++ b/src/kernel/nv2a_backend.h
+@@ -112,6 +112,56 @@ void nv2a_backend_register(const Nv2aBackend *backend);
+ void nv2a_backend_register_with_present_sync(const Nv2aBackend *backend,
+                                              void (*present_sync)(void));
+ 
++/* A back end that runs the title's vertex programs and register combiners
++ * itself. It takes the place of the rasteriser and of an Nv2aBackend, gets
++ * each batch before any of it is transformed, and reads all other state from
++ * the register file. Called on the NV2A poll thread, like an Nv2aBackend. */
++typedef struct {
++    uint32_t offset;            /* guest address, or into inline_data */
++    uint32_t type, size;        /* SET_VERTEX_DATA_ARRAY_FORMAT; size 0: use values[] */
++    uint32_t stride;            /* 0: one element for every vertex */
++} Nv2aAttribute;
++
++typedef struct {
++    uint32_t             primitive;             /* SET_BEGIN_END's value */
++    const uint32_t      *indices;
++    uint32_t             count;
++    const Nv2aAttribute *attributes;            /* 16 */
++    const float        (*values)[4];            /* 16: what SET_VERTEX_DATA* left */
++    const void          *inline_data;           /* NULL: the vertices are in guest memory */
++    uint32_t             inline_bytes;
++    const uint32_t     (*program)[4];           /* the whole program memory */
++    uint32_t             program_start;
++    uint32_t             program_revision;      /* changes with the two above */
++    const float        (*constants)[4];         /* 192 */
++} Nv2aRawBatch;
++
++/* One copy of the 2D blitter; addresses are of the first byte copied. */
++typedef struct {
++    uint32_t source, source_pitch, target, target_pitch;
++    uint32_t bytes_per_pixel, width, height;    /* width in pixels */
++} Nv2aCopy;
++
++typedef struct {
++    void (*clear)(uint32_t flags);              /* CLEAR_SURFACE's value */
++    void (*batch)(const Nv2aRawBatch *batch);
++    /* Before a copy: 1 when the back end did it, 0 to have it done in guest
++     * memory, after which copied() is called. */
++    int  (*copy)(const Nv2aCopy *copy);
++    void (*copied)(const Nv2aCopy *copy);
++    /* A finished frame, in the surface at this guest address. */
++    void (*present)(uint32_t color_va, uint32_t pitch);
++} Nv2aRawBackend;
++
++/* NULL gives the work back to the rasteriser. */
++void nv2a_raw_backend_register(const Nv2aRawBackend *backend);
++
++/* The last value written to each 3D-class method, indexed by method / 4. */
++const uint32_t *nv2a_registers(void);
++
++/* The guest address behind a surface's or texture's DMA offset. */
++uint32_t nv2a_resolve(uint32_t offset);
++
+ /* Decode a whole texture to 0xAARRGGBB, row-major, width*height entries.
+  * Handles every format the executor can sample (swizzled, linear, DXT).
+  * Returns 0 if the format is not supported. */
+--- a/src/kernel/nv2a_pb_exec.c
++++ b/src/kernel/nv2a_pb_exec.c
+@@ -792,6 +792,23 @@ void nv2a_backend_register(const Nv2aBackend *backend)
+     nv2a_backend_register_with_present_sync(backend, NULL);
+ }
+ 
++static const Nv2aRawBackend *s_raw;
++
++void nv2a_raw_backend_register(const Nv2aRawBackend *backend)
++{
++    s_raw = backend;
++}
++
++const uint32_t *nv2a_registers(void)
++{
++    return s_reg;
++}
++
++uint32_t nv2a_resolve(uint32_t offset)
++{
++    return dma_resolve(offset);
++}
++
+ static int backend_draws(void)
+ {
+     return s_backend && s_backend->draw;
+@@ -902,6 +919,14 @@ static void clear_surface(uint32_t param)
+     uint32_t bpp = surface_bpp();
+     uint32_t y, x;
+ 
++    if (s_raw) {
++        s_raw->clear(param);
++        s_gpu.clears++;
++        /* Swizzled targets are textures, as below. */
++        if ((param & NV097_CLEAR_COLOR_MASK) && ((s_gpu.format >> 8) & 0xF) != 2)
++            note_drawn();
++        return;
++    }
+     /* A back end clears colour and/or depth/stencil itself (flags are the
+      * CLEAR_SURFACE bits: Z 0x1, stencil 0x2, colour 0xF0). */
+     if (s_backend && s_backend->clear) {
+@@ -3918,6 +3943,31 @@ static void draw_primitive(void)
+         fprintf(stderr, "  [GPU] draw #%u\n", s_gpu.draws);
+     s_gpu.verts += s_gpu.idx_count;
+ 
++    if (s_raw) {
++        Nv2aAttribute attributes[NV_VERTEX_ATTRS];
++        Nv2aRawBatch batch;
++
++        for (i = 0; i < NV_VERTEX_ATTRS; i++) {
++            attributes[i].offset = s_gpu.attr[i].offset;
++            attributes[i].type = s_gpu.attr[i].type;
++            attributes[i].size = s_gpu.attr[i].size;
++            attributes[i].stride = s_gpu.attr[i].stride;
++        }
++        batch.primitive = s_gpu.prim;
++        batch.indices = s_gpu.idx;
++        batch.count = s_gpu.idx_count;
++        batch.attributes = attributes;
++        batch.values = (const float (*)[4])s_gpu.imm_attr;
++        batch.inline_data = s_gpu.inline_active ? s_gpu.inline_buf : NULL;
++        batch.inline_bytes = s_gpu.inline_count * 4;
++        batch.program = nv2a_vsh_program(&batch.program_start, &batch.program_revision);
++        batch.constants = (const float (*)[4])nv2a_vsh_constant(0);
++        s_raw->batch(&batch);
++        if (((s_gpu.format >> 8) & 0xF) != 2)
++            note_drawn();
++        return;
++    }
++
+     /* How many batches carry coordinates at all, and what range they span.
+      * A pipeline that decodes perfectly and draws nothing is indistinguishable
+      * from one that never ran, unless the vertices themselves are measured. */
+@@ -4523,6 +4573,7 @@ static int blit_method(uint32_t subch, uint32_t method, uint32_t param)
+     uint32_t bpp, width, height, y;
+     uint64_t at[2], pitch[2];
+     uint8_t *surface[2];
++    Nv2aCopy copy;
+     int i;
+ 
+     if (subch == 3) {
+@@ -4560,11 +4611,26 @@ static int blit_method(uint32_t subch, uint32_t method, uint32_t param)
+         surface[i] = (uint8_t *)xbox_GetMemoryOffset() + dma_resolve(offset[i] & (ram - 1))
+                      + at[i];
+     }
++    if (s_raw) {
++        const uint8_t *mem = (const uint8_t *)xbox_GetMemoryOffset();
++
++        copy.source = (uint32_t)(surface[0] - mem);
++        copy.target = (uint32_t)(surface[1] - mem);
++        copy.source_pitch = (uint32_t)pitch[0];
++        copy.target_pitch = (uint32_t)pitch[1];
++        copy.bytes_per_pixel = bpp;
++        copy.width = width / bpp;
++        copy.height = height;
++        if (s_raw->copy(&copy))
++            return 1;
++    }
+     for (y = 0; y < height; y++) {
+         /* Upwards when the target lies behind the source in the same surface. */
+         uint32_t row = surface[1] > surface[0] ? height - 1 - y : y;
+         memmove(surface[1] + row * pitch[1], surface[0] + row * pitch[0], width);
+     }
++    if (s_raw)
++        s_raw->copied(&copy);
+     return 1;
+ }
+ 
+@@ -4587,6 +4653,7 @@ void nv2a_pb_exec_method(uint32_t subch, uint32_t method, uint32_t param)
+         s_reg[0x0360 / 4] = s_reg[0x036C / 4] = 0xFFu;         /* MASK, FUNC_MASK */
+         s_reg[0x0370 / 4] = s_reg[0x0374 / 4] = s_reg[0x0378 / 4] = 0x1E00u;
+         s_gpu.color_mask = 0x01010101u;           /* all channels, as reset */
++        s_reg[0x0358 / 4] = s_gpu.color_mask;
+         {
+             int i;
+             for (i = 0; i < NV_VERTEX_ATTRS; i++)
+@@ -4936,7 +5003,9 @@ void nv2a_pb_exec_method(uint32_t subch, uint32_t method, uint32_t param)
+                                                : s_gpu.color_offset;
+             uint32_t pitch = s_gpu.drawn_offset ? s_gpu.drawn_pitch
+                                                 : s_gpu.pitch;
+-            if (done) {
++            if (done && s_raw) {
++                s_raw->present(dma_resolve(done), pitch);
++            } else if (done) {
+                 xbox_FramebufferWindowSet(dma_resolve(done), pitch);
+                 xbox_FramebufferWindowSetAA(s_gpu.aa_sy > 1.5f ? 2 : 1);
+                 xbox_FramebufferWindowPresent(dma_resolve(done), pitch);
+--- a/src/kernel/nv2a_vsh_interp.c
++++ b/src/kernel/nv2a_vsh_interp.c
+@@ -201,6 +201,13 @@ const float *nv2a_vsh_constant(uint32_t index)
+     return s_const[index < NV2A_VSH_CONSTANTS ? index : 0];
+ }
+ 
++const uint32_t (*nv2a_vsh_program(uint32_t *start, uint32_t *revision))[4]
++{
++    *start = s_start_slot;
++    *revision = s_program_revision;
++    return (const uint32_t (*)[4])s_program;
++}
++
+ void nv2a_vsh_constant_component(uint32_t index, uint32_t comp, uint32_t word)
+ {
+     if (index < NV2A_VSH_CONSTANTS && comp < 4)
+--- a/src/kernel/nv2a_vsh_interp.h
++++ b/src/kernel/nv2a_vsh_interp.h
+@@ -57,6 +57,9 @@ float nv2a_vsh_rcc(float x);
+ /* Direct access, for the self-test. */
+ void nv2a_vsh_set_constant(uint32_t index, const float v[4]);
+ const float *nv2a_vsh_constant(uint32_t index);   /* for traces */
++/* The program memory, for a back end that translates it. `revision` changes
++ * whenever the memory or the start slot does. */
++const uint32_t (*nv2a_vsh_program(uint32_t *start, uint32_t *revision))[4];
+ /* One component of a constant, raw bits: the viewport methods write c[58]
+  * (scale) and c[59] (offset) a word at a time rather than via _CONSTANT. */
+ void nv2a_vsh_constant_component(uint32_t index, uint32_t comp, uint32_t word);
