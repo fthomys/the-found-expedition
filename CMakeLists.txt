@@ -34,6 +34,7 @@ set(RUNTIME_SOURCES
     runtime/imports.c
     runtime/sha256.c
     runtime/manual.c
+    runtime/script.c
     runtime/threads.c
     runtime/window.c
     runtime/gpu/commands.c

@@ -187,6 +187,32 @@ its movement by the time a frame took: 746 instructions read it from
 Above 50 or 60 frames a second the game would therefore run too fast.
 Whether Havok takes the same time or steps on its own is not known.
 
+## Scripts
+
+The levels run on scripts (3,584 of them in `scripts.arc`). 953 functions
+of the program are open to them, the same ones on every disc, in tables of
+four words a row:
+
+| Word | Content |
+|---|---|
+| 0 | name |
+| 1 | parameters, one letter each, or `0` for none: `i` whole number, `f` float, `v` vector, `m` matrix, `s` text, `r` any resource, `p` an instance in the level, and one letter per kind of resource (`a` animation, `e` script, `h` shader, `o` sound, `t` particle type, `w` model) |
+| 2 | kind of result in the same letters, or a space |
+| 3 | address |
+
+`tools/script_functions.py` lists them. A function gets the context of its
+script: the index of the top cell is at +0x08 and the pointers to the cells
+start at +0x20. A cell holds its virtual methods, a reference count and the
+value at +0x08; a resource is the hash of its name. 0x002DE3D0 (Europe and
+USA: 0x002E0AA0) takes the top cell off, and the cell below the arguments
+receives the result.
+
+| Function | Germany | Europe, USA | What |
+|---|---|---|---|
+| `LoadLevel(r)` | 0x000E0F10 | 0x000E3750 | asks the level manager (0x00460998 in the US version) for a level |
+| `StartLevel(r)` | 0x000E0F50 | 0x000E3790 | calls the level manager's start (0x0014F190 in the US version) itself instead of asking for it |
+| `StartSaveUi()` | 0x000E2920 | 0x000E5160 | opens the page for saving: writes 5 to +0x28 of the interface object (pointer at 0x0046E520 in the US version) |
+
 ## Archives
 
 ### `index.ind`
@@ -207,8 +233,9 @@ A category's table:
 | u32 offset and u32 size in the archive, per entry in the same order | 8 x `count` |
 
 The hash is the usual CRC-32 (polynomial 0x04C11DB7, reflected, as in
-zlib) of the name in capital letters without an extension. Checked with
-the four names in `movies.arc`.
+zlib) of the name in capital letters without an extension. Most names are
+spelled out somewhere on the disc; `tools/resource_names.py` finds them by
+hashing every word, among them 62 of the 90 levels.
 
 | Category | Entries | | Category | Entries |
 |---|---|---|---|---|

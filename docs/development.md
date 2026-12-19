@@ -78,6 +78,19 @@ python tools/run.py usa --env RECOMP_WATCHDOG_SECS=20
 python tools/run.py usa --window                     # with the window
 ```
 
+`--call` calls a function of the game's scripts at a given time, counted in
+milliseconds from the start. That reaches a level or a menu without playing
+up to it:
+
+```
+python tools/script_functions.py usa Level              # names, parameters, addresses
+python tools/resource_names.py usa Levels               # names of the levels
+python tools/run.py usa --call 60000:LoadLevel:b01 --call 90000:StartSaveUi
+```
+
+Buttons are pressed with the toolkit's `RECOMP_PAD_SCRIPT`, such as
+`--env "RECOMP_PAD_SCRIPT=27000:start,31000:start"`.
+
 `FE_GPU_DEBUG=1` turns on SDL's checks and, where they are installed,
 Vulkan's validation layers, and prints how long each shader took.
 `FE_GPU_SURFACES=DIR` saves everything the game draws into, such as shadow

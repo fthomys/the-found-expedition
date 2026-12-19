@@ -8,6 +8,9 @@
     python tools/run.py usa --seeds                 add functions the run discovered
     python tools/run.py usa --window                with the window, for looking at it
     python tools/run.py usa --arg=--render-scale --arg=2     options of the program itself
+    python tools/run.py usa --call 50000:StartSaveUi --call 60000:LoadLevel:b01
+                                                    call functions of the game's scripts,
+                                                    named by tools/script_functions.py
 
 Log, saves and a picture a second go to build/runs/<version>/, which git ignores.
 The pictures show the game's artwork: look at them, never commit them.
@@ -25,6 +28,8 @@ import threading
 import time
 import zlib
 from pathlib import Path
+
+from script_functions import Program
 
 ROOT = Path(__file__).resolve().parent.parent
 NOTEWORTHY = re.compile(r"\[(CRASH|UNIMPL|STUB|WAIT|WATCHDOG|ICALL)\]|not found in dispatch|"
@@ -95,6 +100,10 @@ def run(version, args, results):
 
     env = dict(os.environ, RECOMP_RUMBLE="0")  # the controller on the desk stays still
     env.update(pair.split("=", 1) for pair in args.env)
+    if args.call:
+        xbe = Program(ROOT / "orig" / version / "default.xbe")
+        calls = (call.split(":", 1) for call in args.call)
+        env["FE_CALLS"] = ",".join(f"{at}:{xbe.encode_call(text)}" for at, text in calls)
     command = [program, "--game", ROOT / "orig" / version, "--user-dir", folder / "user",
                "--shots", folder]
     if args.threads:
@@ -153,6 +162,8 @@ def main():
     parser.add_argument("--env", action="append", default=[], metavar="NAME=VALUE")
     parser.add_argument("--arg", action="append", default=[], metavar="OPTION",
                         help="passed on to the program")
+    parser.add_argument("--call", action="append", default=[], metavar="MS:NAME[:ARGUMENT...]",
+                        help="call a script function at that time")
     parser.add_argument("--threads", type=int, default=0, metavar="N")
     parser.add_argument("--preset", default="release")
     parser.add_argument("--window", action="store_true")

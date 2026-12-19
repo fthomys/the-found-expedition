@@ -64,6 +64,7 @@ accepts only the `default.xbe` it was made from.
 | `d3d.c` | tells the GPU where to report its progress |
 | `window.c` | the window and its keyboard; shows the renderer's pictures |
 | `screenshots.c`, `threads.c` | pictures and call stacks for testing |
+| `script.c` | calls functions of the game's scripts at given times (`FE_CALLS`), for testing |
 | `manual.c` | reports calls to unknown addresses and untranslated instructions |
 | `manual_<version>.c` | replacements for single game functions |
 
