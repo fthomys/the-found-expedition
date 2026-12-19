@@ -74,6 +74,8 @@ make run GAME=germany ARGS="--render-scale 2 --window-size 3"
 | `--dump-threads N` | print the call stack of every thread every `N` seconds (Windows) |
 | `--window-size N` | 1 to 8 times 640x480, default 2 |
 | `--render-scale N` | draw the picture `N` times larger than the Xbox did, default 1 |
+| `--anti-aliasing N` | smooth edges with 2, 4 or 8 samples a pixel, leaves and grass included; default 1, off |
+| `--anisotropy N` | textures stay sharp at an angle, 2 to 16; default 1, off |
 | `--gpu NAME` | `vulkan`, `direct3d12` (Windows) or `metal` (macOS); default Vulkan where there is one |
 | `--software` | draw on the CPU with the toolkit's renderer, a few frames a second (Windows) |
 
@@ -114,6 +116,13 @@ python tools/levels.py usa                      # all, four programs at once
 python tools/levels.py germany a05 b01 --jobs 1 # only these
 ```
 
+`tools/compare_options.py` shows the same place with different options of the
+program, at the size it was drawn:
+
+```
+python tools/compare_options.py usa a05 "" "--render-scale 3 --anti-aliasing 4" --crop 180,20,120,110
+```
+
 Buttons are pressed with the toolkit's `RECOMP_PAD_SCRIPT`, such as
 `--env "RECOMP_PAD_SCRIPT=27000:start,31000:start"`.
 
@@ -124,7 +133,8 @@ of a function, and with `--refs` who uses an address.
 `FE_GPU_DEBUG=1` turns on SDL's checks and, where they are installed,
 Vulkan's validation layers, and prints how long each shader took.
 `FE_GPU_SURFACES=DIR` saves everything the game draws into, such as shadow
-textures, together with each picture of `--shots`.
+textures, together with each picture of `--shots`. Pictures are saved in the
+game's size, with `FE_GPU_FULL_SHOTS=1` as large as they were drawn.
 
 Sound can be judged without a speaker:
 

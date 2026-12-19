@@ -3,6 +3,9 @@
     python tools/levels.py usa                       all 90, four programs at once
     python tools/levels.py germany a05 b01           only these
     python tools/levels.py usa --play 30 --jobs 2    half a minute in each, two at once
+    python tools/levels.py usa a05 --jobs 1 --arg=--render-scale --arg=4
+                                                     with options of the program; one at a
+                                                     time for a frame rate that means something
 
 Each program goes from level to level with the game's own LoadLevel and waits
 until GetCurLevel names the new one. Then it presses buttons for a while. After
@@ -42,7 +45,7 @@ MOVES = ["lup:1500", "a", "x", "lup+a:700", "lright:900", "b", "rright:700", "lu
 class Session:
     """One running program that is sent from level to level."""
 
-    def __init__(self, version, folder, xbe):
+    def __init__(self, version, folder, xbe, options=(), env=()):
         self.folder = folder
         shutil.rmtree(folder, ignore_errors=True)
         (folder / "user").mkdir(parents=True)
@@ -52,8 +55,8 @@ class Session:
         self.codes = {name: xbe.encode_call(name) for name in ("GetCurLevel", "IsHarryDying")}
         self.load_level = xbe.encode_call("LoadLevel:x").split(":")[0]
         self.lines, self.answers, self.answered = [], {}, threading.Condition()
-        self.process = start(version, folder,
-                             env={"FE_CALLS": self.calls, "RECOMP_PAD_LIVE": self.pad})
+        self.process = start(version, folder, options,
+                             {"FE_CALLS": self.calls, "RECOMP_PAD_LIVE": self.pad, **dict(env)})
         self.reader = threading.Thread(target=self.read, daemon=True)
         self.reader.start()
 
@@ -165,7 +168,7 @@ def work(number, version, levels, args, xbe, names, results):
         except queue.Empty:
             break
         if session is None:
-            session = Session(version, folder / f"program-{number}", xbe)
+            session = Session(version, folder / f"program-{number}", xbe, args.arg)
             if not session.begin_game():
                 print(f"program {number} never reached a level", flush=True)
                 session.close()
@@ -221,6 +224,8 @@ def main():
     parser.add_argument("levels", nargs="*", help="names or hashes (default: all)")
     parser.add_argument("--play", type=float, default=12, help="seconds in each level")
     parser.add_argument("--jobs", type=int, default=4, help="programs at once")
+    parser.add_argument("--arg", action="append", default=[], metavar="OPTION",
+                        help="passed on to the program")
     args = parser.parse_args()
 
     disc = ROOT / "orig" / args.version

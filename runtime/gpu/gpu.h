@@ -11,6 +11,8 @@ typedef struct SDL_GPUTexture SDL_GPUTexture;
 
 typedef struct {
     int scale;                  /* pictures are drawn this many times larger */
+    int samples;                /* per pixel, for smooth edges: 1, 2, 4 or 8 */
+    int anisotropy;             /* 1 to 16, for sharp textures at an angle */
     const char *driver;         /* "vulkan", "direct3d12", "metal" or NULL */
 } GpuOptions;
 

@@ -65,7 +65,7 @@ the order.
 ## 6. Better than the original, each switchable
 
 - [ ] Keyboard and mouse: camera on the mouse, keys of one's own choice
-- [ ] Higher render resolutions, sharper textures at an angle, smooth edges
+- [x] Higher render resolutions, sharper textures at an angle, smooth edges
 - [ ] Widescreen (16:9 and wider) without stretching, the interface in place
 - [ ] 60 Hz on the European versions
 - [ ] Unlocked frame rate, 120 and more on a PC that can do it. The game

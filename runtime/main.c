@@ -118,7 +118,8 @@ static int boot(void)
 static int start_gpu(void)
 {
     const GpuOptions gpu = {
-        .scale = options.render_scale, .driver = options.gpu[0] ? options.gpu : NULL
+        .scale = options.render_scale, .samples = options.anti_aliasing,
+        .anisotropy = options.anisotropy, .driver = options.gpu[0] ? options.gpu : NULL
     };
 
     if (options.software)

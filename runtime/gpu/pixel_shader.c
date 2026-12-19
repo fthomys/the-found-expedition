@@ -244,7 +244,7 @@ void pixel_shader_write(Text *out, const PixelState *state)
                   "    vec4 alpha_ref;\n"
                   "};\n"
                   "layout(location = 0) out vec4 result;\n");
-    shader_varyings(out, "in", (int)state->flat);
+    shader_varyings(out, "in", state->every_sample ? "sample in" : "in", (int)state->flat);
     for (int i = 0; i < 4; i++)
         if (pixel_stage_samples(state->stage_program, i))
             text_add(out, "layout(set = 2, binding = %d) uniform %s texture%d;\n", samplers++,

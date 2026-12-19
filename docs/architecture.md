@@ -114,6 +114,12 @@ executor's thread:
 | `pipelines.c` | blending, depth, stencil and culling as pipelines, kept once made |
 | `commands.c` | records uploads and draws and sends both to the card |
 
+With `--anti-aliasing` a surface has two textures: one with several samples a
+pixel, which is drawn into, and the finished picture. `surfaces.c` brings the
+picture up to date when something reads it. Leaves and grass are rectangles
+with holes in their texture, so pixel shaders with an alpha test run once per
+sample.
+
 The game's memory never sees what was drawn. A copy with the 2D blitter out
 of a surface is the exception: it goes back if the target is ordinary
 memory. Anything the renderer cannot do is said once in the log as

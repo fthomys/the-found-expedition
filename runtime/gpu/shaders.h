@@ -38,6 +38,7 @@ typedef struct {
     uint32_t final0, final1, control, stage_program, clip_planes;
     uint32_t alpha_func;        /* 0: no test */
     uint32_t flat;
+    uint32_t every_sample;      /* runs for each sample: holes in textures get smooth edges */
     struct {
         uint8_t kind;           /* TEXTURE_PLAIN or TEXTURE_CUBE */
         uint8_t opaque;         /* alpha reads 1 */
@@ -46,14 +47,15 @@ typedef struct {
     } texture[4];
 } PixelState;
 
-/* Fills everything but `texture`. */
+/* Fills everything but `every_sample` and `texture`. */
 void pixel_state_read(PixelState *state, const uint32_t *reg);
 /* Whether texture stage `stage` samples a texture. The samplers are bound in
  * the order of the stages, without gaps. */
 int pixel_stage_samples(uint32_t stage_program, int stage);
 void pixel_shader_write(Text *out, const PixelState *state);
 
-/* What the vertex shader hands to the pixel shader; `direction` is in or out. */
-void shader_varyings(Text *out, const char *direction, int flat);
+/* What the vertex shader hands to the pixel shader; `direction` is in or out,
+ * and for the texture coordinates `coordinates`. */
+void shader_varyings(Text *out, const char *direction, const char *coordinates, int flat);
 
 #endif

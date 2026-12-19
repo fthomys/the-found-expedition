@@ -42,6 +42,8 @@ static void usage(const char *program)
            "  --mute           no sound\n"
            "  --window-size N  1 to 8 times 640x480, 2 when left out\n"
            "  --render-scale N pictures are drawn N times larger than on the Xbox, 1 to 8\n"
+           "  --anti-aliasing N smooth edges with 2, 4 or 8 samples a pixel, 1 is off\n"
+           "  --anisotropy N   textures stay sharp at an angle, 2 to 16, 1 is off\n"
            "  --gpu NAME       vulkan, direct3d12 or metal; the best there is when left out\n"
            "  --software       draw on the CPU with the toolkit's renderer, slow\n"
            "  --shots DIR      save the picture to DIR once a second\n"
@@ -102,6 +104,8 @@ int options_parse(Options *o, int argc, char **argv)
     default_user_dir(o->user_dir, sizeof o->user_dir);
     o->window_size = 2;
     o->render_scale = 1;
+    o->anti_aliasing = 1;
+    o->anisotropy = 1;
 
     for (int i = 1; i < argc; i++) {
         const char *arg = argv[i];
@@ -133,6 +137,12 @@ int options_parse(Options *o, int argc, char **argv)
             i++;
         } else if (value && !strcmp(arg, "--render-scale") && in_range(value, 1, 8)) {
             o->render_scale = atoi(value);
+            i++;
+        } else if (value && !strcmp(arg, "--anti-aliasing") && in_range(value, 1, 8)) {
+            o->anti_aliasing = atoi(value);
+            i++;
+        } else if (value && !strcmp(arg, "--anisotropy") && in_range(value, 1, 16)) {
+            o->anisotropy = atoi(value);
             i++;
         } else if (value && !strcmp(arg, "--gpu")) {
             snprintf(o->gpu, sizeof o->gpu, "%s", value);

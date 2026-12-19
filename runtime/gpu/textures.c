@@ -69,6 +69,7 @@ enum { ENTRIES = 2048, KEEP_FRAMES = 600, LEVELS = 12 };
 static SDL_GPUDevice *device;
 static Entry entries[ENTRIES];
 static uint32_t frame = 1;
+static uint32_t anisotropy;
 
 static const Format *format_of(uint32_t format)
 {
@@ -77,9 +78,10 @@ static const Format *format_of(uint32_t format)
     return format < sizeof formats / sizeof formats[0] ? &formats[format] : &none;
 }
 
-void textures_start(SDL_GPUDevice *gpu)
+void textures_start(SDL_GPUDevice *gpu, uint32_t most)
 {
     device = gpu;
+    anisotropy = most;
 }
 
 int texture_is_linear(uint32_t format)
@@ -455,6 +457,11 @@ SDL_GPUSampler *texture_sampler(const uint32_t *reg, int stage)
             return known[i].sampler;
     if (smaller == 1 || smaller == 2 || smaller == 7)   /* the first level only */
         info.min_lod = info.max_lod = 0.0f;
+    if (anisotropy > 1 && info.min_filter == SDL_GPU_FILTER_LINEAR
+        && info.mag_filter == SDL_GPU_FILTER_LINEAR) {
+        info.enable_anisotropy = true;
+        info.max_anisotropy = (float)anisotropy;
+    }
     if (count == sizeof known / sizeof known[0]) {
         for (int i = 0; i < count; i++)
             SDL_ReleaseGPUSampler(device, known[i].sampler);

@@ -204,7 +204,7 @@ static void write_instruction(Text *out, const uint32_t *ins)
     text_add(out, "    }\n");
 }
 
-void shader_varyings(Text *out, const char *direction, int flat)
+void shader_varyings(Text *out, const char *direction, const char *coordinates, int flat)
 {
     const char *shading = flat ? "flat " : "";
 
@@ -212,7 +212,7 @@ void shader_varyings(Text *out, const char *direction, int flat)
     text_add(out, "layout(location = 1) %s%s vec4 color1;\n", shading, direction);
     text_add(out, "layout(location = 2) %s float fog_amount;\n", direction);
     for (int i = 0; i < 4; i++)
-        text_add(out, "layout(location = %d) %s vec4 coord%d;\n", 3 + i, direction, i);
+        text_add(out, "layout(location = %d) %s vec4 coord%d;\n", 3 + i, coordinates, i);
 }
 
 void vertex_shader_write(Text *out, const uint32_t (*program)[4], uint32_t start, int flat)
@@ -232,7 +232,7 @@ void vertex_shader_write(Text *out, const uint32_t (*program)[4], uint32_t start
                   "layout(std140, set = 1, binding = 1) uniform Draw {\n"
                   "    vec4 screen;\n    vec4 fog;\n    vec4 point;\n};\n"
                   "out gl_PerVertex { invariant vec4 gl_Position; float gl_PointSize; };\n");
-    shader_varyings(out, "out", flat);
+    shader_varyings(out, "out", "out", flat);
     for (int i = 0; i < 16; i++)
         if (inputs & 1u << i)
             text_add(out, "layout(location = %d) in vec4 v%d;\n", i, i);

@@ -6,6 +6,8 @@ typedef struct {
     char user_dir[1024];
     int window_size;
     int render_scale;
+    int anti_aliasing;
+    int anisotropy;
     char gpu[16];
     int software;
     char shots_dir[1024];

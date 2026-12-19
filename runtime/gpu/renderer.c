@@ -271,7 +271,7 @@ static uint32_t read_textures(const uint32_t *reg, const Surface *target, PixelS
         if (surface) {
             surface_refresh(surface);
             surface->used = target->used;
-            picture = surface == target ? surface_copy(surface) : surface->picture;
+            picture = surface == target ? surface_copy(surface) : surface_picture(surface);
             texture.width = surface->width;
             texture.height = surface->height;
         } else if (REG(SET_TEXTURE_CONTROL0 + at) & 0x40000000u) {
@@ -295,6 +295,18 @@ static uint32_t read_textures(const uint32_t *reg, const Surface *target, PixelS
         bindings[count++].sampler = texture_sampler(reg, i);
     }
     return count;
+}
+
+/* Leaves and grass are rectangles whose texture has holes. Anti-aliasing only
+ * sees the rectangle's edges, so their shader runs for every sample. Where
+ * blending already softens the holes' edges it is not worth that. */
+static uint32_t has_holes(const uint32_t *reg, const PixelState *state)
+{
+    enum { HARD_EDGE = 0x20 };
+    uint32_t limit = REG(SET_ALPHA_REF) & 0xFF;
+
+    return surfaces_samples() != SDL_GPU_SAMPLECOUNT_1 && state->alpha_func
+           && (!REG(SET_BLEND_ENABLE) || limit >= HARD_EDGE);
 }
 
 /* Drawing ----------------------------------------------------------------- */
@@ -409,6 +421,7 @@ static void draw_batch(const Nv2aRawBatch *batch)
         return;
     surface_refresh(color);
     texture_count = read_textures(reg, color, &pixel_state, &pixel_uniforms, textures);
+    pixel_state.every_sample = has_holes(reg, &pixel_state);
     read_vertex_uniforms(&vertex_uniforms, reg, color);
     read_pixel_uniforms(&pixel_uniforms, reg);
     read_pipeline(&state, reg, depth != NULL);
@@ -418,8 +431,8 @@ static void draw_batch(const Nv2aRawBatch *batch)
      * buffers that are bound. */
     if (!state.pixel || !vertices_write(batch, vertex->inputs, &state, &range))
         return;
-    targets.color = color->picture;
-    targets.depth = depth ? depth->picture : NULL;
+    targets.color = surface_target(color, 1);
+    targets.depth = depth ? surface_target(depth, 1) : NULL;
     pipeline = pipeline_find(device, &state);
     if (!pipeline)
         return;
@@ -516,6 +529,7 @@ static void clear(uint32_t flags)
                         | (flags & 0x20 ? SDL_GPU_COLORCOMPONENT_G : 0u)
                         | (flags & 0x40 ? SDL_GPU_COLORCOMPONENT_B : 0u)
                         | (flags & 0x80 ? SDL_GPU_COLORCOMPONENT_A : 0u);
+    int whole;
     SDL_Rect area, rect = {
         (int)(x & 0xFFFF), (int)(y & 0xFFFF),
         (int)(x >> 16) - (int)(x & 0xFFFF) + 1, (int)(y >> 16) - (int)(y & 0xFFFF) + 1
@@ -527,8 +541,6 @@ static void clear(uint32_t flags)
     if (!SDL_GetRectIntersection(&area, &rect, &area))
         return;
     surface_refresh(color);
-    targets.color = color->picture;
-    targets.depth = depth ? depth->picture : NULL;
     targets.clear_color = color_mask != 0;
     targets.clear_depth = depth && flags & CLEAR_DEPTH;
     targets.clear_stencil = depth && deep && flags & CLEAR_STENCIL;
@@ -539,8 +551,11 @@ static void clear(uint32_t flags)
     if (!targets.clear_color && !targets.clear_depth && !targets.clear_stencil)
         return;
 
-    if (area.w == (int)color->width && area.h == (int)color->height
-        && (!color_mask || color_mask == 0xF))
+    whole = area.w == (int)color->width && area.h == (int)color->height
+            && (!color_mask || color_mask == 0xF);
+    targets.color = surface_target(color, !whole || !color_mask);
+    targets.depth = depth ? surface_target(depth, 1) : NULL;
+    if (whole)
         begin_pass(&targets, color);
     else
         clear_part(&targets, color, area, color_mask);
@@ -551,24 +566,25 @@ static void clear(uint32_t flags)
 
 /* Copies of the 2D blitter ------------------------------------------------ */
 
-static SDL_GPUBlitRegion region_of(const Surface *surface, uint32_t address, const Nv2aCopy *copy)
+static SDL_GPUBlitRegion region_of(const Surface *surface, SDL_GPUTexture *picture,
+                                   uint32_t address, const Nv2aCopy *copy)
 {
     uint32_t scale = surfaces_scale(), from = address - surface->address;
 
     return (SDL_GPUBlitRegion){
-        .texture = surface->picture,
+        .texture = picture,
         .x = from % surface->pitch / surface->bytes * scale, .y = from / surface->pitch * scale,
         .w = copy->width * scale, .h = copy->height * scale
     };
 }
 
 /* What was drawn on the card goes back to the game's memory. */
-static void read_back(const Surface *source, const Nv2aCopy *copy)
+static void read_back(Surface *source, const Nv2aCopy *copy)
 {
     extern ptrdiff_t g_xbox_mem_offset;
     uint32_t from = copy->source - source->address;
     uint32_t x = from % source->pitch / source->bytes, y = from / source->pitch;
-    uint32_t *pixels = surface_read(source);
+    uint32_t *pixels = surface_read(source, 1);
 
     for (uint32_t row = 0; pixels && row < copy->height && y + row < source->height; row++) {
         const uint32_t *in = pixels + (y + row) * source->width + x;
@@ -597,13 +613,11 @@ static int copy_pixels(const Nv2aCopy *copy)
     surface_refresh(source);
     if (target && target != source && target->bytes == source->bytes
         && target->pitch == copy->target_pitch) {
-        const SDL_GPUBlitInfo info = {
-            .source = region_of(source, copy->source, copy),
-            .destination = region_of(target, copy->target, copy),
-            .load_op = SDL_GPU_LOADOP_LOAD
-        };
+        SDL_GPUBlitInfo info = { .load_op = SDL_GPU_LOADOP_LOAD };
 
         surface_refresh(target);
+        info.source = region_of(source, surface_picture(source), copy->source, copy);
+        info.destination = region_of(target, surface_picture_to_change(target), copy->target, copy);
         commands_end_pass();
         SDL_BlitGPUTexture(commands_buffer(), &info);
         target->drawn = 1;
@@ -651,12 +665,15 @@ static void write_bmp(const char *path, const uint32_t *pixels, uint32_t width, 
     SDL_DestroySurface(image);
 }
 
-static void save_surface(const Surface *surface, const char *path)
+/* In the game's size, so that runs can be compared, or with FE_GPU_FULL_SHOTS=1
+ * as it was drawn. */
+static void save_surface(Surface *surface, const char *path)
 {
-    uint32_t *pixels = surface_read(surface);
+    const uint32_t times = getenv("FE_GPU_FULL_SHOTS") ? surfaces_scale() : 1;
+    uint32_t *pixels = surface_read(surface, times);
 
     if (pixels)
-        write_bmp(path, pixels, surface->width, surface->height);
+        write_bmp(path, pixels, surface->width * times, surface->height * times);
     free(pixels);
 }
 
@@ -668,7 +685,7 @@ static void save_all_surfaces(void)
     char path[1200];
 
     for (int i = 0; folder && i < surfaces_count(); i++) {
-        const Surface *surface = surface_number(i);
+        Surface *surface = surface_number(i);
 
         if (!surface)
             continue;
@@ -704,7 +721,7 @@ int gpu_take_frame(GpuFrame *frame)
     return taken;
 }
 
-static void publish(const Surface *surface)
+static void publish(Surface *surface)
 {
     const uint32_t width = surface->width * surfaces_scale();
     const uint32_t height = surface->height * surfaces_scale();
@@ -713,7 +730,7 @@ static void publish(const Surface *surface)
         .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET,
         .width = width, .height = height, .layer_count_or_depth = 1, .num_levels = 1
     };
-    const SDL_GPUTextureLocation source = { .texture = surface->picture };
+    const SDL_GPUTextureLocation source = { .texture = surface_picture(surface) };
     SDL_GPUTextureLocation target = { 0 };
     SDL_GPUCopyPass *pass;
     GpuFrame *frame;
@@ -797,8 +814,9 @@ int gpu_start(const GpuOptions *options)
     }
     output.lock = SDL_CreateMutex();
     commands_start(device);
-    textures_start(device);
-    surfaces_start(device, options->scale > 0 ? (uint32_t)options->scale : 1);
+    textures_start(device, (uint32_t)options->anisotropy);
+    surfaces_start(device, options->scale > 0 ? (uint32_t)options->scale : 1,
+                   (uint32_t)options->samples);
     nv2a_raw_backend_register(&backend);
     fprintf(stderr, "[GPU] drawing with %s, %s\n", SDL_GetGPUDeviceDriver(device),
             SDL_GetStringProperty(SDL_GetGPUDeviceProperties(device),
