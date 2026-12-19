@@ -4,5 +4,8 @@
   "title_id": "0x41560018",
   "xbe_version": 1,
   "region": "North America",
-  "entry_point": "0x00163E3B"
+  "entry_point": "0x00163E3B",
+  "unoptimized": [
+    "0x00349A36"
+  ]
 }

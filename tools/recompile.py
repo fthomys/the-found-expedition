@@ -102,7 +102,17 @@ def seed_files(version):
             if (path := CONFIG / name).exists()]
 
 
-def recompile(version, first_stage):
+def list_unoptimized(version, config):
+    """Name the generated files CMake has to build without optimisation."""
+    wanted = [f"void sub_{int(va, 16):08X}(void)\n{{" for va in config.get("unoptimized", [])]
+    files = [path.name for path in sorted((GEN / version / "src").glob("recomp_*.c"))
+             if any(head in path.read_text(encoding="utf-8") for head in wanted)]
+    if len(files) < len(wanted):
+        raise RuntimeError(f"config/{version}.json lists an unoptimized function that does not exist")
+    (GEN / version / "unoptimized.txt").write_text("\n".join(files), encoding="utf-8")
+
+
+def recompile(version, config, first_stage):
     xbe = ORIG / version / "default.xbe"
     out = GEN / version
     work = out / "analysis"
@@ -144,6 +154,10 @@ def recompile(version, first_stage):
         done[stage] = keys[stage]
         stamp.write_text(json.dumps(done, indent=2), encoding="utf-8")
         print(f"{version}: {stage} {time.monotonic() - started:.0f} s", flush=True)
+    listed = out / "unoptimized.txt"
+    if first < len(STAGES) or not listed.exists() or \
+            listed.stat().st_mtime < (CONFIG / f"{version}.json").stat().st_mtime:
+        list_unoptimized(version, config)
 
 
 def main():
@@ -179,7 +193,7 @@ def main():
 
     failed = False
     with concurrent.futures.ThreadPoolExecutor(len(versions)) as pool:
-        jobs = {pool.submit(recompile, v, args.first_stage): v for v in versions}
+        jobs = {pool.submit(recompile, v, configs[v], args.first_stage): v for v in versions}
         for job in concurrent.futures.as_completed(jobs):
             try:
                 job.result()
