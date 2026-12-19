@@ -10,7 +10,7 @@
 
 #include "console.h"
 #include "crash.h"
-#include "nv2a_mmio_hook.h"
+#include "ohci.h"
 #include "options.h"
 #include "screenshots.h"
 #include "sha256.h"
@@ -87,9 +87,6 @@ static int boot(void)
         return 1;
     }
     g_xbox_mem_offset = xbox_GetMemoryOffset();
-#ifdef _WIN32
-    nv2a_hook_init(g_xbox_mem_offset);
-#endif
 
     g_apu_state = mcpx_apu_init_standalone((uint8_t *)xbox_GetMemoryBase());
     if (!g_apu_state)
@@ -98,6 +95,7 @@ static int boot(void)
     xbox_kernel_init();
     xbox_path_init(options.game_dir, options.user_dir);
     xbox_kernel_bridge_init();
+    xbox_OhciInit();
     g_esp = XBOX_STACK_TOP;
     console_set_language(options.language);
 

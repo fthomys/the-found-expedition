@@ -59,6 +59,8 @@ static void apply_runtime_defaults(const Options *o)
      * GPU, the APU and the USB host have to answer at register level. */
     set_default("RECOMP_PB_EXEC", "1");
     set_default("RECOMP_PB_WALK", "dma");
+    /* The GPU waits for the next picture of the screen after each frame. */
+    set_default("RECOMP_FLIP_PACING", "1");
     /* Direct3D asks to be woken through software methods, which interrupt. */
     set_default("RECOMP_PGRAPH_TRAP", "1");
     /* "paced" is 60 Hz, any other value 50. */
@@ -68,8 +70,7 @@ static void apply_runtime_defaults(const Options *o)
     /* The XDK's multimedia timer builds its wake-up event by hand. */
     set_default("RECOMP_TITLE_KEVENTS", "1");
     set_default("RECOMP_KEYBOARD", "1");
-    /* Films are a hardware overlay that only the window takes in, and the game
-     * waits for that: without a window there has to be a hidden one. */
+    /* --shots saves what the window holds, so --headless only hides it. */
     set_default("RECOMP_FB_WINDOW", "1");
     if (o->headless)
         set_default("RECOMP_HEADLESS", "1");
