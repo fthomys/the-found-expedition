@@ -270,6 +270,29 @@ copy of Microsoft's XMV library.
 `AudioStreams` of the index; `audiostr.xsb` (`SDBK`) is its sound bank.
 `dsstdfx.bin` is the standard effects image for the sound chip's DSP.
 
+## Saved games
+
+All four places of the save page are in one file on the hard disk,
+`save.dat` in a folder of `U:` (`UDATA\41560018\`) that XAPI names after
+the saved game's title.
+
+| Offset | Content |
+|---|---|
+| 0x00000 | u32 CRC-32 over the first 0x60400 bytes, with this word as 0 |
+| 0x00004 | u32 CRC-32 of the program's version text; another one counts as damaged |
+| 0x00400 | four places of 0x18000 bytes; the first 36 bytes of each are what the page shows, among them the seconds played at +0x08 |
+| 0x60400 | 20 bytes of signature by the XDK (`XCalculateSignature`), then the end of the file |
+
+| | Germany | Europe, USA |
+|---|---|---|
+| Version text | `1.0.12.16-1` | `1.0.12.4-1` |
+| Folder | `0C3AAFB99598` | `3E6C4D5C8AFF` |
+| Reads the file | 0x00103F20 | 0x00106720 |
+| Writes the file | 0x00104860 | 0x00107060 |
+
+European and American saves therefore have the same form, German ones do
+not fit the other two.
+
 ## Paths the program names
 
 | Path | Use |

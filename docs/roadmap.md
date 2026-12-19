@@ -32,7 +32,7 @@ the order.
 - [ ] Sound effects, streamed music and speech: a recording has sound from the
       logos to the first level without gaps, but nobody has listened yet
 - [ ] First level without a stop
-- [ ] Saving and loading
+- [x] Saving and loading, tried in the first level on every version
 - [ ] The extras, with the old Atari games in them
 - [ ] The whole game played through on every version
 - [ ] Every language the European disc has
