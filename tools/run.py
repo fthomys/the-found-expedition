@@ -158,6 +158,8 @@ def main():
                         help="write newly discovered functions to config/<version>.seeds.json")
     args = parser.parse_args()
 
+    # The toolkit's log has characters the Windows console cannot show.
+    sys.stdout.reconfigure(errors="replace")
     results = {}
     threads = [threading.Thread(target=run, args=(v, args, results)) for v in args.versions]
     for thread in threads:
