@@ -1,0 +1,21 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/release",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "abi-check",
+      "inherits": "release",
+      "binaryDir": "${sourceDir}/build/abi-check",
+      "cacheVariables": { "RECOMP_ABI_CHECK": "ON" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "release", "configurePreset": "release" },
+    { "name": "abi-check", "configurePreset": "abi-check" }
+  ]
+}

@@ -1,0 +1,125 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
+#include <xbox/xboxrecomp.h>
+
+#include "crash.h"
+#include "options.h"
+#include "sha256.h"
+#include "video/video_player.h"
+
+/* Thread-local in the runtime: a plain extern would write a copy the guest never reads. */
+extern RECOMP_TLS uint32_t g_esp;
+extern ptrdiff_t g_xbox_mem_offset;
+
+typedef struct MCPXAPUState MCPXAPUState;
+extern MCPXAPUState *mcpx_apu_init_standalone(uint8_t *ram);
+extern MCPXAPUState *g_apu_state;
+
+extern int recomp_dispatch_init(void);
+extern void xbe_entry_point(void);
+
+static Options options;
+
+static void *read_file(const char *path, size_t *size)
+{
+    FILE *f = fopen(path, "rb");
+    void *data = NULL;
+    long length;
+
+    if (!f)
+        return NULL;
+    if (!fseek(f, 0, SEEK_END) && (length = ftell(f)) > 0 && !fseek(f, 0, SEEK_SET)) {
+        data = malloc((size_t)length);
+        if (data && fread(data, 1, (size_t)length, f) != (size_t)length) {
+            free(data);
+            data = NULL;
+        }
+        *size = (size_t)length;
+    }
+    fclose(f);
+    return data;
+}
+
+static void *load_xbe(size_t *size)
+{
+    char path[1024];
+    char digest[65];
+    void *xbe;
+
+    snprintf(path, sizeof path, "%s/default.xbe", options.game_dir);
+    xbe = read_file(path, size);
+    if (!xbe) {
+        fprintf(stderr, "Cannot read %s. Unpack your disc with tools/recompile.py "
+                        "or name its folder with --game.\n", path);
+        return NULL;
+    }
+    sha256_hex(xbe, *size, digest);
+    if (strcmp(digest, FE_XBE_SHA256) != 0) {
+        fprintf(stderr, "%s is not the %s version this program was built from.\n"
+                        "  expected %s\n  found    %s\n",
+                path, FE_VERSION, FE_XBE_SHA256, digest);
+        free(xbe);
+        return NULL;
+    }
+    return xbe;
+}
+
+static int boot(void)
+{
+    size_t xbe_size = 0;
+    void *xbe = load_xbe(&xbe_size);
+
+    if (!xbe)
+        return 1;
+    if (!xbox_MemoryLayoutInit(xbe, xbe_size)) {
+        fprintf(stderr, "Cannot map the Xbox address space.\n");
+        free(xbe);
+        return 1;
+    }
+    g_xbox_mem_offset = xbox_GetMemoryOffset();
+
+    g_apu_state = mcpx_apu_init_standalone((uint8_t *)xbox_GetMemoryBase());
+    if (!g_apu_state)
+        fprintf(stderr, "[BOOT] no APU, the game will run without sound\n");
+
+    xbox_kernel_init();
+    xbox_path_init(options.game_dir, options.user_dir);
+    xbox_kernel_bridge_init();
+    g_esp = XBOX_STACK_TOP;
+
+    if (!recomp_dispatch_init())
+        fprintf(stderr, "[BOOT] flat dispatch table unavailable, indirect calls will be slow\n");
+    xbox_WatchdogStart();
+
+    fprintf(stderr, "[BOOT] %s version, game %s, saves %s\n",
+            FE_VERSION, options.game_dir, options.user_dir);
+    xbe_entry_point();
+
+    fprintf(stderr, "[BOOT] the game returned\n");
+    xbox_kernel_shutdown();
+    xbox_MemoryLayoutShutdown();
+    free(xbe);
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    int status = options_parse(&options, argc, argv);
+
+    if (status >= 0)
+        return status;
+    setvbuf(stdout, NULL, _IONBF, 0);
+    setvbuf(stderr, NULL, _IONBF, 0);
+    crash_handler_install();
+#ifdef _WIN32
+    return boot();
+#else
+    return xbox_HostWindowMain(boot);
+#endif
+}

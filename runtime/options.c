@@ -1,0 +1,104 @@
+#include "options.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static void set_default(const char *name, const char *value)
+{
+    if (getenv(name))
+        return;
+#ifdef _WIN32
+    _putenv_s(name, value);
+#else
+    setenv(name, value, 0);
+#endif
+}
+
+static void default_user_dir(char *out, size_t size)
+{
+#ifdef _WIN32
+    const char *base = getenv("LOCALAPPDATA");
+    snprintf(out, size, "%s\\FoundExpedition", base ? base : ".");
+#elif defined(__APPLE__)
+    const char *base = getenv("HOME");
+    snprintf(out, size, "%s/Library/Application Support/FoundExpedition", base ? base : ".");
+#else
+    const char *data = getenv("XDG_DATA_HOME");
+    const char *home = getenv("HOME");
+    if (data && *data)
+        snprintf(out, size, "%s/found-expedition", data);
+    else
+        snprintf(out, size, "%s/.local/share/found-expedition", home ? home : ".");
+#endif
+}
+
+static void usage(const char *program)
+{
+    printf("Usage: %s [options]\n\n"
+           "  --game DIR       unpacked disc, the folder with default.xbe (orig/%s)\n"
+           "  --user-dir DIR   saved games and cache\n"
+           "  --headless       no window\n"
+           "  --mute           no sound\n"
+           "  --scale N        window size, 1 to 8 times 640x480\n"
+           "  --help           this text\n",
+           program, FE_VERSION);
+}
+
+/* The runtime reads its switches from the environment. A variable the player
+ * or a test already set wins over the defaults here. */
+static void apply_runtime_defaults(const Options *o)
+{
+    /* The game links the XDK's own Direct3D, DirectSound and XAPI, so the
+     * GPU, the APU and the USB host have to answer at register level. */
+    set_default("RECOMP_PB_EXEC", "1");
+    set_default("RECOMP_PB_WALK", "dma");
+    set_default("RECOMP_VBLANK", "paced");
+    set_default("RECOMP_AC97_READY", "1");
+    set_default("RECOMP_USB", "1");
+    set_default("RECOMP_KEYBOARD", "1");
+    if (o->headless)
+        set_default("RECOMP_HEADLESS", "1");
+    else
+        set_default("RECOMP_FB_WINDOW", "1");
+    if (o->mute)
+        set_default("RECOMP_MUTE", "1");
+    if (o->scale[0])
+        set_default("RECOMP_WINDOW_SCALE", o->scale);
+}
+
+int options_parse(Options *o, int argc, char **argv)
+{
+    memset(o, 0, sizeof *o);
+    snprintf(o->game_dir, sizeof o->game_dir, "orig/%s", FE_VERSION);
+    default_user_dir(o->user_dir, sizeof o->user_dir);
+
+    for (int i = 1; i < argc; i++) {
+        const char *arg = argv[i];
+        const char *value = i + 1 < argc ? argv[i + 1] : NULL;
+
+        if (!strcmp(arg, "--headless")) {
+            o->headless = 1;
+        } else if (!strcmp(arg, "--mute")) {
+            o->mute = 1;
+        } else if (!strcmp(arg, "--help")) {
+            usage(argv[0]);
+            return 0;
+        } else if (value && !strcmp(arg, "--game")) {
+            snprintf(o->game_dir, sizeof o->game_dir, "%s", value);
+            i++;
+        } else if (value && !strcmp(arg, "--user-dir")) {
+            snprintf(o->user_dir, sizeof o->user_dir, "%s", value);
+            i++;
+        } else if (value && !strcmp(arg, "--scale")) {
+            snprintf(o->scale, sizeof o->scale, "%s", value);
+            i++;
+        } else {
+            fprintf(stderr, "Unknown or incomplete option %s\n", arg);
+            usage(argv[0]);
+            return 2;
+        }
+    }
+    apply_runtime_defaults(o);
+    return -1;
+}

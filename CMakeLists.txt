@@ -1,0 +1,77 @@
+cmake_minimum_required(VERSION 3.20)
+project(found_expedition C)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
+endif()
+
+option(RECOMP_ABI_CHECK "Log stack and register violations at every translated call" OFF)
+if(RECOMP_ABI_CHECK)
+    # Both halves need it: the generated code checks, the kernel library logs.
+    add_compile_definitions(RECOMP_ABI_CHECK=1)
+endif()
+
+add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX)
+
+set(XBOXRECOMP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/xboxrecomp" CACHE PATH "The xboxrecomp toolkit")
+add_subdirectory(${XBOXRECOMP_DIR} ${CMAKE_BINARY_DIR}/xboxrecomp)
+
+set(RUNTIME_SOURCES
+    runtime/main.c
+    runtime/options.c
+    runtime/crash.c
+    runtime/sha256.c
+    runtime/manual.c
+)
+
+# One program per translated version: their generated functions share names.
+set(VERSIONS_FOUND "")
+foreach(version germany europe usa)
+    set(generated "${CMAKE_CURRENT_SOURCE_DIR}/gen/${version}/src")
+    if(NOT EXISTS "${generated}/recomp_funcs.h")
+        continue()
+    endif()
+    list(APPEND VERSIONS_FOUND ${version})
+
+    file(READ "config/${version}.json" config)
+    string(JSON xbe_sha256 GET "${config}" xbe_sha256)
+    file(GLOB generated_sources CONFIGURE_DEPENDS "${generated}/*.c")
+
+    set(target found-expedition-${version})
+    add_executable(${target} ${RUNTIME_SOURCES} runtime/manual_${version}.c ${generated_sources})
+    target_compile_definitions(${target} PRIVATE
+        FE_VERSION="${version}"
+        FE_XBE_SHA256="${xbe_sha256}"
+    )
+    target_include_directories(${target} PRIVATE runtime "${generated}" ${XBOXRECOMP_DIR}/include)
+    target_link_libraries(${target} PRIVATE xboxrecomp)
+    if(WIN32)
+        target_link_libraries(${target} PRIVATE d3d11 dxgi dxguid winmm dbghelp)
+    endif()
+    if(MSVC)
+        target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
+        target_compile_options(${target} PRIVATE /bigobj)
+        # /DEBUG: the crash report names the guest function from the pdb.
+        # The stack: guest calls nest host calls, and 1 MB is not enough.
+        target_link_options(${target} PRIVATE /DEBUG /OPT:REF /STACK:67108864)
+
+        # MSVC 19.52 never finishes optimising some functions, see config/<version>.json.
+        set(list "${CMAKE_CURRENT_SOURCE_DIR}/gen/${version}/unoptimized.txt")
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${list}")
+        file(STRINGS "${list}" unoptimized)
+        foreach(name ${unoptimized})
+            set_source_files_properties("${generated}/${name}" PROPERTIES
+                COMPILE_OPTIONS "/FI${CMAKE_CURRENT_SOURCE_DIR}/runtime/unoptimized.h")
+        endforeach()
+    endif()
+endforeach()
+
+if(NOT VERSIONS_FOUND)
+    message(WARNING "No translated version in gen/. Run tools/recompile.py first.")
+endif()
+message(STATUS "Versions: ${VERSIONS_FOUND}")
