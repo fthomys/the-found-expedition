@@ -1,0 +1,31 @@
+Let the title choose the rate of the paced vertical blank
+
+The paced schedule is fixed at 60 Hz, and flip pacing always selects it, so a
+title in a PAL mode runs a fifth too fast. RECOMP_VBLANK_HZ sets the rate.
+
+--- a/src/kernel/kernel_bridge.c
++++ b/src/kernel/kernel_bridge.c
+@@ -3308,9 +3308,22 @@ static void kernel_gpu_trap_tick(void)
+  * edge, 0 when vblanks are off. */
+ #define VBLANK_RESTART_NS 100000000ull
+ 
++/* RECOMP_VBLANK_HZ: 50 for a title that runs in a PAL mode, 60 when unset. */
++static unsigned vblank_hz(void)
++{
++    static unsigned hz;
++
++    if (!hz) {
++        const char *e = getenv("RECOMP_VBLANK_HZ");
++        int v = e ? atoi(e) : 0;
++        hz = v > 0 ? (unsigned)v : 60u;
++    }
++    return hz;
++}
++
+ static uint64_t vblank_due(uint64_t t0_ns, uint64_t n)
+ {
+-    return t0_ns + n * 1000000000ull / 60u;
++    return t0_ns + n * 1000000000ull / vblank_hz();
+ }
+ 
+ static int kernel_vblank_tick_ns(uint64_t now_ns, uint64_t *next_due_ns)

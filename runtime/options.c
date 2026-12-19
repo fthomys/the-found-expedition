@@ -63,8 +63,8 @@ static void apply_runtime_defaults(const Options *o)
     set_default("RECOMP_FLIP_PACING", "1");
     /* Direct3D asks to be woken through software methods, which interrupt. */
     set_default("RECOMP_PGRAPH_TRAP", "1");
-    /* "paced" is 60 Hz, any other value 50. */
-    set_default("RECOMP_VBLANK", FE_REFRESH == 50 ? "50" : "paced");
+    set_default("RECOMP_VBLANK", "paced");
+    set_default("RECOMP_VBLANK_HZ", FE_REFRESH == 50 ? "50" : "60");
     set_default("RECOMP_AC97_READY", "1");
     set_default("RECOMP_USB", "1");
     /* The XDK's multimedia timer builds its wake-up event by hand. */

@@ -74,7 +74,7 @@ toolkit answers at register level:
 | GPU (NV2A) | the pushbuffer executor, which draws into guest memory with a CPU rasteriser (`RECOMP_PB_EXEC`); its 2D blitter, which shows the films, is our patch |
 | sound chip (APU) | xemu's voice processor (`RECOMP_AC97_READY`) |
 | controllers | an emulated USB host with one Xbox controller, fed by a gamepad or the keyboard (`RECOMP_USB`) |
-| screen timing | vertical blanks at 50 or 60 Hz, as the disc wants (`RECOMP_VBLANK`) |
+| screen timing | vertical blanks at 50 or 60 Hz, as the disc wants; the rate (`RECOMP_VBLANK_HZ`) is our patch |
 
 `options.c` sets these switches unless the environment already has them.
 All of them are described in
