@@ -25,7 +25,9 @@ typedef struct {
     uint32_t checked, used;             /* frames */
 } Surface;
 
-void surfaces_start(SDL_GPUDevice *device, uint32_t scale, uint32_t samples);
+void surfaces_start(SDL_GPUDevice *device);
+/* Between two frames: colours stay, depth starts anew. */
+void surfaces_change(uint32_t scale, uint32_t samples);
 uint32_t surfaces_scale(void);
 SDL_GPUSampleCount surfaces_samples(void);
 SDL_GPUTextureFormat surfaces_depth_format(void);

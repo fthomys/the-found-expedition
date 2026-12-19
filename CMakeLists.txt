@@ -33,6 +33,7 @@ set(RUNTIME_SOURCES
     runtime/main.c
     runtime/options.c
     runtime/screenshots.c
+    runtime/settings.c
     runtime/console.c
     runtime/crash.c
     runtime/d3d.c

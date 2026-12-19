@@ -61,7 +61,7 @@ and the generated code is 114 MB of C per version.
 ## Running
 
 ```
-make run GAME=germany ARGS="--render-scale 2 --window-size 3"
+make run GAME=germany ARGS="--window-size 3 --anti-aliasing 8"
 ```
 
 | Option | Meaning |
@@ -72,12 +72,21 @@ make run GAME=germany ARGS="--render-scale 2 --window-size 3"
 | `--mute` | no sound |
 | `--shots DIR` | save the picture once a second |
 | `--dump-threads N` | print the call stack of every thread every `N` seconds (Windows) |
-| `--window-size N` | 1 to 8 times 640x480, default 2 |
-| `--render-scale N` | draw the picture `N` times larger than the Xbox did, default 1 |
-| `--anti-aliasing N` | smooth edges with 2, 4 or 8 samples a pixel, leaves and grass included; default 1, off |
-| `--anisotropy N` | textures stay sharp at an angle, 2 to 16; default 1, off |
 | `--gpu NAME` | `vulkan`, `direct3d12` (Windows) or `metal` (macOS); default Vulkan where there is one |
 | `--software` | draw on the CPU with the toolkit's renderer, a few frames a second (Windows) |
+
+The settings of the player are in `settings.ini` in the user folder
+(`runtime/settings.c`) and take effect while the game runs. Each is an option as
+well, which then counts for this run only:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `--window-size N` | 2 | 1 to 8 times 640x480 |
+| `--fullscreen N` | 0 | 1 for the whole screen; F11 or Alt+Enter switches |
+| `--original-picture N` | 0 | 1 for the picture of the Xbox, whatever the rest says; F10 switches |
+| `--render-scale N` | 0 | the picture is drawn 1 to 8 times larger than on the Xbox; 0 for as large as the window |
+| `--anti-aliasing N` | 4 | smooth edges with 2, 4 or 8 samples a pixel, leaves and grass included; 1 is off |
+| `--anisotropy N` | 16 | textures stay sharp at an angle, 2 to 16; 1 is off |
 
 Any `RECOMP_*` variable of
 [the toolkit](../xboxrecomp/docs/runtime/environment-variables.md) set in
@@ -106,6 +115,9 @@ python tools/resource_names.py usa Levels               # names of the levels
 python tools/run.py usa --call 60000:LoadLevel:b01 --call 90000:StartSaveUi
 ```
 
+`--call 60000:set:render-scale:3` changes a setting instead, as the player
+would.
+
 `LoadLevel` does nothing before a game has been started from the menu.
 `tools/levels.py` takes care of that and visits all 90 levels by itself. It
 reports crashes, hangs, the frame rate and everything the log complains
@@ -120,7 +132,7 @@ python tools/levels.py germany a05 b01 --jobs 1 # only these
 program, at the size it was drawn:
 
 ```
-python tools/compare_options.py usa a05 "" "--render-scale 3 --anti-aliasing 4" --crop 180,20,120,110
+python tools/compare_options.py usa a05 "--original-picture 1" "--render-scale 3" --crop 180,20,120,110
 ```
 
 Buttons are pressed with the toolkit's `RECOMP_PAD_SCRIPT`, such as
@@ -135,6 +147,8 @@ Vulkan's validation layers, and prints how long each shader took.
 `FE_GPU_SURFACES=DIR` saves everything the game draws into, such as shadow
 textures, together with each picture of `--shots`. Pictures are saved in the
 game's size, with `FE_GPU_FULL_SHOTS=1` as large as they were drawn.
+`FE_HIDE_WINDOW=1` with `--window` goes through everything a window does without
+showing it.
 
 Sound can be judged without a speaker:
 

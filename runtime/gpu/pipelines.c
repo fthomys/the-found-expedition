@@ -102,7 +102,7 @@ static SDL_GPUGraphicsPipeline *create(SDL_GPUDevice *device, const PipelineStat
             .depth_bias_slope_factor = state->bias_slope,
             .enable_depth_clip = !state->depth_clamp
         },
-        .multisample_state = { .sample_count = surfaces_samples() },
+        .multisample_state = { .sample_count = (SDL_GPUSampleCount)state->samples },
         .depth_stencil_state = {
             .enable_depth_test = state->depth_test != 0,
             .enable_depth_write = state->depth_write != 0,

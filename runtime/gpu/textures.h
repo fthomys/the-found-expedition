@@ -20,8 +20,9 @@ enum {
     TEXTURE_FORMAT_LIN_A8R8G8B8 = 0x12, TEXTURE_FORMAT_LIN_X8R8G8B8 = 0x1E
 };
 
-/* `anisotropy` 1 filters as the game asks for it. */
-void textures_start(SDL_GPUDevice *device, uint32_t anisotropy);
+void textures_start(SDL_GPUDevice *device);
+/* 1 filters as the game asks for it. */
+void textures_set_anisotropy(uint32_t most);
 void texture_read(Texture *texture, const uint32_t *reg, int stage);
 /* Linear formats take coordinates in texels, all others from 0 to 1. */
 int texture_is_linear(uint32_t format);

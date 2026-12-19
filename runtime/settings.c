@@ -1,0 +1,120 @@
+#include "settings.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <SDL3/SDL_atomic.h>
+#include <SDL3/SDL_filesystem.h>
+#include <SDL3/SDL_mutex.h>
+
+typedef struct {
+    const char *name;
+    int low, high;
+    int saved;                  /* starts as the default */
+    SDL_AtomicInt value;
+    int overridden;
+} Setting;
+
+static Setting settings[SETTINGS] = {
+    [SETTING_WINDOW_SIZE] = { "window-size", 1, 8, 2, { 2 } },
+    [SETTING_FULLSCREEN] = { "fullscreen", 0, 1, 0, { 0 } },
+    [SETTING_ORIGINAL_PICTURE] = { "original-picture", 0, 1, 0, { 0 } },
+    [SETTING_RENDER_SCALE] = { "render-scale", 0, 8, 0, { 0 } },
+    [SETTING_ANTI_ALIASING] = { "anti-aliasing", 1, 8, 4, { 4 } },
+    [SETTING_ANISOTROPY] = { "anisotropy", 1, 16, 16, { 16 } },
+};
+
+static char path[1200];
+static SDL_Mutex *lock;
+static SDL_AtomicInt revision;
+
+int settings_find(const char *name)
+{
+    for (int i = 0; i < SETTINGS; i++)
+        if (!strcmp(settings[i].name, name))
+            return i;
+    return -1;
+}
+
+int setting_allows(SettingId id, int value)
+{
+    return value >= settings[id].low && value <= settings[id].high;
+}
+
+int setting(SettingId id)
+{
+    return SDL_GetAtomicInt(&settings[id].value);
+}
+
+int settings_revision(void)
+{
+    return SDL_GetAtomicInt(&revision);
+}
+
+void setting_override(SettingId id, int value)
+{
+    settings[id].overridden = 1;
+    SDL_SetAtomicInt(&settings[id].value, value);
+    SDL_AddAtomicInt(&revision, 1);
+}
+
+/* Written next to the old file first, so that a crash cannot leave half of one. */
+static void save(void)
+{
+    char draft[sizeof path + 4];
+    FILE *file;
+
+    snprintf(draft, sizeof draft, "%s.new", path);
+    file = fopen(draft, "w");
+    if (!file) {
+        fprintf(stderr, "[SETTINGS] cannot write %s\n", draft);
+        return;
+    }
+    for (int i = 0; i < SETTINGS; i++)
+        fprintf(file, "%s = %d\n", settings[i].name, settings[i].saved);
+    if (fclose(file) || !SDL_RenamePath(draft, path))
+        fprintf(stderr, "[SETTINGS] cannot write %s\n", path);
+}
+
+void setting_change(SettingId id, int value)
+{
+    if (!setting_allows(id, value))
+        return;
+    SDL_LockMutex(lock);
+    settings[id].saved = value;
+    SDL_SetAtomicInt(&settings[id].value, value);
+    SDL_AddAtomicInt(&revision, 1);
+    if (path[0])
+        save();
+    SDL_UnlockMutex(lock);
+}
+
+void settings_load(const char *folder)
+{
+    char line[256], name[64];
+    int value;
+    FILE *file;
+
+    lock = SDL_CreateMutex();
+    SDL_CreateDirectory(folder);
+    snprintf(path, sizeof path, "%s/settings.ini", folder);
+    file = fopen(path, "r");
+    if (!file)
+        return;
+    while (fgets(line, sizeof line, file)) {
+        int id;
+
+        if (sscanf(line, " %63[^ =] = %d", name, &value) != 2)
+            continue;
+        id = settings_find(name);
+        if (id < 0 || !setting_allows(id, value)) {
+            fprintf(stderr, "[SETTINGS] ignored in %s: %s", path, line);
+            continue;
+        }
+        settings[id].saved = value;
+        if (!settings[id].overridden)
+            SDL_SetAtomicInt(&settings[id].value, value);
+    }
+    fclose(file);
+}

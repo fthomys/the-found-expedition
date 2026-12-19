@@ -80,8 +80,17 @@ the order.
       ([game-notes.md](game-notes.md#button-pictures)), and so do keyboard and
       mouse later. Windows has to read controllers through SDL3 for that, as
       Linux does (`runtime/gamepads.c`): XInput knows only Xbox ones
-- [ ] A "PC Settings" page in the game's own options menu, drawn by the
-      game: display, graphics, sound, controls, keys
+- [x] Settings in one place, kept for the next start, that take effect while the
+      game runs. The first start has the good picture, not the Xbox's
+- [ ] "The Found Expedition" as an entry of its own below Video in the game's
+      options, with pages drawn by the game in Harry's notebook: picture,
+      graphics, sound, controls, game. The original pages stay as they are. The
+      picture has the stages Original, Good and Best
+- [x] F10 switches between the picture of 2004 and ours while playing
+- [ ] A photo mode: stop the game, move the camera, hide the display, save a
+      picture at full size
+- [ ] An extras page: start Pitfall and Pitfall II, choose a level, full health
+- [ ] Go on with the last saved game right after the start
 
 ## Open questions
 

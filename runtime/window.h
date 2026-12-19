@@ -5,6 +5,6 @@
  * one, which has to be the process's first thread on macOS. Without `visible`
  * no window opens. Returns what `game` returned; closing the window ends the
  * process. Call after gpu_start(). */
-int window_run(int (*game)(void), int visible, int size);
+int window_run(int (*game)(void), int visible);
 
 #endif

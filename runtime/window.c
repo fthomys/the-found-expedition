@@ -8,6 +8,7 @@
 #include "gpu/gpu.h"
 #include "keyboard.h"           /* the toolkit's key table */
 #include "recomp_exit_hook.h"
+#include "settings.h"
 
 enum { GUEST_STACK = 64 << 20 };
 
@@ -73,6 +74,42 @@ static void set_key(const SDL_KeyboardEvent *event)
         xbox_InputKeySet(either, event->down);
 }
 
+/* The part of the window the picture fills: 4:3, whatever the window's shape. */
+static SDL_Rect picture_area(int width, int height)
+{
+    int fit_width = width * 3 > height * 4 ? height * 4 / 3 : width;
+    int fit_height = width * 3 > height * 4 ? height : width * 3 / 4;
+
+    return (SDL_Rect){ (width - fit_width) / 2, (height - fit_height) / 2, fit_width, fit_height };
+}
+
+/* Hands changed settings to the renderer, and the size of the window. */
+static void use_settings(void)
+{
+    static int revision = -1, last_height;
+    int width = 640 * setting(SETTING_WINDOW_SIZE), height = 480 * setting(SETTING_WINDOW_SIZE);
+    GpuPicture picture = {
+        .scale = setting(SETTING_RENDER_SCALE), .samples = setting(SETTING_ANTI_ALIASING),
+        .anisotropy = setting(SETTING_ANISOTROPY)
+    };
+
+    if (window) {
+        SDL_GetWindowSizeInPixels(window, &width, &height);
+        height = picture_area(width, height).h;
+    }
+    if (settings_revision() == revision && height == last_height)
+        return;
+    if (window && settings_revision() != revision)
+        SDL_SetWindowFullscreen(window, setting(SETTING_FULLSCREEN) != 0);
+    revision = settings_revision();
+    last_height = height;
+    if (setting(SETTING_ORIGINAL_PICTURE))
+        picture = (GpuPicture){ 1, 1, 1 };
+    else if (!picture.scale)
+        picture.scale = SDL_clamp((height + 479) / 480, 1, 8);
+    gpu_set_picture(&picture);
+}
+
 static void show_frame(void)
 {
     SDL_GPUCommandBuffer *commands;
@@ -88,19 +125,24 @@ static void show_frame(void)
         return;
     if (SDL_WaitAndAcquireGPUSwapchainTexture(commands, window, &screen, &width, &height)
         && screen) {
-        /* 4:3, whatever the shape of the window. */
-        Uint32 fit_width = width * 3 > height * 4 ? height * 4 / 3 : width;
-        Uint32 fit_height = width * 3 > height * 4 ? height : width * 3 / 4;
-        const SDL_GPUBlitInfo info = {
-            .source = { .texture = frame.texture, .w = frame.width, .h = frame.height },
+        const SDL_Rect area = picture_area((int)width, (int)height);
+        Uint32 level = 0;
+        SDL_GPUBlitInfo info = {
             .destination = {
-                .texture = screen, .x = (width - fit_width) / 2, .y = (height - fit_height) / 2,
-                .w = fit_width, .h = fit_height
+                .texture = screen, .x = (Uint32)area.x, .y = (Uint32)area.y,
+                .w = (Uint32)area.w, .h = (Uint32)area.h
             },
             .load_op = SDL_GPU_LOADOP_CLEAR, .clear_color = { 0, 0, 0, 1 },
             .filter = SDL_GPU_FILTER_LINEAR
         };
 
+        /* From more than twice the size pixels would be skipped. */
+        while (level + 1 < frame.levels && frame.height >> (level + 1) >= (Uint32)area.h)
+            level++;
+        info.source = (SDL_GPUBlitRegion){
+            .texture = frame.texture, .mip_level = level,
+            .w = frame.width >> level, .h = frame.height >> level
+        };
         SDL_BlitGPUTexture(commands, &info);
     }
     SDL_SubmitGPUCommandBuffer(commands);
@@ -176,10 +218,11 @@ static void handle(const SDL_Event *event)
         if (event->key.key == SDLK_F11
             || (event->key.key == SDLK_RETURN && event->key.mod & SDL_KMOD_ALT)) {
             if (!event->key.repeat)
-                SDL_SetWindowFullscreen(window,
-                    !(SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN));
+                setting_change(SETTING_FULLSCREEN, !setting(SETTING_FULLSCREEN));
             break;
         }
+        if (event->key.key == SDLK_F10 && !event->key.repeat)
+            setting_change(SETTING_ORIGINAL_PICTURE, !setting(SETTING_ORIGINAL_PICTURE));
         set_key(&event->key);
         break;
     case SDL_EVENT_KEY_UP:
@@ -200,8 +243,9 @@ static void handle(const SDL_Event *event)
     }
 }
 
-int window_run(int (*game)(void), int visible, int size)
+int window_run(int (*game)(void), int visible)
 {
+    const int size = setting(SETTING_WINDOW_SIZE);
     SDL_PropertiesID properties = SDL_CreateProperties();
     SDL_Thread *thread;
     SDL_Event event;
@@ -211,12 +255,14 @@ int window_run(int (*game)(void), int visible, int size)
     end_event = frame_event + 1;
     if (visible) {
         window = SDL_CreateWindow("The Found Expedition", 640 * size, 480 * size,
-                                  SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+                                  SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY
+                                  | (getenv("FE_HIDE_WINDOW") ? SDL_WINDOW_HIDDEN : 0));
         if (!window || !SDL_ClaimWindowForGPUDevice(gpu_device(), window)) {
             fprintf(stderr, "[WINDOW] %s\n", SDL_GetError());
             return 1;
         }
     }
+    use_settings();
     gpu_on_frame(frame_ready);
 
     game_start = game;
@@ -236,6 +282,7 @@ int window_run(int (*game)(void), int visible, int size)
             else
                 handle(&event);
         }
+        use_settings();
         show_rate();
     }
     SDL_WaitThread(thread, &status);

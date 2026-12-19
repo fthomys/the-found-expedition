@@ -69,7 +69,7 @@ enum { ENTRIES = 2048, KEEP_FRAMES = 600, LEVELS = 12 };
 static SDL_GPUDevice *device;
 static Entry entries[ENTRIES];
 static uint32_t frame = 1;
-static uint32_t anisotropy;
+static uint32_t anisotropy = 1;
 
 static const Format *format_of(uint32_t format)
 {
@@ -78,10 +78,9 @@ static const Format *format_of(uint32_t format)
     return format < sizeof formats / sizeof formats[0] ? &formats[format] : &none;
 }
 
-void textures_start(SDL_GPUDevice *gpu, uint32_t most)
+void textures_start(SDL_GPUDevice *gpu)
 {
     device = gpu;
-    anisotropy = most;
 }
 
 int texture_is_linear(uint32_t format)
@@ -428,10 +427,25 @@ static SDL_GPUSamplerAddressMode address_mode(uint32_t mode)
                      : SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE;
 }
 
+static struct { uint32_t filter, address, lod; SDL_GPUSampler *sampler; } known[256];
+static int known_count;
+
+static void forget_samplers(void)
+{
+    for (int i = 0; i < known_count; i++)
+        SDL_ReleaseGPUSampler(device, known[i].sampler);
+    known_count = 0;
+}
+
+void textures_set_anisotropy(uint32_t most)
+{
+    if (most != anisotropy)
+        forget_samplers();
+    anisotropy = most;
+}
+
 SDL_GPUSampler *texture_sampler(const uint32_t *reg, int stage)
 {
-    static struct { uint32_t filter, address, lod; SDL_GPUSampler *sampler; } known[256];
-    static int count;
     const uint32_t at = 0x40u * (uint32_t)stage;
     uint32_t filter = REG(SET_TEXTURE_FILTER + at) & 0x0FFF1FFF;
     uint32_t address = REG(SET_TEXTURE_ADDRESS + at) & 0x000F0F0F;
@@ -452,7 +466,7 @@ SDL_GPUSampler *texture_sampler(const uint32_t *reg, int stage)
         .max_lod = (float)(lod >> 6 & 0xFFF) / 256.0f
     };
 
-    for (int i = 0; i < count; i++)
+    for (int i = 0; i < known_count; i++)
         if (known[i].filter == filter && known[i].address == address && known[i].lod == lod)
             return known[i].sampler;
     if (smaller == 1 || smaller == 2 || smaller == 7)   /* the first level only */
@@ -462,14 +476,11 @@ SDL_GPUSampler *texture_sampler(const uint32_t *reg, int stage)
         info.enable_anisotropy = true;
         info.max_anisotropy = (float)anisotropy;
     }
-    if (count == sizeof known / sizeof known[0]) {
-        for (int i = 0; i < count; i++)
-            SDL_ReleaseGPUSampler(device, known[i].sampler);
-        count = 0;
-    }
-    known[count].filter = filter;
-    known[count].address = address;
-    known[count].lod = lod;
-    known[count].sampler = SDL_CreateGPUSampler(device, &info);
-    return known[count++].sampler;
+    if (known_count == sizeof known / sizeof known[0])
+        forget_samplers();
+    known[known_count].filter = filter;
+    known[known_count].address = address;
+    known[known_count].lod = lod;
+    known[known_count].sampler = SDL_CreateGPUSampler(device, &info);
+    return known[known_count++].sampler;
 }

@@ -129,6 +129,7 @@ static void read_pipeline(PipelineState *state, const uint32_t *reg, int has_dep
         state->cull = REG(SET_CULL_FACE);
         state->front = REG(SET_FRONT_FACE);
     }
+    state->samples = surfaces_samples();
     state->has_depth = has_depth != 0;
     if (has_depth) {
         state->depth_test = REG(SET_DEPTH_TEST_ENABLE) != 0;
@@ -499,6 +500,7 @@ static void clear_part(const Targets *targets, const Surface *surface, SDL_Rect 
     state.has_depth = targets->depth != NULL;
     state.depth_test = state.depth_write = (uint32_t)targets->clear_depth;
     state.color_mask = color_mask;
+    state.samples = surfaces_samples();
     state.stencil_test = (uint32_t)targets->clear_stencil;
     if (targets->clear_stencil) {
         state.stencil_fail = state.stencil_zfail = state.stencil_zpass = 0x1E01;
@@ -721,6 +723,15 @@ int gpu_take_frame(GpuFrame *frame)
     return taken;
 }
 
+static uint32_t halvings(uint32_t size)
+{
+    uint32_t count = 0;
+
+    while (size >>= 1)
+        count++;
+    return count;
+}
+
 static void publish(Surface *surface)
 {
     const uint32_t width = surface->width * surfaces_scale();
@@ -728,7 +739,8 @@ static void publish(Surface *surface)
     const SDL_GPUTextureCreateInfo info = {
         .type = SDL_GPU_TEXTURETYPE_2D, .format = SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM,
         .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET,
-        .width = width, .height = height, .layer_count_or_depth = 1, .num_levels = 1
+        .width = width, .height = height, .layer_count_or_depth = 1,
+        .num_levels = 1 + halvings(surfaces_scale())
     };
     const SDL_GPUTextureLocation source = { .texture = surface_picture(surface) };
     SDL_GPUTextureLocation target = { 0 };
@@ -744,13 +756,15 @@ static void publish(Surface *surface)
     if (!frame->texture || frame->width != width || frame->height != height) {
         if (frame->texture)
             SDL_ReleaseGPUTexture(device, frame->texture);
-        *frame = (GpuFrame){ SDL_CreateGPUTexture(device, &info), width, height };
+        *frame = (GpuFrame){ SDL_CreateGPUTexture(device, &info), width, height, info.num_levels };
     }
     target.texture = frame->texture;
     commands_end_pass();
     pass = SDL_BeginGPUCopyPass(commands_buffer());
     SDL_CopyGPUTextureToTexture(pass, &source, &target, width, height, 1, false);
     SDL_EndGPUCopyPass(pass);
+    if (frame->levels > 1)
+        SDL_GenerateMipmapsForGPUTexture(commands_buffer(), frame->texture);
     commands_flush();
 
     SDL_LockMutex(output.lock);
@@ -759,6 +773,29 @@ static void publish(Surface *surface)
     SDL_UnlockMutex(output.lock);
     if (output.on_frame)
         output.on_frame();
+}
+
+static struct {
+    SDL_Mutex *lock;
+    GpuPicture wanted;
+} picture = { .wanted = { 1, 1, 1 } };
+
+void gpu_set_picture(const GpuPicture *wanted)
+{
+    SDL_LockMutex(picture.lock);
+    picture.wanted = *wanted;
+    SDL_UnlockMutex(picture.lock);
+}
+
+static void change_picture(void)
+{
+    GpuPicture wanted;
+
+    SDL_LockMutex(picture.lock);
+    wanted = picture.wanted;
+    SDL_UnlockMutex(picture.lock);
+    surfaces_change((uint32_t)wanted.scale, (uint32_t)wanted.samples);
+    textures_set_anisotropy((uint32_t)wanted.anisotropy);
 }
 
 static void present(uint32_t address, uint32_t pitch)
@@ -784,6 +821,7 @@ static void present(uint32_t address, uint32_t pitch)
     }
     textures_next_frame();
     surfaces_next_frame();
+    change_picture();
 }
 
 /* Start ------------------------------------------------------------------- */
@@ -793,7 +831,7 @@ SDL_GPUDevice *gpu_device(void)
     return device;
 }
 
-int gpu_start(const GpuOptions *options)
+int gpu_start(const char *driver)
 {
     static const Nv2aRawBackend backend = {
         .clear = clear, .batch = draw_batch, .copy = copy_pixels, .copied = copied,
@@ -804,19 +842,19 @@ int gpu_start(const GpuOptions *options)
 
     /* Vulkan first: Microsoft's shader compiler is slow enough to be seen as a
      * stutter when something new appears. */
-    if (!options->driver)
+    if (!driver)
         device = SDL_CreateGPUDevice(shader_formats(), debug, "vulkan");
     if (!device)
-        device = SDL_CreateGPUDevice(shader_formats(), debug, options->driver);
+        device = SDL_CreateGPUDevice(shader_formats(), debug, driver);
     if (!device) {
         fprintf(stderr, "[GPU] %s\n", SDL_GetError());
         return 0;
     }
     output.lock = SDL_CreateMutex();
+    picture.lock = SDL_CreateMutex();
     commands_start(device);
-    textures_start(device, (uint32_t)options->anisotropy);
-    surfaces_start(device, options->scale > 0 ? (uint32_t)options->scale : 1,
-                   (uint32_t)options->samples);
+    textures_start(device);
+    surfaces_start(device);
     nv2a_raw_backend_register(&backend);
     fprintf(stderr, "[GPU] drawing with %s, %s\n", SDL_GetGPUDeviceDriver(device),
             SDL_GetStringProperty(SDL_GetGPUDeviceProperties(device),

@@ -19,6 +19,7 @@ typedef struct {
     uint32_t stencil_read, stencil_write;
     uint32_t blend, blend_source, blend_target, blend_equation;
     uint32_t color_mask;                /* SDL_GPUColorComponentFlags */
+    uint32_t samples;                   /* SDL_GPUSampleCount of the targets */
 } PipelineState;
 
 /* NULL when the card refuses it, with the reason in the log. */

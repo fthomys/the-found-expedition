@@ -1,7 +1,8 @@
 /* Calls functions of the game's script language while it runs, for testing.
  * FE_CALLS names a file. Every line added to it is one call, made at the end of
  * the next frame: "000E3790:33752DC8", function and arguments in hex, the words
- * of a vector joined by /, a text after a '. tools/run.py --call writes them. */
+ * of a vector joined by /, a text after a '. tools/run.py --call writes them.
+ * "set render-scale 3" changes one of our own settings instead. */
 
 #include "script.h"
 
@@ -10,6 +11,7 @@
 #include <string.h>
 
 #include "recomp_types.h"
+#include "settings.h"
 
 enum {
     MAX_ARGUMENTS = 8,
@@ -87,6 +89,20 @@ static void call(const char *line)
     g_esp = esp;
 }
 
+static int change_setting(const char *line)
+{
+    char name[64];
+    int value, id;
+
+    if (sscanf(line, "set %63s %d", name, &value) != 2)
+        return 0;
+    id = settings_find(name);
+    fprintf(stderr, "[SCRIPT] %s%s\n", line, id < 0 ? ": there is no such setting" : "");
+    if (id >= 0)
+        setting_change(id, value);
+    return 1;
+}
+
 void script_run_calls(void)
 {
     static const char *path;
@@ -106,7 +122,8 @@ void script_run_calls(void)
     while (fgets(line, sizeof line, file) && strchr(line, '\n')) {
         done = ftell(file);
         line[strcspn(line, "\r\n")] = 0;
-        call(line);
+        if (!change_setting(line))
+            call(line);
     }
     fclose(file);
 }

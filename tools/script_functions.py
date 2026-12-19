@@ -59,8 +59,12 @@ class Program:
                 yield name, parameters, result, function, start + place
 
     def encode_call(self, text):
-        """StartLevel:a01 as the runtime wants it in FE_CALLS: address and words in hex."""
+        """StartLevel:a01 as the runtime wants it in FE_CALLS: address and words in hex.
+
+        set:render-scale:3 changes one of our own settings."""
         wanted, *arguments = text.split(":")
+        if wanted == "set":
+            return " ".join([wanted, *arguments])
         for name, parameters, _, function, _ in self.script_functions():
             parameters = parameters.replace("0", "")
             if name.lower() == wanted.lower() and len(parameters) == len(arguments):

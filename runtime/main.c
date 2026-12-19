@@ -14,6 +14,7 @@
 #include "ohci.h"
 #include "options.h"
 #include "screenshots.h"
+#include "settings.h"
 #include "sha256.h"
 #include "threads.h"
 #include "video/video_player.h"
@@ -117,11 +118,6 @@ static int boot(void)
 
 static int start_gpu(void)
 {
-    const GpuOptions gpu = {
-        .scale = options.render_scale, .samples = options.anti_aliasing,
-        .anisotropy = options.anisotropy, .driver = options.gpu[0] ? options.gpu : NULL
-    };
-
     if (options.software)
         return 0;
 #ifdef _WIN32
@@ -133,7 +129,7 @@ static int start_gpu(void)
         fprintf(stderr, "[BOOT] %s\n", SDL_GetError());
         return 0;
     }
-    if (gpu_start(&gpu))
+    if (gpu_start(options.gpu[0] ? options.gpu : NULL))
         return 1;
     fprintf(stderr, "[BOOT] no usable graphics card, drawing on the CPU\n");
     return 0;
@@ -148,15 +144,16 @@ int main(int argc, char **argv)
     setvbuf(stdout, NULL, _IONBF, 0);
     setvbuf(stderr, NULL, _IONBF, 0);
     crash_handler_install();
+    settings_load(options.user_dir);
     if (options.dump_threads > 0)
         threads_dump_every(options.dump_threads);
     if (start_gpu()) {
         if (options.shots_dir[0])
             screenshots_start(options.shots_dir, gpu_screenshot);
-        return window_run(boot, !options.headless, options.window_size);
+        return window_run(boot, !options.headless);
     }
 #ifdef _WIN32
-    options_use_software(&options);
+    options_use_software();
     if (options.shots_dir[0])
         screenshots_start(options.shots_dir, NULL);
     return boot();

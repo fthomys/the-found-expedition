@@ -1,7 +1,7 @@
 """Show the same place in a level with different options of the program.
 
-    python tools/compare_options.py usa a05 "" "--render-scale 3"
-    python tools/compare_options.py usa a05 b01 "" "--render-scale 4" --crop 200,120,160,120
+    python tools/compare_options.py usa a05 "--original-picture 1" "--render-scale 3"
+    python tools/compare_options.py usa a05 b01 "" "--anisotropy 1" --crop 200,120,160,120
     python tools/compare_options.py usa a05 "--gpu direct3d12" "--gpu vulkan" --wait 12
 
 Levels come first, then the sets of options, each in quotes. Every set gets a

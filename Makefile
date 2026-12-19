@@ -3,7 +3,7 @@
 #   make deps        install what building needs, on Windows, macOS and Linux
 #   make             unpack the discs in orig/, translate them to C and build
 #   make run         build and start the game, GAME=usa picks the version and
-#                    ARGS="--render-scale 2" passes options on
+#                    ARGS="--window-size 3" passes options on
 #   make test        a run without a window for every version, with a report
 #   make translate   only unpack and translate, into gen/
 #   make report      the numbers for docs/coverage.md

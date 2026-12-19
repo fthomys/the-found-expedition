@@ -23,22 +23,28 @@ static SDL_GPUSampleCount sample_count = SDL_GPU_SAMPLECOUNT_1;
 static Surface surfaces[SURFACES];
 static uint32_t frame = 1;
 
-void surfaces_start(SDL_GPUDevice *gpu, uint32_t factor, uint32_t samples)
+void surfaces_start(SDL_GPUDevice *gpu)
 {
     device = gpu;
-    scale = factor;
     /* The game's own format first: its depth bias counts in steps of it. */
     depth_format = SDL_GPUTextureSupportsFormat(gpu, SDL_GPU_TEXTUREFORMAT_D24_UNORM_S8_UINT,
                                                 SDL_GPU_TEXTURETYPE_2D,
                                                 SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET)
                    ? SDL_GPU_TEXTUREFORMAT_D24_UNORM_S8_UINT
                    : SDL_GPU_TEXTUREFORMAT_D32_FLOAT_S8_UINT;
-    sample_count = samples >= 8 ? SDL_GPU_SAMPLECOUNT_8 : samples >= 4 ? SDL_GPU_SAMPLECOUNT_4
-                 : samples >= 2 ? SDL_GPU_SAMPLECOUNT_2 : SDL_GPU_SAMPLECOUNT_1;
-    while (sample_count > SDL_GPU_SAMPLECOUNT_1
-           && !(SDL_GPUTextureSupportsSampleCount(gpu, color_format, sample_count)
-                && SDL_GPUTextureSupportsSampleCount(gpu, depth_format, sample_count)))
-        sample_count--;
+}
+
+static SDL_GPUSampleCount supported(uint32_t samples)
+{
+    SDL_GPUSampleCount count = samples >= 8 ? SDL_GPU_SAMPLECOUNT_8
+                             : samples >= 4 ? SDL_GPU_SAMPLECOUNT_4
+                             : samples >= 2 ? SDL_GPU_SAMPLECOUNT_2 : SDL_GPU_SAMPLECOUNT_1;
+
+    while (count > SDL_GPU_SAMPLECOUNT_1
+           && !(SDL_GPUTextureSupportsSampleCount(device, color_format, count)
+                && SDL_GPUTextureSupportsSampleCount(device, depth_format, count)))
+        count--;
+    return count;
 }
 
 uint32_t surfaces_scale(void)
@@ -126,6 +132,7 @@ static void fill_samples(Surface *surface)
     state.pixel = pixel;
     state.primitive = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
     state.color_mask = 0xF;
+    state.samples = sample_count;
     commands_end_pass();
     pass = SDL_BeginGPURenderPass(commands_buffer(), &target, 1, NULL);
     SDL_BindGPUGraphicsPipeline(pass, pipeline_find(device, &state));
@@ -222,6 +229,35 @@ static Surface *free_place(void)
     }
     release(oldest);
     return oldest;
+}
+
+void surfaces_change(uint32_t new_scale, uint32_t samples)
+{
+    const SDL_GPUSampleCount new_count = supported(samples);
+    const uint32_t old_scale = scale;
+
+    if (new_scale == scale && new_count == sample_count)
+        return;
+    for (int i = 0; i < SURFACES; i++)
+        if (surfaces[i].picture)
+            release_samples(&surfaces[i]);
+    scale = new_scale;
+    sample_count = new_count;
+    for (int i = 0; i < SURFACES; i++) {
+        Surface *surface = &surfaces[i];
+        const uint32_t width = surface->width, height = surface->height;
+        SDL_GPUTexture *old = surface->picture;
+
+        if (!old || (scale == old_scale && !surface->depth))
+            continue;
+        surface->picture = create(width * scale, height * scale, surface->depth ? DEPTH : PICTURE);
+        if (surface->depth)
+            clear_new_depth(surface);
+        else
+            blit(old, (SDL_GPUBlitRegion){ .w = width * old_scale, .h = height * old_scale },
+                 surface->picture, (SDL_GPUBlitRegion){ .w = width * scale, .h = height * scale });
+        SDL_ReleaseGPUTexture(device, old);
+    }
 }
 
 static void grow(Surface *surface, uint32_t height)
@@ -430,24 +466,24 @@ void surface_refresh(Surface *surface)
 SDL_GPUTexture *surface_copy(Surface *surface)
 {
     static SDL_GPUTexture *copy;
-    static uint32_t width, height;
+    static uint32_t width, height;      /* on the card */
     const SDL_GPUTextureLocation source = { .texture = surface->picture };
     SDL_GPUTextureLocation target = { 0 };
     SDL_GPUCopyPass *pass;
 
     if (sample_count != SDL_GPU_SAMPLECOUNT_1)
         return surface_picture(surface);
-    if (!copy || width != surface->width || height != surface->height) {
+    if (!copy || width != surface->width * scale || height != surface->height * scale) {
         if (copy)
             SDL_ReleaseGPUTexture(device, copy);
-        width = surface->width;
-        height = surface->height;
-        copy = create(width * scale, height * scale, PICTURE);
+        width = surface->width * scale;
+        height = surface->height * scale;
+        copy = create(width, height, PICTURE);
     }
     target.texture = copy;
     commands_end_pass();
     pass = SDL_BeginGPUCopyPass(commands_buffer());
-    SDL_CopyGPUTextureToTexture(pass, &source, &target, width * scale, height * scale, 1, true);
+    SDL_CopyGPUTextureToTexture(pass, &source, &target, width, height, 1, true);
     SDL_EndGPUCopyPass(pass);
     return copy;
 }

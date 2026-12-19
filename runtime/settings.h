@@ -1,0 +1,32 @@
+#ifndef FOUND_EXPEDITION_SETTINGS_H
+#define FOUND_EXPEDITION_SETTINGS_H
+
+/* What the player can change, kept in settings.ini in the user folder. Each can
+ * be read and changed at any time on any thread. */
+
+typedef enum {
+    SETTING_WINDOW_SIZE,        /* times 640x480 */
+    SETTING_FULLSCREEN,
+    SETTING_ORIGINAL_PICTURE,   /* as on the Xbox, whatever the ones below say */
+    SETTING_RENDER_SCALE,       /* times 640x480, 0: as large as the window */
+    SETTING_ANTI_ALIASING,      /* samples a pixel */
+    SETTING_ANISOTROPY,
+    SETTINGS
+} SettingId;
+
+/* -1 when there is none with this name. */
+int settings_find(const char *name);
+int setting_allows(SettingId id, int value);
+int setting(SettingId id);
+
+/* Reads the file. What setting_override() has set stays. */
+void settings_load(const char *folder);
+/* For this run only. */
+void setting_override(SettingId id, int value);
+/* For good. Values that are not allowed are ignored. */
+void setting_change(SettingId id, int value);
+
+/* Grows with every change. */
+int settings_revision(void);
+
+#endif
