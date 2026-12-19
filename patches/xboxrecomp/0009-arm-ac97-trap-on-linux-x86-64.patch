@@ -1,0 +1,19 @@
+Arm the AC'97 write trap on Linux x86-64
+
+xbox_Ac97PosixFault services the trap on arm64 and on Linux x86-64, but
+ac97_arm_write_trap had its POSIX branch for arm64 only. On Linux x86-64 it
+went on to the Win32 path, whose AddVectoredExceptionHandler does not exist
+there, and said "could not arm the bus-master write trap". DirectSound then
+spun for ever on its first channel reset, as the log predicted.
+
+--- a/src/kernel/xbox_memory_layout.c
++++ b/src/kernel/xbox_memory_layout.c
+@@ -747,7 +747,7 @@ static void ac97_arm_write_trap(void)
+     return;
+ #endif
+     g_ac97_page = (char *)g_mcpx_memory + AC97_NABM_OFFSET;
+-#if !defined(_WIN32) && defined(__aarch64__)
++#if !defined(_WIN32)
+     (void)old;
+     g_ac97_hsize = (size_t)sysconf(_SC_PAGESIZE);
+     if (g_ac97_hsize < AC97_TRAP_BYTES)
