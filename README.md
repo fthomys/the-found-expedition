@@ -12,12 +12,13 @@ without an emulator.
 ## State
 
 In development. The game runs from the logos through the menu into the
-first level at full speed. How far it can be played has not been tried yet.
+first level at full speed, saves and loads, and every level has been started
+and run for a few seconds. Nobody has played it through yet.
 What works and what comes next is in the [roadmap](docs/roadmap.md).
 
 | Disc | Seen working |
 |---|---|
-| USA | logos, films, title screen, menu, new game, first level |
+| USA | logos, films, title screen, menu, new game, saving and loading, every level |
 | Germany | the same |
 | Europe | the same |
 

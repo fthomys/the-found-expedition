@@ -43,6 +43,8 @@ the order.
 
 - [ ] The renderer with Metal, whose shader translation is written but untried
 - [ ] Linux build in the CI for our own code and the toolkit (no game there)
+- [ ] One SDL on Linux and macOS: the toolkit uses SDL2 for sound and controllers
+      there, we use SDL3, and functions of the same name cannot be in one program
 - [ ] The game at the same point on Linux
 - [ ] The game at the same point on macOS, Apple Silicon first
 
