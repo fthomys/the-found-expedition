@@ -1,0 +1,50 @@
+# The game: never committed, every player supplies their own disc.
+# Disc images and the unpacked discs live in orig/ (orig/<version>/).
+/orig*/
+/game/
+*.iso
+*.xiso
+*.xbe
+*.arc
+*.ind
+*.xwb
+*.xsb
+*.xmv
+*.xbx
+
+# Everything generated from the game (derived from copyrighted code)
+/gen/
+/build*/
+/dist/
+
+# Runs: logs, dumps, screenshots and recordings show or contain the game
+*.log
+*.bmp
+*.wav
+*.raw
+/*.png
+
+# Compiler output
+*.obj
+*.o
+*.lib
+*.a
+*.exe
+*.dll
+*.pdb
+*.ilk
+*.exp
+
+# Local tooling
+/.venv/
+/.vs/
+/.vscode/
+/.idea/
+__pycache__/
+/CMakeUserPresets.json
+
+# Claude Code: per-machine settings stay local, .claude/memory is shared
+/.claude/settings.local.json
+
+Thumbs.db
+.DS_Store
