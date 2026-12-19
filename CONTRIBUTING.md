@@ -15,8 +15,9 @@ How to set up, build and test: [docs/development.md](docs/development.md).
 - Never guess an address or a structure. Find it in the binary, write it
   into [docs/game-notes.md](docs/game-notes.md), then use it. What belongs
   to one version goes into `config/` or `runtime/manual_<version>.c`.
-- `xboxrecomp/` is not edited here. Fixes to the toolkit go to
-  [its own repository](https://github.com/sp00nznet/xboxrecomp).
+- `xboxrecomp/` is not edited here. A fix to the toolkit is a patch in
+  `patches/xboxrecomp/`, one fault each, with the reason at its top, so it
+  can go to [its own repository](https://github.com/sp00nznet/xboxrecomp).
 - Missing code is reported, not hidden: a stub that only lets the game go
   on needs a comment that says what it stands in for.
 

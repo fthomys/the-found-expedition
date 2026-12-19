@@ -8,8 +8,8 @@
     python tools/run.py usa --seeds                 add functions the run discovered
     python tools/run.py usa --window                with the window, for looking at it
 
-Log, saves and frame dumps go to build/runs/<version>/, which git ignores.
-The frames show the game's artwork: look at them, never commit them.
+Log, saves and a picture a second go to build/runs/<version>/, which git ignores.
+The pictures show the game's artwork: look at them, never commit them.
 """
 
 import argparse
@@ -64,9 +64,10 @@ def run(version, args, results):
         shutil.rmtree(folder)
     (folder / "user").mkdir(parents=True, exist_ok=True)
 
-    env = dict(os.environ, RECOMP_FB_DUMP=str(folder / "frame"), RECOMP_PB_REPORT_MS="2000")
+    env = dict(os.environ)
     env.update(pair.split("=", 1) for pair in args.env)
-    command = [program, "--game", ROOT / "orig" / version, "--user-dir", folder / "user"]
+    command = [program, "--game", ROOT / "orig" / version, "--user-dir", folder / "user",
+               "--shots", folder]
     if args.threads:
         command += ["--dump-threads", args.threads]
     if not args.window:
@@ -94,7 +95,7 @@ def run(version, args, results):
               "stopped at the time limit" if seconds >= args.seconds else
               f"ended by itself with exit code {code & 0xffffffff:#x}")
     results[version] = (log, f"{ending} after {seconds:.0f} s")
-    for frame in folder.glob("frame*.bmp"):
+    for frame in folder.glob("shot-*.bmp"):
         bmp_to_png(frame)
 
 
@@ -108,9 +109,9 @@ def report(version, log, ending, lines):
     crash = next((i for i, line in enumerate(text) if "[CRASH]" in line), None)
     print("\n".join("  " + line for line in
                     (text[crash:crash + 30] if crash is not None else text[-lines:])))
-    frames = sorted(log.parent.glob("frame*.png"))
+    frames = sorted(log.parent.glob("shot-*.png"))
     if frames:
-        print(f"  {len(frames)} frames, last {frames[-1].relative_to(ROOT)}")
+        print(f"  {len(frames)} pictures, one a second, last {frames[-1].relative_to(ROOT)}")
 
 
 def main():

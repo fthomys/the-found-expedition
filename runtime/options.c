@@ -45,6 +45,7 @@ static void usage(const char *program)
            "  --headless       no window\n"
            "  --mute           no sound\n"
            "  --scale N        window size, 1 to 8 times 640x480\n"
+           "  --shots DIR      save the picture to DIR once a second\n"
            "  --dump-threads N print every thread's calls every N seconds\n"
            "  --help           this text\n",
            program, FE_VERSION);
@@ -67,10 +68,11 @@ static void apply_runtime_defaults(const Options *o)
     /* The XDK's multimedia timer builds its wake-up event by hand. */
     set_default("RECOMP_TITLE_KEVENTS", "1");
     set_default("RECOMP_KEYBOARD", "1");
+    /* Films are a hardware overlay that only the window takes in, and the game
+     * waits for that: without a window there has to be a hidden one. */
+    set_default("RECOMP_FB_WINDOW", "1");
     if (o->headless)
         set_default("RECOMP_HEADLESS", "1");
-    else
-        set_default("RECOMP_FB_WINDOW", "1");
     if (o->mute)
         set_default("RECOMP_MUTE", "1");
     if (o->scale[0])
@@ -105,6 +107,9 @@ int options_parse(Options *o, int argc, char **argv)
             i++;
         } else if (value && !strcmp(arg, "--dump-threads")) {
             o->dump_threads = atoi(value);
+            i++;
+        } else if (value && !strcmp(arg, "--shots")) {
+            snprintf(o->shots_dir, sizeof o->shots_dir, "%s", value);
             i++;
         } else if (value && !strcmp(arg, "--scale")) {
             snprintf(o->scale, sizeof o->scale, "%s", value);

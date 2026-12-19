@@ -48,8 +48,11 @@ make run GAME=germany ARGS="--scale 3"
 |---|---|
 | `--game DIR` | the unpacked disc, the folder with `default.xbe`; default `orig/<version>` |
 | `--user-dir DIR` | saved games and cache; default `%LOCALAPPDATA%\FoundExpedition`, `~/Library/Application Support/FoundExpedition` or `~/.local/share/found-expedition` |
-| `--headless` | no window |
+| `--headless` | no visible window |
 | `--mute` | no sound |
+| `--language NAME` | the console's language: `english`, `german`, `french`, `spanish`, `italian`, `japanese`; default the system's |
+| `--shots DIR` | save the picture once a second, films included |
+| `--dump-threads N` | print the call stack of every thread every `N` seconds (Windows) |
 | `--scale N` | window size, 1 to 8 times 640x480 |
 
 Any `RECOMP_*` variable of
@@ -60,7 +63,7 @@ the environment wins over the program's own defaults.
 
 `make test` runs every built version without a window and prints how it
 ended, the warnings by frequency and the crash if there was one. Log,
-saves and frames are in `build/runs/<version>/`.
+saves and a picture a second are in `build/runs/<version>/`.
 
 ```
 python tools/run.py germany --seconds 120            # stops earlier if the game ends
@@ -69,7 +72,7 @@ python tools/run.py usa --env RECOMP_WATCHDOG_SECS=20
 python tools/run.py usa --window                     # with the window
 ```
 
-The frames show the game's artwork: look at them, never commit them.
+The pictures show the game's artwork: look at them, never commit them.
 
 ## When it stops
 
@@ -80,7 +83,7 @@ The frames show the game's artwork: look at them, never commit them.
 | `[ICALL] target ... is not code` | a null or broken function pointer | find who should have set it: `RECOMP_WATCH=<address>` |
 | `[UNIMPL]` | an instruction without translation was reached | check that it is code at all, then report it to the toolkit |
 | `[CRASH]` | a bad memory access, with guest function and call chain | look the function up in `gen/<version>/analysis/disasm/asm/` |
-| nothing more | the game waits for something | `RECOMP_WATCHDOG_SECS=20`, `RECOMP_WAIT_LOG=1` |
+| nothing more | the game waits for something | `tools/run.py <version> --threads 10` shows where every thread stands |
 
 An address belongs into a seed file only if a run called it or the
 disassembly shows a function there. Data seeded as code cuts real

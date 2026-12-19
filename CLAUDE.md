@@ -32,7 +32,8 @@ committing. Personal preferences and paths of one machine stay out of it.
   `config/<version>.seeds.json` or `runtime/manual_<version>.c`, never into
   the shared runtime.
 - Do not edit `xboxrecomp/`: it is a submodule of someone else's project.
-  Work around a toolkit bug in `runtime/`, or report it there.
+  A toolkit bug gets a patch in `patches/xboxrecomp/` with the reason at
+  its top, ready to be sent there. Only the owner sends it.
 - Missing code must be loud. A stub that only makes a wait return hides
   the fault; find out what the game was waiting for.
 - Keep the code portable: Windows first, Linux and macOS must stay

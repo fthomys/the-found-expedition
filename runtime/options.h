@@ -5,6 +5,7 @@ typedef struct {
     char game_dir[1024];
     char user_dir[1024];
     char scale[4];
+    char shots_dir[1024];
     int headless;
     int mute;
     int dump_threads;

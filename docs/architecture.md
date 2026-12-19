@@ -15,6 +15,7 @@ orig/*.iso -> tools/recompile.py -> gen/<version>/src/*.c --+
 |---|---|
 | `config/` | one file per disc: sha256 of its `default.xbe`, entry point, and addresses the analysis needs to be told (`*.seeds.json`) |
 | `runtime/` | the program around the game: start, options, crash report, overrides |
+| `patches/` | fixes to the toolkit, applied to a copy of it in the build folder (`cmake/PatchedToolkit.cmake`) |
 | `tools/` | translating, building, running, checking |
 | `xboxrecomp/` | the toolkit, an unmodified submodule: translator, Xbox kernel, GPU, sound, USB |
 | `docs/` | this documentation |
@@ -56,6 +57,11 @@ accepts only the `default.xbe` it was made from.
 | `main.c` | checks the XBE, maps guest memory, starts kernel and sound, calls the game's entry point |
 | `options.c` | command line, the save folder, the toolkit's switches |
 | `crash.c` | passes trapped sound and USB registers on; names the guest function and call chain of a crash |
+| `console.c` | the console's TV standard and language |
+| `guest_threads.c` | ids of the game's threads |
+| `imports.c` | the kernel functions we answer instead of the toolkit |
+| `d3d.c` | tells the GPU where to report its progress |
+| `screenshots.c`, `threads.c` | pictures and call stacks for testing |
 | `manual.c` | reports calls to unknown addresses and untranslated instructions |
 | `manual_<version>.c` | replacements for single game functions |
 
@@ -68,7 +74,8 @@ toolkit answers at register level:
 | GPU (NV2A) | the pushbuffer executor, which draws into guest memory with a CPU rasteriser (`RECOMP_PB_EXEC`) |
 | sound chip (APU) | xemu's voice processor (`RECOMP_AC97_READY`) |
 | controllers | an emulated USB host with one Xbox controller, fed by a gamepad or the keyboard (`RECOMP_USB`) |
-| screen timing | vertical blanks at 60 Hz (`RECOMP_VBLANK`) |
+| films | the GPU's video overlay, shown by the window; a hidden one runs with `--headless` |
+| screen timing | vertical blanks at 50 or 60 Hz, as the disc wants (`RECOMP_VBLANK`) |
 
 `options.c` sets these switches unless the environment already has them.
 All of them are described in

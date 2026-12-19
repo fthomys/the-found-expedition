@@ -25,6 +25,7 @@ add_subdirectory(${TOOLKIT_DIR} ${CMAKE_BINARY_DIR}/xboxrecomp)
 set(RUNTIME_SOURCES
     runtime/main.c
     runtime/options.c
+    runtime/screenshots.c
     runtime/console.c
     runtime/crash.c
     runtime/d3d.c

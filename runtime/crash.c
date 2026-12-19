@@ -40,6 +40,11 @@ void crash_print_guest_state(void)
 #include <windows.h>
 #include <dbghelp.h>
 
+#include "nv2a_mmio_hook.h"
+
+#define NV2A 0xFD000000u
+#define NV2A_PVIDEO (NV2A + 0x8000u)
+
 static LONG CALLBACK on_exception(PEXCEPTION_POINTERS info)
 {
     const EXCEPTION_RECORD *record = info->ExceptionRecord;
@@ -55,8 +60,13 @@ static LONG CALLBACK on_exception(PEXCEPTION_POINTERS info)
         return EXCEPTION_CONTINUE_EXECUTION;
 
     uintptr_t fault = record->ExceptionInformation[1];
-    /* NV2A registers: the runtime's own handler comes after this one. */
-    if (fault - (uintptr_t)g_xbox_mem_offset - 0xFD000000u < 0x01000000u)
+    uintptr_t guest = fault - (uintptr_t)g_xbox_mem_offset;
+    if (guest - NV2A_PVIDEO < 0x1000 &&
+        nv2a_hook_handle_mmio(info->ContextRecord, fault, (uint32_t)guest,
+                              record->ExceptionInformation[0] == 1))
+        return EXCEPTION_CONTINUE_EXECUTION;
+    /* Other GPU registers: the toolkit's own handler comes after this one. */
+    if (guest - NV2A < 0x01000000u)
         return EXCEPTION_CONTINUE_SEARCH;
 
     fprintf(stderr, "[CRASH] %s of guest address %08llX (host %p)\n",

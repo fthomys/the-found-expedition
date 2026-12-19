@@ -10,7 +10,9 @@
 
 #include "console.h"
 #include "crash.h"
+#include "nv2a_mmio_hook.h"
 #include "options.h"
+#include "screenshots.h"
 #include "sha256.h"
 #include "threads.h"
 #include "video/video_player.h"
@@ -85,6 +87,9 @@ static int boot(void)
         return 1;
     }
     g_xbox_mem_offset = xbox_GetMemoryOffset();
+#ifdef _WIN32
+    nv2a_hook_init(g_xbox_mem_offset);
+#endif
 
     g_apu_state = mcpx_apu_init_standalone((uint8_t *)xbox_GetMemoryBase());
     if (!g_apu_state)
@@ -100,6 +105,8 @@ static int boot(void)
         fprintf(stderr, "[BOOT] flat dispatch table unavailable, indirect calls will be slow\n");
     xbox_WatchdogStart();
 
+    if (options.shots_dir[0])
+        screenshots_start(options.shots_dir);
     fprintf(stderr, "[BOOT] %s version, game %s, saves %s\n",
             FE_VERSION, options.game_dir, options.user_dir);
     xbe_entry_point();
