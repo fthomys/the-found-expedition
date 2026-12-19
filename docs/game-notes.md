@@ -62,6 +62,80 @@ descriptors and no vtable that points to one.
 | `.data` | 0x0044BEC0 | 0x3CAE0 | variables |
 | `DOLBY` | 0x004889A0 | 0x7180 | program for the sound chip's DSP, not x86 |
 
+## Start-up
+
+| Step | Function | What happens |
+|---|---|---|
+| 1 | 0x0016173B | entry point; starts the main thread at 0x00163E85 (XAPI) with the C runtime's 0x001616C7 |
+| 2 | 0x002C9A40 | `main`: makes the engine objects, starts the game thread |
+| 3 | 0x002A3E60 | the main thread sleeps for good (`SleepEx(INFINITE)`) |
+| 4 | 0x0030CF90 | start routine of every engine thread: calls the object's second virtual method |
+| 5 | 0x002C3910 | game thread: `Init`, then `Run` if that worked, then `Shutdown` (virtual methods +0x48, +0x4C, +0x50) |
+| 6 | 0x00277B90 | engine `Init`: takes 40 MiB of contiguous memory, then graphics, files, sound and the rest; any of them failing ends the game without a message |
+| 7 | 0x00277300 | end of each frame in `Run` |
+
+The first picture is the legal notice, then come the films `atvi_logo` and
+`eor_logo`.
+
+## Threads
+
+| Start | Job |
+|---|---|
+| 0x002C3910 | the game |
+| 0x002E4770 | sends the frame to Direct3D |
+| 0x002B1570 | loader, takes requests from a queue at +0x48 |
+| 0x002C99E0, 0x002C2910 | wait on queues of their own; the first one uses DirectSound |
+| 0x00347E2D | the XDK's multimedia timers (`timeSetEvent`) |
+
+An engine function that needs the loader asks 0x0030D0F0 whether it runs on
+it already. That compares the id the kernel returned when the thread was
+made with the one in the thread object (`fs:[0x28]`, +0x12C).
+
+The main loop may be two frames ahead of the GPU. A semaphore at +0x0C of
+the application object (0x0047D170) starts with two credits; a callback the
+GPU triggers at the end of a frame (0x002E42D0) returns one.
+
+## Direct3D
+
+The device is the static object 0x00384B90, its address is in 0x00384B88
+(Europe and USA: 0x00387728).
+
+| Offset | Meaning |
+|---|---|
+| +0x00, +0x04 | write position in the pushbuffer and where it has to wrap |
+| +0x2C | number of the last fence sent |
+| +0x30 | address of the semaphore the GPU reports finished fences in |
+
+| Address | What |
+|---|---|
+| 0x00364600 | `CreateDevice`; 0x00370330 does the work |
+| 0x0036B930 | makes the pushbuffer, right after the semaphore |
+| 0x0036BF20 | waits for a fence |
+| 0x0036BC50 | `InsertCallback` |
+| 0x0036F450 | picks the display mode from the table at 0x00382C30 (185 rows of 12 bytes: flags, width, height, mode) |
+| 0x00372040 | graphics interrupt, 0x00372560 runs the software methods |
+| 0x003846D8 | cached answer of the kernel about cable, TV standard and refresh rate |
+
+A software method is a `NO_OPERATION` with a value in the pushbuffer; the
+GPU stops and interrupts. The low five bits choose the job:
+
+| Value | Job |
+|---|---|
+| 1 | show the next picture |
+| 5 | wake a thread that waits for a fence |
+| 6, 7 | callback: function in register 0x401A88, context in 0x40186C |
+| 9 | write register: offset in 0x401A88, value in 0x40186C |
+
+Films go to the GPU's video overlay (registers from 0x8000 on, set at
+0x00379830).
+
+## TV standard
+
+The word at 0x00408F30 (Europe and USA: 0x0040BAD0) is 1 on the European
+discs and 0 on the American one. 1 asks for 640x480 at 50 Hz, 0 at 60 Hz,
+and the frame time follows it. A console that reports the other standard
+has no matching row in the mode table and `CreateDevice` fails.
+
 ## Archives
 
 ### `index.ind`
