@@ -58,7 +58,7 @@ accepts only the `default.xbe` it was made from.
 | `main.c` | checks the XBE, maps guest memory, starts kernel and sound, calls the game's entry point |
 | `options.c` | command line, the save folder, the toolkit's switches |
 | `crash.c` | passes trapped sound and USB registers on; names the guest function and call chain of a crash |
-| `console.c` | the console's TV standard and language |
+| `console.c` | the console's TV standard |
 | `guest_threads.c` | ids of the game's threads |
 | `imports.c` | the kernel functions we answer instead of the toolkit |
 | `files.c` | lets other programs read a file the game opened for itself alone |

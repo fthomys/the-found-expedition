@@ -164,6 +164,17 @@ buffer with `CopyRects` (0x003660D0). `CopyRects` uses the GPU's 2D blitter:
 The XDK's own player, which would use the video overlay, is in the program
 but never called.
 
+## Language
+
+Each disc has one language: German on the German one, English on the other
+two. The program never asks the console for its language (setting 7); it reads
+only settings 0x08, 0x09, 0x0A, 0x11, 0x103, 0xFF and 0xFFFF. The texts are in
+the dataset `bootstrap`, in UTF-16.
+
+`datasets.arc` of the German disc has gaps between its entries with leftovers
+of a French version, among them 627 KB of its texts at 0x03425ED9. Nothing
+points there.
+
 ## TV standard
 
 The word at 0x00408F30 (Europe and USA: 0x0040BAD0) is 1 on the European

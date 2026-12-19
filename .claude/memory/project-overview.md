@@ -20,7 +20,8 @@ The owner's standing decisions:
   improvements come after that, switchable.
 - Windows first, Linux built early, macOS last.
 - A launcher comes late: it takes the player's disc, translates it there
-  and lets them choose version and language.
+  and lets them choose the version, which decides the language: the game never
+  asks the console for one.
 - "Pitfall" appears only in the subtitle, since the name is a trademark.
 - The repository is private until the owner decides otherwise.
 

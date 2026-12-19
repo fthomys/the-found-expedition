@@ -9,7 +9,6 @@
 #include <SDL3/SDL.h>
 #include <xbox/xboxrecomp.h>
 
-#include "console.h"
 #include "crash.h"
 #include "gpu/gpu.h"
 #include "ohci.h"
@@ -100,7 +99,6 @@ static int boot(void)
     xbox_kernel_bridge_init();
     xbox_OhciInit();
     g_esp = XBOX_STACK_TOP;
-    console_set_language(options.language);
 
     if (!recomp_dispatch_init())
         fprintf(stderr, "[BOOT] flat dispatch table unavailable, indirect calls will be slow\n");

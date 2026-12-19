@@ -53,7 +53,6 @@ make run GAME=germany ARGS="--render-scale 2 --window-size 3"
 | `--user-dir DIR` | saved games and cache; default `%LOCALAPPDATA%\FoundExpedition`, `~/Library/Application Support/FoundExpedition` or `~/.local/share/found-expedition` |
 | `--headless` | no window |
 | `--mute` | no sound |
-| `--language NAME` | the console's language: `english`, `german`, `french`, `spanish`, `italian`, `japanese`; default the system's |
 | `--shots DIR` | save the picture once a second |
 | `--dump-threads N` | print the call stack of every thread every `N` seconds (Windows) |
 | `--window-size N` | 1 to 8 times 640x480, default 2 |

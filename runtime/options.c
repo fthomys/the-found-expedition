@@ -1,7 +1,5 @@
 #include "options.h"
 
-#include "console.h"
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -40,8 +38,6 @@ static void usage(const char *program)
     printf("Usage: %s [options]\n\n"
            "  --game DIR       unpacked disc, the folder with default.xbe (orig/%s)\n"
            "  --user-dir DIR   saved games and cache\n"
-           "  --language NAME  english, german, french, spanish, italian or japanese;\n"
-           "                   the system's when left out\n"
            "  --headless       no window\n"
            "  --mute           no sound\n"
            "  --window-size N  1 to 8 times 640x480, 2 when left out\n"
@@ -118,9 +114,6 @@ int options_parse(Options *o, int argc, char **argv)
             i++;
         } else if (value && !strcmp(arg, "--user-dir")) {
             snprintf(o->user_dir, sizeof o->user_dir, "%s", value);
-            i++;
-        } else if (value && !strcmp(arg, "--language") && console_language(value)) {
-            o->language = console_language(value);
             i++;
         } else if (value && !strcmp(arg, "--dump-threads")) {
             o->dump_threads = atoi(value);
