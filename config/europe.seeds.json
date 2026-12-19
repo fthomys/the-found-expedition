@@ -1,0 +1,26 @@
+[
+  {
+    "start": "0x0002D5A0",
+    "note": "pointer at 0x00352477"
+  },
+  {
+    "start": "0x00143940",
+    "note": "pointer at 0x00143989"
+  },
+  {
+    "start": "0x00143960",
+    "note": "pointer at 0x00143984"
+  },
+  {
+    "start": "0x003427D0",
+    "note": "pointer at 0x00469460"
+  },
+  {
+    "start": "0x003486EC",
+    "note": "pointer at 0x00343838"
+  },
+  {
+    "start": "0x003FC95C",
+    "note": "pointer at 0x003FC894"
+  }
+]
