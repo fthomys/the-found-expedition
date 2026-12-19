@@ -78,8 +78,8 @@ the order.
       are LT and RT. A PlayStation controller is recognised and gets its own
       signs, whose pictures are on the disc
       ([game-notes.md](game-notes.md#button-pictures)), and so do keyboard and
-      mouse later. Windows has to read controllers through SDL3 for that:
-      XInput knows only Xbox ones
+      mouse later. Windows has to read controllers through SDL3 for that, as
+      Linux does (`runtime/gamepads.c`): XInput knows only Xbox ones
 - [ ] A "PC Settings" page in the game's own options menu, drawn by the
       game: display, graphics, sound, controls, keys
 
