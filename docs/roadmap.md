@@ -33,9 +33,11 @@ the order.
       logos to the first level without gaps, but nobody has listened yet
 - [ ] First level without a stop
 - [x] Saving and loading, tried in the first level on every version
-- [ ] The extras, with the old Atari games in them
+- [x] Every level loads and runs on every version (`tools/levels.py`), twelve
+      seconds in each
+- [ ] The extras: Pitfall II and the credits run, the Atari games on the device
+      inside level `a70` have not been seen yet
 - [ ] The whole game played through on every version
-- [ ] Every language the European disc has
 
 ## 4. Linux and macOS
 
@@ -48,7 +50,8 @@ the order.
 
 - [ ] A launcher that takes the player's disc image, recognises the
       version and translates it on their machine
-- [ ] Choosing between several installed versions and their languages
+- [ ] Choosing between several installed versions. That is the choice of language
+      too: each disc has only one
 - [ ] The launcher itself in English and German
 - [ ] A compiler in the package, so players install nothing else
 - [ ] Packages for Windows, Linux and macOS, with updates
