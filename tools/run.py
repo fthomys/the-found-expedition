@@ -92,7 +92,7 @@ def run(version, args, results):
         shutil.rmtree(folder)
     (folder / "user").mkdir(parents=True, exist_ok=True)
 
-    env = dict(os.environ)
+    env = dict(os.environ, RECOMP_RUMBLE="0")  # the controller on the desk stays still
     env.update(pair.split("=", 1) for pair in args.env)
     command = [program, "--game", ROOT / "orig" / version, "--user-dir", folder / "user",
                "--shots", folder]
