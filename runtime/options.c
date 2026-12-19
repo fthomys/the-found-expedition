@@ -64,6 +64,8 @@ static void apply_runtime_defaults(const Options *o)
     set_default("RECOMP_VBLANK", FE_REFRESH == 50 ? "50" : "paced");
     set_default("RECOMP_AC97_READY", "1");
     set_default("RECOMP_USB", "1");
+    /* The XDK's multimedia timer builds its wake-up event by hand. */
+    set_default("RECOMP_TITLE_KEVENTS", "1");
     set_default("RECOMP_KEYBOARD", "1");
     if (o->headless)
         set_default("RECOMP_HEADLESS", "1");
