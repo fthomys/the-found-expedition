@@ -69,6 +69,11 @@ static void apply_runtime_defaults(const Options *o)
     /* The XDK's multimedia timer builds its wake-up event by hand. */
     set_default("RECOMP_TITLE_KEVENTS", "1");
     set_default("RECOMP_KEYBOARD", "1");
+#ifdef __linux__
+    /* Linux maps top-down, so the window at 0x80000000 that films are decoded
+     * into was often taken already: all 4 GB of the guest are reserved at once. */
+    set_default("RECOMP_EXT_VMA", "1");
+#endif
     if (o->headless)
         set_default("RECOMP_HEADLESS", "1");
     if (o->mute)

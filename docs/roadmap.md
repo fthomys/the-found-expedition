@@ -47,9 +47,9 @@ the order.
 - [ ] Linux build in the CI for our own code and the toolkit (no game there)
 - [x] One SDL on Linux and macOS: our SDL3 sound and controllers replace the toolkit's SDL2 ones
 - [ ] `--software` on Linux and macOS: the toolkit's window for it is SDL2 and left out
-- [ ] The game at the same point on Linux. The German version reaches the title
-      screen and the menu with Vulkan; the films stay black. Not tried: the European
-      and US versions, a real controller, playing a level
+- [ ] The game at the same point on Linux. The German version shows its films and
+      reaches the title screen and the menu with Vulkan. Not tried: the European and
+      US versions, a real controller, playing a level
 - [ ] The game at the same point on macOS, Apple Silicon first
 
 ## 5. Launcher and packages
