@@ -30,8 +30,8 @@ EXE := .exe
 else
 # make deps puts the Python packages into .venv
 PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
-# Read-only systems such as Aurora build and play in the container of make deps
-ifneq ($(wildcard /run/ostree-booted),)
+# Where make deps had to make a container, everything happens in there
+ifneq ($(wildcard .box),)
 ifeq ($(wildcard /run/.containerenv),)
 BOX := distrobox enter --name found-expedition --
 endif

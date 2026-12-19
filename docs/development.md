@@ -19,8 +19,8 @@ make deps
 | System | Needed before | What it installs |
 |---|---|---|
 | Windows | Python 3.10 or newer, GNU Make, Visual Studio 2022 or newer with "Desktop development with C++" | the Python package `capstone`; says so if Visual Studio is missing |
-| Linux | Python 3.10 or newer, GNU Make, Git | the compiler, CMake, Ninja and the headers for the toolkit and SDL3, with the package manager of Debian, Ubuntu, Fedora or Arch; `capstone` in `.venv`, and a newer CMake there if the system's is older than 3.28 |
-| Aurora, Bazzite, Silverblue | Distrobox, which they bring along | a container `found-expedition` with the packages of Fedora; `make` and `make run` then work in it by themselves |
+| Linux | Python 3.10 or newer, GNU Make, Git | the compiler, CMake, Ninja and the headers for the toolkit and SDL3, as far as they are missing, with the package manager of Debian, Ubuntu, Fedora or Arch; `capstone` in `.venv`, and a newer CMake there if the system's is older than 3.28 |
+| Aurora, Bazzite, Silverblue | Distrobox, which they bring along | only `capstone` in `.venv` if every package is there already; otherwise a container `found-expedition` with the packages of Fedora, and `make` and `make run` then work in it by themselves |
 | macOS | Xcode's command line tools, Python 3.10 or newer, Homebrew | CMake, Ninja, SDL2 and libepoxy; `capstone` in `.venv` |
 
 Without GNU Make on the system, `python3 tools/deps.py` does the same as
