@@ -34,7 +34,7 @@ versions side by side:
 | disasm | functions, jump targets and references, from every code section |
 | func_id | which functions are library code or virtual methods |
 | abi | calling convention and parameters of every function |
-| recomp | the C code, in `gen/<version>/src/` |
+| recomp | the C code, which `tools/arrange_code.py` sorts into `gen/<version>/src/`: one file for every 16 KiB of the program, with declarations of its own, so that a small change compiles only the files it touches |
 
 A stage runs again only when its inputs changed: the seeds, the toolkit's
 commit or the list of overridden functions (`gen/<version>/stamp.json`).
@@ -65,6 +65,7 @@ accepts only the `default.xbe` it was made from.
 | `files.c` | lets other programs read a file the game opened for itself alone |
 | `d3d.c` | tells the GPU where to report its progress |
 | `window.c` | the window and its keyboard; shows the renderer's pictures |
+| `menu.c` | "The Found Expedition" in the game's options: pages in the notebook that change our settings |
 | `widescreen.c` | answers the game's question for the shape of the screen, and keeps its cameras up to date when the window changes |
 | `gamepads.c` | controllers through SDL3, in place of the toolkit's XInput and SDL2; off without a window, so that tests do not follow someone else's controller |
 | `sound_device.c` | the sound device through SDL3 on Linux and macOS, where the toolkit's own is SDL2 (patch 0006); Windows uses its XAudio2 |

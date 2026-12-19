@@ -1,6 +1,7 @@
 #include "d3d.h"
 #include "imports.h"
 #include "manual.h"
+#include "menu.h"
 #include "script.h"
 #include "widescreen.h"
 
@@ -35,6 +36,30 @@ void sub_0028C820_enter(void)
 void sub_0028C6D0_enter(void)
 {
     widescreen_camera_used(0x0028C820);
+}
+
+static const MenuAddresses menu = {
+    .hash_name = 0x0030A140, .read_value = 0x002AEBA0, .write_value = 0x002AEC60, .values = 0x00480E50
+};
+
+void sub_00290840(void)
+{
+    menu_find_record();
+}
+
+void sub_002AF100(void)
+{
+    menu_read_value(&menu);
+}
+
+void sub_002AF1A0(void)
+{
+    menu_write_value(&menu);
+}
+
+void sub_0012AA40_enter(void)
+{
+    menu_choice_made();
 }
 
 recomp_func_t recomp_lookup_manual(uint32_t va)

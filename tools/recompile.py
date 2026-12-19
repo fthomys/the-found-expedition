@@ -18,11 +18,13 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
+from arrange_code import arrange
 from progress import Board
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -101,7 +103,7 @@ def stage_keys(version):
     manual = (ROOT / "runtime" / f"manual_{version}.c").read_text(encoding="utf-8")
     overrides = " ".join(sorted(set(re.findall(r"sub_[0-9A-F]{8}\w*", manual))))
     analysis = hashlib.sha256((commit + version + seeds).encode()).hexdigest()
-    recomp = hashlib.sha256((analysis + overrides).encode()).hexdigest()
+    recomp = hashlib.sha256((analysis + overrides + "arranged").encode()).hexdigest()
     return {stage: recomp if stage == "recomp" else analysis for stage in STAGES}
 
 
@@ -113,7 +115,7 @@ def seed_files(version):
 def list_unoptimized(version, config):
     """Name the generated files CMake has to build without optimisation."""
     wanted = [f"void sub_{int(va, 16):08X}(void)\n{{" for va in config.get("unoptimized", [])]
-    files = [path.name for path in sorted((GEN / version / "src").glob("recomp_*.c"))
+    files = [path.name for path in sorted((GEN / version / "src").glob("code_*.c"))
              if any(head in path.read_text(encoding="utf-8") for head in wanted)]
     if len(files) < len(wanted):
         raise RuntimeError(f"config/{version}.json lists an unoptimized function that does not exist")
@@ -140,7 +142,7 @@ def recompile(version, config, first_stage, board):
         "abi": ["tools.abi_analysis", xbe, "--disasm-dir", disasm, "--func-id-dir", func_id,
                 "--output-dir", abi, "-v"],
         # 250 functions a file: larger units can run the compiler out of memory.
-        "recomp": ["tools.recomp", xbe, "--all", "--split", "250", "--gen-dir", out / "src",
+        "recomp": ["tools.recomp", xbe, "--all", "--split", "250", "--gen-dir", work / "code",
                    "--output-dir", work / "recomp", "--disasm-dir", disasm,
                    "--func-id-dir", func_id, "--abi-dir", abi,
                    "--exclude-manual", ROOT / "runtime" / f"manual_{version}.c",
@@ -161,7 +163,11 @@ def recompile(version, config, first_stage, board):
         board.step(version, f"{number}/{len(STAGES)} {title}", log, times.get(stage))
         done.pop(stage, None)
         stamp.write_text(json.dumps(done, indent=2), encoding="utf-8")
+        if stage == "recomp":
+            shutil.rmtree(work / "code", ignore_errors=True)
         toolkit(commands[stage], log)
+        if stage == "recomp":
+            arrange(work / "code", out / "src")
         done[stage] = keys[stage]
         stamp.write_text(json.dumps(done, indent=2), encoding="utf-8")
         times[stage] = round(board.finished(version, title))

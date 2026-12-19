@@ -308,17 +308,31 @@ Each entry is a set of named records, loaded to an address of its own (`ui` to
 
 The menus are in `ui`. A page is a `UIDDMenuDef` (72 bytes): frame colours and
 sizes first, +0x38 its picture (`UIMenuPageDataset`), +0x3C its items. An item is
-three words: kind, record, and 0, or 1 and 2 for variants of which one is shown.
+three words: kind, name of its record, and 0, or 1 and 2 for variants of which one
+is shown. Lists have their length in front.
 
 | Kind | Record | Fields known |
 |---|---|---|
-| 2, text | `UIDDTextIconDef`, 76 bytes | +0x00 and +0x08 x and y from 0 to 1, +0x0C number of the text, +0x10 hash of the font, +0x18 the page it opens, +0x2C size |
-| 3, slider | `UIDDSliderIconDef`, 76 bytes | the same at +0x24, +0x2C, +0x20, +0x40 and +0x48; the slider itself at +0x00, its start value +0x18, its step +0x1C |
-| 4, choice | `UIDDAdjustableIconDef`, 104 bytes | as the slider; +0x18 points to the texts to choose from |
+| 2, text | `UIDDTextIconDef`, 76 bytes | +0x00 and +0x08 x and y from 0 to 1, +0x10 hash of the font, +0x14 kind of what it opens (1: a page) and +0x18 its name, +0x20 the text, +0x2C size |
+| 3, slider | `UIDDSliderIconDef`, 76 bytes | x and y at +0x24 and +0x2C, font +0x40, text +0x44, size +0x48; the slider itself to the right of that by +0x00, its start value +0x18, its step +0x1C |
+| 4, choice | `UIDDAdjustableIconDef`, 104 bytes | as the slider; +0x18 the list of texts to choose from, +0x1C the one "Default Values" sets |
+
+A text is a pointer to a pointer to UTF-16. `PauseTest` is a page without items on
+blank paper that nothing opens.
 
 The options are `PauseOptions`, `PauseOptionsControls`, `PauseOptionsVideo` and,
-with a type of its own, `PauseOptionsAudio`. A slider's or a choice's value is
-found by the name of its record with `SliderValue` or `AdjustableValue` behind it.
+with a type of its own, `PauseOptionsAudio`. A slider's or a choice's value is in
+a list of the game under the name of its record, with the kind as a digit before it
+and `SliderValue` or `AdjustableValue` behind it, such as
+`4video.hidehudAdjustableValue`. The same list holds progress (`a01ELevelVisited`).
+
+| Germany | Europe, USA | What |
+|---|---|---|
+| 0x0028E050 | 0x00290750 | finds a type in a data set by its name; `this` is the set, which keeps its types at +0x14 |
+| 0x0028E140 | 0x00290840 | finds a record by type and name; every menu goes through here |
+| 0x00126050 | 0x00128820 | makes the items of a page |
+| 0x00128270 | 0x0012AA40 | makes a choice ready; it keeps its record at +0x110 and the entry shown at +0x118 |
+| 0x002ACA00, 0x002ACAA0 | 0x002AF100, 0x002AF1A0 | read and write a whole number in the list of values |
 
 ### Button pictures
 

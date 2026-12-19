@@ -19,6 +19,7 @@ typedef enum {
 int settings_find(const char *name);
 int setting_allows(SettingId id, int value);
 int setting(SettingId id);
+int setting_default(SettingId id);
 
 /* Reads the file. What setting_override() has set stays. */
 void settings_load(const char *folder);

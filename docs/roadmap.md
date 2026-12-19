@@ -66,6 +66,11 @@ the order.
 - [ ] Window, borderless fullscreen and exclusive fullscreen to choose from, the
       last one with resolution and refresh rate. F11 is borderless so far
 - [ ] A compiler in the package, so players install nothing else
+- [ ] Updates without building the game again. Its translated code takes minutes
+      and hardly ever changes, our own takes seconds: the two become a library
+      and a program, the library is built once per disc, and an update brings
+      only the program, ready to run. Adding a hook must then not change the
+      translated code any more (it costs a new translation today)
 - [ ] Packages for Windows, Linux and macOS, with updates
 
 ## 6. Better than the original, each switchable
@@ -82,6 +87,8 @@ the order.
       already measures its frame time, but not below 1/60 of a second
       ([game-notes.md](game-notes.md#frame-time)); that limit has to go,
       and the physics have to be checked at higher rates
+- [ ] Larger textures from the player's own copy of the PC version, which has the
+      same archives and names; and a folder for texture packs
 - [ ] Saved games as on a PC: one file per place with date, level and playing time
       in its name, backups, and reading the ones of the Xbox. They are in the
       user's folder already, but laid out as on the console's hard disk
@@ -94,10 +101,10 @@ the order.
       mouse later
 - [x] Settings in one place, kept for the next start, that take effect while the
       game runs. The first start has the good picture, not the Xbox's
-- [ ] "The Found Expedition" as an entry of its own below Video in the game's
-      options, with pages drawn by the game in Harry's notebook: picture,
-      graphics, sound, controls, game. The original pages stay as they are. The
-      picture has the stages Original, Good and Best
+- [x] "The Found Expedition" as an entry of its own below Video in the game's
+      options, drawn by the game in Harry's notebook, with the picture: As in
+      2004, Good, Best or Custom, and what is behind them
+- [ ] More pages there: window and monitor, sound, controls, game
 - [x] F10 switches between the picture of 2004 and ours while playing
 - [ ] A photo mode: stop the game, move the camera, hide the display, save a
       picture at full size
