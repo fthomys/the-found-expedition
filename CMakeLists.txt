@@ -78,7 +78,7 @@ foreach(version germany europe usa)
     string(JSON refresh GET "${config}" refresh)
     file(GLOB generated_sources CONFIGURE_DEPENDS "${generated}/*.c")
 
-    set(target found-expedition-${version})
+    set(target the-found-expedition-${version})
     add_executable(${target} ${RUNTIME_SOURCES} runtime/manual_${version}.c ${generated_sources})
     target_compile_definitions(${target} PRIVATE
         FE_VERSION="${version}"

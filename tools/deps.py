@@ -28,7 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CMAKE_NEEDED = (3, 28)
 # The Makefile uses the same name, and the box only while the marker is there.
-BOX = "found-expedition"
+BOX = "the-found-expedition"
 BOX_MARKER = ROOT / ".box"
 BOX_IMAGE = "registry.fedoraproject.org/fedora-toolbox:45"
 
@@ -89,7 +89,7 @@ def is_read_only():
     if Path("/run/ostree-booted").exists():
         return True
     # A read-only file system says so before anyone asks about permissions.
-    probe = "/usr/.found-expedition"
+    probe = "/usr/.the-found-expedition"
     try:
         os.mkdir(probe)
         os.rmdir(probe)

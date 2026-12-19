@@ -82,7 +82,7 @@ committing. Personal preferences and paths of one machine stay out of it.
 ```
 python tools/recompile.py                    # unpack the discs in orig/ and translate all versions
 python tools/recompile.py germany --from disasm   # again after a new seed
-python tools/build.py germany                # build/release/bin/found-expedition-germany
+python tools/build.py germany                # build/release/bin/the-found-expedition-germany
 python tools/run.py germany --seconds 60     # a run with log, frame dumps and a summary
 python tools/coverage.py                     # the tables of docs/coverage.md
 ```

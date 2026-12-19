@@ -8,8 +8,8 @@ You need your own disc of the Xbox game as an image: the German, the
 European or the US one, or several. Put the `.iso` files into `orig/`.
 
 ```
-git clone --recurse-submodules git@github.com:fthomys/found-expedition.git
-cd found-expedition
+git clone --recurse-submodules git@github.com:fthomys/the-found-expedition.git
+cd the-found-expedition
 make deps
 ```
 
@@ -20,7 +20,7 @@ make deps
 |---|---|---|
 | Windows | Python 3.10 or newer, GNU Make, Visual Studio 2022 or newer with "Desktop development with C++" | the Python package `capstone`; says so if Visual Studio is missing |
 | Linux | Python 3.10 or newer, GNU Make, Git | the compiler, CMake, Ninja and the headers for the toolkit and SDL3, as far as they are missing, with the package manager of Debian, Ubuntu, Fedora or Arch; `capstone` in `.venv`, and a newer CMake there if the system's is older than 3.28 |
-| Read-only Linux: Aurora, Bazzite, Silverblue, SteamOS, openSUSE Aeon and others | Distrobox; many bring it along, Silverblue does not | only `capstone` in `.venv` if every package is there already; otherwise a container `found-expedition` with the packages of Fedora, and `make` and `make run` then work in it by themselves |
+| Read-only Linux: Aurora, Bazzite, Silverblue, SteamOS, openSUSE Aeon and others | Distrobox; many bring it along, Silverblue does not | only `capstone` in `.venv` if every package is there already; otherwise a container `the-found-expedition` with the packages of Fedora, and `make` and `make run` then work in it by themselves |
 | macOS | Xcode's command line tools, Python 3.10 or newer, Homebrew | CMake and Ninja; `capstone` in `.venv` |
 
 Without GNU Make on the system, `python3 tools/deps.py` does the same as
@@ -52,7 +52,7 @@ took last time. The full log is `gen/<version>/recompile.log`.
 
 `make` calls `tools/recompile.py` and `tools/build.py`, which work without
 it as well. `build.py` finds Visual Studio by itself, so any shell will do.
-The programs are `build/<preset>/bin/found-expedition-<version>`.
+The programs are `build/<preset>/bin/the-found-expedition-<version>`.
 
 On a 16-thread machine, `make` takes nine minutes from a fresh clone to one
 finished version. Translating all three takes about four and a half of them,
@@ -67,7 +67,7 @@ make run GAME=germany ARGS="--window-size 3 --anti-aliasing 8"
 | Option | Meaning |
 |---|---|
 | `--game DIR` | the unpacked disc, the folder with `default.xbe`; default `orig/<version>` |
-| `--user-dir DIR` | saved games and cache; default `%LOCALAPPDATA%\FoundExpedition`, `~/Library/Application Support/FoundExpedition` or `~/.local/share/found-expedition` |
+| `--user-dir DIR` | saved games and cache; default `%LOCALAPPDATA%\The Found Expedition`, `~/Library/Application Support/The Found Expedition` or `~/.local/share/the-found-expedition` |
 | `--headless` | no window |
 | `--mute` | no sound |
 | `--shots DIR` | save the picture once a second |

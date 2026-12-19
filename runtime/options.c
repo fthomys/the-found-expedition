@@ -4,6 +4,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <SDL3/SDL_filesystem.h>
+
 #include "settings.h"
 
 static void set_default(const char *name, const char *value)
@@ -17,22 +19,38 @@ static void set_default(const char *name, const char *value)
 #endif
 }
 
-static void default_user_dir(char *out, size_t size)
+/* Linux writes folder names small and without spaces. */
+static void default_user_dir(char *out, size_t size, const char *title, const char *plain)
 {
+    (void)title;
+    (void)plain;
 #ifdef _WIN32
     const char *base = getenv("LOCALAPPDATA");
-    snprintf(out, size, "%s\\FoundExpedition", base ? base : ".");
+    snprintf(out, size, "%s\\%s", base ? base : ".", title);
 #elif defined(__APPLE__)
     const char *base = getenv("HOME");
-    snprintf(out, size, "%s/Library/Application Support/FoundExpedition", base ? base : ".");
+    snprintf(out, size, "%s/Library/Application Support/%s", base ? base : ".", title);
 #else
     const char *data = getenv("XDG_DATA_HOME");
     const char *home = getenv("HOME");
     if (data && *data)
-        snprintf(out, size, "%s/found-expedition", data);
+        snprintf(out, size, "%s/%s", data, plain);
     else
-        snprintf(out, size, "%s/.local/share/found-expedition", home ? home : ".");
+        snprintf(out, size, "%s/.local/share/%s", home ? home : ".", plain);
 #endif
+}
+
+/* The folder had another name once: saved games move along. */
+static void use_default_user_dir(Options *o)
+{
+    char before[sizeof o->user_dir];
+
+    default_user_dir(o->user_dir, sizeof o->user_dir, "The Found Expedition", "the-found-expedition");
+    default_user_dir(before, sizeof before, "FoundExpedition", "found-expedition");
+    if (!SDL_GetPathInfo(o->user_dir, NULL) && SDL_GetPathInfo(before, NULL)
+        && !SDL_RenamePath(before, o->user_dir))
+        fprintf(stderr, "Cannot move the saved games from %s to %s: %s\n", before, o->user_dir,
+                SDL_GetError());
 }
 
 static void usage(const char *program)
@@ -119,7 +137,6 @@ int options_parse(Options *o, int argc, char **argv)
 {
     memset(o, 0, sizeof *o);
     snprintf(o->game_dir, sizeof o->game_dir, "orig/%s", FE_VERSION);
-    default_user_dir(o->user_dir, sizeof o->user_dir);
 
     for (int i = 1; i < argc; i++) {
         const char *arg = argv[i];
@@ -157,6 +174,8 @@ int options_parse(Options *o, int argc, char **argv)
             return 2;
         }
     }
+    if (!o->user_dir[0])
+        use_default_user_dir(o);
     apply_runtime_defaults(o);
     return -1;
 }

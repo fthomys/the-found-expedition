@@ -5,7 +5,7 @@ player's machine and links it with a native runtime.
 
 ```
 orig/*.iso -> tools/recompile.py -> gen/<version>/src/*.c --+
-                (xboxrecomp/tools)                          +-> compiler -> found-expedition-<version>
+                (xboxrecomp/tools)                          +-> compiler -> the-found-expedition-<version>
                 runtime/, xboxrecomp/src/, SDL3 ------------+
 ```
 

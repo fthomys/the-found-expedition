@@ -33,7 +33,7 @@ PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 # Where make deps had to make a container, everything happens in there
 ifneq ($(wildcard .box),)
 ifeq ($(wildcard /run/.containerenv),)
-BOX := distrobox enter --name found-expedition --
+BOX := distrobox enter --name the-found-expedition --
 endif
 endif
 endif
@@ -55,7 +55,7 @@ translate:
 	@$(BOX) $(PYTHON) tools/recompile.py $(if $(ISO),--iso "$(ISO)") $(GAME)
 
 run: all
-	$(BOX) "build/$(PRESET)/bin/found-expedition-$(PLAY)$(EXE)" --game orig/$(PLAY) $(ARGS)
+	$(BOX) "build/$(PRESET)/bin/the-found-expedition-$(PLAY)$(EXE)" --game orig/$(PLAY) $(ARGS)
 
 test: all
 	$(BOX) $(PYTHON) tools/run.py --preset $(PRESET) --seconds $(SECONDS) $(or $(GAME),$(VERSIONS)) $(ARGS)

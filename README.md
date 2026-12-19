@@ -31,8 +31,8 @@ played less so far. macOS is planned.
 `make deps` installs the rest.
 
 ```
-git clone --recurse-submodules git@github.com:fthomys/found-expedition.git
-cd found-expedition
+git clone --recurse-submodules git@github.com:fthomys/the-found-expedition.git
+cd the-found-expedition
 make deps
 # put your disc image into orig/
 make

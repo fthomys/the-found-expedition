@@ -53,7 +53,7 @@ def main():
     if not cmake:
         raise SystemExit("CMake not found.")
 
-    targets = [t for v in args.versions for t in ("--target", f"found-expedition-{v}")]
+    targets = [t for v in args.versions for t in ("--target", f"the-found-expedition-{v}")]
     for command in ([cmake, "--preset", args.preset],
                     [cmake, "--build", "--preset", args.preset, "-j", str(args.jobs), *targets]):
         result = subprocess.run(command, cwd=ROOT, env=env)
