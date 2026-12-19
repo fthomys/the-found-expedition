@@ -33,8 +33,9 @@ repository; they are only on the Windows PC.
 
 | | |
 |---|---|
-| Seen | our code and the toolkit compile, link and start on Apple silicon in the CI, without a game |
-| Never tried | the translated code with Apple's compiler, the game itself, Metal, sound, controllers, the window, the notebook pages |
+| Seen on an M4 | all three versions build with Apple's compiler and show films, title screen and main menu with Metal, in the window and without; sound through Core Audio; the US version loads a05 and b01 at 30 frames a second |
+| Fixed | the software-method trap protected 4 KB, macOS pages are 16 KB (patch 0010) |
+| Never tried | a real controller, playing by hand, saving and loading, the notebook pages, Intel Macs |
 
 Where trouble is most likely, in the order the game gets there:
 

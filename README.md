@@ -22,8 +22,8 @@ What works and what comes next is in the [roadmap](docs/roadmap.md).
 | Germany | the same |
 | Europe | the same |
 
-It is developed on Windows and builds and starts on Linux, where it has been
-played less so far. macOS is planned.
+It is developed on Windows and runs on Linux and on Macs with Apple silicon,
+where it has been played less so far.
 
 ## Trying it
 

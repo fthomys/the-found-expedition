@@ -43,7 +43,7 @@ the order.
 
 ## 4. Linux and macOS
 
-- [ ] The renderer with Metal, whose shader translation is written but untried
+- [x] The renderer with Metal, without complaints from Metal's validation
 - [x] Our own code and the toolkit are built in the CI on Linux, Windows and macOS (no
       game there)
 - [x] One SDL on Linux and macOS: our SDL3 sound and controllers replace the toolkit's SDL2 ones
@@ -51,7 +51,10 @@ the order.
 - [ ] The game at the same point on Linux. The German version shows its films and
       reaches the title screen and the menu with Vulkan. Not tried: the European and
       US versions, a real controller, playing a level
-- [ ] The game at the same point on macOS, Apple Silicon first
+- [ ] The game at the same point on macOS. On Apple silicon all three versions show
+      their films, the title screen and the menu, and the US version plays a05 and
+      b01 at 30 frames a second. Not tried: a real controller, playing by hand,
+      saving, the notebook pages, Intel Macs
 
 ## 5. Launcher and packages
 
