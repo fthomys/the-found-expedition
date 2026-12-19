@@ -44,7 +44,8 @@ the order.
 ## 4. Linux and macOS
 
 - [ ] The renderer with Metal, whose shader translation is written but untried
-- [ ] Linux build in the CI for our own code and the toolkit (no game there)
+- [x] Our own code and the toolkit are built in the CI on Linux, Windows and macOS (no
+      game there)
 - [x] One SDL on Linux and macOS: our SDL3 sound and controllers replace the toolkit's SDL2 ones
 - [ ] `--software` on Linux and macOS: the toolkit's window for it is SDL2 and left out
 - [ ] The game at the same point on Linux. The German version shows its films and
@@ -55,10 +56,14 @@ the order.
 ## 5. Launcher and packages
 
 - [ ] A launcher that takes the player's disc image, recognises the
-      version and translates it on their machine
+      version and translates it on their machine. It comes first at every start
+      and looks like Harry's notebook, drawn by us: nothing of the game is in the
+      download
 - [ ] Choosing between several installed versions. That is the choice of language
       too: each disc has only one
 - [ ] The launcher itself in English and German
+- [ ] Saved games in the launcher: open their folder, back them up, bring a backup
+      back
 - [ ] The first start recognises the monitor, its resolution and its refresh rate
       and picks a window or the whole screen to match
 - [ ] The choice of the monitor when there are several, in the launcher and in the
@@ -71,7 +76,9 @@ the order.
       and a program, the library is built once per disc, and an update brings
       only the program, ready to run. Adding a hook must then not change the
       translated code any more (it costs a new translation today)
-- [ ] Packages for Windows, Linux and macOS, with updates
+- [ ] Packages for Windows, Linux and macOS, made by the CI: a pre-release `nightly`
+      with every push, a release with every tag `v*`
+- [ ] The launcher says when there is a newer version and fetches it
 
 ## 6. Better than the original, each switchable
 

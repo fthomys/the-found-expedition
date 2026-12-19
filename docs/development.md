@@ -27,7 +27,8 @@ Without GNU Make on the system, `python3 tools/deps.py` does the same as
 `make deps`.
 
 The graphics card needs a driver for Vulkan, Direct3D 12 or Metal. On Linux
-the game runs up to the menu, nobody has built it on macOS yet; the
+the game runs up to the menu. On macOS our own code builds, the game has not been
+tried yet; the
 [roadmap](roadmap.md#4-linux-and-macos) says what is still missing.
 
 ## Building
@@ -63,9 +64,8 @@ elsewhere in `runtime/` takes seconds.
 
 Without a translated disc the same build makes programs that hold only our code and
 the toolkit (`runtime/no_game.c`). They start and print their options, which is
-what the CI checks (`.github/workflows/build.yml`): on Linux with every push that
-touches code, on Windows and macOS too once a week and with
-`gh workflow run build.yml`. No game file ever goes there.
+what the CI checks on Linux, Windows and macOS with every push that touches code
+(`.github/workflows/build.yml`). No game file ever goes there.
 
 ## Running
 

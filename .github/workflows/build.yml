@@ -1,9 +1,7 @@
-# Compiles, links and starts our own code and the toolkit on every system. There is
-# no game here: without a translated disc CMake builds the programs with an empty
-# place for its code (runtime/no_game.c), and nobody can play with the result, so
-# nothing is kept. Linux runs on every push that touches code. Windows and macOS
-# count two and ten times as much against the minutes of a private repository: they
-# run once a week and by hand (gh workflow run build.yml).
+# Compiles, links and starts our own code and the toolkit on every system, with every
+# push that touches code. There is no game here: without a translated disc CMake
+# builds the programs with an empty place for its code (runtime/no_game.c), and
+# nobody can play with the result, so nothing is kept.
 name: Build
 
 on:
@@ -11,15 +9,13 @@ on:
     branches: [main]
     paths-ignore: ['docs/**', '**.md', '.claude/**']
   pull_request:
-  schedule:
-    - cron: '0 4 * * 1'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: build-${{ github.ref }}-${{ github.event_name }}
+  group: build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -28,30 +24,22 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: true      # the docs link into the toolkit
       - run: python3 tools/check.py
 
-  systems:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      runners: ${{ steps.pick.outputs.runners }}
-    steps:
-      - id: pick
-        env:
-          EVERYWHERE: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
-        run: |
-          if [ "$EVERYWHERE" = true ]; then
-            echo 'runners=["ubuntu-latest", "windows-latest", "macos-latest"]' >> "$GITHUB_OUTPUT"
-          else
-            echo 'runners=["ubuntu-latest"]' >> "$GITHUB_OUTPUT"
-          fi
-
   build:
-    needs: systems
+    name: ${{ matrix.system }}
     strategy:
       fail-fast: false
       matrix:
-        runner: ${{ fromJSON(needs.systems.outputs.runners) }}
+        include:
+          - system: linux x86_64
+            runner: ubuntu-latest
+          - system: windows x86_64
+            runner: windows-latest
+          - system: macos arm64
+            runner: macos-latest
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     defaults:

@@ -3,3 +3,4 @@
 - [Short commits, often](feedback-commits.md): two to five words, no body or trailers, one related change each, straight onto main
 - [Writing style](feedback-writing.md): comments only for what the code does not show, plain docs, no em or en dashes
 - [Tools in tools/](feedback-tools.md): development tools are kept in the repo, not thrown away
+- [Launcher decisions](launcher-decisions.md): comes first at every start, looks like the notebook; CI on every system; what a first start costs
