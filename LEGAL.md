@@ -1,0 +1,42 @@
+# Legal
+
+## No game files
+
+The Found Expedition ships nothing of the game: no code, data, graphics,
+music, videos or disc images. To play, you need your own original Xbox
+disc of *Pitfall: The Lost Expedition* as an image.
+
+The tools unpack that image and translate the game on your computer. What
+they make holds the game's code and content, which stays under its
+owners' copyright. Keep it on your computer and never share it: `orig/`,
+`gen/`, `build/` and every program built from them. The project's
+license, GPL-3.0-or-later, covers only its own code.
+
+Circumventing copy protection is not part of this project. It has no tool
+to read a disc and takes no request for one.
+
+## Not affiliated
+
+The Found Expedition is an independent project and is not affiliated with
+or endorsed by Activision, Edge of Reality or Microsoft. Pitfall and Xbox
+are trademarks of their owners, named here only to say which game the
+project runs.
+
+## Rights holders
+
+Write to the owner of this repository. A notice should include:
+
+- the work you hold the rights to
+- the exact file, commit or URL in this project
+- your contact details
+- a statement that you believe in good faith that the use is not
+  authorized
+
+A fork, or a copy on another site, belongs to whoever runs it, and this
+project cannot change or remove it.
+
+## No piracy
+
+Requests for game files or disc images, links to them, and uploads of the
+game's files or of anything in `orig/` and `gen/` are not allowed in
+issues or pull requests. They are deleted.
