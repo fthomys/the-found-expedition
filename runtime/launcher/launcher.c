@@ -17,6 +17,7 @@
 #include "ui.h"
 
 #define DISCORD "https://discord.gg/8hA4rgVzBG"
+#define GITHUB "https://github.com/fthomys/the-found-expedition"
 
 typedef enum { PAGE_WELCOME, PAGE_MAIN, PAGE_PREPARE, PAGE_ERROR, PAGE_SETTINGS, PAGE_SAVES, PAGE_PICK } Page;
 
@@ -481,6 +482,12 @@ static void follow_dialog(void)
         prepare(image, -1);
 }
 
+static void open_page(const char *url)
+{
+    if (!SDL_OpenURL(url))
+        log_line("launcher", "cannot open %s: %s", url, SDL_GetError());
+}
+
 static void open_folder(const char *path)
 {
     char url[1300];
@@ -563,6 +570,13 @@ static void draw_left_page(float done)
     ui_text(FONT_SMALL, LEFT_X, PAGE_BOTTOM - 8, INK_PENCIL, build);
 }
 
+/* After the entries of the right page, so that Tab reaches it last. */
+static void draw_github(void)
+{
+    if (ui_entry(FONT_SMALL, LEFT_X + PAGE_W - ui_text_width(FONT_SMALL, "GitHub"), PAGE_BOTTOM - 8, "GitHub"))
+        open_page(GITHUB);
+}
+
 static void draw_welcome(bool *quit)
 {
     float y = PAGE_TOP - 8;
@@ -581,6 +595,7 @@ static void draw_welcome(bool *quit)
     }
     if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_QUIT)) || ui_key(SDLK_ESCAPE))
         *quit = true;
+    draw_github();
 }
 
 static void draw_main(bool *quit)
@@ -610,10 +625,11 @@ static void draw_main(bool *quit)
         page = PAGE_SETTINGS;
     if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_SAVES)))
         open_saves();
-    if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_DISCORD)) && !SDL_OpenURL(DISCORD))
-        log_line("launcher", "cannot open %s: %s", DISCORD, SDL_GetError());
+    if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_DISCORD)))
+        open_page(DISCORD);
     if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_QUIT)) || ui_key(SDLK_ESCAPE))
         *quit = true;
+    draw_github();
 }
 
 /* Where the next row of the settings goes, and what the left page says about the one

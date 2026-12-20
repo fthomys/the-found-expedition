@@ -23,7 +23,7 @@ fonts that are built in. Nothing comes from the game.
 | Page | What it holds |
 |---|---|
 | Welcome | what is needed, and choosing the disc image. Shown while no disc is ready |
-| Discs | the prepared discs with their language and a cross at the chosen one: the one played last, else one in the launcher's language. Adding another, Play, the settings, the saved games, Discord |
+| Discs | the prepared discs with their language and a cross at the chosen one: the one played last, else one in the launcher's language. Adding another, Play, the settings, the saved games, Discord. At the bottom of the left page, here and on Welcome, the way to GitHub |
 | Saved games | the four places with level, percent, playing time and date; importing one, the backups, the folder |
 | Which one | the saved games in a chosen file, or the backups. After that the places are shown to choose from, and what is there goes to the backups |
 | Settings | the picture from "As in 2004" to "Best" and what is behind it, window or full screen, the size of the window, Vulkan or DirectX 12 where both work, the quick start, the game on one's Discord profile, the language. The left page explains the row that is pointed at |
