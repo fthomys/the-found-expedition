@@ -212,10 +212,26 @@ executor's thread:
 | `vertices.c` | the game's vertex formats and primitives as one stream and a list |
 | `textures.c` | swizzled, palette and compressed textures; uploads them again when a hash says the game changed them |
 | `surfaces.c` | what the game draws into; lives on the card and can be larger than the game's picture |
-| `pipelines.c` | blending, depth, stencil and culling as pipelines, kept once made |
+| `pipelines.c` | blending, depth, stencil and culling as pipelines |
+| `known_shaders.c` | keeps every shader and pipeline, and makes them [ahead of the game](#shaders-ahead-of-the-game) |
 | `wide.c` | on a wide screen: gives texts and the display, made for 4:3, their shape back and puts the display to the edges; `surfaces.c` does it for films |
 | `timing.c` | what a slow frame spent its time on, for `FE_SLOW_FRAMES`, and when each frame came, for `FE_FRAME_TIMES` |
 | `commands.c` | records uploads and draws and sends both to the card |
+
+### Shaders ahead of the game
+
+A new shader takes up to 50 ms on a computer that has never seen it, and the first frame of
+a level needs more than a dozen. `shaders.bin` in the user folder therefore remembers every
+shader and pipeline the game has needed. From the second start on they are made on threads
+of low priority while the title comes up. What the game needs before its turn the renderer
+makes itself, as it does with what is new.
+
+The file holds the states of the graphics chip, not finished shaders, so it stays good when
+the driver changes. One from another layout of those states is started again. It comes from
+the player's disc and is never published.
+
+The very first start cannot know what is coming: the vertex programs are in no file of the
+disc ([game-notes.md](game-notes.md#direct3d)).
 
 With `--anti-aliasing` a surface has two textures: one with several samples a
 pixel, which is drawn into, and the finished picture. `surfaces.c` brings the

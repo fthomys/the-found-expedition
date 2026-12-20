@@ -168,7 +168,12 @@ versions up to the first level; the last three seen in the US version):
 - D3D clears a swizzled texture by calling it linear for that moment
   (surface format type 1 instead of 2) with the size bits still set.
 
-The vertex programs read these rows of constants (Direct3D's numbers; the chip
+The vertex programs it draws with are in no file of the disc, neither compiled nor as text.
+They appear in memory when a level is drawn for the first time. `.data` of `default.xbe` has
+30 compiled ones (a word with 0x2078 and the number of instructions above it, then 16 bytes
+each), of which up to the first level a single one is used.
+
+The programs read these rows of constants (Direct3D's numbers; the chip
 counts 96 more):
 
 | Rows | What |

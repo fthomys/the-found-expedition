@@ -1,5 +1,4 @@
 #include "shader_compiler.h"
-#include "timing.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -61,10 +60,28 @@ static uint32_t *to_spirv(SDL_GPUShaderStage stage, const char *source, size_t *
     return words;
 }
 
+/* macOS keeps what it has compiled, by the text of a shader. FE_GPU_FRESH=WORD changes every
+ * text, so that a test meets them as on the very first start. */
+static char *unseen(char *source)
+{
+    const char *word = getenv("FE_GPU_FRESH");
+    const size_t length = source ? strlen(source) : 0;
+    char *longer;
+
+    if (!source || !word || !(longer = realloc(source, length + strlen(word) + 8)))
+        return source;
+    snprintf(longer + length, strlen(word) + 8, "\n// %s\n", word);
+    return longer;
+}
+
+void shader_compiler_start(void)
+{
+    glslang_initialize_process();
+}
+
 SDL_GPUShader *shader_compile(SDL_GPUDevice *device, SDL_GPUShaderStage stage, const char *source,
                               uint32_t samplers, uint32_t uniforms)
 {
-    static int started;
     SDL_GPUShaderCreateInfo info = {
         .entrypoint = "main",
         .format = SDL_GetGPUShaderFormats(device) & shader_formats(),
@@ -77,10 +94,8 @@ SDL_GPUShader *shader_compile(SDL_GPUDevice *device, SDL_GPUShaderStage stage, c
     uint32_t *words;
     char *source_there = NULL;
     void *code = NULL;
-    const uint64_t start = timing_start();
+    const uint64_t start = SDL_GetTicksNS();
 
-    if (!started)
-        started = glslang_initialize_process();
     words = to_spirv(stage, source, &info.code_size);
     if (!words)
         return NULL;
@@ -93,7 +108,7 @@ SDL_GPUShader *shader_compile(SDL_GPUDevice *device, SDL_GPUShaderStage stage, c
         if (source_there)
             code = shader_compile_hlsl(source_there, vertex, &info.code_size);
     } else {
-        code = shader_to_msl(words, info.code_size / sizeof *words, vertex);
+        code = unseen(shader_to_msl(words, info.code_size / sizeof *words, vertex));
         info.code_size = code ? strlen(code) + 1 : 0;
         info.entrypoint = "main0";
     }
@@ -107,6 +122,5 @@ SDL_GPUShader *shader_compile(SDL_GPUDevice *device, SDL_GPUShaderStage stage, c
     free(source_there);
     free(code);
     free(words);
-    timing_end(TIME_SHADERS, start);
     return shader;
 }

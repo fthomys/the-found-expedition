@@ -8,6 +8,7 @@
 
 #include "commands.h"
 #include "hash.h"
+#include "known_shaders.h"
 #include "nv2a.h"
 #include "nv2a_backend.h"
 #include "pipelines.h"
@@ -52,75 +53,36 @@ static void missing(const char *what)
 
 /* Shaders ----------------------------------------------------------------- */
 
-typedef struct {
-    uint64_t hash;
-    SDL_GPUShader *shader;
-    uint32_t inputs;
-    int flat;                   /* draws on the screen instead of in the world */
-} VertexShader;
-
-
 static const VertexShader *vertex_shader(const Nv2aRawBatch *batch, int flat)
 {
-    enum { PLACES = 1024 };
-    static VertexShader known[PLACES];
-    static uint32_t revision, revision_flat;
+    static uint32_t revision;
+    static int revision_flat;
     static const VertexShader *current;
-    uint32_t length, place;
-    uint64_t hash;
-    Text source = { 0 };
+    uint32_t length;
 
-    if (current && revision == batch->program_revision && revision_flat == (uint32_t)flat)
+    if (current && revision == batch->program_revision && revision_flat == flat)
         return current;
     length = vertex_program_length(batch->program, batch->program_start);
     if (!length) {
         missing("a vertex program without an end");
         return NULL;
     }
-    hash = hash_bytes(batch->program[batch->program_start], 16ull * length, (uint64_t)flat) | 1;
-    for (place = (uint32_t)(hash >> 8) % PLACES; known[place].hash; place = (place + 1) % PLACES)
-        if (known[place].hash == hash)
-            break;
-    if (!known[place].hash) {
-        vertex_shader_write(&source, batch->program, batch->program_start, flat);
-        known[place].hash = hash;
-        known[place].inputs = vertex_program_inputs(batch->program, batch->program_start);
-        known[place].flat = wide_is_flat(batch->program, batch->program_start);
-        known[place].shader = shader_compile(device, SDL_GPU_SHADERSTAGE_VERTEX, source.start, 0, 2);
-        text_free(&source);
-    }
+    current = known_vertex(batch->program, batch->program_start, length, flat);
     revision = batch->program_revision;
-    revision_flat = (uint32_t)flat;
-    current = &known[place];
+    revision_flat = flat;
     return current;
 }
 
 static SDL_GPUShader *pixel_shader(const PixelState *state)
 {
-    enum { PLACES = 2048 };
-    static struct { PixelState state; SDL_GPUShader *shader; int used; } known[PLACES];
-    static uint32_t last;
-    Text source = { 0 };
-    uint32_t place, samplers = 0;
+    static PixelState last;
+    static SDL_GPUShader *shader;
 
-    if (known[last].used && !memcmp(&known[last].state, state, sizeof *state))
-        return known[last].shader;
-    for (place = (uint32_t)hash_bytes(state, sizeof *state, 0) % PLACES; known[place].used;
-         place = (place + 1) % PLACES)
-        if (!memcmp(&known[place].state, state, sizeof *state))
-            break;
-    if (!known[place].used) {
-        for (int i = 0; i < 4; i++)
-            samplers += (uint32_t)pixel_stage_samples(state->stage_program, i);
-        pixel_shader_write(&source, state);
-        known[place].state = *state;
-        known[place].used = 1;
-        known[place].shader = shader_compile(device, SDL_GPU_SHADERSTAGE_FRAGMENT, source.start,
-                                             samplers, 1);
-        text_free(&source);
+    if (!shader || memcmp(&last, state, sizeof last)) {
+        last = *state;
+        shader = known_pixel(state);
     }
-    last = place;
-    return known[place].shader;
+    return shader;
 }
 
 /* State from the registers ------------------------------------------------ */
@@ -481,7 +443,7 @@ static void draw(const Nv2aRawBatch *batch)
         return;
     targets.color = surface_target(color, 1);
     targets.depth = depth ? surface_target(depth, 1) : NULL;
-    pipeline = pipeline_find(device, &state);
+    pipeline = known_pipeline(&state);
     if (!pipeline)
         return;
 
@@ -563,7 +525,7 @@ static void clear_part(const Targets *targets, const Surface *surface, SDL_Rect 
     }
     pass = begin_pass(&keep, surface);
     set_scissor(pass, area);
-    SDL_BindGPUGraphicsPipeline(pass, pipeline_find(device, &state));
+    SDL_BindGPUGraphicsPipeline(pass, known_pipeline(&state));
     SDL_SetGPUStencilReference(pass, targets->stencil_value);
     SDL_PushGPUVertexUniformData(commands_buffer(), 0, depth, sizeof depth);
     SDL_PushGPUFragmentUniformData(commands_buffer(), 0, targets->color_value,
@@ -922,6 +884,7 @@ int gpu_start(const char *driver)
     }
     output.lock = SDL_CreateMutex();
     picture.lock = SDL_CreateMutex();
+    known_start(device);
     commands_start(device);
     textures_start(device);
     surfaces_start(device);
@@ -930,4 +893,9 @@ int gpu_start(const char *driver)
             SDL_GetStringProperty(SDL_GetGPUDeviceProperties(device),
                                   SDL_PROP_GPU_DEVICE_NAME_STRING, "unknown card"));
     return 1;
+}
+
+void gpu_prepare(const char *folder)
+{
+    known_prepare(folder);
 }

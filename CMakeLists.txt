@@ -67,6 +67,7 @@ set(RUNTIME_SOURCES
     runtime/widescreen.c
     runtime/window.c
     runtime/gpu/commands.c
+    runtime/gpu/known_shaders.c
     runtime/gpu/pipelines.c
     runtime/gpu/pixel_shader.c
     runtime/gpu/renderer.c

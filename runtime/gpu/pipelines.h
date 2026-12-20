@@ -23,6 +23,6 @@ typedef struct {
 } PipelineState;
 
 /* NULL when the card refuses it, with the reason in the log. */
-SDL_GPUGraphicsPipeline *pipeline_find(SDL_GPUDevice *device, const PipelineState *state);
+SDL_GPUGraphicsPipeline *pipeline_create(SDL_GPUDevice *device, const PipelineState *state);
 
 #endif

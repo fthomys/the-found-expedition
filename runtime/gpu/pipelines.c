@@ -1,5 +1,4 @@
 #include "pipelines.h"
-#include "timing.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -7,7 +6,6 @@
 
 #include <SDL3/SDL_timer.h>
 
-#include "hash.h"
 #include "surfaces.h"
 
 /* GL_NEVER is 0x200, and the order is the same. */
@@ -68,7 +66,7 @@ static SDL_GPUBlendOp equation(uint32_t value)
     }
 }
 
-static SDL_GPUGraphicsPipeline *create(SDL_GPUDevice *device, const PipelineState *state)
+SDL_GPUGraphicsPipeline *pipeline_create(SDL_GPUDevice *device, const PipelineState *state)
 {
     SDL_GPUVertexAttribute attributes[16];
     const SDL_GPUVertexBufferDescription vertices = { .pitch = state->stride };
@@ -119,7 +117,7 @@ static SDL_GPUGraphicsPipeline *create(SDL_GPUDevice *device, const PipelineStat
                                                      : SDL_GPU_TEXTUREFORMAT_INVALID
         }
     };
-    const uint64_t start = timing_start();
+    const uint64_t start = SDL_GetTicksNS();
     SDL_GPUGraphicsPipeline *pipeline;
 
     if (state->blend) {
@@ -140,37 +138,5 @@ static SDL_GPUGraphicsPipeline *create(SDL_GPUDevice *device, const PipelineStat
         fprintf(stderr, "[GPU] pipeline: %s\n", SDL_GetError());
     if (getenv("FE_GPU_DEBUG"))
         fprintf(stderr, "[GPU] pipeline took %.1f ms\n", (double)(SDL_GetTicksNS() - start) / 1e6);
-    timing_end(TIME_PIPELINES, start);
     return pipeline;
-}
-
-SDL_GPUGraphicsPipeline *pipeline_find(SDL_GPUDevice *device, const PipelineState *state)
-{
-    enum { PLACES = 4096 };
-    static struct {
-        PipelineState state;
-        SDL_GPUGraphicsPipeline *pipeline;
-        int used;
-    } known[PLACES];
-    static int count;
-    uint32_t place = (uint32_t)hash_bytes(state, sizeof *state, 0) % PLACES;
-
-    while (known[place].used) {
-        if (!memcmp(&known[place].state, state, sizeof *state))
-            return known[place].pipeline;
-        place = (place + 1) % PLACES;
-    }
-    if (count == PLACES / 2) {
-        fprintf(stderr, "[GPU] %d different pipelines, starting over\n", count);
-        for (int i = 0; i < PLACES; i++)
-            if (known[i].pipeline)
-                SDL_ReleaseGPUGraphicsPipeline(device, known[i].pipeline);
-        memset(known, 0, sizeof known);
-        count = 0;
-    }
-    known[place].state = *state;
-    known[place].used = 1;
-    known[place].pipeline = create(device, state);
-    count++;
-    return known[place].pipeline;
 }

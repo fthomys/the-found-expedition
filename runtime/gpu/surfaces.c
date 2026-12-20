@@ -7,6 +7,7 @@
 #include "commands.h"
 #include "guest.h"
 #include "hash.h"
+#include "known_shaders.h"
 #include "nv2a.h"
 #include "pipelines.h"
 #include "shader_compiler.h"
@@ -137,7 +138,7 @@ static void fill_samples(Surface *surface)
     state.samples = sample_count;
     commands_end_pass();
     pass = SDL_BeginGPURenderPass(commands_buffer(), &target, 1, NULL);
-    SDL_BindGPUGraphicsPipeline(pass, pipeline_find(device, &state));
+    SDL_BindGPUGraphicsPipeline(pass, known_pipeline(&state));
     SDL_BindGPUFragmentSamplers(pass, 0,
         &(SDL_GPUTextureSamplerBinding){ surface->picture, sampler }, 1);
     SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);

@@ -16,6 +16,8 @@ int gpu_start(const char *driver);
 /* Whether the game can be drawn with it on this computer. */
 int gpu_works(const char *driver);
 SDL_GPUDevice *gpu_device(void);
+/* Begins to make the shaders that earlier starts needed. `folder` is the player's. */
+void gpu_prepare(const char *folder);
 
 /* How pictures are drawn. The first time before the game starts, then whenever
  * it should change, which the next frame does. */

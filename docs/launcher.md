@@ -23,6 +23,7 @@ The disc image is not needed any more afterwards.
 |---|---|
 | Saved games and their backups | `Saved games/` |
 | Settings of launcher and game | `settings.ini` |
+| What the graphics card has to prepare, remembered from earlier starts; can be deleted at any time | `shaders.bin` |
 | Log | [`the-found-expedition.log`](#the-log) |
 | The prepared discs | `orig/` and `gen/`, unless `--home DIR` names another place |
 
