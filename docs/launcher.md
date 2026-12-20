@@ -9,9 +9,24 @@ the game. It comes first at every start.
 | the launcher, its fonts, the runtime | `orig/<version>/`, the unpacked disc |
 | nothing of the game | `gen/<version>/`, the translated code and the game library |
 
-Both folders are in the user folder, next to the saved games, unless
-`--home DIR` names another place. The disc image is not needed any more
-afterwards.
+The disc image is not needed any more afterwards.
+
+## Where everything is
+
+| System | User folder |
+|---|---|
+| Windows | `%LOCALAPPDATA%\The Found Expedition` |
+| Linux | `~/.local/share/the-found-expedition` |
+| macOS | `~/Library/Application Support/The Found Expedition` |
+
+| What | Where in it |
+|---|---|
+| Saved games and their backups | `Saved games/` |
+| Settings of launcher and game | `settings.ini` |
+| Log | [`the-found-expedition.log`](#the-log) |
+| The prepared discs | `orig/` and `gen/`, unless `--home DIR` names another place |
+
+`--user-dir DIR` names another user folder.
 
 ## Pages
 
