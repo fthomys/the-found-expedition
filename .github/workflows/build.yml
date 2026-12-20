@@ -142,6 +142,19 @@ jobs:
           [[ $VERSION == *-* ]] && pre=(--prerelease)
           gh release create "$VERSION" dist/* --title "The Found Expedition $VERSION" \
             --generate-notes "${pre[@]}"
+      # the release stands even if this post fails
+      - name: Discord
+        if: ${{ !contains(needs.version.outputs.version, '-') }}
+        continue-on-error: true
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_RELEASES }}
+          VERSION: ${{ needs.version.outputs.version }}
+          ROLE: '1584207192607821894'
+        run: |
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$VERSION"
+          printf '{"content": "<@&%s> The Found Expedition %s is out.\\n%s", "allowed_mentions": {"roles": ["%s"]}}' \
+            "$ROLE" "$VERSION" "$url" "$ROLE" |
+            curl -fsS --retry 3 -H 'Content-Type: application/json' -d @- "$WEBHOOK"
 
   # one pre-release, replaced by every push to main and every night; never the latest
   nightly:

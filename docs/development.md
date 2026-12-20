@@ -83,7 +83,9 @@ packs it with `tools/package.py`:
 | macOS arm64 | the app in a DMG and a zip, signed only ad hoc |
 
 Every push to `main` and every night replace the pre-release `nightly`; a tag `v*`
-makes a release. On Linux and macOS OpenSSL is built in (`-D FE_STATIC_OPENSSL=ON`).
+makes a release and posts it in `#tfe-releases` on Discord, through the webhook in the
+secret `DISCORD_RELEASES`; a pre-release is not posted. On Linux and macOS OpenSSL is
+built in (`-D FE_STATIC_OPENSSL=ON`).
 No game file ever goes there. The icons in `assets/` are drawn by `tools/icons.py`,
 which needs Pillow and numpy; the build only reads the files.
 
