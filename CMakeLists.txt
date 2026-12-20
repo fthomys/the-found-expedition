@@ -36,6 +36,7 @@ set(RUNTIME_SOURCES
     runtime/settings.c
     runtime/console.c
     runtime/crash.c
+    runtime/credit.c
     runtime/d3d.c
     runtime/files.c
     runtime/gamepads.c

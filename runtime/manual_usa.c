@@ -1,3 +1,4 @@
+#include "credit.h"
 #include "d3d.h"
 #include "imports.h"
 #include "manual.h"
@@ -76,6 +77,22 @@ void sub_000C6020_enter(void)
 void sub_0006C1A0_enter(void)
 {
     startup_title();
+}
+
+static const CreditAddresses credit = {
+    .draw = 0x002B09E0, .set_size = 0x002AFDE0, .rebind = 0x002AFFD0,
+    .measure = 0x002B0760, .screen = 0x00480F60
+};
+
+extern void sub_0006C860_gen(void);
+
+/* The title screen draws itself and the main menu; the credit goes on top. */
+void sub_0006C860(void)
+{
+    const uint32_t title = g_ecx, context = MEM32(g_esp + 4);
+
+    sub_0006C860_gen();
+    credit_draw(&credit, title, context);
 }
 
 recomp_func_t recomp_lookup_manual(uint32_t va)

@@ -182,6 +182,29 @@ Programs that read c20 draw on the screen itself: texts, fades, black bars and
 the copy of the scene. The display (health and so on) is 3D, drawn last into the
 same surface by a camera with the shape 640/448.
 
+### Text on the screen
+
+The menus and the title screen write through one font function. The title
+screen keeps the menu font (hash 0x87764092, from the fonts manager) at +0xCC
+from its constructor to its destructor. Its draw function, slot +0xC of its
+vtable, draws the title or the main menu into the frame's draw context, its one
+argument.
+
+| Germany | Europe, USA | What |
+|---|---|---|
+| 0x002AE2E0 | 0x002B09E0 | draws a string; `this` is the font, then the context, the text, 1 for UTF-16, x, y, horizontal alignment (2: centred), vertical alignment (1: y is the bottom) and 0; takes its 32 bytes off the stack |
+| 0x002AD6E0 | 0x002AFDE0 | sets the size (menus use 11 to 17), the screen's height over its width as a float, and 1 |
+| 0x002AD8D0 | 0x002AFFD0 | binds the font's page again in a context |
+| 0x002AE060 | 0x002B0760 | measures a string: where to put its width and height (0 to 1), the text, 1, 0 |
+| 0x0006C8C0 | 0x0006C860 | the title screen's draw function |
+| 0x0047DA80 | 0x00480F60 | holds the graphics object, with the screen's width at +0x0C and height at +0x10 |
+
+x counts the 640 columns and y the 448 lines from line 16, both from 0 to 1.
+The colour is four floats at font +0x5C, the last one alpha; the size is at
++0x50 to +0x58. The game's light writing on the title screen is
+(0.76, 0.70, 0.55, 1), Germany 0x0045D0D0, drawn over four dark copies moved
+to the four sides (0x00030960).
+
 ### Camera and shape of the screen
 
 | Germany | Europe, USA | What |
