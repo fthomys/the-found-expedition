@@ -69,7 +69,7 @@
     X(T_TURNING, "Turning round", "Umdrehen") \
     X(T_TURNING_HINT, "How fast Harry changes direction while running.", "Wie schnell Harry beim Laufen die Richtung wechselt.") \
     X(T_AT_ONCE, "At once", "Sofort") \
-    X(T_DISCORD_PROFILE, "On Discord", "Auf Discord") \
+    X(T_DISCORD_PROFILE, "Discord Presence", "Discord Presence") \
     X(T_DISCORD_HINT, "Your Discord profile shows the level and how much you have done.", \
       "Dein Discord-Profil zeigt das Level und wie viel du geschafft hast.") \
     X(T_UPDATES, "Updates", "Updates") \
