@@ -62,6 +62,16 @@ int setting(SettingId id)
     return SDL_GetAtomicInt(&settings[id].value);
 }
 
+void settings_print(void)
+{
+    char line[1024];
+    int used = snprintf(line, sizeof line, "[BOOT] settings:");
+
+    for (int i = 0; i < SETTINGS && used < (int)sizeof line; i++)
+        used += snprintf(line + used, sizeof line - (size_t)used, " %s %d", settings[i].name, setting(i));
+    fprintf(stderr, "%s\n", line);
+}
+
 int settings_revision(void)
 {
     return SDL_GetAtomicInt(&revision);

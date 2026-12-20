@@ -129,6 +129,7 @@ static int boot(void)
     fprintf(stderr, "[BOOT] %s, %s\n", version_project, build);
     fprintf(stderr, "[BOOT] %s version, game %s, saves %s\n",
             disc->name, options.game_dir, saves_folder());
+    settings_print();
     if (gpu_device())
         gpu_prepare(options.user_dir);
     library_run();

@@ -44,6 +44,7 @@ static int percent_now(const ActivityAddresses *game)
 void activity_frame(const ActivityAddresses *game)
 {
     static uint64_t next;
+    static uint32_t before;
     const uint64_t now = SDL_GetTicks();
     const char *title = NULL;
     char done[32] = "";
@@ -59,5 +60,9 @@ void activity_frame(const ActivityAddresses *game)
     }
     if (!level)
         title = disc->german ? "Im Hauptmenü" : "In the main menu";
+    /* A report then says where it happened. */
+    if (level != before)
+        fprintf(stderr, "[LEVEL] %08X %s\n", level, title ? title : "");
+    before = level;
     discord_show(title ? title : "", done);
 }

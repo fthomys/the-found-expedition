@@ -48,6 +48,9 @@ void picture_stage_change(PictureStage stage);
 /* SDL's name of the chosen graphics interface, or NULL to let the program choose. */
 const char *setting_graphics(void);
 
+/* All of them in one line of the log. */
+void settings_print(void);
+
 /* Grows with every change. */
 int settings_revision(void);
 

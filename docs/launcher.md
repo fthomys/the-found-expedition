@@ -124,7 +124,7 @@ at once, also while the game runs:
 |---|---|
 | Error | crashes, missing code, error pages. The version and the system are always there |
 | Warn | what did not work while the game went on |
-| Info, the default | the folders and discs, what was started, controllers, the graphics card, and Debug until the game turns its picture on |
+| Info, the default | the folders and discs, what was started, the settings, controllers, the graphics card, each level the game goes to, and Debug until the game turns its picture on |
 | Debug | how the console is set up, the files the game opens, the GPU's summary every ten seconds |
 | Trace | every call of the kernel and every draw list, 60 lines a second and more |
 
