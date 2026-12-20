@@ -74,6 +74,12 @@ Not in git, and so not on the other machine:
 - A release gets its section in `CHANGELOG.md` first, then the push, then the tag.
 - Texts for players are plain: no reassuring extra sentences, no stock phrases.
 - Macs with Intel processors come later.
+- No step that compiles shaders while a disc is prepared: the very first start stands still
+  for 70 ms with Vulkan, and from the second start on `shaders.bin` makes all of them ahead
+  ([handoff.md](handoff.md#the-first-run)).
+- "Found Expedition" is in the game's options, between HUD and Controls, and nowhere else.
+- The log keeps Info unless the player chooses otherwise, with all of the start up to the
+  first picture.
 
 ## The fix for turning round
 
