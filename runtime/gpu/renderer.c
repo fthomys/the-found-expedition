@@ -372,13 +372,15 @@ static void list_batch(const Nv2aRawBatch *batch, const uint32_t *reg)
             REG(SET_STENCIL_TEST_ENABLE), REG(SET_STENCIL_FUNC), REG(SET_STENCIL_FUNC_REF),
             REG(SET_STENCIL_FUNC_MASK), REG(SET_STENCIL_OP_FAIL), REG(SET_STENCIL_OP_ZFAIL),
             REG(SET_STENCIL_OP_ZPASS), REG(SET_STENCIL_MASK));
-    for (int i = 0; i < 2; i++)
+    fprintf(batch_list, "  stages %08X\n", REG(SET_SHADER_STAGE_PROGRAM));
+    for (int i = 0; i < 4; i++)
         if (pixel_stage_samples(REG(SET_SHADER_STAGE_PROGRAM), i)) {
             Texture texture;
 
             texture_read(&texture, reg, i);
-            fprintf(batch_list, "  texture %08X %ux%u format %02X\n", texture.address,
-                    texture.width, texture.height, texture.format);
+            /* The whole word: its dimensions and depth are not read anywhere else yet. */
+            fprintf(batch_list, "  texture %d %08X %ux%u format %02X word %08X\n", i, texture.address,
+                    texture.width, texture.height, texture.format, REG(SET_TEXTURE_FORMAT + 0x40u * (uint32_t)i));
         }
     /* Direct3D calls the 96th constant the first. */
     for (int i = 0; i < 96; i++) {

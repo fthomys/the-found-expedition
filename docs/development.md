@@ -269,7 +269,8 @@ on the very first start; take another word each time.
 `FE_GPU_SURFACES=DIR` saves everything the game draws into, such as shadow
 textures, together with each picture of `--shots`, and `FE_GPU_BATCHES=FILE`
 lists what the frame after it draws, with its textures, matrices, blending, alpha test and
-stencil. Pictures are saved in the
+stencil. `tools/vertex_program.py` shows a vertex program of `shaders.bin` by the name that
+list gives it. Pictures are saved in the
 game's size, with `FE_GPU_FULL_SHOTS=1` as large as they were drawn.
 `FE_HIDE_WINDOW=1` with `--window` goes through everything a window does without
 showing it.
