@@ -1,0 +1,18 @@
+The Found Expedition is under the GNU General Public License 3 or later
+(the-found-expedition.txt). Built into it:
+
+  xboxrecomp, the translator and the Xbox kernel replacement: MIT
+  (xboxrecomp.txt), with parts from xemu under the LGPL 2.1 or later
+  (xboxrecomp-NOTICE.txt names them)
+  SDL3: zlib (SDL3.txt)
+  glslang: BSD 3-clause and others (glslang.txt)
+  SPIRV-Cross: Apache 2.0 (SPIRV-Cross.txt)
+  OpenSSL, on Linux and macOS: Apache 2.0 (OpenSSL.txt)
+  The AppImage's runtime, on Linux: MIT
+
+The source code of this build, with the toolkit and the changes made to it
+(patches/xboxrecomp), is at
+@SOURCE@
+
+None of it is the game: Pitfall: The Lost Expedition belongs to its owners,
+and every player brings their own disc.

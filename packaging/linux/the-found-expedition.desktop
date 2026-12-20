@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=The Found Expedition
+Comment=Pitfall: The Lost Expedition from your own Xbox disc, as a native program
+Exec=the-found-expedition-usa
+Icon=the-found-expedition
+Terminal=false
+Categories=Game;

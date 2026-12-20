@@ -117,6 +117,9 @@ foreach(version ${VERSIONS_FOUND})
         FE_XBE_SHA256="${xbe_sha256}"
         FE_REFRESH=${refresh}
     )
+    if(WITHOUT_GAME)
+        target_compile_definitions(${target} PRIVATE FE_WITHOUT_GAME=1)
+    endif()
     target_include_directories(${target} PRIVATE runtime "${generated}" ${TOOLKIT_DIR}/include
         "${CMAKE_BINARY_DIR}/generated")
     add_dependencies(${target} version_info)

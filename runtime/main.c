@@ -138,12 +138,35 @@ static int start_gpu(void)
     return 0;
 }
 
+#ifdef FE_WITHOUT_GAME
+/* What a package says until the launcher translates the player's disc: started from
+ * its icon, a line on the terminal would never be seen. */
+static int without_game(void)
+{
+    char build[160], text[640];
+
+    version_build_line(NULL, build, sizeof build);
+    SDL_snprintf(text, sizeof text,
+                 "This early build holds no game.\n\n"
+                 "The launcher that translates your own disc of Pitfall: The Lost Expedition "
+                 "on this computer is still being built. Until then the game runs only from "
+                 "a build of the source code:\nhttps://github.com/fthomys/the-found-expedition"
+                 "\n\n%s", build);
+    fprintf(stderr, "%s\n", text);
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, version_project, text, NULL);
+    return 0;
+}
+#endif
+
 int main(int argc, char **argv)
 {
     int status = options_parse(&options, argc, argv);
 
     if (status >= 0)
         return status;
+#ifdef FE_WITHOUT_GAME
+    return without_game();
+#endif
     setvbuf(stdout, NULL, _IONBF, 0);
     setvbuf(stderr, NULL, _IONBF, 0);
     crash_handler_install();

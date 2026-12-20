@@ -1,14 +1,19 @@
-# Compiles, links and starts our own code and the toolkit on every system, with every
-# push that touches code. There is no game here: without a translated disc CMake
-# builds the programs with an empty place for its code (runtime/no_game.c), and
-# nobody can play with the result, so nothing is kept.
+# Builds our programs on Windows, Linux and macOS and packs them with tools/package.py:
+# a Windows installer (Inno Setup) with a zip next to it, a Linux AppImage and tar.gz,
+# and a macOS app in a DMG and a zip. There is no game here: without a translated disc
+# CMake builds the programs with an empty place for its code (runtime/no_game.c), and
+# started they only say so until the launcher translates the player's disc. Every
+# push to main and every night replace the pre-release "nightly" with the packages; a
+# tag v* (v0.1.0) makes a GitHub release.
 name: Build
 
 on:
   push:
     branches: [main]
-    paths-ignore: ['docs/**', '**.md', '.claude/**']
+    tags: ['v*']
   pull_request:
+  schedule:
+    - cron: '17 3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -28,23 +33,45 @@ jobs:
           submodules: true      # the docs link into the toolkit
       - run: python3 tools/check.py
 
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        run: |
+          if [[ $GITHUB_REF == refs/tags/v* ]]; then
+            echo "version=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=nightly-$(date -u +%Y%m%d)-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
     name: ${{ matrix.system }}
+    needs: version
     strategy:
       fail-fast: false
       matrix:
         include:
+          # the oldest runner: the program needs a glibc at least as old as the one
+          # it was built with
           - system: linux x86_64
-            runner: ubuntu-latest
+            runner: ubuntu-22.04
+            settings: -D FE_STATIC_OPENSSL=ON
           - system: windows x86_64
             runner: windows-latest
+            settings: ''
           - system: macos arm64
             runner: macos-latest
+            settings: -D FE_STATIC_OPENSSL=ON
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     defaults:
       run:
         shell: bash
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -54,10 +81,94 @@ jobs:
           python-version: '3.13'
       - name: Packages
         run: python tools/deps.py
+      # deps.py puts a newer CMake next to .venv's Python where the system's is too old
       - name: Build
-        run: python tools/build.py
+        run: |
+          py=python; [[ -x .venv/bin/python ]] && py=.venv/bin/python
+          $py tools/build.py ${{ matrix.settings }}
       - name: Start
         run: |
           for version in germany europe usa; do
             build/release/bin/the-found-expedition-$version --help
           done
+      - name: AppImage tool
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL -o appimagetool \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+          echo "APPIMAGETOOL=$PWD/appimagetool" >> "$GITHUB_ENV"
+          # the runners have no FUSE for an AppImage to mount itself
+          echo "APPIMAGE_EXTRACT_AND_RUN=1" >> "$GITHUB_ENV"
+      - name: Package
+        run: |
+          py=python; [[ -x .venv/bin/python ]] && py=.venv/bin/python
+          $py tools/package.py "$VERSION"
+      - name: Installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVersion=$env:VERSION" `
+            "/DSource=$pwd\dist\the-found-expedition" "/DOutput=$pwd\dist" packaging\windows\installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages-${{ runner.os }}
+          path: |
+            dist/*.zip
+            dist/*.exe
+            dist/*.tar.gz
+            dist/*.AppImage
+            dist/*.dmg
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [version, check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          # a tag with a hyphen (v0.2.0-rc1) is a pre-release
+          pre=()
+          [[ $VERSION == *-* ]] && pre=(--prerelease)
+          gh release create "$VERSION" dist/* --title "The Found Expedition $VERSION" \
+            --generate-notes "${pre[@]}"
+
+  # one pre-release, replaced by every push to main and every night; never the latest
+  nightly:
+    if: (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main'
+    needs: [version, check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          { echo "The newest build of main, $VERSION, made by the CI for every push and every night."
+            echo "It holds no game and no launcher yet: started, the program says so."
+          } > notes.md
+          gh release delete nightly --yes --cleanup-tag || true
+          gh release create nightly dist/* --prerelease --latest=false --target "$GITHUB_SHA" \
+            --title "The Found Expedition nightly" --notes-file notes.md

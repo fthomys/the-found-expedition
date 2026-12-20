@@ -79,8 +79,9 @@ the order.
       and a program, the library is built once per disc, and an update brings
       only the program, ready to run. Adding a hook must then not change the
       translated code any more (it costs a new translation today)
-- [ ] Packages for Windows, Linux and macOS, made by the CI: a pre-release `nightly`
-      with every push, a release with every tag `v*`
+- [x] Packages for Windows, Linux and macOS, made by the CI: a pre-release `nightly`
+      with every push and every night, a release with every tag `v*`. Without the
+      launcher they only say that they hold no game
 - [ ] The launcher says when there is a newer version and fetches it
 
 ## 6. Better than the original, each switchable

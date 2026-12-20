@@ -63,9 +63,21 @@ again, but only the files with the hooked functions are compiled. A change
 elsewhere in `runtime/` takes seconds.
 
 Without a translated disc the same build makes programs that hold only our code and
-the toolkit (`runtime/no_game.c`). They start and print their options, which is
-what the CI checks on Linux, Windows and macOS with every push that touches code
-(`.github/workflows/build.yml`). No game file ever goes there.
+the toolkit (`runtime/no_game.c`); started, they say in a window that the build holds
+no game. The CI (`.github/workflows/build.yml`) builds them on Linux, Windows and
+macOS with every push and every night, starts them with `--help`, and packs them with
+`tools/package.py`:
+
+| System | Packages |
+|---|---|
+| Windows x86_64 | installer from Inno Setup (`packaging/windows/installer.iss`) and a zip |
+| Linux x86_64 | AppImage and tar.gz, built on Ubuntu 22.04 for an old glibc |
+| macOS arm64 | the app in a DMG and a zip, signed only ad hoc |
+
+Every push to `main` and every night replace the pre-release `nightly`; a tag `v*`
+makes a release. On Linux and macOS OpenSSL is built in (`-D FE_STATIC_OPENSSL=ON`).
+The AppImage's icon is a plain square until the project has a logo. No game file
+ever goes there.
 
 ## Running
 
