@@ -84,7 +84,8 @@ static int set_hooks(void)
     return 1;
 }
 
-int library_start(void)
+/* Gives the library our functions and takes its own. */
+static int hand_over(void)
 {
     const GameHost host = {
         .interface_number = GAME_LIBRARY_INTERFACE,
@@ -126,12 +127,30 @@ int library_start(void)
         library = NULL;
         return 0;
     }
+    return 1;
+}
+
+int library_start(void)
+{
+    if (!hand_over())
+        return 0;
     if (strcmp(library->xbe_sha256, disc->xbe_sha256)) {
         fprintf(stderr, "[BOOT] the game library belongs to another disc than %s\n", disc->title);
         library = NULL;
         return 0;
     }
     return set_hooks();
+}
+
+int library_test(const char *path)
+{
+    disc = discs[0];
+    if (!library_load(path) || !hand_over())
+        return 1;
+    g_eax = 20;
+    library->entry();
+    printf("the library answers %u\n", g_eax);
+    return g_eax != 42;
 }
 
 void library_run(void)

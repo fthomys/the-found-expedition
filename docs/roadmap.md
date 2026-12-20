@@ -59,15 +59,18 @@ the order.
 ## 5. Launcher and packages
 
 - [x] Packages for Windows, Linux and macOS, made by the CI: a pre-release `nightly`
-      with every push and every night, a release with every tag `v*`. Without the
-      launcher they only say that they hold no game
+      with every push and every night, a release with every tag `v*`
+- [x] One log for the launcher, the preparing and the game, offered where something
+      goes wrong
 
 The first early build:
 
 - [x] The translated code as a library of its own, built once per disc, and our
       code as a program, ready to run. An update then brings only the program, and
       a new hook compiles two files. Not tried on Linux and macOS yet
-- [ ] A compiler and the translator in the package, so players install nothing else
+- [x] A compiler and the translator in the package, so players install nothing else.
+      A whole first start was only seen with the Windows package; Linux and macOS
+      are checked by the CI with a library of a few lines
 - [x] A launcher that takes the player's disc image, recognises the
       version and translates it on their machine, five and a half minutes on a fast PC. It comes first at every start
       and looks like Harry's notebook, drawn by us: nothing of the game is in the

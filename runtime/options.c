@@ -69,6 +69,7 @@ static void usage(const char *program)
            "  --software       draw on the CPU with the toolkit's renderer, slow\n"
            "  --shots DIR      save the picture to DIR once a second\n"
            "  --dump-threads N print every thread's calls every N seconds\n"
+           "  --test-library FILE  run the library tools/translator.py makes to check a package\n"
            "  --help           this text\n\n"
            "Settings, kept in settings.ini in the user folder; here for this run only:\n"
            "  --window-size N  1 to 8 times 640x480\n"
@@ -170,6 +171,9 @@ int options_parse(Options *o, int argc, char **argv)
         } else if (value && !strcmp(arg, "--library")) {
             snprintf(o->library, sizeof o->library, "%s", value);
             i++;
+        } else if (value && !strcmp(arg, "--test-library")) {
+            snprintf(o->test_library, sizeof o->test_library, "%s", value);
+            return -1;
         } else if (value && !strcmp(arg, "--user-dir")) {
             snprintf(o->user_dir, sizeof o->user_dir, "%s", value);
             i++;

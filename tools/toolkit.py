@@ -24,7 +24,14 @@ STATE = ".state"
 HOME = Path(os.environ.get("FE_HOME") or ROOT)
 
 
+def packed():
+    """Whether this is a player's copy (tools/translator.py), which has the patched toolkit only."""
+    return not SOURCE.is_dir()
+
+
 def commit():
+    if packed():
+        return (TOOLKIT / STATE).read_text(encoding="utf-8").splitlines()[0]
     return subprocess.run(["git", "rev-parse", "HEAD"], cwd=SOURCE, capture_output=True,
                           text=True, check=True).stdout.strip()
 
@@ -52,6 +59,8 @@ def synchronise(new, old):
 
 def prepare():
     """Bring the copy up to date and return its folder."""
+    if packed():
+        return TOOLKIT
     patches = sorted(PATCHES.glob("*.patch"))
     state = "\n".join([commit(), *(hashlib.sha256(p.read_bytes()).hexdigest() for p in patches)])
     stamp = TOOLKIT / STATE

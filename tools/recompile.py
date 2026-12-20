@@ -71,8 +71,11 @@ def toolkit(args, log):
     with open(log, "a", encoding="utf-8", errors="replace") as out:
         out.write(f"$ python -m {' '.join(map(str, args))}\n")
         out.flush()
+        # As this one was started: a player's copy ignores other packages and writes nothing.
+        flags = [flag for flag, on in (("-Xutf8", sys.flags.utf8_mode), ("-B", sys.dont_write_bytecode),
+                                       ("-s", sys.flags.no_user_site)) if on]
         # Unbuffered, because the live lines read this log.
-        result = subprocess.run([sys.executable, "-m", *map(str, args)], cwd=prepare(),
+        result = subprocess.run([sys.executable, *flags, "-m", *map(str, args)], cwd=prepare(),
                                 env={**os.environ, "PYTHONUNBUFFERED": "1"},
                                 stdout=out, stderr=subprocess.STDOUT)
     if result.returncode:

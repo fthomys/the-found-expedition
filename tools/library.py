@@ -15,6 +15,7 @@ import functools
 import hashlib
 import json
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -32,9 +33,13 @@ FLAGS = ["-w", "-ffreestanding", "-nostdlibinc", "-fno-strict-aliasing", "-ffp-c
          "-fno-math-errno", "-fno-stack-protector", "-fvisibility=hidden",
          # Without these tables a crash report cannot follow the calls.
          "-fasynchronous-unwind-tables"]
-if sys.platform == "win32":
-    FLAGS.append("--target=x86_64-w64-windows-gnu")
-else:
+ARM = platform.machine().lower() in ("arm64", "aarch64")
+# Named always: the clang in a package compiles for Windows unless it is told.
+TARGET = "--target=" + {"win32": "x86_64-w64-windows-gnu",
+                        "darwin": f"{'arm64' if ARM else 'x86_64'}-apple-macos11.0"}.get(
+                            sys.platform, f"{'aarch64' if ARM else 'x86_64'}-linux-gnu")
+FLAGS.append(TARGET)
+if sys.platform != "win32":
     FLAGS.append("-fPIC")
 
 
@@ -47,6 +52,8 @@ def find_clang():
     suffix = ".exe" if sys.platform == "win32" else ""
     if os.environ.get("FE_CLANG"):
         return Path(os.environ["FE_CLANG"]) / f"clang{suffix}"
+    if (bundled := ROOT / "clang" / "bin" / f"clang{suffix}").exists():
+        return bundled
     if found := shutil.which("clang"):
         return Path(found)
     if sys.platform == "win32":
@@ -70,13 +77,14 @@ def run(command):
 
 
 def link_command(clang, objects, target):
-    command = [clang, "-shared", "-nostdlib", f"@{objects}", "-o", target]
+    command = [clang, TARGET, "-shared", "-nostdlib", f"@{objects}", "-o", target]
     if sys.platform == "win32":
         # The .pdb gives a crash report the names of the game's functions.
-        return command + ["--target=x86_64-w64-windows-gnu", "-fuse-ld=lld", "-Wl,--entry,DllMainCRTStartup",
-                          f"-Wl,--pdb={target.with_suffix('.pdb')}"]
+        return command + ["-fuse-ld=lld", "-Wl,--entry,DllMainCRTStartup", f"-Wl,--pdb={target.with_suffix('.pdb')}"]
     if sys.platform == "darwin":
-        return command + ["-Wl,-undefined,dynamic_lookup", "-lSystem"]
+        # A player has no Xcode and so neither its linker nor the list of what libSystem holds.
+        ours = clang.parent == ROOT / "clang" / "bin"
+        return command + ["-Wl,-undefined,dynamic_lookup", "-fuse-ld=lld" if ours else "-lSystem"]
     return command + ["-fuse-ld=lld"]
 
 
@@ -89,7 +97,8 @@ def build(version, jobs=JOBS, optimisation="-O1", report=lambda done, total: Non
     flags = [*FLAGS, optimisation, *(f"-I{folder}" for folder in includes)]
 
     compiler = subprocess.run([clang, "--version"], capture_output=True, text=True).stdout
-    shared = hashlib.sha256((compiler + " ".join(map(str, flags))).encode())
+    # Without the folders, which can be others at each start of an AppImage.
+    shared = hashlib.sha256((compiler.splitlines()[0] + " ".join([*FLAGS, optimisation])).encode())
     for path in [*sorted(OURS.rglob("*.h")), ROOT / "runtime" / "game_library.h",
                  toolkit / "templates" / "runtime" / "recomp_types.h",
                  toolkit / "src" / "kernel" / "recomp_regs.h", *sorted(source.glob("*.h"))]:

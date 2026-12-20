@@ -43,8 +43,8 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 
 [Messages]
-en.WelcomeLabel2=This will install [name/ver] on your computer.%n%nThe Found Expedition runs Pitfall: The Lost Expedition from the original Xbox as a native program. The game is not included: you need your own disc.%n%nThis is an early build: it holds no game yet, and the launcher that translates your disc is still being built.
-de.WelcomeLabel2=Dieser Assistent installiert [name/ver] auf deinem Computer.%n%nThe Found Expedition spielt Pitfall: The Lost Expedition von der Original-Xbox als natives Programm. Das Spiel ist nicht enthalten: Du brauchst deine eigene Disc.%n%nDies ist eine frühe Version: Sie enthält noch kein Spiel, und der Launcher, der deine Disc übersetzt, entsteht noch.
+en.WelcomeLabel2=This will install [name/ver] on your computer.%n%nThe Found Expedition runs Pitfall: The Lost Expedition from the original Xbox as a native program. The game is not included: you need your own disc.%n%nThis is an early build. Its launcher prepares the image of your disc, which takes some minutes the first time.
+de.WelcomeLabel2=Dieser Assistent installiert [name/ver] auf deinem Computer.%n%nThe Found Expedition spielt Pitfall: The Lost Expedition von der Original-Xbox als natives Programm. Das Spiel ist nicht enthalten: Du brauchst deine eigene Disc.%n%nDies ist eine frühe Version. Ihr Launcher bereitet das Abbild deiner Disc vor, was beim ersten Mal einige Minuten dauert.
 
 [CustomMessages]
 en.DeleteData=Also delete the saved games and settings of The Found Expedition?%n%n%1%n%nKeep them to play on after installing it again.

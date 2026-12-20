@@ -22,7 +22,9 @@ Decided on 2026-12-20, the first early build, instead of everything at once as s
 
 Measured on the 16-thread PC, one version from the disc image to the finished program: 266 s to unpack and translate (158 s of it the disassembly, 96 s writing the C code, both on one core), 191 s to compile with Visual Studio and 14 jobs. clang 22 with 8 jobs, worked out from 9 % of the files: about 115 s with `-O1`, 160 s with `-O2`, 55 s with `-O0`; it has no trouble with the function MSVC never finishes. A slower machine waits much longer.
 
-Decided on 2026-12-20, packages and CI: the CI is taken from ReSettlered4 and runs on every push and once a day. Windows gets an Inno Setup installer and a zip, macOS an .app in a DMG and a zip, Linux an AppImage and a tar.gz. The launcher links the Discord server directly, the same as ReSettlered4: https://discord.gg/wuhdSvaYra
+Decided on 2026-12-20, packages and CI: the CI follows the one of the sibling project and runs on every push and once a day. Windows gets an Inno Setup installer and a zip, macOS an .app in a DMG and a zip, Linux an AppImage and a tar.gz. The launcher links the Discord server directly, the same as the sibling project: https://discord.gg/wuhdSvaYra
+
+Added by the owner the same day: the CI has to be as complete as the one of the sibling project, every system for Intel and ARM where it exists, but without Android. And the log has to say what is broken: one file for launcher, preparing and game, with "Open the log" on every error page, after the owner met "A part of the program is missing" without a word on which.
 
 **Why:** players install nothing and wait once, so the first start decides how the project feels. The owner wants others to test soon, and whoever has the first build should get the next ones through the launcher.
 **How to apply:** before the window, split the program: our code and the libraries ready in the package, the translated code compiled on the player's machine into a library (docs/roadmap.md, section 5). Then look at the two single-core steps. Repository and releases are public since 2026-12-20, so Actions minutes cost nothing.

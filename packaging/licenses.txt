@@ -13,6 +13,13 @@ The Found Expedition is under the GNU General Public License 3 or later
   OpenSSL, on Linux and macOS: Apache 2.0 (OpenSSL.txt)
   The AppImage's runtime, on Linux: MIT
 
+Beside it, in the folder "translator", for preparing a disc:
+
+  Python: PSF License 2 (Python.txt), as built by python-build-standalone
+  capstone: BSD 3-clause (capstone.txt)
+  clang and lld, of the LLVM project, as built by llvm-mingw: Apache 2.0 with
+  LLVM exceptions (LLVM.txt)
+
 The source code of this build, with the toolkit and the changes made to it
 (patches/xboxrecomp), is at
 @SOURCE@

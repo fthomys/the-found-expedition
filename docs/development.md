@@ -72,20 +72,38 @@ launcher. With `--home DIR` the disc and the code go into another folder:
 python tools/prepare.py "path/to/disc.iso" --home build/runs/home
 ```
 
-The program is the same with and without a disc. The CI (`.github/workflows/build.yml`) builds it with `build.py --program` on
-Linux, Windows and macOS with every push and every night, starts it with `--help`, and
-packs it with `tools/package.py`:
+## Packages
+
+The program is the same with and without a disc. The CI (`.github/workflows/build.yml`)
+builds it with `build.py --program` with every push and every night, starts it with
+`--help`, and packs it with `tools/package.py`:
 
 | System | Packages |
 |---|---|
 | Windows x86_64 | installer from Inno Setup (`packaging/windows/installer.iss`) and a zip |
-| Linux x86_64 | AppImage and tar.gz, built on Ubuntu 22.04 for an old glibc |
-| macOS arm64 | the app in a DMG and a zip, signed only ad hoc |
+| Linux x86_64 and arm64 | AppImage and tar.gz, built on Ubuntu 22.04 for an old glibc |
+| macOS arm64 and x86_64 | the app in a DMG and a zip for macOS 11 or newer, signed only ad hoc |
+
+Beside the program lies the folder `translator` with everything that prepares a disc,
+so that a player installs nothing. `tools/translator.py` puts it together: our tools, the
+patched toolkit, a Python with `capstone`, and clang with lld. Python comes from
+python-build-standalone and clang from llvm-mingw, both by address and checksum in that
+file; a new version of them is a change there. Nothing is written into the folder later.
+
+There is no disc on the CI. Instead `translator.py --check` starts the toolkit's programs
+with the packed Python, compiles a library of a few lines with the packed clang, and has
+the packed program run it (`--test-library`). To try a package here without downloads:
+
+```
+python tools/package.py test --python C:/Python314 --clang DIR --out build/package
+```
 
 Every push to `main` and every night replace the pre-release `nightly`; a tag `v*`
+Every push to `main` and every night replace the pre-release `nightly`; a tag `v*`
 makes a release and posts it in `#tfe-releases` on Discord, through the webhook in the
-secret `DISCORD_RELEASES`; a pre-release is not posted. On Linux and macOS OpenSSL is
-built in (`-D FE_STATIC_OPENSSL=ON`).
+secret `DISCORD_RELEASES`; a pre-release is not posted. Both start with the text in
+`packaging/release-notes.md`. On Linux and macOS OpenSSL is built in
+(`-D FE_STATIC_OPENSSL=ON`).
 No game file ever goes there. The icons in `assets/` are drawn by `tools/icons.py`,
 which needs Pillow and numpy; the build only reads the files.
 

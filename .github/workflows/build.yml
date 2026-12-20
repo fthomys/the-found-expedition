@@ -1,9 +1,10 @@
-# Builds our program on Windows, Linux and macOS and packs them with tools/package.py:
-# a Windows installer (Inno Setup) with a zip next to it, a Linux AppImage and tar.gz,
-# and a macOS app in a DMG and a zip. There is no game here and none in the program,
-# which loads the translated code from a library; without one it only says so until the
-# launcher translates the player's disc. Every push to main and every night replace the
-# pre-release "nightly" with the packages; a tag v* (v0.1.0) makes a GitHub release.
+# Builds our program on Windows, Linux and macOS and packs it with tools/package.py: a
+# Windows installer (Inno Setup) with a zip next to it, a Linux AppImage and tar.gz, and
+# a macOS app in a DMG and a zip, the last two for Intel and ARM. Each package brings the
+# translator with its own Python and clang. There is no game here, so package.py lets them
+# compile a library of a few lines and the program run it. Every push to main and every
+# night replace the pre-release "nightly" with the packages; a tag v* (v0.1.0) makes a
+# GitHub release. Both wait for all systems.
 name: Build
 
 on:
@@ -58,11 +59,19 @@ jobs:
           - system: linux x86_64
             runner: ubuntu-22.04
             settings: -D FE_STATIC_OPENSSL=ON
+            appimagetool: x86_64
+          - system: linux arm64
+            runner: ubuntu-22.04-arm
+            settings: -D FE_STATIC_OPENSSL=ON
+            appimagetool: aarch64
           - system: windows x86_64
             runner: windows-latest
             settings: ''
           - system: macos arm64
-            runner: macos-latest
+            runner: macos-15
+            settings: -D FE_STATIC_OPENSSL=ON
+          - system: macos x86_64
+            runner: macos-15-intel
             settings: -D FE_STATIC_OPENSSL=ON
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
@@ -71,10 +80,16 @@ jobs:
         shell: bash
     env:
       VERSION: ${{ needs.version.outputs.version }}
+      MACOSX_DEPLOYMENT_TARGET: '11.0'
     steps:
       - uses: actions/checkout@v7
         with:
           submodules: true
+      # the Python and the clang that go into the packages, about 200 MB
+      - uses: actions/cache@v6
+        with:
+          path: build/downloads/*.*
+          key: translator-${{ matrix.system }}-${{ hashFiles('tools/translator.py') }}
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
@@ -90,13 +105,13 @@ jobs:
       - name: AppImage tool
         if: runner.os == 'Linux'
         run: |
-          curl -fsSL -o appimagetool \
-            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          curl -fsSL --retry 3 -o appimagetool \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${{ matrix.appimagetool }}.AppImage
           chmod +x appimagetool
           echo "APPIMAGETOOL=$PWD/appimagetool" >> "$GITHUB_ENV"
           # the runners have no FUSE for an AppImage to mount itself
           echo "APPIMAGE_EXTRACT_AND_RUN=1" >> "$GITHUB_ENV"
-      - name: Package
+      - name: Package and check
         run: |
           py=python; [[ -x .venv/bin/python ]] && py=.venv/bin/python
           $py tools/package.py "$VERSION"
@@ -104,13 +119,14 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          choco install innosetup -y --no-progress
+          # newer than the one some runner images bring
+          choco upgrade innosetup -y --no-progress
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVersion=$env:VERSION" `
             "/DSource=$pwd\dist\the-found-expedition" "/DOutput=$pwd\dist" packaging\windows\installer.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v7
         with:
-          name: packages-${{ runner.os }}
+          name: packages ${{ matrix.system }}
           path: |
             dist/*.zip
             dist/*.exe
@@ -140,8 +156,14 @@ jobs:
           # a tag with a hyphen (v0.2.0-rc1) is a pre-release
           pre=()
           [[ $VERSION == *-* ]] && pre=(--prerelease)
+          # GitHub's own list of changes follows; a release without it is still one
+          { cat packaging/release-notes.md; echo
+            gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$VERSION" --jq .body ||
+              echo "::warning::GitHub's generated notes are missing from the release" >&2
+            echo; echo "<!-- build sha=${GITHUB_SHA::7} time=$(git log -1 --format=%ct) version=$VERSION -->"
+          } > notes.md
           gh release create "$VERSION" dist/* --title "The Found Expedition $VERSION" \
-            --generate-notes "${pre[@]}"
+            --notes-file notes.md "${pre[@]}"
       # the release stands even if this post fails
       - name: Discord
         if: ${{ !contains(needs.version.outputs.version, '-') }}
@@ -176,7 +198,10 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           { echo "The newest build of main, $VERSION, made by the CI for every push and every night."
-            echo "It holds no game and no launcher yet: started, the program says so."
+            echo "It may break things that worked."; echo
+            cat packaging/release-notes.md
+            # the line a launcher that looks for updates will read
+            echo; echo "<!-- build sha=${GITHUB_SHA::7} time=$(git log -1 --format=%ct) version=$VERSION -->"
           } > notes.md
           gh release delete nightly --yes --cleanup-tag || true
           gh release create nightly dist/* --prerelease --latest=false --target "$GITHUB_SHA" \

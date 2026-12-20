@@ -2,13 +2,15 @@
 
     python tools/package.py nightly-20261220-abc1234       build/release into dist/
     python tools/package.py v0.1.0 --preset release
+    python tools/package.py test --python DIR --clang DIR  with these instead of downloads
 
 Windows: a folder and a zip; the CI makes the installer from the folder with Inno
 Setup (packaging/windows/installer.iss). Linux: a tar.gz, and an AppImage when
 APPIMAGETOOL names appimagetool. macOS: an app, in a DMG and in a zip.
 
-Nothing of the game goes in: the program holds none, and the libraries with the
-translated code stay in gen/.
+The translator with its Python and clang goes in as well (tools/translator.py), so that
+the launcher can prepare a disc. Nothing of the game does: the program holds none, and
+the libraries with the translated code stay in gen/.
 """
 
 import argparse
@@ -21,6 +23,8 @@ import subprocess
 import sys
 import tarfile
 from pathlib import Path
+
+import translator
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGING = ROOT / "packaging"
@@ -72,7 +76,7 @@ def dependency(build, name):
     return Path(given[1]) if given else build / "_deps" / f"{name}-src"
 
 
-def write_licenses(folder, build):
+def write_licenses(folder, build, parts):
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True,
                             text=True).stdout.strip()
     folder.mkdir(parents=True)
@@ -89,6 +93,10 @@ def write_licenses(folder, build):
         "Patrick-Hand.txt": ROOT / "third_party" / "fonts" / "hand-OFL.txt",
         "IM-Fell-English.txt": ROOT / "third_party" / "fonts" / "title-OFL.txt",
     }
+    for name, path in translator.licenses(parts).items():
+        if not path:
+            raise SystemExit(f"No license found for {name}; the package must carry it.")
+        copies[name] = path
     if system() != "windows":
         copies["OpenSSL.txt"] = openssl_license()
     for name, source in copies.items():
@@ -102,13 +110,15 @@ def built_program(build):
     return path
 
 
-def stage(folder, build, version):
-    """The program, the README and the licenses in one folder."""
+def stage(folder, build, version, python, clang):
+    """The program, the translator, the README and the licenses in one folder."""
     folder.mkdir(parents=True)
     program = built_program(build)
     shutil.copy2(program, folder / program.name)
     (folder / "README.txt").write_text(filled("README.txt", VERSION=version), encoding="utf-8")
-    write_licenses(folder / "licenses", build)
+    translator.build(folder / "translator", python, clang)
+    write_licenses(folder / "licenses", build, folder / "translator")
+    translator.check(folder / "translator", folder / program.name)
 
 
 def pack_windows(dist, folder, base):
@@ -123,7 +133,7 @@ def pack_linux(dist, folder, base, version):
         print("APPIMAGETOOL is not set: no AppImage")
         return
     appdir = dist / "AppDir"
-    shutil.copytree(folder, appdir / "usr" / "bin")
+    shutil.copytree(folder, appdir / "usr" / "bin", symlinks=True)
     run_script = appdir / "AppRun"
     run_script.write_text('#!/bin/sh\nhere="$(dirname "$(readlink -f "$0")")"\n'
                           f'exec "$here/usr/bin/{NAME}" "$@"\n', encoding="utf-8")
@@ -149,7 +159,10 @@ def pack_macos(dist, folder, base, version):
     for item in folder.iterdir():
         target = contents / "MacOS" if item.name.startswith(NAME) else resources
         target.mkdir(exist_ok=True)
-        (shutil.copytree if item.is_dir() else shutil.copy2)(item, target / item.name)
+        if item.is_dir():
+            shutil.copytree(item, target / item.name, symlinks=True)
+        else:
+            shutil.copy2(item, target / item.name)
     resources.mkdir(exist_ok=True)
     shutil.copyfile(ROOT / "assets" / "launcher.icns", resources / "icon.icns")
     short = re.sub(r"[^0-9.]", "", version.split("-")[0].lstrip("v")) or "0.0.0"
@@ -176,6 +189,8 @@ def main():
     parser.add_argument("version")
     parser.add_argument("--preset", default="release")
     parser.add_argument("--out", default=str(ROOT / "dist"))
+    parser.add_argument("--python", type=Path, help="for tools/translator.py")
+    parser.add_argument("--clang", type=Path, help="for tools/translator.py")
     args = parser.parse_args()
 
     build = ROOT / "build" / args.preset
@@ -183,7 +198,7 @@ def main():
     base = f"{NAME}-{args.version}-{system()}-{arch()}"
     folder = dist / NAME
     shutil.rmtree(folder, ignore_errors=True)
-    stage(folder, build, args.version)
+    stage(folder, build, args.version, args.python, args.clang)
     if system() == "windows":
         pack_windows(dist, folder, base)
     elif system() == "linux":
