@@ -42,7 +42,7 @@ Only what needs hands and eyes is left:
 | an update leaves the shortcut on the desktop in its place | the first update from a build with this change to a newer one |
 | Harry turns round at once | by playing, above all at the edge of a cliff |
 | sharp icons in the task bar | by looking, at 100 % and 150 % scaling |
-| the torch lights nothing in a dark cave | reported on Discord with a picture. Which level, Vulkan or Direct3D 12, and whether F10 (the picture of 2004) changes it, is asked |
+| the torch lights nothing in a dark cave | reported on Discord with a picture, in `a55` going by the scorpions and bats. The owner saw it there: the light shows as a dark box on the grass, and in a stone passage no glow falls around Harry. `HarryAddInventoryItem:torch` gives him the torch, but a run without a player did not light it. Next: one frame of `FE_GPU_BATCHES` with the torch burning, after adding the blend factors and the stencil to that list, and the same with F10 |
 | `[ICALL] target 0x00000000` in `a05` | once, in a visit of `tools/levels.py usa` with `--play 4`; fine when visited again. `050BF177` ("0-Characters", a test room of the developers that play never reaches) stops at 0 fps after the same message every time |
 
 The release itself is the skill `release` ([development.md](development.md)).

@@ -301,6 +301,19 @@ with 12 a second (0x00084710, Europe and USA 0x000846B0) and the velocity with 4
 From full speed he slides on for about a quarter of a second. `_quickTurnScale` is read from
 his values but used nowhere.
 
+His things are named in `InventoryItemNames` of the data set `ui`: `canteen`, `emptyhands`,
+`gasmask`, `grenade`, `none`, `pickaxe`, `raft`, `shield`, `sling`, `tnt` and `torch`.
+
+| Script function | What |
+|---|---|
+| `HarryAddInventoryItem(r)` | gives him a thing, named by the hash of its name; 1 when it worked |
+| `HarryIsInInventory(r)` | 1 when he has it |
+| `HarryQueueInventoryItem(s)` | puts it into his hand, named by its name |
+| `SetTorchGlowRadius(f)` | how far the torch lights |
+
+`a55` (Jungle Trail) has the scorpions, the bats, and a web that the torch burns
+(`BWebTorchSensor01`).
+
 ## Scripts
 
 The levels run on scripts (3,584 of them in `scripts.arc`). 953 functions
