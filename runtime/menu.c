@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "disc.h"
 #include "recomp_types.h"
 #include "settings.h"
 #include "window.h"
@@ -138,7 +139,7 @@ static uint32_t entry_of(const Choice *choice, int value)
 
 static int language(void)
 {
-    return strcmp(FE_VERSION, "germany") ? ENGLISH : GERMAN;
+    return disc->german ? GERMAN : ENGLISH;
 }
 
 static const char *text_at(uint32_t address)

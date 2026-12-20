@@ -5,6 +5,7 @@
 
 #include <SDL3/SDL.h>
 
+#include "disc.h"
 #include "version_info.h"
 
 #if defined(__x86_64__) || defined(_M_X64)
@@ -16,17 +17,6 @@
 #endif
 
 const char version_project[] = "The Found Expedition Recompilation Project";
-
-static const char *disc_name(void)
-{
-    if (!strcmp(FE_VERSION, "germany"))
-        return "Germany";
-    if (!strcmp(FE_VERSION, "europe"))
-        return "Europe";
-    if (!strcmp(FE_VERSION, "usa"))
-        return "USA";
-    return FE_VERSION;
-}
 
 static const char *renderer_name(const char *driver)
 {
@@ -48,7 +38,7 @@ void version_credit_lines(const char *renderer, char *first, char *second, size_
 
     sscanf(FE_BUILT, "%d-%d-%d %d:%d", &year, &month, &day, &hour, &minute);
     SDL_snprintf(first, size, "%s  |  Build %s", version_project, FE_SHOWN);
-    SDL_snprintf(second, size, "%s%s%s  |  %s %s  |  %02d.%02d.%04d %02d:%02d UTC", disc_name(),
+    SDL_snprintf(second, size, "%s%s%s  |  %s %s  |  %02d.%02d.%04d %02d:%02d UTC", disc->title,
                  shown ? "  |  " : "", shown ? shown : "", SDL_GetPlatform(), ARCH, day, month, year,
                  hour, minute);
 }
@@ -57,6 +47,6 @@ void version_build_line(const char *renderer, char *out, size_t size)
 {
     const char *shown = renderer_name(renderer);
 
-    SDL_snprintf(out, size, "%s %s - %s%s%s - Build: %s - %s UTC", SDL_GetPlatform(), ARCH,
-                 disc_name(), shown ? " - " : "", shown ? shown : "", FE_SHOWN, FE_BUILT);
+    SDL_snprintf(out, size, "%s %s%s%s%s%s - Build: %s - %s UTC", SDL_GetPlatform(), ARCH,
+                 disc ? " - " : "", disc ? disc->title : "", shown ? " - " : "", shown ? shown : "", FE_SHOWN, FE_BUILT);
 }

@@ -1,12 +1,12 @@
 # Architecture
 
 The Found Expedition turns the x86 code of the Xbox game into C on the
-player's machine and links it with a native runtime.
+player's machine and compiles it into a library, which a native program loads.
 
 ```
-orig/*.iso -> tools/recompile.py -> gen/<version>/src/*.c --+
-                (xboxrecomp/tools)                          +-> compiler -> the-found-expedition-<version>
-                runtime/, xboxrecomp/src/, SDL3 ------------+
+orig/*.iso -> tools/recompile.py -> gen/<version>/src/*.c -> tools/library.py -> gen/<version>/game.dll
+                (toolkit's tools)                             (clang)              |
+runtime/, toolkit's src/, SDL3 ------> CMake --------------> the-found-expedition <+
 ```
 
 ## Repository
@@ -16,7 +16,8 @@ orig/*.iso -> tools/recompile.py -> gen/<version>/src/*.c --+
 | `config/` | one file per disc: sha256 of its `default.xbe`, entry point, and addresses the analysis needs to be told (`*.seeds.json`) |
 | `runtime/` | the program around the game: start, options, window, crash report, overrides |
 | `runtime/gpu/` | the renderer |
-| `patches/` | fixes to the toolkit, applied to a copy of it in the build folder (`cmake/PatchedToolkit.cmake`) |
+| `runtime/library/` | what a game library has instead of a C library |
+| `patches/` | fixes to the toolkit, applied to a copy of it in `build/toolkit` (`tools/toolkit.py`) |
 | `tools/` | translating, building, running, checking |
 | `xboxrecomp/` | the toolkit, an unmodified submodule: translator, Xbox kernel, GPU, sound, USB |
 | `docs/` | this documentation |
@@ -34,28 +35,42 @@ versions side by side:
 | disasm | functions, jump targets and references, from every code section |
 | func_id | which functions are library code or virtual methods |
 | abi | calling convention and parameters of every function |
-| recomp | the C code, which `tools/arrange_code.py` sorts into `gen/<version>/src/`: one file for every 16 KiB of the program, with declarations of its own, so that a small change compiles only the files it touches |
+| recomp | the C code |
+| arrange | `tools/arrange_code.py` sorts it into `gen/<version>/src/`: one file for every 16 KiB of the program, with declarations of its own, so that a small change compiles only the files it touches. Our hooks go in here |
 
 A stage runs again only when its inputs changed: the seeds, the toolkit's
-commit or the list of overridden functions (`gen/<version>/stamp.json`).
+commit, a patch to its tools, or the list of hooks for the last stage
+(`gen/<version>/stamp.json`).
 
 Every guest function becomes one C function named after its address, such
 as `sub_0016173B`. The x86 registers are thread-local variables, guest
 memory is one block reached through an offset, and an indirect call looks
 its target up in a table of all functions.
 
-## One program per disc
+## One program, a library per disc
 
-The generated names are addresses, so two versions cannot be linked into
-one program. CMake makes one target for each version in `gen/`, with the
-runtime compiled in and the toolkit's libraries shared. Each program
-accepts only the `default.xbe` it was made from.
+The program holds nothing of the game. It recognises the disc by the sha256 of
+`default.xbe` (`runtime/disc.c`) and loads the library with its translated code.
+The generated names are addresses, so every version has a library of its own.
+
+| In between (`runtime/game_library.h`) | How |
+|---|---|
+| what the translated code needs: kernel imports, reports, mathematics, copying memory | a table of functions the program hands over. The library uses no C library, so a player needs a compiler and nothing else |
+| the guest's registers | one thread-local block in the program (patch 0011). Windows does not let a library name it, so `runtime/library/library.h` finds it through the thread's own table; elsewhere the library takes it from the program by name |
+| our hooks | a variable for each, which the program sets when it loads the library. A hook runs before a function or in its place |
+
+An update of the program works with the library that is there, as long as the
+interface and the list of hooks are the same. `GAME_LIBRARY_INTERFACE` counts the
+changes to the interface. With a new hook only the file of that function is
+compiled again, and a hook that is gone needs nothing.
 
 ## Runtime
 
 | File | Does |
 |---|---|
-| `main.c` | checks the XBE, maps guest memory, starts kernel and sound, calls the game's entry point |
+| `main.c` | finds the disc and its library, maps guest memory, starts kernel and sound, calls the game's entry point |
+| `disc.c` | what differs from disc to disc, and which one it is |
+| `library_host.c` | loads the game library, hands it our functions and sets the hooks |
 | `version.c` | the project's name and the build line (system, disc, graphics, revision, time of the build), from `cmake/WriteVersion.cmake` at every build |
 | `options.c` | command line, the save folder, the toolkit's switches |
 | `settings.c` | what the player can change, kept in `settings.ini`; read and changed on any thread |
@@ -75,8 +90,7 @@ accepts only the `default.xbe` it was made from.
 | `screenshots.c`, `threads.c` | pictures and call stacks for testing |
 | `script.c` | calls functions of the game's scripts at given times (`FE_CALLS`), for testing |
 | `manual.c` | reports calls to unknown addresses and untranslated instructions |
-| `manual_<version>.c` | replacements for single game functions |
-| `no_game.c` | takes the place of the generated code when there is none, as in the CI |
+| `manual_<version>.c` | the hooks of a disc with their addresses |
 
 The game brings Microsoft's Direct3D, DirectSound, XMV and XAPI inside its
 XBE. They are translated like the rest and talk to the hardware, so the

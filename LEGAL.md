@@ -9,8 +9,10 @@ disc of *Pitfall: The Lost Expedition* as an image.
 The tools unpack that image and translate the game on your computer. What
 they make holds the game's code and content, which stays under its
 owners' copyright. Keep it on your computer and never share it: `orig/`,
-`gen/`, `build/` and every program built from them. The project's
-license, GPL-3.0-or-later, covers only its own code.
+`gen/` with the game libraries in it (`game.dll`, `game.so`,
+`game.dylib`), and the pictures and logs of test runs in `build/`. The
+program itself holds nothing of the game. The project's license,
+GPL-3.0-or-later, covers only its own code.
 
 Circumventing copy protection is not part of this project. It has no tool
 to read a disc and takes no request for one.

@@ -36,7 +36,7 @@ BOX_IMAGE = "registry.fedoraproject.org/fedora-toolbox:45"
 # of the system whose headers are missing.
 LINUX = {
     "debian": (["sudo", "apt-get", "install", "-y"], """
-        build-essential git cmake ninja-build pkg-config python3-venv
+        build-essential clang lld git cmake ninja-build pkg-config python3-venv
         libssl-dev libgl1-mesa-dev
         libvulkan1 mesa-vulkan-drivers
         libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev
@@ -44,7 +44,7 @@ LINUX = {
         libegl1-mesa-dev libdrm-dev libgbm-dev libasound2-dev libpulse-dev
         libpipewire-0.3-dev libudev-dev libdbus-1-dev"""),
     "fedora": (["sudo", "dnf", "install", "-y"], """
-        gcc gcc-c++ make git cmake ninja-build pkgconf-pkg-config python3
+        gcc gcc-c++ clang lld make git cmake ninja-build pkgconf-pkg-config python3
         openssl-devel mesa-libGL-devel
         vulkan-loader mesa-vulkan-drivers
         libX11-devel libXext-devel libXrandr-devel libXcursor-devel libXfixes-devel
@@ -53,7 +53,7 @@ LINUX = {
         mesa-libgbm-devel alsa-lib-devel pulseaudio-libs-devel pipewire-devel
         systemd-devel dbus-devel"""),
     "arch": (["sudo", "pacman", "-S", "--needed", "--noconfirm"], """
-        base-devel git cmake ninja python openssl
+        base-devel clang lld git cmake ninja python openssl
         vulkan-icd-loader libx11 libxext libxrandr libxcursor libxfixes libxi libxss
         libxtst libxkbcommon wayland wayland-protocols libdecor mesa libdrm alsa-lib
         libpulse pipewire dbus"""),
@@ -181,13 +181,14 @@ def install_windows(listing):
     run([sys.executable, "-m", "pip", "install", "--quiet", "capstone"], listing)
     installer = Path(os.environ["ProgramFiles(x86)"]) / "Microsoft Visual Studio" / "Installer"
     studio = installer / "vswhere.exe"
-    found = studio.exists() and subprocess.run(
+    wanted = {"Microsoft.VisualStudio.Component.VC.Tools.x86.x64": "Desktop development with C++",
+              "Microsoft.VisualStudio.Component.VC.Llvm.Clang": "C++ Clang tools for Windows"}
+    missing = [title for component, title in wanted.items() if not studio.exists() or not subprocess.run(
         [studio, "-latest", "-products", "*", "-property", "installationPath",
-         "-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64"],
-        capture_output=True, text=True).stdout.strip()
-    if not found:
-        print('Missing: Visual Studio with "Desktop development with C++", from '
-              "https://visualstudio.microsoft.com/downloads/")
+         "-requires", component], capture_output=True, text=True).stdout.strip()]
+    if missing:
+        print(f'Missing: Visual Studio with {" and ".join(f"{chr(34)}{m}{chr(34)}" for m in missing)}, '
+              "from https://visualstudio.microsoft.com/downloads/")
 
 
 def main():

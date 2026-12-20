@@ -1,0 +1,75 @@
+"""Make the patched copy of the toolkit in build/toolkit: python tools/toolkit.py
+
+xboxrecomp/ is someone else's project and stays as it is. The fixes in
+patches/xboxrecomp/ go into this copy, which the translator, the program and the game
+libraries are all made from. Only files that differ are written, so that a new patch
+compiles only what it touches.
+"""
+
+import filecmp
+import hashlib
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SOURCE = ROOT / "xboxrecomp"
+PATCHES = ROOT / "patches" / "xboxrecomp"
+TOOLKIT = ROOT / "build" / "toolkit"
+STATE = ".state"
+# Where orig/ and gen/ are: here, or in the folder of a player (tools/prepare.py).
+HOME = Path(os.environ.get("FE_HOME") or ROOT)
+
+
+def commit():
+    return subprocess.run(["git", "rev-parse", "HEAD"], cwd=SOURCE, capture_output=True,
+                          text=True, check=True).stdout.strip()
+
+
+def apply(patch, folder):
+    # The ceiling keeps git from taking the copy for a part of this repository, where it
+    # would skip the files without a word.
+    done = subprocess.run(["git", "apply", "--ignore-whitespace", "--verbose", patch], cwd=folder,
+                          env={**os.environ, "GIT_CEILING_DIRECTORIES": str(Path(folder).parent)},
+                          capture_output=True, text=True)
+    if done.returncode or "Applied patch" not in done.stderr:
+        raise SystemExit(f"{patch} does not apply to the toolkit:\n{done.stderr}")
+
+
+def synchronise(new, old):
+    files = {path.relative_to(new) for path in new.rglob("*") if path.is_file()}
+    for path in [p for p in old.rglob("*") if p.is_file()]:
+        if path.relative_to(old) not in files and "__pycache__" not in path.parts:
+            path.unlink()
+    for name in files:
+        if not (old / name).exists() or not filecmp.cmp(new / name, old / name, shallow=False):
+            (old / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(new / name, old / name)
+
+
+def prepare():
+    """Bring the copy up to date and return its folder."""
+    patches = sorted(PATCHES.glob("*.patch"))
+    state = "\n".join([commit(), *(hashlib.sha256(p.read_bytes()).hexdigest() for p in patches)])
+    stamp = TOOLKIT / STATE
+    if stamp.exists() and stamp.read_text(encoding="utf-8") == state:
+        return TOOLKIT
+    TOOLKIT.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=TOOLKIT.parent, prefix=".toolkit-") as folder:
+        new = Path(folder) / "toolkit"
+        shutil.copytree(SOURCE, new, ignore=shutil.ignore_patterns(".git", "docs", "__pycache__"))
+        for patch in patches:
+            apply(patch, new)
+        stamp.unlink(missing_ok=True)
+        synchronise(new, TOOLKIT)
+    stamp.write_text(state, encoding="utf-8")
+    return TOOLKIT
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        sys.exit(__doc__)
+    print(prepare())

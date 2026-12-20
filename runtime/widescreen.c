@@ -4,6 +4,7 @@
 
 #include <SDL3/SDL_atomic.h>
 
+#include "disc.h"
 #include "recomp_types.h"
 
 enum {
@@ -23,7 +24,7 @@ void widescreen_set(float aspect)
 
     SDL_SetAtomicInt(&changed, aspect != 0.0f);
     if (aspect == 0.0f)
-        aspect = FE_REFRESH == 50 ? 1.38f : 1.31f;
+        aspect = disc->refresh == 50 ? 1.38f : 1.31f;
     memcpy(&bits, &aspect, sizeof bits);
     SDL_SetAtomicInt(&current, (int)((bits & ~(uint32_t)MARK_BITS) | MARK));
 }

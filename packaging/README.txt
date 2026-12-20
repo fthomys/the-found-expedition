@@ -12,14 +12,14 @@ from a build of the source code, as described at
 https://github.com/fthomys/the-found-expedition
 
 Starting it
-  Windows  The Start menu entry of the installer, or the-found-expedition-usa.exe.
+  Windows  The Start menu entry of the installer, or the-found-expedition.exe.
            The program is not signed: if Windows SmartScreen stops it, choose
            "More info", then "Run anyway".
   macOS    Drag "The Found Expedition" into Applications. It is not signed: the
            first time, open it, then allow it under System Settings, Privacy &
            Security ("Open Anyway").
   Linux    The AppImage: make it executable (chmod +x) and start it. Or unpack
-           the .tar.gz anywhere and start the-found-expedition-usa in it.
+           the .tar.gz anywhere and start the-found-expedition in it.
 
 The licences of this program and of everything built into it are in the
 folder "licenses".

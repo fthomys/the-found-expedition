@@ -8,7 +8,7 @@
 #   make translate   only unpack and translate, into gen/
 #   make report      the numbers for docs/coverage.md
 #   make check       links, dashes and tracked files
-#   make clean       remove build/, make clean-gen removes gen/
+#   make clean       remove build/, make clean-gen removes gen/ with the libraries
 #
 # Put the image of your disc into orig/ first; several versions can lie side
 # by side. On Windows this works from any shell.
@@ -55,7 +55,7 @@ translate:
 	@$(BOX) $(PYTHON) tools/recompile.py $(if $(ISO),--iso "$(ISO)") $(GAME)
 
 run: all
-	$(BOX) "build/$(PRESET)/bin/the-found-expedition-$(PLAY)$(EXE)" --game orig/$(PLAY) $(ARGS)
+	$(BOX) "build/$(PRESET)/bin/the-found-expedition$(EXE)" --game orig/$(PLAY) $(ARGS)
 
 test: all
 	$(BOX) $(PYTHON) tools/run.py --preset $(PRESET) --seconds $(SECONDS) $(or $(GAME),$(VERSIONS)) $(ARGS)

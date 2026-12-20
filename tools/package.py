@@ -1,4 +1,4 @@
-"""Pack the built programs for players, as the CI does for the nightly and releases.
+"""Pack the built program for players, as the CI does for the nightly and releases.
 
     python tools/package.py nightly-20261220-abc1234       build/release into dist/
     python tools/package.py v0.1.0 --preset release
@@ -7,8 +7,8 @@ Windows: a folder and a zip; the CI makes the installer from the folder with Inn
 Setup (packaging/windows/installer.iss). Linux: a tar.gz, and an AppImage when
 APPIMAGETOOL names appimagetool. macOS: an app, in a DMG and in a zip.
 
-Nothing of the game goes in: the CI builds without a disc, and those programs only
-say so until the launcher translates the player's disc on their computer.
+Nothing of the game goes in: the program holds none, and the libraries with the
+translated code stay in gen/.
 """
 
 import argparse
@@ -28,9 +28,6 @@ ROOT = Path(__file__).resolve().parent.parent
 PACKAGING = ROOT / "packaging"
 NAME = "the-found-expedition"
 TITLE = "The Found Expedition"
-VERSIONS = ["germany", "europe", "usa"]
-# What a package starts until the launcher exists; without a game they all say the same.
-ENTRY = f"{NAME}-usa"
 SOURCE = "https://github.com/fthomys/the-found-expedition"
 
 
@@ -98,20 +95,18 @@ def write_licenses(folder, build):
         shutil.copyfile(source, folder / name)
 
 
-def programs(build):
-    suffix = ".exe" if system() == "windows" else ""
-    found = [build / "bin" / f"{NAME}-{version}{suffix}" for version in VERSIONS]
-    missing = [path for path in found if not path.is_file()]
-    if missing:
-        raise SystemExit(f"Not built: {', '.join(map(str, missing))}. Run tools/build.py first.")
-    return found
+def built_program(build):
+    path = build / "bin" / (NAME + (".exe" if system() == "windows" else ""))
+    if not path.is_file():
+        raise SystemExit(f"Not built: {path}. Run tools/build.py --program first.")
+    return path
 
 
 def stage(folder, build, version):
-    """The programs, the README and the licenses in one folder."""
+    """The program, the README and the licenses in one folder."""
     folder.mkdir(parents=True)
-    for program in programs(build):
-        shutil.copy2(program, folder / program.name)
+    program = built_program(build)
+    shutil.copy2(program, folder / program.name)
     (folder / "README.txt").write_text(filled("README.txt", VERSION=version), encoding="utf-8")
     write_licenses(folder / "licenses", build)
 
@@ -145,7 +140,7 @@ def pack_linux(dist, folder, base, version):
     shutil.copytree(folder, appdir / "usr" / "bin")
     run_script = appdir / "AppRun"
     run_script.write_text('#!/bin/sh\nhere="$(dirname "$(readlink -f "$0")")"\n'
-                          f'exec "$here/usr/bin/{ENTRY}" "$@"\n', encoding="utf-8")
+                          f'exec "$here/usr/bin/{NAME}" "$@"\n', encoding="utf-8")
     run_script.chmod(run_script.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
     shutil.copyfile(PACKAGING / "linux" / f"{NAME}.desktop", appdir / f"{NAME}.desktop")
     placeholder_icon(appdir / f"{NAME}.png")
@@ -171,8 +166,8 @@ def pack_macos(dist, folder, base, version):
         (shutil.copytree if item.is_dir() else shutil.copy2)(item, target / item.name)
     short = re.sub(r"[^0-9.]", "", version.split("-")[0].lstrip("v")) or "0.0.0"
     (contents / "Info.plist").write_text(
-        filled("macos/Info.plist", VERSION=version, SHORT_VERSION=short, EXECUTABLE=ENTRY,
-               MINIMUM=minimum_macos(contents / "MacOS" / ENTRY)), encoding="utf-8")
+        filled("macos/Info.plist", VERSION=version, SHORT_VERSION=short, EXECUTABLE=NAME,
+               MINIMUM=minimum_macos(contents / "MacOS" / NAME)), encoding="utf-8")
     run("codesign", "--force", "--deep", "--sign", "-", app)
 
     image = dist / "dmg"

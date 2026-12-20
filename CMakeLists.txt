@@ -17,8 +17,9 @@ if(RECOMP_ABI_CHECK)
 endif()
 
 add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX)
+# The game libraries find the guest's registers through this (patch 0011).
+add_compile_definitions(RECOMP_REGS_BLOCK=1)
 
-set(XBOXRECOMP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/xboxrecomp" CACHE PATH "The xboxrecomp toolkit")
 if(NOT WIN32)
     # The toolkit's sound, controllers and windows are SDL2 there, whose functions
     # have the same names as SDL3's: ours replace them (patch 0006).
@@ -41,12 +42,17 @@ set(RUNTIME_SOURCES
     runtime/crash.c
     runtime/credit.c
     runtime/d3d.c
+    runtime/disc.c
     runtime/files.c
     runtime/gamepads.c
     runtime/guest_threads.c
     runtime/imports.c
     runtime/sha256.c
+    runtime/library_host.c
     runtime/manual.c
+    runtime/manual_europe.c
+    runtime/manual_germany.c
+    runtime/manual_usa.c
     runtime/menu.c
     runtime/script.c
     runtime/startup.c
@@ -78,73 +84,39 @@ add_custom_target(version_info
         -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/WriteVersion.cmake
     BYPRODUCTS "${version_header}")
 
-# One program per translated version: their generated functions share names.
-set(VERSIONS germany europe usa)
-set(VERSIONS_FOUND "")
-foreach(version ${VERSIONS})
-    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/gen/${version}/src/recomp_funcs.h")
-        list(APPEND VERSIONS_FOUND ${version})
-    endif()
-endforeach()
-message(STATUS "Versions: ${VERSIONS_FOUND}")
-
-# Without any, as in the CI, the programs have our code and an empty place for the
-# game's: enough to compile, link and start, not to play.
-set(WITHOUT_GAME OFF)
-if(NOT VERSIONS_FOUND)
-    message(WARNING "No translated version in gen/. Run tools/recompile.py to get a game.")
-    set(WITHOUT_GAME ON)
-    set(VERSIONS_FOUND ${VERSIONS})
-endif()
-
-foreach(version ${VERSIONS_FOUND})
-    set(generated "${CMAKE_CURRENT_SOURCE_DIR}/gen/${version}/src")
-    if(WITHOUT_GAME)
-        set(generated "${TOOLKIT_DIR}/templates/runtime")
-        set(generated_sources runtime/no_game.c)
-    else()
-        file(GLOB generated_sources CONFIGURE_DEPENDS "${generated}/*.c")
-    endif()
-
+# What config/<version>.json says about each disc, for runtime/manual_<version>.c.
+set(constants "")
+foreach(version germany europe usa)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/config/${version}.json")
     file(READ "config/${version}.json" config)
-    string(JSON xbe_sha256 GET "${config}" xbe_sha256)
-    string(JSON refresh GET "${config}" refresh)
-
-    set(target the-found-expedition-${version})
-    add_executable(${target} ${RUNTIME_SOURCES} runtime/manual_${version}.c ${generated_sources})
-    target_compile_definitions(${target} PRIVATE
-        FE_VERSION="${version}"
-        FE_XBE_SHA256="${xbe_sha256}"
-        FE_REFRESH=${refresh}
-    )
-    if(WITHOUT_GAME)
-        target_compile_definitions(${target} PRIVATE FE_WITHOUT_GAME=1)
-    endif()
-    target_include_directories(${target} PRIVATE runtime "${generated}" ${TOOLKIT_DIR}/include
-        "${CMAKE_BINARY_DIR}/generated")
-    add_dependencies(${target} version_info)
-    target_link_libraries(${target} PRIVATE xboxrecomp SDL3::SDL3 glslang SPIRV
-        glslang-default-resource-limits spirv-cross-c)
-    if(WIN32)
-        target_link_libraries(${target} PRIVATE d3d11 d3dcompiler dxgi dxguid winmm dbghelp)
-    endif()
-    if(MSVC)
-        target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
-        target_compile_options(${target} PRIVATE /bigobj)
-        # /DEBUG: the crash report names the guest function from the pdb.
-        # The stack: guest calls nest host calls, and 1 MB is not enough.
-        target_link_options(${target} PRIVATE /DEBUG /OPT:REF /STACK:67108864)
-
-        if(WITHOUT_GAME)
-            continue()
-        endif()
-        # MSVC 19.52 never finishes optimising some functions, see config/<version>.json.
-        set(list "${CMAKE_CURRENT_SOURCE_DIR}/gen/${version}/unoptimized.txt")
-        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${list}")
-        file(STRINGS "${list}" unoptimized)
-        foreach(name ${unoptimized})
-            set_source_files_properties("${generated}/${name}" PROPERTIES
-                COMPILE_OPTIONS "/FI${CMAKE_CURRENT_SOURCE_DIR}/runtime/unoptimized.h")
-        endforeach()
-    endif()
+    string(TOUPPER ${version} upper)
+    foreach(key title xbe_sha256)
+        string(JSON value GET "${config}" ${key})
+        string(TOUPPER ${key} name)
+        string(APPEND constants "#define ${upper}_${name} \"${value}\"\n")
+    endforeach()
+    string(JSON value GET "${config}" refresh)
+    string(APPEND constants "#define ${upper}_REFRESH ${value}\n")
 endforeach()
+file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/generated/disc_constants.h" CONTENT "${constants}" @ONLY)
+
+# The program holds nothing of the game: it loads a library with the translated code
+# of the player's disc (tools/library.py).
+set(target the-found-expedition)
+add_executable(${target} ${RUNTIME_SOURCES})
+target_include_directories(${target} PRIVATE runtime "${TOOLKIT_DIR}/templates/runtime" ${TOOLKIT_DIR}/include
+    "${CMAKE_BINARY_DIR}/generated")
+add_dependencies(${target} version_info)
+target_link_libraries(${target} PRIVATE xboxrecomp SDL3::SDL3 glslang SPIRV
+    glslang-default-resource-limits spirv-cross-c)
+# Outside Windows the library takes g_recomp_regs from the program by name.
+set_target_properties(${target} PROPERTIES ENABLE_EXPORTS ON)
+if(WIN32)
+    target_link_libraries(${target} PRIVATE d3d11 d3dcompiler dxgi dxguid winmm dbghelp)
+endif()
+if(MSVC)
+    target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
+    # /DEBUG: the crash report names functions from the pdb.
+    # The stack: guest calls nest host calls, and 1 MB is not enough.
+    target_link_options(${target} PRIVATE /DEBUG /OPT:REF /STACK:67108864)
+endif()

@@ -18,8 +18,8 @@ make deps
 
 | System | Needed before | What it installs |
 |---|---|---|
-| Windows | Python 3.10 or newer, GNU Make, Visual Studio 2022 or newer with "Desktop development with C++" | the Python package `capstone`; says so if Visual Studio is missing |
-| Linux | Python 3.10 or newer, GNU Make, Git | the compiler, CMake, Ninja and the headers for the toolkit and SDL3, as far as they are missing, with the package manager of Debian, Ubuntu, Fedora or Arch; `capstone` in `.venv`, and a newer CMake there if the system's is older than 3.28 |
+| Windows | Python 3.10 or newer, GNU Make, Visual Studio 2022 or newer with "Desktop development with C++" and "C++ Clang tools for Windows" | the Python package `capstone`; says so if a part of Visual Studio is missing |
+| Linux | Python 3.10 or newer, GNU Make, Git | the compilers, CMake, Ninja and the headers for the toolkit and SDL3, as far as they are missing, with the package manager of Debian, Ubuntu, Fedora or Arch; `capstone` in `.venv`, and a newer CMake there if the system's is older than 3.28 |
 | Read-only Linux: Aurora, Bazzite, Silverblue, SteamOS, openSUSE Aeon and others | Distrobox; many bring it along, Silverblue does not | only `capstone` in `.venv` if every package is there already; otherwise a container `the-found-expedition` with the packages of Fedora, and `make` and `make run` then work in it by themselves |
 | macOS | Xcode's command line tools, Python 3.10 or newer, Homebrew | CMake, Ninja and OpenSSL; `capstone` in `.venv`. The build takes OpenSSL from Homebrew's link in `opt/`, which a Homebrew update leaves in place |
 
@@ -52,21 +52,29 @@ the toolkit is doing; from the second time on it also says how long the step
 took last time. The full log is `gen/<version>/recompile.log`.
 
 `make` calls `tools/recompile.py` and `tools/build.py`, which work without
-it as well. `build.py` finds Visual Studio by itself, so any shell will do.
-The programs are `build/<preset>/bin/the-found-expedition-<version>`.
+it as well. `build.py` finds Visual Studio by itself, so any shell will do. It
+makes the program, `build/<preset>/bin/the-found-expedition`, with the system's
+compiler, and through `tools/library.py` a library with the code of each disc,
+`gen/<version>/game.dll` (`.so`, `.dylib`), with clang. Three quarters of the cores
+are used unless `JOBS` says otherwise.
 
-On a 16-thread machine, `make` takes nine minutes from a fresh clone to one
-finished version. Translating all three takes about four and a half of them,
-and the generated code is 114 MB of C per version. After a new hook in
-`runtime/manual_<version>.c` all three take two minutes: the translation runs
-again, but only the files with the hooked functions are compiled. A change
-elsewhere in `runtime/` takes seconds.
+On a 16-thread machine, translating all three versions takes about four and a half
+minutes. The generated code is 114 MB of C per version, and compiling it takes 50
+seconds. After a new hook in `runtime/manual_<version>.c` only the sorting runs again,
+14 seconds, and the file with the hooked function is compiled. A change elsewhere in
+`runtime/` takes seconds.
 
-Without a translated disc the same build makes programs that hold only our code and
-the toolkit (`runtime/no_game.c`); started, they say in a window that the build holds
-no game. The CI (`.github/workflows/build.yml`) builds them on Linux, Windows and
-macOS with every push and every night, starts them with `--help`, and packs them with
-`tools/package.py`:
+`tools/prepare.py` does all of it for one disc image and prints how far it is, for the
+launcher. With `--home DIR` the disc and the code go into another folder:
+
+```
+python tools/prepare.py "path/to/disc.iso" --home build/runs/home
+```
+
+The program is the same with and without a disc; started without one, it says so in a
+window. The CI (`.github/workflows/build.yml`) builds it with `build.py --program` on
+Linux, Windows and macOS with every push and every night, starts it with `--help`, and
+packs it with `tools/package.py`:
 
 | System | Packages |
 |---|---|
@@ -87,7 +95,8 @@ make run GAME=germany ARGS="--window-size 3 --anti-aliasing 8"
 
 | Option | Meaning |
 |---|---|
-| `--game DIR` | the unpacked disc, the folder with `default.xbe`; default `orig/<version>` |
+| `--game DIR` | the unpacked disc, the folder with `default.xbe`; default the first in `orig/` |
+| `--library FILE` | the translated code of that disc; default `gen/<version>/game.dll` (`.so`, `.dylib`) |
 | `--user-dir DIR` | saved games and cache; default `%LOCALAPPDATA%\The Found Expedition`, `~/Library/Application Support/The Found Expedition` or `~/.local/share/the-found-expedition` |
 | `--headless` | no window |
 | `--mute` | no sound |
@@ -166,6 +175,13 @@ program, at the size it was drawn:
 python tools/compare_options.py usa a05 "--original-picture 1" "--render-scale 3" --crop 180,20,120,110
 ```
 
+`tools/speed.py` runs two builds of the program in turns and compares frame rate and
+processor time:
+
+```
+python tools/speed.py usa a05 --against build/old/the-found-expedition.exe --hz 1000
+```
+
 Buttons are pressed with the toolkit's `RECOMP_PAD_SCRIPT`, such as
 `--env "RECOMP_PAD_SCRIPT=6000:start,10000:down"`. The title screen is there two
 seconds after the start; with `--quick-start 0` the films come first, which takes
@@ -202,6 +218,7 @@ The pictures show the game's artwork: look at them, never commit them.
 | `[ICALL] target ... is not code` | a null or broken function pointer | find who should have set it: `RECOMP_WATCH=<address>` |
 | `[UNIMPL]` | an instruction without translation was reached | check that it is code at all, then report it to the toolkit |
 | `[CRASH]` | a bad memory access, with guest function and call chain | look the function up in `gen/<version>/analysis/disasm/asm/` |
+| `the game library has no hook at` | `runtime/manual_<version>.c` has a hook the library was made without | `make` |
 | nothing more | the game waits for something | `tools/run.py <version> --threads 10` shows where every thread stands |
 
 On Linux there is no `--dump-threads` yet, `gdb` shows the stacks instead. The

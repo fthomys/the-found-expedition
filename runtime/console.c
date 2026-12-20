@@ -1,6 +1,7 @@
 /* The TV standard of the console the game runs on. The toolkit always reports an
  * American one, which the European discs do not start on. */
 
+#include "disc.h"
 #include "imports.h"
 
 enum {
@@ -11,7 +12,10 @@ enum {
     PAL_I_50HZ = 0x00800300,
 };
 
-static const uint32_t video_standard = FE_REFRESH == 50 ? PAL_I_50HZ : NTSC_M_60HZ;
+static uint32_t video_standard(void)
+{
+    return disc->refresh == 50 ? PAL_I_50HZ : NTSC_M_60HZ;
+}
 
 void on_av_send_tv_encoder_option(void)
 {
@@ -22,7 +26,7 @@ void on_av_send_tv_encoder_option(void)
         recomp_lookup_kernel(IMPORT_AV_SEND_TV_ENCODER_OPTION)();
         return;
     }
-    MEM32(result) = video_standard | PACK_HDTV;
+    MEM32(result) = video_standard() | PACK_HDTV;
     g_esp += 4 + 4 * 4;
 }
 
@@ -38,7 +42,7 @@ void on_ex_query_non_volatile_setting(void)
         recomp_lookup_kernel(IMPORT_EX_QUERY_NON_VOLATILE_SETTING)();
         return;
     }
-    MEM32(value) = video_standard;
+    MEM32(value) = video_standard();
     if (type)
         MEM32(type) = 4;
     if (written)

@@ -5,8 +5,6 @@
 
 #include <xbox/xboxrecomp.h>
 
-extern RECOMP_TLS uint32_t g_eax, g_ecx, g_edx, g_esp;
-extern RECOMP_TLS uint32_t g_ebx, g_esi, g_edi;
 extern ptrdiff_t g_xbox_mem_offset;
 extern volatile uint32_t g_icall_trace[16];
 extern volatile uint32_t g_icall_trace_idx;
@@ -54,6 +52,12 @@ static void print_host_stack(CONTEXT context)
     };
     DWORD64 offset;
 
+    /* After a call to nowhere the caller is all there is to find. */
+    if (!context.Rip) {
+        context.Rip = frame.AddrPC.Offset = *(const DWORD64 *)context.Rsp;
+        context.Rsp += 8;
+        frame.AddrStack.Offset = context.Rsp;
+    }
     symbol.info.SizeOfStruct = sizeof(SYMBOL_INFO);
     symbol.info.MaxNameLen = 255;
     for (int i = 0; i < 16; i++) {
@@ -92,7 +96,7 @@ static LONG CALLBACK on_exception(PEXCEPTION_POINTERS info)
         return EXCEPTION_CONTINUE_SEARCH;
 
     fprintf(stderr, "[CRASH] %s of guest address %08llX (host %p)\n",
-            record->ExceptionInformation[0] ? "write" : "read",
+            record->ExceptionInformation[0] == 8 ? "call" : record->ExceptionInformation[0] ? "write" : "read",
             (unsigned long long)(fault - (uintptr_t)g_xbox_mem_offset), (void *)fault);
     print_host_stack(*info->ContextRecord);
     crash_print_guest_state();

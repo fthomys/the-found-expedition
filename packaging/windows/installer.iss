@@ -11,7 +11,7 @@
 #ifndef Output
   #define Output "..\..\dist"
 #endif
-#define Program "the-found-expedition-usa.exe"
+#define Program "the-found-expedition.exe"
 
 [Setup]
 AppId={{6F1C2B7E-3D4A-4E8B-9A51-7C2E0D9B4F18}

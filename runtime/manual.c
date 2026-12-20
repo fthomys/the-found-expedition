@@ -51,6 +51,15 @@ void recomp_icall_not_code_log(uint32_t va)
         crash_print_calls();
 }
 
+/* A direct call to an address where the analysis found no function. */
+void manual_unresolved(uint32_t va)
+{
+    uint64_t hits = seen(va);
+
+    if (hits)
+        fprintf(stderr, "[STUB] unresolved 0x%08X reached %llu times\n", va, (unsigned long long)hits);
+}
+
 void recomp_unimpl(const char *text, uint32_t va)
 {
     const char *trap = getenv("RECOMP_UNIMPL_TRAP");

@@ -2,7 +2,7 @@
 
 Static recompilation of *Pitfall: The Lost Expedition* for the original
 Xbox (`default.xbe`, x86, XDK 5659): the game's machine code is translated
-to C on the player's machine and linked with a native runtime. Start with
+to C on the player's machine and loaded by a native program. Start with
 `docs/README.md`; the rules for changes are in `CONTRIBUTING.md`.
 
 @.claude/memory/MEMORY.md
@@ -82,7 +82,7 @@ committing. Personal preferences and paths of one machine stay out of it.
 ```
 python tools/recompile.py                    # unpack the discs in orig/ and translate all versions
 python tools/recompile.py germany --from disasm   # again after a new seed
-python tools/build.py germany                # build/release/bin/the-found-expedition-germany
+python tools/build.py germany                # build/release/bin/the-found-expedition and gen/germany/game.dll
 python tools/run.py germany --seconds 60     # a run with log, frame dumps and a summary
 python tools/coverage.py                     # the tables of docs/coverage.md
 ```

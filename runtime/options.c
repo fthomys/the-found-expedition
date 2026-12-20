@@ -6,7 +6,16 @@
 
 #include <SDL3/SDL_filesystem.h>
 
+#include "disc.h"
 #include "settings.h"
+
+#if defined(_WIN32)
+#define LIBRARY_SUFFIX ".dll"
+#elif defined(__APPLE__)
+#define LIBRARY_SUFFIX ".dylib"
+#else
+#define LIBRARY_SUFFIX ".so"
+#endif
 
 static void set_default(const char *name, const char *value)
 {
@@ -56,7 +65,8 @@ static void use_default_user_dir(Options *o)
 static void usage(const char *program)
 {
     printf("Usage: %s [options]\n\n"
-           "  --game DIR       unpacked disc, the folder with default.xbe (orig/%s)\n"
+           "  --game DIR       unpacked disc, the folder with default.xbe; the first in orig/ when left out\n"
+           "  --library FILE   the translated code of that disc (gen/<version>/game" LIBRARY_SUFFIX ")\n"
            "  --user-dir DIR   saved games and cache\n"
            "  --headless       no window\n"
            "  --mute           no sound\n"
@@ -75,7 +85,7 @@ static void usage(const char *program)
            "  --anti-aliasing N  smooth edges with 2, 4 or 8 samples a pixel, 1 is off\n"
            "  --anisotropy N   textures stay sharp at an angle, 2 to 16, 1 is off\n"
            "  --quick-start N  0 for the legal notice, the logos and the film of 2004 first\n",
-           program, FE_VERSION);
+           program);
 }
 
 /* The runtime reads its switches from the environment. A variable the player
@@ -91,7 +101,6 @@ static void apply_runtime_defaults(const Options *o)
     /* Direct3D asks to be woken through software methods, which interrupt. */
     set_default("RECOMP_PGRAPH_TRAP", "1");
     set_default("RECOMP_VBLANK", "paced");
-    set_default("RECOMP_VBLANK_HZ", FE_REFRESH == 50 ? "50" : "60");
     set_default("RECOMP_AC97_READY", "1");
     set_default("RECOMP_USB", "1");
     /* The XDK's multimedia timer builds its wake-up event by hand. */
@@ -124,6 +133,13 @@ static int override(const char *arg, const char *value)
     return 1;
 }
 
+void options_use_disc(Options *o)
+{
+    set_default("RECOMP_VBLANK_HZ", disc->refresh == 50 ? "50" : "60");
+    if (!o->library[0])
+        snprintf(o->library, sizeof o->library, "gen/%s/game" LIBRARY_SUFFIX, disc->name);
+}
+
 void options_use_software(void)
 {
     char size[12];
@@ -137,7 +153,6 @@ void options_use_software(void)
 int options_parse(Options *o, int argc, char **argv)
 {
     memset(o, 0, sizeof *o);
-    snprintf(o->game_dir, sizeof o->game_dir, "orig/%s", FE_VERSION);
 
     for (int i = 1; i < argc; i++) {
         const char *arg = argv[i];
@@ -152,6 +167,9 @@ int options_parse(Options *o, int argc, char **argv)
             return 0;
         } else if (value && !strcmp(arg, "--game")) {
             snprintf(o->game_dir, sizeof o->game_dir, "%s", value);
+            i++;
+        } else if (value && !strcmp(arg, "--library")) {
+            snprintf(o->library, sizeof o->library, "%s", value);
             i++;
         } else if (value && !strcmp(arg, "--user-dir")) {
             snprintf(o->user_dir, sizeof o->user_dir, "%s", value);

@@ -5,8 +5,5 @@
   "xbe_version": 1,
   "region": "North America",
   "entry_point": "0x00163E3B",
-  "refresh": 60,
-  "unoptimized": [
-    "0x00349A36"
-  ]
+  "refresh": 60
 }

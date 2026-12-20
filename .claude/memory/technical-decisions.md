@@ -5,9 +5,16 @@ metadata:
   type: project
 ---
 
-- One program per disc. The generated functions are named after their
-  addresses, so two versions cannot be linked together; the launcher will
-  pick the program.
+- One program for all discs and a library with the translated code of each.
+  The generated functions are named after their addresses, so two versions
+  cannot be linked together. Updates bring only the program, and players
+  do not wait for the compiler again.
+- The library uses no C library and no headers of the system: the package
+  then needs a compiler but no Windows or Apple SDK, which we may not ship.
+  It is clang on every system, so that the code under test is the code
+  players get.
+- Hooks go in when the translated code is sorted, not in the translator. A
+  new hook used to cost a whole translation.
 - The disassembler runs over every code section, not with `--text-only`
   as the toolkit's guide says. D3D, XGRPH, DSOUND, XMV and XPP are
   sections of their own in this game, and `--text-only` drops them.
@@ -21,7 +28,7 @@ metadata:
   two different discs together would fail much later and unclearly.
 - `xboxrecomp/` stays an unmodified submodule, so updates remain a
   checkout of a newer tag. Fixes to it are patches in
-  `patches/xboxrecomp/`, applied to a copy in the build folder. Kernel
+  `patches/xboxrecomp/`, applied to a copy in `build/toolkit`. Kernel
   answers that only this game needs are in `runtime/imports.c` instead.
 - The renderer uses SDL3's GPU interface, not OpenGL (deprecated on macOS)
   and not Vulkan directly (macOS would need a translation layer, and it is

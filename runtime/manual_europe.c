@@ -1,106 +1,79 @@
 #include "credit.h"
 #include "d3d.h"
-#include "imports.h"
+#include "disc.h"
+#include "disc_constants.h"
+#include "library_host.h"
 #include "manual.h"
 #include "menu.h"
 #include "script.h"
 #include "startup.h"
 #include "widescreen.h"
 
-/* Direct3D calls this with its device right after it made the GPU semaphore. */
-void sub_0036E4D0_enter(void)
-{
-    d3d_semaphore_created(g_ecx);
-}
-
 static const MenuAddresses menu = {
     .hash_name = 0x0030A140, .read_value = 0x002AEBA0, .write_value = 0x002AEC60, .values = 0x00480E50,
     .ink = 0x0047FB00, .ink_alpha = 0x004603F4
 };
 
-/* The end of a frame in the main loop. */
-void sub_00279A00_enter(void)
-{
-    script_run_calls();
-    menu_frame(&menu);
-}
-
-/* The shape of the screen, width over height. */
-void sub_002B1210(void)
-{
-    widescreen_answer();
-}
-
-void sub_0029E5A0_enter(void)
-{
-    widescreen_projection_set();
-}
-
-void sub_0028C820_enter(void)
-{
-    widescreen_projection_set();
-}
-
-void sub_0028C6D0_enter(void)
-{
-    widescreen_camera_used(0x0028C820);
-}
-
-void sub_00290840(void)
-{
-    menu_find_record();
-}
-
-void sub_002AF100(void)
-{
-    menu_read_value(&menu);
-}
-
-void sub_002AF1A0(void)
-{
-    menu_write_value(&menu);
-}
-
-void sub_0012AA40_enter(void)
-{
-    menu_choice_made();
-}
-
-void sub_000D9C70_enter(void)
-{
-    menu_command();
-}
-
-void sub_000C6020_enter(void)
-{
-    startup_step();
-}
-
-void sub_0006C1A0_enter(void)
-{
-    startup_title();
-}
-
-/* Built without a game there is no body to wrap. */
-#ifndef FE_WITHOUT_GAME
 static const CreditAddresses credit = {
     .draw = 0x002B09E0, .set_size = 0x002AFDE0, .rebind = 0x002AFFD0,
     .measure = 0x002B0760, .screen = 0x00480F60
 };
 
-extern void sub_0006C860_gen(void);
+/* Direct3D calls this with its device right after it made the GPU semaphore. */
+static void device_made(void)
+{
+    d3d_semaphore_created(g_ecx);
+}
+
+/* In the main loop. */
+static void frame_ends(void)
+{
+    script_run_calls();
+    menu_frame(&menu);
+}
+
+static void camera_used(void)
+{
+    widescreen_camera_used(0x0028C820);
+}
+
+static void read_menu_value(void)
+{
+    menu_read_value(&menu);
+}
+
+static void write_menu_value(void)
+{
+    menu_write_value(&menu);
+}
 
 /* The title screen draws itself and the main menu; the credit goes on top. */
-void sub_0006C860(void)
+static void draw_title(void)
 {
     const uint32_t title = g_ecx, context = MEM32(g_esp + 4);
 
-    sub_0006C860_gen();
+    library_original(0x0006C860);
     credit_draw(&credit, title, context);
 }
-#endif
 
-recomp_func_t recomp_lookup_manual(uint32_t va)
-{
-    return imports_lookup(va);
-}
+static const DiscHook hooks[] = {
+    HOOK_ENTER(0x0036E4D0, device_made),
+    HOOK_ENTER(0x00279A00, frame_ends),
+    HOOK_REPLACE(0x002B1210, widescreen_answer),
+    HOOK_ENTER(0x0029E5A0, widescreen_projection_set),
+    HOOK_ENTER(0x0028C820, widescreen_projection_set),
+    HOOK_ENTER(0x0028C6D0, camera_used),
+    HOOK_REPLACE(0x00290840, menu_find_record),
+    HOOK_REPLACE(0x002AF100, read_menu_value),
+    HOOK_REPLACE(0x002AF1A0, write_menu_value),
+    HOOK_ENTER(0x0012AA40, menu_choice_made),
+    HOOK_ENTER(0x000D9C70, menu_command),
+    HOOK_ENTER(0x000C6020, startup_step),
+    HOOK_ENTER(0x0006C1A0, startup_title),
+    HOOK_REPLACE(0x0006C860, draw_title),
+};
+
+const Disc disc_europe = {
+    "europe", EUROPE_TITLE, EUROPE_XBE_SHA256, EUROPE_REFRESH, 0,
+    hooks, sizeof hooks / sizeof *hooks
+};

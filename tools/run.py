@@ -94,11 +94,12 @@ def append_line(path, line):
         out.write(line + "\n")
 
 
-def start(version, folder, options=(), env=(), preset="release", hidden=True):
+def start(version, folder, options=(), env=(), preset="release", hidden=True, program=None):
     """Start the program with its log on stdout, and saves and pictures in `folder`."""
-    program = ROOT / "build" / preset / "bin" / f"the-found-expedition-{version}"
-    if sys.platform == "win32":
-        program = program.with_suffix(".exe")
+    if not program:
+        program = ROOT / "build" / preset / "bin" / "the-found-expedition"
+        if sys.platform == "win32":
+            program = program.with_suffix(".exe")
     command = [program, "--game", ROOT / "orig" / version, "--user-dir", folder / "user",
                "--shots", folder, *options]
     if hidden:

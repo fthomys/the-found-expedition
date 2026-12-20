@@ -64,10 +64,9 @@ the order.
 
 The first early build, with a plain square as its icon:
 
-- [ ] The translated code as a library of its own, built once per disc, and our
-      code as a program, ready to run. An update then brings only the program.
-      Adding a hook must not change the translated code any more (it costs a new
-      translation today)
+- [x] The translated code as a library of its own, built once per disc, and our
+      code as a program, ready to run. An update then brings only the program, and
+      a new hook compiles two files. Not tried on Linux and macOS yet
 - [ ] A compiler and the translator in the package, so players install nothing else
 - [ ] A launcher that takes the player's disc image, recognises the
       version and translates it on their machine. It comes first at every start

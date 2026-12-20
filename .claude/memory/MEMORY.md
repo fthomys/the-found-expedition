@@ -1,5 +1,5 @@
 - [Project overview](project-overview.md): what The Found Expedition is, and the owner's standing decisions with their reasons
-- [Technical decisions](technical-decisions.md): one program per disc, library sections, register-level hardware, untouched submodule
+- [Technical decisions](technical-decisions.md): one program and a library per disc, library sections, register-level hardware, untouched submodule
 - [Short commits, often](feedback-commits.md): some words, no body or trailers, one related change each, straight onto main, except youre a external contributer, then normal branch and pr
 - [Writing style](feedback-writing.md): comments only for what the code does not show, plain docs, no em or en dashes
 - [Tools in tools/](feedback-tools.md): development tools are kept in the repo, not thrown away

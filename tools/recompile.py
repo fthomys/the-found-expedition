@@ -17,24 +17,27 @@ import concurrent.futures
 import hashlib
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-from arrange_code import arrange
+from arrange_code import arrange, read_hooks
 from progress import Board
+from toolkit import HOME, PATCHES, commit, prepare
 
 ROOT = Path(__file__).resolve().parent.parent
-TOOLKIT = ROOT / "xboxrecomp"
-ORIG = ROOT / "orig"
-GEN = ROOT / "gen"
+ORIG = HOME / "orig"
+GEN = HOME / "gen"
 CONFIG = ROOT / "config"
 
-STAGES = ["parse", "disasm", "func_id", "abi", "recomp"]
-TITLES = ["Parsing", "Disassembly", "Function ID", "Calling conventions", "Writing C code"]
+STAGES = ["parse", "disasm", "func_id", "abi", "recomp", "arrange"]
+TITLES = ["Parsing", "Disassembly", "Function ID", "Calling conventions", "Writing C code", "Sorting it"]
+
+
+class UnknownDisc(SystemExit):
+    """A disc image whose default.xbe is none of ours."""
 
 
 def load_configs():
@@ -60,16 +63,16 @@ def identify(xbe, configs):
         if config["xbe_sha256"] == digest:
             return name
     known = ", ".join(c["title"] for c in configs.values())
-    raise SystemExit(f"{xbe}: unknown default.xbe (sha256 {digest}).\nSupported: {known}")
+    raise UnknownDisc(f"{xbe}: unknown default.xbe (sha256 {digest}).\nSupported: {known}")
 
 
 def toolkit(args, log):
-    """Run one toolkit module from inside the submodule, where its package lives."""
+    """Run one toolkit module from inside its patched copy, where its package lives."""
     with open(log, "a", encoding="utf-8", errors="replace") as out:
         out.write(f"$ python -m {' '.join(map(str, args))}\n")
         out.flush()
         # Unbuffered, because the live lines read this log.
-        result = subprocess.run([sys.executable, "-m", *map(str, args)], cwd=TOOLKIT,
+        result = subprocess.run([sys.executable, "-m", *map(str, args)], cwd=prepare(),
                                 env={**os.environ, "PYTHONUNBUFFERED": "1"},
                                 stdout=out, stderr=subprocess.STDOUT)
     if result.returncode:
@@ -77,34 +80,51 @@ def toolkit(args, log):
         raise RuntimeError(f"{args[0]} failed, see {log}\n" + "\n".join(tail))
 
 
+def recognise(iso, configs):
+    """Which version a disc image holds."""
+    with tempfile.TemporaryDirectory(dir=ORIG, prefix=".probe-") as probe:
+        toolkit(["tools.xiso", "get", iso, "default.xbe", "-o", probe], Path(probe) / "log.txt")
+        return identify(Path(probe) / "default.xbe", configs)
+
+
+def partial_folder(version):
+    return ORIG / f".unpacking-{version}"
+
+
+def unpack(iso, version):
+    """Unpack a disc image into orig/<version>/, which is there only when it is complete."""
+    partial = partial_folder(version)
+    shutil.rmtree(partial, ignore_errors=True)
+    toolkit(["tools.xiso", "unpack", iso, "-o", partial], GEN / f"{version}-unpack.log")
+    shutil.rmtree(ORIG / version, ignore_errors=True)
+    partial.rename(ORIG / version)
+
+
 def import_iso(iso, configs, board):
     """Unpack a disc image into orig/<version>/ and return the version."""
     ORIG.mkdir(exist_ok=True)
     board.step("disc", f"Reading {Path(iso).name}")
-    with tempfile.TemporaryDirectory(dir=ORIG, prefix=".probe-") as probe:
-        toolkit(["tools.xiso", "get", iso, "default.xbe", "-o", probe], Path(probe) / "log.txt")
-        version = identify(Path(probe) / "default.xbe", configs)
+    version = recognise(iso, configs)
     board.finished("disc", f"Reading {Path(iso).name}")
-    target = ORIG / version
-    if not (target / "default.xbe").exists():
+    if not (ORIG / version / "default.xbe").exists():
         GEN.mkdir(exist_ok=True)
         board.step(version, "Unpacking the disc")
-        toolkit(["tools.xiso", "unpack", iso, "-o", target], GEN / f"{version}-unpack.log")
+        unpack(iso, version)
         board.finished(version, "Unpacking the disc")
     return version
 
 
 def stage_keys(version):
     """What each stage's result depends on, as one hash per stage."""
-    commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=TOOLKIT,
-                            capture_output=True, text=True).stdout.strip()
     seeds = "".join(p.read_text(encoding="utf-8") for p in seed_files(version))
-    # Only which functions are written by hand matters to the translator, not how.
-    manual = (ROOT / "runtime" / f"manual_{version}.c").read_text(encoding="utf-8")
-    overrides = " ".join(sorted(set(re.findall(r"sub_[0-9A-F]{8}\w*", manual))))
-    analysis = hashlib.sha256((commit + version + seeds).encode()).hexdigest()
-    recomp = hashlib.sha256((analysis + overrides + "arranged").encode()).hexdigest()
-    return {stage: recomp if stage == "recomp" else analysis for stage in STAGES}
+    fixes = "".join(text for path in sorted(PATCHES.glob("*.patch"))
+                    if "+++ b/tools/" in (text := path.read_text(encoding="utf-8")))
+    analysis = hashlib.sha256((commit() + version + seeds + fixes).encode()).hexdigest()
+    own = (ROOT / "tools" / "arrange_code.py").read_text(encoding="utf-8")
+    arranged = f"{analysis} {sorted(read_hooks(version).items())} {own}"
+    return {**dict.fromkeys(STAGES, analysis),
+            "recomp": hashlib.sha256(f"{analysis} without hooks".encode()).hexdigest(),
+            "arrange": hashlib.sha256(arranged.encode()).hexdigest()}
 
 
 def seed_files(version):
@@ -112,17 +132,7 @@ def seed_files(version):
             if (path := CONFIG / name).exists()]
 
 
-def list_unoptimized(version, config):
-    """Name the generated files CMake has to build without optimisation."""
-    wanted = [f"void sub_{int(va, 16):08X}(void)\n{{" for va in config.get("unoptimized", [])]
-    files = [path.name for path in sorted((GEN / version / "src").glob("code_*.c"))
-             if any(head in path.read_text(encoding="utf-8") for head in wanted)]
-    if len(files) < len(wanted):
-        raise RuntimeError(f"config/{version}.json lists an unoptimized function that does not exist")
-    (GEN / version / "unoptimized.txt").write_text("\n".join(files), encoding="utf-8")
-
-
-def recompile(version, config, first_stage, board):
+def recompile(version, first_stage, board):
     xbe = ORIG / version / "default.xbe"
     out = GEN / version
     work = out / "analysis"
@@ -145,7 +155,6 @@ def recompile(version, config, first_stage, board):
         "recomp": ["tools.recomp", xbe, "--all", "--split", "250", "--gen-dir", work / "code",
                    "--output-dir", work / "recomp", "--disasm-dir", disasm,
                    "--func-id-dir", func_id, "--abi-dir", abi,
-                   "--exclude-manual", ROOT / "runtime" / f"manual_{version}.c",
                    "--game-name", "Pitfall: The Lost Expedition"],
     }
     stamp = out / "stamp.json"
@@ -165,17 +174,14 @@ def recompile(version, config, first_stage, board):
         stamp.write_text(json.dumps(done, indent=2), encoding="utf-8")
         if stage == "recomp":
             shutil.rmtree(work / "code", ignore_errors=True)
-        toolkit(commands[stage], log)
-        if stage == "recomp":
-            arrange(work / "code", out / "src")
+        if stage == "arrange":
+            arrange(work / "code", out / "src", version)
+        else:
+            toolkit(commands[stage], log)
         done[stage] = keys[stage]
         stamp.write_text(json.dumps(done, indent=2), encoding="utf-8")
         times[stage] = round(board.finished(version, title))
         times_file.write_text(json.dumps(times, indent=2), encoding="utf-8")
-    listed = out / "unoptimized.txt"
-    if first < len(STAGES) or not listed.exists() or \
-            listed.stat().st_mtime < (CONFIG / f"{version}.json").stat().st_mtime:
-        list_unoptimized(version, config)
 
 
 def translate(args, configs, board):
@@ -199,7 +205,7 @@ def translate(args, configs, board):
 
     failed = False
     with concurrent.futures.ThreadPoolExecutor(len(versions)) as pool:
-        jobs = {pool.submit(recompile, v, configs[v], args.first_stage, board): v
+        jobs = {pool.submit(recompile, v, args.first_stage, board): v
                 for v in versions}
         for job in concurrent.futures.as_completed(jobs):
             try:
@@ -219,6 +225,7 @@ def main():
     parser.add_argument("--from", dest="first_stage", choices=STAGES)
     args = parser.parse_args()
 
+    prepare()
     configs = load_configs()
     unknown = set(args.versions) - set(configs)
     if unknown:

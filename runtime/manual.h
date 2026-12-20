@@ -6,8 +6,7 @@
 
 #include "recomp_types.h"
 
-/* Hand-written replacements for guest functions, looked up before the generated
- * dispatch table. One file per version, because the addresses differ. */
-recomp_func_t recomp_lookup_manual(uint32_t va);
+/* What the translated code reports when it cannot go on as the game would. */
+void manual_unresolved(uint32_t va);
 
 #endif
