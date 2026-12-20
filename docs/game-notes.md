@@ -314,6 +314,13 @@ His things are named in `InventoryItemNames` of the data set `ui`: `canteen`, `e
 `a55` (Jungle Trail) has the scorpions, the bats, and a web that the torch burns
 (`BWebTorchSensor01`).
 
+A dark cave is dark because the game leaves out what the torch does not reach. With the
+torch burning in `c09` (Crystal Cavern) a frame has 37 more draws: the pieces of cave around
+Harry, drawn with a vertex program that is used for nothing else, without blending and
+without a texture for the light. Their constant c10 was (3.14, -5.65, -1.17, 0.0333), c3
+(0.1, 0.1, 0.1) and c4 (0.45, 0.45, 0.45). `HarryQueueInventoryItem` with `emptyhands` puts
+the torch away, with `torch` takes it out again.
+
 ## Scripts
 
 The levels run on scripts (3,584 of them in `scripts.arc`). 953 functions
