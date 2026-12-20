@@ -134,6 +134,9 @@ def copy_clang(source, target):
         library = path.suffix == ".dll" and not path.name.startswith(NOT_OF_CLANG)
         if stem in ("clang", *linkers) or stem.removeprefix("clang-").isdigit() or library:
             shutil.copy2(path, target / "bin" / path.name, follow_symlinks=False)
+    # One program under several names. The one clang asks for on a Mac is left out of llvm-mingw.
+    if sys.platform == "darwin" and not (target / "bin" / "ld64.lld").exists():
+        (target / "bin" / "ld64.lld").symlink_to("ld.lld")
     for pattern in ("*.so*", "*.dylib"):
         for path in (source / "lib").glob(pattern):
             if path.name.startswith(NOT_OF_CLANG):
