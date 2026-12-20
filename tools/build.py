@@ -40,7 +40,8 @@ def main():
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("versions", nargs="*")
     parser.add_argument("--preset", default="release")
-    parser.add_argument("-j", "--jobs", type=int, default=max(1, (os.cpu_count() or 4) - 2))
+    parser.add_argument("-j", "--jobs", type=int, default=max(1, (os.cpu_count() or 4) * 3 // 4),
+                        help="compilers at once (default: three quarters of the cores)")
     parser.add_argument("-D", dest="settings", action="append", default=[], metavar="NAME=VALUE")
     args = parser.parse_args()
 

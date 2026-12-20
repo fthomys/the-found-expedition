@@ -16,6 +16,7 @@ Decided on 2026-12-20, the first early build, instead of everything at once as s
 - In it: choosing a disc image, translating with progress, several discs side by side with a choice (which is the choice of language too), playing, window or full screen, opening the folder of the saved games, Discord, and updates through the launcher.
 - Right after it: backing up and restoring saved games, recognising and choosing the monitor, resolution.
 - The icon stays the plain square for now.
+- Whatever runs on several cores takes three quarters of them, in the launcher and in our tools, so that the PC stays usable meanwhile.
 
 Measured on the 16-thread PC, one version from the disc image to the finished program: 266 s to unpack and translate (158 s of it the disassembly, 96 s writing the C code, both on one core), 191 s to compile with Visual Studio and 14 jobs. clang 22 with 8 jobs, worked out from 9 % of the files: about 115 s with `-O1`, 160 s with `-O2`, 55 s with `-O0`; it has no trouble with the function MSVC never finishes. A slower machine waits much longer.
 
