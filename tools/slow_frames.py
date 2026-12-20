@@ -21,7 +21,7 @@ import time
 
 from levels import Session
 from resource_names import name_hash
-from run import ROOT, append_line, write_png
+from run import ROOT, append_line, write_png, version_here
 from script_functions import VERSIONS, Program
 
 SLOW = re.compile(r"\[SLOW\] frame (\d+) at ([\d.]+) s: ([\d.]+) ms, (.*)")
@@ -56,7 +56,7 @@ def rhythm(path, rate, seconds):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("version", choices=VERSIONS)
+    parser.add_argument("version", nargs="?", choices=VERSIONS, help="the one played when left out")
     parser.add_argument("--level", help="its name, such as a05")
     parser.add_argument("--seconds", type=float, default=60)
     parser.add_argument("--limit", type=float, default=25, help="milliseconds (25)")
@@ -65,6 +65,7 @@ def main():
     parser.add_argument("--arg", action="append", default=[], help="an option for the program")
     parser.add_argument("--program", help="another build of the program")
     args = parser.parse_args()
+    args.version = args.version or version_here()
 
     folder = ROOT / "build" / "runs" / f"slow-{args.version}"
     environment = {"FE_SLOW_FRAMES": args.limit, "FE_FRAME_TIMES": folder / "frames.txt"}

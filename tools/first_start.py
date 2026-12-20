@@ -1,7 +1,7 @@
 """How long new shaders stop the game, and how long making them ahead takes.
 
-    python tools/first_start.py usa                        the first start, with shaders new to the driver
-    python tools/first_start.py usa --gpu direct3d12
+    python tools/first_start.py                            the first start, with shaders new to the driver
+    python tools/first_start.py --gpu direct3d12
     python tools/first_start.py usa --ahead build/runs/levels-usa
                                    every shaders.bin of a tools/levels.py run together, made ahead
 
@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 
 from levels import Session
-from run import ROOT, append_line, start
+from run import ROOT, append_line, start, version_here
 from script_functions import VERSIONS, Program
 from slow_frames import MOVES, PART, SLOW
 
@@ -83,11 +83,12 @@ def first_level(version, gpu, fresh):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("version", choices=VERSIONS)
+    parser.add_argument("version", nargs="?", choices=VERSIONS, help="the one played when left out")
     parser.add_argument("--gpu", default="vulkan", choices=("vulkan", "direct3d12", "metal"))
     parser.add_argument("--ahead", type=Path, metavar="FOLDER", help="of a tools/levels.py run")
     parser.add_argument("--times", type=int, default=2)
     args = parser.parse_args()
+    args.version = args.version or version_here()
 
     word = f"w{int(time.time())}"
     if args.ahead:

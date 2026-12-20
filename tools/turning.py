@@ -18,7 +18,7 @@ import time
 
 from levels import FAULT, Session
 from resource_names import name_hash
-from run import ROOT, append_line
+from run import ROOT, append_line, version_here
 from script_functions import VERSIONS, Program
 
 VELOCITY, HEADING, WANTED, STATE, STICK = 0x330, 0x33C, 0x340, 0x3DC, 0xB80
@@ -94,11 +94,12 @@ def turn(samples):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("version", choices=VERSIONS)
+    parser.add_argument("version", nargs="?", choices=VERSIONS, help="the one played when left out")
     parser.add_argument("--level", default="a05")
     parser.add_argument("--turns", type=int, default=4, help="for each of the two")
     parser.add_argument("--values", action="store_true")
     args = parser.parse_args()
+    args.version = args.version or version_here()
 
     xbe = Program(ROOT / "orig" / args.version / "default.xbe")
     folder = ROOT / "build" / "runs" / f"turning-{args.version}"

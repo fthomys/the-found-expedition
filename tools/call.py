@@ -1,10 +1,13 @@
 """Send calls to the game tools/visit.py started, or keep the frame it draws now.
 
-    python tools/call.py germany HarryAddInventoryItem:tnt
-    python tools/call.py germany HarryQueueInventoryItem:emptyhands     put the torch away
-    python tools/call.py germany GetHarryMaxHealth SetHarryCurHealth:5
-    python tools/call.py germany DamageInstance:StClair01:100
-    python tools/call.py germany --keep on      the draws and the picture of now, with --record
+    python tools/call.py HarryAddInventoryItem:tnt
+    python tools/call.py HarryQueueInventoryItem:emptyhands     put the torch away
+    python tools/call.py GetHarryMaxHealth SetHarryCurHealth:5
+    python tools/call.py DamageInstance:StClair01:100
+    python tools/call.py --keep on      the draws and the picture of now, with --record
+
+Name the version first when the game is not the disc the player plays, such as
+`call.py usa GetCurLevel`.
 
 A call is what tools/run.py --call takes; answers come from the [SCRIPT] lines of
 build/runs/visit/run.log. --keep copies build/runs/visit/batches.txt to keep-NAME.txt and
@@ -18,8 +21,8 @@ import shutil
 import sys
 import time
 
-from run import ROOT, append_line, read_bmp, write_png
-from script_functions import VERSIONS, Program
+from run import ROOT, append_line, read_bmp, take_version, write_png
+from script_functions import Program
 
 FOLDER = ROOT / "build" / "runs" / "visit"
 ANSWER = re.compile(r"\[SCRIPT\] [0-9A-F]{8} with \d+ arguments?, result ([0-9A-F]{8})")
@@ -51,15 +54,15 @@ def keep(name):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("version", choices=VERSIONS)
-    parser.add_argument("calls", nargs="*")
+    parser.add_argument("calls", nargs="*", metavar="[VERSION] CALL")
     parser.add_argument("--keep", metavar="NAME")
     args = parser.parse_args()
     if not (FOLDER / "calls.txt").exists():
         sys.exit("no game of tools/visit.py is running")
 
-    xbe = Program(ROOT / "orig" / args.version / "default.xbe")
-    for call in args.calls:
+    version, calls = take_version(args.calls)
+    xbe = Program(ROOT / "orig" / version / "default.xbe")
+    for call in calls:
         before = len(answers())
         append_line(FOLDER / "calls.txt", xbe.encode_call(call))
         # The game takes up calls between frames, sometimes seconds apart while it loads.

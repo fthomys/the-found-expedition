@@ -1,7 +1,7 @@
 """Pictures of the menus, button by button from the title screen.
 
-    python tools/menu_pictures.py usa start up up a              the main menu, then the options
-    python tools/menu_pictures.py germany start up up a down down a --name ours
+    python tools/menu_pictures.py start up up a                  the main menu, then the options
+    python tools/menu_pictures.py usa start up up a down down a --name ours
 
 After each button comes a picture, as large as it was drawn, into build/runs/menu-<name>/,
 and sheet.png holds them all. Buttons are those of RECOMP_PAD_SCRIPT; the run has no
@@ -14,19 +14,21 @@ import time
 
 from compare_options import newest_picture
 from levels import Session
-from run import ROOT, append_line, write_png
-from script_functions import VERSIONS, Program
+from run import ROOT, append_line, take_version, write_png
+from script_functions import Program
 from walk import shrink
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("version", choices=VERSIONS)
-    parser.add_argument("buttons", nargs="+")
+    parser.add_argument("buttons", nargs="+", metavar="[VERSION] BUTTON")
     parser.add_argument("--name", help="of the folder (default: the version)")
     parser.add_argument("--wait", type=float, default=2, help="seconds after each button")
     parser.add_argument("--arg", action="append", default=[], metavar="OPTION", help="an option for the program")
     args = parser.parse_args()
+    args.version, args.buttons = take_version(args.buttons)
+    if not args.buttons:
+        parser.error("name at least one button")
 
     folder = ROOT / "build" / "runs" / f"menu-{args.name or args.version}"
     session = Session(args.version, folder, Program(ROOT / "orig" / args.version / "default.xbe"), args.arg,

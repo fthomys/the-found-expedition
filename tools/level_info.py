@@ -1,8 +1,9 @@
 """Names, titles and contents of a disc's levels.
 
-    python tools/level_info.py usa                       every level: name or hash, and its title
-    python tools/level_info.py usa --with scorpion bats  levels whose data names all of these, and how often
-    python tools/level_info.py usa a63 --words           the names in one level's data, such as instances
+    python tools/level_info.py                           every level: name or hash, and its title
+    python tools/level_info.py --with scorpion bats      levels whose data names all of these, and how often
+    python tools/level_info.py a63 --words               the names in one level's data, such as instances
+    python tools/level_info.py usa                       another disc than the one played
 
 The titles are the ones players read, from the data set `levels`
 (docs/game-notes.md#quickdatarc). Instance names are what DamageInstance and other script
@@ -16,8 +17,7 @@ import sys
 
 from quick_data import load
 from resource_names import find_names, name_hash, read_index
-from run import ROOT
-from script_functions import VERSIONS
+from run import ROOT, take_version
 
 TEXT = re.compile(rb"[ -~]{4,64}")
 
@@ -51,11 +51,12 @@ def titles(version):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("version", choices=VERSIONS)
-    parser.add_argument("level", nargs="?")
+    parser.add_argument("names", nargs="*", metavar="[VERSION] [LEVEL]")
     parser.add_argument("--with", dest="words", nargs="+", default=[], metavar="WORD")
     parser.add_argument("--words", dest="show_words", action="store_true")
     args = parser.parse_args()
+    args.version, rest = take_version(args.names)
+    args.level = rest[0] if rest else None
 
     disc = ROOT / "orig" / args.version
     levels = read_index(disc / "index.ind")["Levels"]

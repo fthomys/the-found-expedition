@@ -20,7 +20,7 @@ from pathlib import Path
 
 from levels import FAULT, FRAMES, Session
 from resource_names import name_hash
-from run import ROOT
+from run import ROOT, take_version
 from script_functions import Program
 
 
@@ -70,8 +70,7 @@ def measure(program, args, xbe, folder):
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("version", choices=("germany", "europe", "usa"))
-    parser.add_argument("levels", nargs="*", default=["a05", "b01"])
+    parser.add_argument("levels", nargs="*", metavar="[VERSION] LEVEL", help="a05 and b01 when none is named")
     parser.add_argument("--against", type=Path, help="another build of the program")
     parser.add_argument("--hz", type=int, help="refresh rate of the screen the game sees")
     parser.add_argument("--seconds", type=float, default=20, help="measured in each level")
@@ -79,6 +78,8 @@ def main():
     parser.add_argument("--arg", action="append", default=[], metavar="OPTION",
                         help="passed on to the program")
     args = parser.parse_args()
+    args.version, args.levels = take_version(args.levels)
+    args.levels = args.levels or ["a05", "b01"]
 
     xbe = Program(ROOT / "orig" / args.version / "default.xbe")
     order = ["new", "old", "old", "new"] if args.against else ["new", "new"]

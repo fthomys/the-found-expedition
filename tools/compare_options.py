@@ -25,7 +25,7 @@ from pathlib import Path
 
 from levels import Session
 from resource_names import name_hash, read_index
-from run import read_bmp, write_png
+from run import read_bmp, take_version, write_png
 from script_functions import Program
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -85,8 +85,7 @@ def enlarge(picture, wanted):
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("version", choices=("germany", "europe", "usa"))
-    parser.add_argument("what", nargs="+", metavar="LEVEL|OPTIONS")
+    parser.add_argument("what", nargs="+", metavar="[VERSION] LEVEL")
     parser.add_argument("--wait", type=float, default=8, help="seconds in the level")
     parser.add_argument("--crop", help="x,y,width,height in the game's pixels")
     # A set of options begins with dashes, which argparse would take for its own.
@@ -94,6 +93,9 @@ def main():
     args = parser.parse_args([text for text in sys.argv[1:] if text not in sets])
     if not sets:
         parser.error('name at least one set of options, such as "" or "--render-scale 3"')
+    args.version, args.what = take_version(args.what)
+    if not args.what:
+        parser.error("name at least one level")
 
     disc = ROOT / "orig" / args.version
     known = read_index(disc / "index.ind")["Levels"]

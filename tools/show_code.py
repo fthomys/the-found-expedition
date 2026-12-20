@@ -13,7 +13,8 @@ import struct
 import sys
 from pathlib import Path
 
-from script_functions import VERSIONS, Program
+from run import take_version
+from script_functions import Program
 
 ROOT = Path(__file__).resolve().parent.parent
 LINE = re.compile(r"^  0x([0-9A-F]{8})  [0-9a-f]+\s+(.*?)\s*$")
@@ -68,11 +69,12 @@ def words(version, address, count):
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("version", choices=VERSIONS)
-    parser.add_argument("addresses", nargs="*", type=lambda text: int(text, 16))
+    parser.add_argument("addresses", nargs="*", metavar="[VERSION] ADDRESS")
     parser.add_argument("--refs", type=lambda text: int(text, 16), metavar="ADDRESS")
     parser.add_argument("--words", nargs=2, metavar=("ADDRESS", "COUNT"))
     args = parser.parse_args()
+    args.version, rest = take_version(args.addresses)
+    args.addresses = [int(text, 16) for text in rest]
     if args.addresses:
         show(args.version, args.addresses)
     if args.refs is not None:

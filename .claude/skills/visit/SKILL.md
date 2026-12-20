@@ -11,21 +11,22 @@ exception, and only because the owner asked for it.
 ## 1. Which level
 
 ```
-python tools/level_info.py germany                        # name and title of every level
-python tools/level_info.py germany --with scorpion bats   # by what its data names
-python tools/level_info.py germany a63 --words            # instances, effectors, breakables
+python tools/level_info.py                          # name and title of every level
+python tools/level_info.py --with scorpion bats     # by what its data names
+python tools/level_info.py a63 --words              # instances, effectors, breakables
 ```
 
-Take the disc the owner plays: `disc` in their `settings.ini` is 1 for Germany, 2 for
-Europe, 3 for the USA. A title such as "0-Characters" is a test room of the developers.
-Offer two or three candidates when the owner only describes the place.
+The tools take the disc the owner plays, from `disc` in their `settings.ini`, else the
+first one in `orig/`; a version named first, such as `usa a63`, takes another. A title such
+as "0-Characters" is a test room of the developers. Offer two or three candidates when the
+owner only describes the place.
 
 ## 2. Open it
 
 Start it in the background, it waits until the window is closed:
 
 ```
-python tools/visit.py germany c09 --give torch --record
+python tools/visit.py c09 --give torch --record
 ```
 
 When it prints `ready`, tell the owner where they are and what is in Harry's inventory.
@@ -35,8 +36,8 @@ it on when a fault is the reason for the visit.
 ## 3. While it runs
 
 ```
-python tools/call.py germany CALL ...
-python tools/call.py germany --keep NAME     # when the owner writes "jetzt"
+python tools/call.py CALL ...
+python tools/call.py --keep NAME     # when the owner writes "jetzt"
 ```
 
 | What | Call |
@@ -47,7 +48,7 @@ python tools/call.py germany --keep NAME     # when the owner writes "jetzt"
 | another level | `LoadLevel:c09`, then wait for its `[LEVEL]` line in `build/runs/visit/run.log` |
 | damage an instance | `DamageInstance:StClair01:100`, names from `level_info.py LEVEL --words` |
 
-More functions: `python tools/script_functions.py germany Harry`.
+More functions: `python tools/script_functions.py germany Harry`, with the disc played.
 
 ## Limits
 

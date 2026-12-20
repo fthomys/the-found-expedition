@@ -16,10 +16,10 @@ description: Measures how evenly the frames come, which frames stutter, and what
 ## Commands
 
 ```
-python tools/slow_frames.py usa --window --limit 18 --seconds 60
-python tools/slow_frames.py usa --window --limit 18 --seconds 60 --arg=--gpu --arg=direct3d12
-python tools/first_start.py usa
-python tools/first_start.py usa --gpu direct3d12
+python tools/slow_frames.py --window --limit 18 --seconds 60
+python tools/slow_frames.py --window --limit 18 --seconds 60 --arg=--gpu --arg=direct3d12
+python tools/first_start.py
+python tools/first_start.py --gpu direct3d12
 python tools/levels.py usa && python tools/first_start.py usa --ahead build/runs/levels-usa
 ```
 
@@ -30,8 +30,9 @@ python tools/levels.py usa && python tools/first_start.py usa --ahead build/runs
 | `first_start`: frames that made something | tens of milliseconds with Vulkan |
 | `first_start --ahead`: made ahead | a fraction of a second |
 
-The numbers measured so far are in `docs/handoff.md`, under "The stutters" and "The first
-run". New ones replace them there, with the computer they came from.
+The tools take the disc played; the numbers so far, in `docs/handoff.md` under "The
+stutters" and "The first run", are from the US disc, so name `usa` first to compare with
+them. New ones replace them there, with the computer they came from.
 
 ## Reporting
 

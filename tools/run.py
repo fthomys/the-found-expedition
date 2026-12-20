@@ -29,9 +29,37 @@ import time
 import zlib
 from pathlib import Path
 
-from script_functions import Program
+from script_functions import VERSIONS, Program
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def player_folder():
+    """Where the program keeps a player's settings, as runtime/options.c says."""
+    if sys.platform == "win32":
+        return Path(os.environ.get("LOCALAPPDATA", ".")) / "The Found Expedition"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "The Found Expedition"
+    return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "the-found-expedition"
+
+
+def version_here():
+    """The disc the player plays, else the first one unpacked in orig/."""
+    unpacked = [v for v in VERSIONS if (ROOT / "orig" / v / "default.xbe").exists()]
+    settings = player_folder() / "settings.ini"
+    played = re.search(r"^disc = ([123])$", settings.read_text(errors="replace"), re.M) if settings.is_file() else None
+    if played and VERSIONS[int(played[1]) - 1] in unpacked:
+        return VERSIONS[int(played[1]) - 1]
+    if not unpacked:
+        sys.exit("no disc in orig/: put an image there and run tools/recompile.py")
+    return unpacked[0]
+
+
+def take_version(words):
+    """A version named first, else the one here; then the other words."""
+    if words and words[0] in VERSIONS:
+        return words[0], list(words[1:])
+    return version_here(), list(words)
 NOTEWORTHY = re.compile(r"\[(CRASH|UNIMPL|STUB|WAIT|WATCHDOG|ICALL)\]|not found in dispatch|"
                         r"unimplemented|unhandled|NOT FOUND|missing", re.IGNORECASE)
 

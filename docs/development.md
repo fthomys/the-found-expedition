@@ -164,7 +164,9 @@ the environment wins over the program's own defaults.
 ## Testing
 
 `make test` runs every built version without a window and prints how it
-ended, the warnings by frequency and the crash if there was one. Log,
+ended, the warnings by frequency and the crash if there was one. Tools that ask for a
+version take the disc the player plays (`disc` in `settings.ini`) when none is named first,
+else the first one in `orig/`. Log,
 saves and a picture a second are in `build/runs/<version>/`.
 
 ```

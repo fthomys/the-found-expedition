@@ -29,8 +29,8 @@ from pathlib import Path
 from compare_options import enlarge, newest_picture
 from levels import Session
 from resource_names import name_hash
-from run import append_line, write_png
-from script_functions import VERSIONS, Program
+from run import append_line, take_version, write_png
+from script_functions import Program
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -76,9 +76,7 @@ def walk(session, xbe, level, actions):
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("version", choices=VERSIONS)
-    parser.add_argument("level")
-    parser.add_argument("actions", nargs="+")
+    parser.add_argument("words", nargs="+", metavar="[VERSION] LEVEL ACTION")
     parser.add_argument("--before", action="append", default=[], metavar="CALL")
     parser.add_argument("--name", help="of the folder (default: the version)")
     parser.add_argument("--arg", action="append", default=[], metavar="OPTION",
@@ -87,6 +85,10 @@ def main():
     parser.add_argument("--columns", type=int, default=3)
     parser.add_argument("--width", type=int, default=640, help="of a picture in the sheet")
     args = parser.parse_args()
+    args.version, rest = take_version(args.words)
+    if len(rest) < 2:
+        parser.error("name a level and at least one action")
+    args.level, args.actions = rest[0], rest[1:]
 
     xbe = Program(ROOT / "orig" / args.version / "default.xbe")
     folder = ROOT / "build" / "runs" / f"walk-{args.name or args.version}"

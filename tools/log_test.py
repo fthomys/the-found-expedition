@@ -1,6 +1,7 @@
 """Try the log levels: a start through the launcher, the level changed while the game runs.
 
-    python tools/log_test.py germany
+    python tools/log_test.py
+    python tools/log_test.py usa
 
 The launcher runs without a window in build/runs/log-test, starts the disc, and the game's
 setting log-level goes to 5, 1 and 3 in turn, as the notebook would change it. It fails
@@ -15,7 +16,7 @@ import subprocess
 import sys
 import time
 
-from run import ROOT, append_line
+from run import ROOT, append_line, version_here
 from script_functions import VERSIONS, Program
 
 FOLDER = ROOT / "build" / "runs" / "log-test"
@@ -32,8 +33,9 @@ def children(pid):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("version", choices=VERSIONS)
+    parser.add_argument("version", nargs="?", choices=VERSIONS, help="the one played when left out")
     args = parser.parse_args()
+    args.version = args.version or version_here()
 
     shutil.rmtree(FOLDER, ignore_errors=True)
     user = FOLDER / "user"

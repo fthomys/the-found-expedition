@@ -29,7 +29,7 @@ import time
 from pathlib import Path
 
 from resource_names import find_names, name_hash, read_index
-from run import NOTEWORTHY, append_line, read_bmp, start, write_png
+from run import NOTEWORTHY, append_line, read_bmp, start, take_version, write_png
 from script_functions import Program
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -224,13 +224,14 @@ def report(wanted, names, results, folder):
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("version", choices=("germany", "europe", "usa"))
-    parser.add_argument("levels", nargs="*", help="names or hashes (default: all)")
+    parser.add_argument("levels", nargs="*", metavar="[VERSION] LEVEL",
+                        help="names or hashes (default: all); the version played when none is named")
     parser.add_argument("--play", type=float, default=12, help="seconds in each level")
     parser.add_argument("--jobs", type=int, default=4, help="programs at once")
     parser.add_argument("--arg", action="append", default=[], metavar="OPTION",
                         help="passed on to the program")
     args = parser.parse_args()
+    args.version, args.levels = take_version(args.levels)
 
     disc = ROOT / "orig" / args.version
     known = read_index(disc / "index.ind")["Levels"]

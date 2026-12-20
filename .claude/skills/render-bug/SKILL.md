@@ -23,9 +23,9 @@ and the `[BOOT] settings:` line.
 Take the owner there with the skill `visit`, with `--record`. At the place:
 
 ```
-python tools/call.py germany --keep on
-python tools/call.py germany HarryQueueInventoryItem:emptyhands     # or whatever turns it off
-python tools/call.py germany --keep off
+python tools/call.py --keep on
+python tools/call.py HarryQueueInventoryItem:emptyhands     # or whatever turns it off
+python tools/call.py --keep off
 python tools/frame_diff.py build/runs/visit/keep-off.txt build/runs/visit/keep-on.txt
 ```
 
@@ -57,7 +57,7 @@ Then read what `runtime/gpu/` makes of it: `textures.c`, `pixel_shader.c`,
 ## 4. Fix and check
 
 - The owner looks at the same place again; compare the `--keep` pictures before and after.
-- `python tools/levels.py usa a05 b70 c09 s60 --jobs 4 --play 8` for what else it touches.
+- `python tools/levels.py a05 b70 c09 s60 --jobs 4 --play 8` for what else it touches.
 - What was learnt about the game goes into `docs/game-notes.md`, the state into
   `docs/handoff.md`. Name what was not seen, such as Direct3D 12 or Metal.
 
