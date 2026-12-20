@@ -83,6 +83,13 @@ The first early build:
 - [x] The launcher itself in English and German
 - [x] The settings of the picture, window or full screen, Vulkan or DirectX 12, the
       folder of the saved games and the Discord server in the launcher
+- [ ] The Windows installer as a page of the notebook: the way on the map grows with
+      the installation, and a stamp ends it. The pictures are there
+      (`tools/package_art.py`), but painting them makes the copying ten times slower
+- [ ] The Mac disk image as a treasure map, the app dragged onto the cross. The
+      picture is there, the image does not use it yet
+- [ ] The game on the player's Discord profile: the level, how much is done, for how
+      long, with a switch to turn it off
 - [ ] A faster translation: it is four and a half minutes of the first start, most of
       it on one core
 - [ ] The launcher says when there is a newer version and fetches it

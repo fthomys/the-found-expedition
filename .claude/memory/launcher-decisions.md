@@ -26,5 +26,10 @@ Decided on 2026-12-20, packages and CI: the CI follows the one of the sibling pr
 
 Added by the owner the same day: the CI has to be as complete as the one of the sibling project, every system for Intel and ARM where it exists, but without Android and for now without Macs with Intel, which hardly anyone has. And the log has to say what is broken: one file for launcher, preparing and game, with "Open the log" on every error page, after the owner met "A part of the program is missing" without a word on which.
 
+Decided on 2026-12-20, how the packages look and Discord:
+
+- The Windows installer and the Mac disk image look like the launcher's notebook, all drawn by us. Installer: the red way on the map grows with the installation, a stamp ("Genehmigt", "Approved") at the end. Disk image: the app is dragged along the way onto the cross, where the Applications folder is, and a note says how to open an unsigned app.
+- Discord shows the game as "The Found Expedition": first line the level, second line the percent done, the time, the launcher's notebook as the large picture with "Static recompilation of Pitfall: The Lost Expedition (Xbox, 2004)", the compass as the small one with the version of the disc and the system, and a button to the server. The owner saw a preview of exactly this and wants it so. The application's ID is 1584218423049715714, which is public.
+
 **Why:** players install nothing and wait once, so the first start decides how the project feels. The owner wants others to test soon, and whoever has the first build should get the next ones through the launcher.
 **How to apply:** before the window, split the program: our code and the libraries ready in the package, the translated code compiled on the player's machine into a library (docs/roadmap.md, section 5). Then look at the two single-core steps. Repository and releases are public since 2026-12-20, so Actions minutes cost nothing.

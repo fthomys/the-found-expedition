@@ -104,8 +104,9 @@ makes a release and posts it in `#tfe-releases` on Discord, through the webhook 
 secret `DISCORD_RELEASES`; a pre-release is not posted. Both start with the text in
 `packaging/release-notes.md`. On Linux and macOS OpenSSL is built in
 (`-D FE_STATIC_OPENSSL=ON`).
-No game file ever goes there. The icons in `assets/` are drawn by `tools/icons.py`,
-which needs Pillow and numpy; the build only reads the files.
+No game file ever goes there. The icons in `assets/` are drawn by `tools/icons.py`, the
+pictures for the installer and the disk image by `tools/package_art.py`. Both need Pillow
+and numpy; the build only reads the files.
 
 ## Running
 
