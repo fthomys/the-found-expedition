@@ -96,8 +96,8 @@ The first early build:
 - [x] A faster translation: the disassembly and writing the C code are a program in C,
       checked against the Python toolkit. 7 seconds instead of 250, and 67 for a whole
       first start instead of 341
-- [ ] The rest of the translation in C too (16 seconds, half of it finding out what the
-      functions are), until no package needs Python, which is 51 MB
+- [ ] The rest in C too: reading and unpacking the disc, sorting the code, and what
+      `tools/prepare.py` does around it. Then no package needs Python, which is 51 MB
 - [ ] The launcher says when there is a newer version and fetches it, from the channel
       the player chose: finished versions, nightly builds, or never
 

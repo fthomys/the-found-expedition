@@ -30,7 +30,7 @@ from pathlib import Path
 
 # Seconds on the computer it was measured on, only to share out the bar; how fast this
 # one is shows after the first steps.
-USUAL = {"read": 3, "unpack": 2, "parse": 1, "disasm": 4, "func_id": 6, "abi": 4, "recomp": 7,
+USUAL = {"read": 3, "unpack": 2, "parse": 1, "disasm": 4, "recomp": 3,
          "arrange": 4, "compile": 40}
 # The unpacked disc, the translation and the compiled code take 1.5 GB.
 SPACE_NEEDED = 2 << 30

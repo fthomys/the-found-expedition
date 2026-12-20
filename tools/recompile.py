@@ -32,10 +32,10 @@ ORIG = HOME / "orig"
 GEN = HOME / "gen"
 CONFIG = ROOT / "config"
 
-STAGES = ["parse", "disasm", "func_id", "abi", "recomp", "arrange"]
+STAGES = ["parse", "disasm", "recomp", "arrange"]
 # 250 functions a file: larger units can run the compiler out of memory.
 LIFTING = ["--split", "250", "--game-name", "Pitfall: The Lost Expedition"]
-TITLES = ["Parsing", "Disassembly", "Function ID", "Calling conventions", "Writing C code", "Sorting it"]
+TITLES = ["Parsing", "Disassembly", "Writing C code", "Sorting it"]
 
 
 class UnknownDisc(SystemExit):
@@ -96,14 +96,23 @@ def disasm_arguments(version, work, out):
 
 def lift_arguments(version, work, out):
     return [ORIG / version / "default.xbe", "--analysis-json", work / "default_analysis.json",
-            "--functions", work / "disasm" / "functions.json",
-            "--identified", work / "func_id" / "identified_functions.json",
-            "--abi", work / "abi" / "abi_functions.json", "--gen-dir", out, *LIFTING]
+            "--functions", work / "disasm" / "functions.json", "--gen-dir", out, *LIFTING]
 
 
-def toolkit_lift_arguments(version, work, out):
-    return [ORIG / version / "default.xbe", "--all", "--gen-dir", out, "--output-dir", out.parent / "recomp",
-            "--disasm-dir", work / "disasm", "--func-id-dir", work / "func_id", "--abi-dir", work / "abi", *LIFTING]
+def toolkit_lift(version, work, out, log):
+    """The toolkit asks two more of its stages first. What they find goes into comments, and
+    which functions have a frame, which recomp takes from the disassembly."""
+    xbe, disasm, func_id, abi = ORIG / version / "default.xbe", work / "disasm", work / "func_id", work / "abi"
+    toolkit(["tools.func_id", xbe, "--functions", disasm / "functions.json", "--strings", disasm / "strings.json",
+             "--xrefs", disasm / "xrefs.json", "-o", func_id, "-v"], log)
+    toolkit(["tools.abi_analysis", xbe, "--disasm-dir", disasm, "--func-id-dir", func_id, "--output-dir", abi, "-v"],
+            log)
+    toolkit(["tools.recomp", xbe, "--all", "--gen-dir", out, "--output-dir", out.parent / "recomp",
+             "--disasm-dir", disasm, "--func-id-dir", func_id, "--abi-dir", abi, *LIFTING], log)
+
+
+def toolkit_disasm(version, work, out, log):
+    toolkit(["tools.disasm", *disasm_arguments(version, work, out), "-v"], log)
 
 
 def own_disasm(version, work, out, log):
@@ -124,20 +133,20 @@ def own_lift(version, work, out, log):
 
 # The stages that recomp/ took over. Both write the same (tools/compare_stages.py).
 OWN = {"disasm": own_disasm, "recomp": own_lift}
+TOOLKITS = {"disasm": toolkit_disasm, "recomp": toolkit_lift}
 
 
-def run_own(stage, version, work, out, log):
-    """False where the toolkit has to do it: recomp is not built, or met something it does not know."""
-    if stage not in OWN or not translator_program():
-        return False
-    try:
-        OWN[stage](version, work, out, log)
-    except RuntimeError:
-        shutil.rmtree(out, ignore_errors=True)
-        with open(log, "a", encoding="utf-8") as file:
-            file.write("recomp cannot do this, so the toolkit does\n")
-        return False
-    return True
+def run_translator(stage, version, work, out, log):
+    """With the toolkit where recomp is not built, or met something it does not know."""
+    if translator_program():
+        try:
+            OWN[stage](version, work, out, log)
+            return
+        except RuntimeError:
+            shutil.rmtree(out, ignore_errors=True)
+            with open(log, "a", encoding="utf-8") as file:
+                file.write("recomp cannot do this, so the toolkit does\n")
+    TOOLKITS[stage](version, work, out, log)
 
 
 def recognise(iso, configs):
@@ -199,18 +208,6 @@ def recompile(version, first_stage, board):
     work.mkdir(parents=True, exist_ok=True)
     log = out / "recompile.log"
     analysis = work / "default_analysis.json"
-    disasm, func_id, abi = work / "disasm", work / "func_id", work / "abi"
-
-    commands = {
-        "parse": ["tools.xbe_parser", xbe, "--json", analysis],
-        "disasm": ["tools.disasm", *disasm_arguments(version, work, disasm), "-v"],
-        "func_id": ["tools.func_id", xbe, "--functions", disasm / "functions.json",
-                    "--strings", disasm / "strings.json", "--xrefs", disasm / "xrefs.json",
-                    "-o", func_id, "-v"],
-        "abi": ["tools.abi_analysis", xbe, "--disasm-dir", disasm, "--func-id-dir", func_id,
-                "--output-dir", abi, "-v"],
-        "recomp": ["tools.recomp", *toolkit_lift_arguments(version, work, work / "code")],
-    }
     stamp = out / "stamp.json"
     done = json.loads(stamp.read_text(encoding="utf-8")) if stamp.exists() else {}
     keys = stage_keys(version)
@@ -226,12 +223,15 @@ def recompile(version, first_stage, board):
         board.step(version, f"{number}/{len(STAGES)} {title}", log, times.get(stage))
         done.pop(stage, None)
         stamp.write_text(json.dumps(done, indent=2), encoding="utf-8")
-        if stage == "recomp":
+        if stage == "parse":
+            toolkit(["tools.xbe_parser", xbe, "--json", analysis], log)
+        elif stage == "disasm":
+            run_translator(stage, version, work, work / "disasm", log)
+        elif stage == "recomp":
             shutil.rmtree(work / "code", ignore_errors=True)
-        if stage == "arrange":
+            run_translator(stage, version, work, work / "code", log)
+        else:
             arrange(work / "code", out / "src", version)
-        elif not run_own(stage, version, work, disasm if stage == "disasm" else work / "code", log):
-            toolkit(commands[stage], log)
         done[stage] = keys[stage]
         stamp.write_text(json.dumps(done, indent=2), encoding="utf-8")
         times[stage] = round(board.finished(version, title))

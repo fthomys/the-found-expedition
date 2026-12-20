@@ -36,8 +36,6 @@ side:
 |---|---|---|
 | parse | toolkit | sections, libraries and kernel imports of the XBE |
 | disasm | `recomp/` | functions, jump targets and references, from every code section |
-| func_id | toolkit | which functions are library code or virtual methods |
-| abi | toolkit | calling convention and parameters of every function |
 | recomp | `recomp/` | the C code |
 | arrange | `tools/arrange_code.py` | sorted into `gen/<version>/src/`: one file for every 16 KiB of the program, with declarations of its own, so that a small change compiles only the files it touches. Our hooks go in here |
 
@@ -54,7 +52,9 @@ keeps it by its address.
 
 `recomp lift` knows what the three discs need and ends with an error at anything else.
 The toolkit also searches the code for further functions, which takes it a minute and
-finds none on our discs; that search is left out.
+finds none on our discs; that search is left out. So are its stages `func_id` and
+`abi_analysis`: what they find only goes into comments, and which functions have a frame
+is known from the disassembly. The comparison leaves those comments out.
 
 A stage runs again only when its inputs changed: the seeds, the toolkit's
 commit, a patch to its tools, or the list of hooks for the last stage

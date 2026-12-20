@@ -9,6 +9,7 @@ changes. Run it after a change in recomp/ and after an update of the toolkit.
 """
 
 import concurrent.futures
+import re
 import shutil
 import sys
 import time
@@ -17,15 +18,17 @@ import recompile
 from toolkit import ROOT, translator_program
 
 OUT = ROOT / "build" / "compare"
-TOOLKIT = {"disasm": ("tools.disasm", recompile.disasm_arguments),
-           "recomp": ("tools.recomp", recompile.toolkit_lift_arguments)}
 # Copied from the toolkit's templates, or only of use to the toolkit itself.
 NOT_COMPARED = {"recomp_types.h", ".disasm_cache.json"}
 
 
+# The path of the program, which each writes in its own way, and three comments on every
+# function that recomp leaves out.
+LEFT_OUT = re.compile(rb'^ *"binary": .*\n|^ \* (?:Category|CC|Frame): .*\n', re.MULTILINE)
+
+
 def lines_of(path):
-    """Without the line with the path of the program, which each writes in its own way."""
-    return [line for line in path.read_bytes().replace(b"\r\n", b"\n").split(b"\n") if b'"binary"' not in line]
+    return LEFT_OUT.sub(b"", path.read_bytes().replace(b"\r\n", b"\n")).split(b"\n")
 
 
 def files_in(folder):
@@ -40,8 +43,7 @@ def compare(version, stage):
     if not stamp.exists() or stamp.read_text(encoding="utf-8") != key:
         shutil.rmtree(out, ignore_errors=True)
         out.mkdir(parents=True)
-        module, arguments = TOOLKIT[stage]
-        recompile.toolkit([module, *arguments(version, work, theirs)], out / "toolkit.log")
+        recompile.TOOLKITS[stage](version, work, theirs, out / "toolkit.log")
         stamp.write_text(key, encoding="utf-8")
     shutil.rmtree(ours, ignore_errors=True)
     began = time.monotonic()
@@ -65,7 +67,7 @@ def main():
     versions = sys.argv[1:] or [v for v in recompile.load_configs() if (recompile.GEN / v / "stamp.json").exists()]
     if not versions or not translator_program():
         raise SystemExit("Translate a disc and build the program first.")
-    jobs = [(version, stage) for stage in TOOLKIT for version in versions]
+    jobs = [(version, stage) for stage in recompile.OWN for version in versions]
     with concurrent.futures.ThreadPoolExecutor(6) as pool:
         results = list(pool.map(lambda job: compare(*job), jobs))
     print("\n".join(report for _, report in results))

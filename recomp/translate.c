@@ -8,8 +8,9 @@
 #include <string.h>
 
 typedef struct {
-    uint32_t start, end, parameters, locals;
-    const char *name, *category, *convention, *returns, *frame;
+    uint32_t start, end;
+    const char *name;
+    bool prologue;
 } Routine;
 static Routine *routines;
 static size_t routine_count;
@@ -1033,11 +1034,6 @@ static void write_head(Lines *lines, const Routine *of, const Uses *uses, bool c
     put(lines, text(" * %s", of->name));
     put(lines, text(" * Original: 0x%08X - 0x%08X (%u bytes, %zu insns)", of->start, of->end, of->end - of->start,
                     kept.count));
-    if (strcmp(of->category, "unknown"))
-        put(lines, text(" * Category: %s", of->category));
-    put(lines, text(" * CC: %s, %u params, returns %s", of->convention, of->parameters, of->returns));
-    put(lines, !strcmp(of->frame, "ebp_frame") ? text(" * Frame: EBP-based (%u bytes locals)", of->locals)
-                                               : text(" * Frame: %s", of->frame));
     put(lines, " */");
     put(lines, text("void %s(void)", of->name));
     put(lines, "{");
@@ -1061,7 +1057,7 @@ static void write_head(Lines *lines, const Routine *of, const Uses *uses, bool c
         put(lines, caller_flags ? "    int _cf = g_eflags & 1u; /* carry flag */" : "    int _cf = 0; /* carry flag */");
     for (size_t i = 0; uses->floats && i < sizeof float_macros / sizeof *float_macros; i++)
         put(lines, float_macros[i]);
-    if (uses->ebp && !prologue && !strcmp(of->frame, "fpo_leaf"))
+    if (uses->ebp && !prologue && !of->prologue)
         put(lines, "    ebp = g_seh_ebp; /* fpo_leaf: inherit caller's frame */");
     put(lines, "");
 }
@@ -1542,13 +1538,6 @@ static int by_start(const void *a, const void *b)
     return (x > y) - (x < y);
 }
 
-static const char *text_or(const Json *json, const char *name, const char *otherwise)
-{
-    const char *found = json_text(json, name);
-
-    return found ? found : otherwise;
-}
-
 static void read_routines(const char *path)
 {
     const Json *all = json_read(path);
@@ -1561,8 +1550,8 @@ static void read_routines(const char *path)
             routines = must(realloc(routines, (room = room ? 2 * room : 4096) * sizeof *routines));
         next = &routines[routine_count++];
         *next = (Routine){ .start = json_number(json, "start"), .end = json_number(json, "end"),
-                           .name = json_text(json, "name"), .category = "unknown", .convention = "cdecl",
-                           .returns = "int_or_void", .frame = "fpo_leaf" };
+                           .name = json_text(json, "name") };
+        next->prologue = json_find(json, "has_prologue") && json_find(json, "has_prologue")->kind == JSON_TRUE;
         if (!next->name || json_find(json, "wrapper_name")
             || (strncmp(next->name, "sub_", 4) && strcmp(next->name, "xbe_entry_point")))
             fail("%08X has a name that only the toolkit translates.", next->start);
@@ -1574,36 +1563,6 @@ static void read_routines(const char *path)
     qsort(routines, routine_count, sizeof *routines, by_start);
     for (size_t i = 0; i < routine_count; i++)
         routine_at[routines[i].start - image.base] = (uint32_t)i + 1;
-}
-
-static Routine *routine_of(const Json *json, const char *field)
-{
-    return (Routine *)routine(json_number(json, field));
-}
-
-static void read_details(const char *identified, const char *abi)
-{
-    if (identified)
-        for (const Json *json = json_read(identified)->first; json; json = json->next) {
-            Routine *of = routine_of(json, "start");
-
-            if (json_find(json, "source_file"))
-                fail("%s: source files are something only the toolkit names.", identified);
-            if (of)
-                of->category = text_or(json, "category", "unknown");
-        }
-    if (abi)
-        for (const Json *json = json_read(abi)->first; json; json = json->next) {
-            Routine *of = routine_of(json, "address");
-
-            if (!of)
-                continue;
-            of->convention = text_or(json, "calling_convention", "cdecl");
-            of->returns = text_or(json, "return_hint", "int_or_void");
-            of->frame = text_or(json, "frame_type", "fpo_leaf");
-            of->parameters = json_number(json, "estimated_params");
-            of->locals = json_number(json, "stack_frame_size");
-        }
 }
 
 static bool holds(const uint8_t *bytes, uint32_t size, const char *wanted, uint32_t length)
@@ -1640,15 +1599,15 @@ static void find_helpers(void)
 
 int lift_main(int argc, char **argv)
 {
-    const char *path = NULL, *analysis = NULL, *functions_path = NULL, *identified = NULL, *abi = NULL;
+    const char *path = NULL, *analysis = NULL, *functions_path = NULL;
     size_t per_file = 250;
 
     for (int i = 0; i < argc; i++) {
         const struct {
             const char *name, **value;
         } options[] = {
-            { "--analysis-json", &analysis }, { "--functions", &functions_path }, { "--identified", &identified },
-            { "--abi", &abi }, { "--gen-dir", &code_folder }, { "--game-name", &game_name },
+            { "--analysis-json", &analysis }, { "--functions", &functions_path }, { "--gen-dir", &code_folder },
+            { "--game-name", &game_name },
         };
         size_t option = 0;
 
@@ -1668,8 +1627,8 @@ int lift_main(int argc, char **argv)
             fail("%s is not known.", argv[i]);
     }
     if (!path || !analysis || !functions_path || !code_folder || !game_name || !per_file)
-        fail("recomp lift XBE --analysis-json FILE --functions FILE [--identified FILE] [--abi FILE] --gen-dir FOLDER"
-             " --game-name NAME [--split COUNT]");
+        fail("recomp lift XBE --analysis-json FILE --functions FILE --gen-dir FOLDER --game-name NAME"
+             " [--split COUNT]");
 
     image_load(path, analysis);
     code_start();
@@ -1679,7 +1638,6 @@ int lift_main(int argc, char **argv)
     block_at = must(calloc(image.size, sizeof *block_at));
     crossing = must(calloc(image.size, 1));
     read_routines(functions_path);
-    read_details(identified, abi);
     find_helpers();
     printf("%zu functions\n", routine_count);
     follow_calls();
