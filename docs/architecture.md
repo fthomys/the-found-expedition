@@ -113,7 +113,7 @@ hook that is gone.
 | `window.c` | the window and its keyboard; shows the renderer's pictures |
 | `startup.c` | the quick start, past the legal notice, the logos and the film before the title |
 | `credit.c` | the project's name and the build line under the title and the main menu, written by the game's own font code |
-| `menu.c` | "Found Expedition" in the options and the pause menu: the pages Picture, Improvements and General in the notebook, which change our settings; "Exit Game"; the menus' ink, solid unless the picture is "As in 2004" |
+| `menu.c` | "Found Expedition" in the game's options: the pages Picture, Improvements and General in the notebook, which change our settings; "Exit Game"; the menus' ink, solid unless the picture is "As in 2004" |
 | `fixes.c` | fixes to how the game plays ([below](#fixes)) |
 | `widescreen.c` | answers the game's question for the shape of the screen, and keeps its cameras up to date when the window changes |
 | `gamepads.c` | controllers through SDL3, in place of the toolkit's XInput and SDL2; off without a window, so that tests do not follow someone else's controller |

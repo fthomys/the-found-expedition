@@ -100,8 +100,8 @@ static const Choice choices[] = {
 enum { CHOICES = sizeof choices / sizeof choices[0] };
 
 /* What the game's own pages get, where their drawings leave room. */
-enum { PAGE_MAIN, PAGE_PAUSE, PAGE_OPTIONS, GAME_PAGES };
-static const char *const game_pages[GAME_PAGES] = { "FrontEndMain", "PauseMain", "PauseOptions" };
+enum { PAGE_MAIN, PAGE_OPTIONS, GAME_PAGES };
+static const char *const game_pages[GAME_PAGES] = { "FrontEndMain", "PauseOptions" };
 
 static const struct {
     const char *name, *caption[LANGUAGES];
@@ -115,8 +115,7 @@ static const struct {
     { PREFIX "exit", { "EXIT GAME", "SPIEL BEENDEN" },
       COMMAND_ASK, LINK_TO_DIALOG, DIALOG_EXIT, { { 0.27f, 0.49f, 15.0f } }, { "front.main.load" } },
     { PREFIX "open", { "FOUND EXPEDITION", "FOUND EXPEDITION" },
-      COMMAND_OPEN, LINK_TO_PAGE, PAGE_OURS,
-      { [PAGE_PAUSE] = { 0.72f, 0.485f, 11.0f }, [PAGE_OPTIONS] = { 0.315f, 0.403f, 12.0f } },
+      COMMAND_OPEN, LINK_TO_PAGE, PAGE_OURS, { [PAGE_OPTIONS] = { 0.315f, 0.403f, 12.0f } },
       { [PAGE_OPTIONS] = "video.hidehud" } },
 };
 enum { ENTRIES = sizeof entries / sizeof entries[0] };
