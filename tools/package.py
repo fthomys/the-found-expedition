@@ -69,6 +69,14 @@ def openssl_license():
     raise SystemExit("OpenSSL's license is not found; the package must carry it.")
 
 
+def dependency(build, name):
+    """Where CMake took a library's sources from: its download, or a folder it was given."""
+    cache = build / "CMakeCache.txt"
+    given = re.search(rf"^FETCHCONTENT_SOURCE_DIR_{name.upper()}:PATH=(.+)$",
+                      cache.read_text(encoding="utf-8") if cache.is_file() else "", re.M)
+    return Path(given[1]) if given else build / "_deps" / f"{name}-src"
+
+
 def write_licenses(folder, build):
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True,
                             text=True).stdout.strip()
@@ -80,9 +88,9 @@ def write_licenses(folder, build):
         "CREDITS.md": ROOT / "CREDITS.md",
         "xboxrecomp.txt": ROOT / "xboxrecomp" / "LICENSE",
         "xboxrecomp-NOTICE.txt": ROOT / "xboxrecomp" / "NOTICE",
-        "SDL3.txt": build / "_deps" / "sdl3-src" / "LICENSE.txt",
-        "glslang.txt": build / "_deps" / "glslang-src" / "LICENSE.txt",
-        "SPIRV-Cross.txt": build / "_deps" / "spirv_cross-src" / "LICENSE",
+        "SDL3.txt": dependency(build, "sdl3") / "LICENSE.txt",
+        "glslang.txt": dependency(build, "glslang") / "LICENSE.txt",
+        "SPIRV-Cross.txt": dependency(build, "spirv_cross") / "LICENSE",
     }
     if system() != "windows":
         copies["OpenSSL.txt"] = openssl_license()
@@ -174,7 +182,7 @@ def pack_macos(dist, folder, base, version):
     shutil.copy2(folder / "README.txt", image / "README.txt")
     run("hdiutil", "create", "-volname", TITLE, "-srcfolder", image, "-format", "UDZO", "-ov",
         dist / f"{base}.dmg")
-    run("ditto", "-c", "-k", "--keepParent", app, dist / f"{base}.zip")
+    run("ditto", "-c", "-k", "--norsrc", "--noextattr", "--keepParent", app, dist / f"{base}.zip")
     shutil.rmtree(image)
     shutil.rmtree(app.parent)
 
