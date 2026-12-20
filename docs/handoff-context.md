@@ -31,10 +31,13 @@ Not in git, and so not on the other machine:
 ## On a Mac
 
 - The tools need the Python in `.venv`, such as `.venv/bin/python tools/slow_frames.py usa`.
-- The renderer is Metal. On Apple silicon the levels `a05` and `b01` ran at 30 frames a
-  second when they were last tried, so numbers of the stutters from a Mac cannot be
-  compared with the ones from the Windows PC. Whether the same late frames are there has
-  not been looked at.
+- Speed comes first there, see [handoff.md](handoff.md#next-on-a-mac-the-speed). At 30 frames
+  a second the numbers of the stutters cannot be compared with the ones from the Windows PC.
+- The renderer is Metal, sound goes through Core Audio. Films, title screen and menu were
+  seen on all three versions. A real controller, playing by hand, saving and the notebook
+  pages were never tried.
+- macOS reports trapped accesses as `SIGBUS`. In `lldb` first:
+  `process handle SIGBUS SIGSEGV --stop false --notify false --pass true`.
 - `tools/slow_frames.py` and the game starting by itself after a new preparation have only
   run on Windows.
 - `tools/update_test.py --packages dist` needs a package, and `tools/package.py` needs

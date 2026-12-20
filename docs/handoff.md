@@ -27,6 +27,25 @@ When this page is out of date, replace it.
   on Linux.
 - Saved games straight from a real Xbox or PlayStation 2.
 
+## Next on a Mac: the speed
+
+The owner goes on there and wants the game to run faster on it. Last seen on an M4, earlier
+on 2026-12-20: the US version plays `a05` and `b01` at 30 frames a second. That is exactly
+half of 60, so every frame may just miss the next refresh. Nobody has measured why.
+
+1. Measure again first, as a lot has changed since:
+   `.venv/bin/python tools/slow_frames.py usa --level a05 --window --limit 18`. It shows how
+   much of a frame is the renderer. The rest is the game's code, the toolkit and waiting.
+2. `.venv/bin/python tools/speed.py usa a05 b01 --hz 1000` runs without waiting for the
+   refresh. Far more than 60 frames means that only the pacing is wrong, and the stutters
+   below are the same problem. Less than 60 means that the Mac has too much to do.
+3. In that case `sample the-found-expedition 10` shows where the threads spend their time.
+   Look at the trapped hardware registers early: every access goes through a signal there,
+   and a page is 16 KB instead of 4, so more registers share a trapped one (patch 0010).
+   That is a suspicion and not a finding.
+
+`tools/slow_frames.py` has not run on a Mac before, and `tools/speed.py` may not have either.
+
 ## Next: the stutters
 
 Players see stutters in the fight against the jaguar right after New Game, when the

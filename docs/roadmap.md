@@ -60,7 +60,7 @@ the order.
       US versions, a real controller, playing a level
 - [ ] The game at the same point on macOS. On Apple silicon all three versions show
       their films, the title screen and the menu, and the US version plays a05 and
-      b01 at 30 frames a second. Not tried: a real controller, playing by hand,
+      b01 at 30 frames a second, which has to become 60. Not tried: a real controller, playing by hand,
       saving, the notebook pages
 - [ ] Macs with an Intel processor, later. Our patch 0009 does not compile there, and
       without it the sound would wait for ever: the decoder for trapped writes,
