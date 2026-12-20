@@ -90,6 +90,7 @@ def write_licenses(folder, build, parts):
         "CREDITS.md": ROOT / "CREDITS.md",
         "xboxrecomp.txt": ROOT / "xboxrecomp" / "LICENSE",
         "xboxrecomp-NOTICE.txt": ROOT / "xboxrecomp" / "NOTICE",
+        "LGPL-2.1.txt": ROOT / "xboxrecomp" / "LICENSES" / "LGPL-2.1.txt",
         "SDL3.txt": dependency(build, "sdl3") / "LICENSE.txt",
         "glslang.txt": dependency(build, "glslang") / "LICENSE.txt",
         "SPIRV-Cross.txt": dependency(build, "spirv_cross") / "LICENSE",

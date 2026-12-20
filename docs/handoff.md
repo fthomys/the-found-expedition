@@ -42,7 +42,6 @@ The owner goes on there, and after that comes v1.0.0. None of this has run on Wi
 | Harry turns round at once | by playing, above all at the edge of a cliff |
 | sharp icons in the task bar | by looking, at 100 % and 150 % scaling |
 
-Before v1.0.0 the [roadmap](roadmap.md) still has the licence duties of the LGPL parts open.
 The release itself is the skill `release` ([development.md](development.md)).
 
 ## Next on a Mac: the graphics card

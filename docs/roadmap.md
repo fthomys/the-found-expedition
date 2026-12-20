@@ -162,5 +162,5 @@ Right after it:
 
 - [ ] Is the final name free to use? "The Found Expedition" is the
       working title
-- [ ] The licence duties of the LGPL parts before a release
-      ([CREDITS.md](../CREDITS.md))
+- [x] The licence duties of the LGPL parts: every package has the licence's text, the
+      notices and the address of its source ([CREDITS.md](../CREDITS.md))

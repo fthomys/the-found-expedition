@@ -3,7 +3,7 @@ The Found Expedition is under the GNU General Public License 3 or later
 
   xboxrecomp, the translator and the Xbox kernel replacement: MIT
   (xboxrecomp.txt), with parts from xemu under the LGPL 2.1 or later
-  (xboxrecomp-NOTICE.txt names them)
+  (LGPL-2.1.txt; xboxrecomp-NOTICE.txt names them)
   SDL3: zlib (SDL3.txt)
   glslang: BSD 3-clause and others (glslang.txt)
   SPIRV-Cross: Apache 2.0 (SPIRV-Cross.txt)
