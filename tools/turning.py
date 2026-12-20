@@ -103,7 +103,6 @@ def main():
     xbe = Program(ROOT / "orig" / args.version / "default.xbe")
     folder = ROOT / "build" / "runs" / f"turning-{args.version}"
     session = Session(args.version, folder, xbe, shots=False)
-    session.codes["GetHarryPointer"] = xbe.encode_call("GetHarryPointer")
     found = {0: [], 1: []}
     try:
         if not session.begin_game() or not session.load(name_hash(args.level)):

@@ -10,8 +10,9 @@
 Each program goes from level to level with the game's own LoadLevel and waits
 until GetCurLevel names the new one. Then it presses buttons for a while. After
 a fault a new program goes on with the next level. It never asks for a level
-while Harry is dying, when the game has no camera and follows a null pointer, or
-while the first level still fades in, when the screen would stay black for good.
+while Harry is dying, when the game has no camera and follows a null pointer,
+while there is no Harry because the game changes the level itself, or while the
+first level still fades in, when the screen would stay black for good.
 
 build/runs/levels-<version>/ holds a picture and the log of every level, and
 sheet.png with six pictures a row in the order of the report. The pictures show
@@ -52,7 +53,7 @@ class Session:
         self.calls, self.pad = folder / "calls.txt", folder / "pad.txt"
         self.calls.write_text("")
         self.pad.write_text("")
-        self.codes = {name: xbe.encode_call(name) for name in ("GetCurLevel", "IsHarryDying")}
+        self.codes = {name: xbe.encode_call(name) for name in ("GetCurLevel", "GetHarryPointer", "IsHarryDying")}
         self.load_level = xbe.encode_call("LoadLevel:x").split(":")[0]
         self.lines, self.answers, self.answered = [], {}, threading.Condition()
         self.process = start(version, folder, options,
@@ -108,6 +109,8 @@ class Session:
         return True
 
     def load(self, value):
+        # Without him IsHarryDying follows a null pointer, and its answer means nothing.
+        self.wait_for("GetHarryPointer", lambda harry: harry != 0, 30)
         self.wait_for("IsHarryDying", lambda dying: not dying, 20)
         append_line(self.calls, f"{self.load_level}:{value:08X}")
         return self.wait_for("GetCurLevel", lambda level: level == value, 60)
