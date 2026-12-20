@@ -59,7 +59,8 @@ in the checkout the program was built in.
 - A disc counts as ready when its library and its `default.xbe` are there.
   Both get their names only once they are complete.
 - When the game ends with code 3, its library does not fit the program any
-  more, such as after an update. The launcher then makes it again by itself.
+  more, such as after an update. The launcher then makes it again by itself and
+  says why.
 
 ## Importing a saved game
 

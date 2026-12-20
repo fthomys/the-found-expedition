@@ -111,6 +111,11 @@
       "processor stays free.", \
       "Das passiert nur einmal pro Disc. Du kannst den Computer weiter benutzen: Ein Viertel " \
       "des Prozessors bleibt frei.") \
+    X(T_AFTER_UPDATE, \
+      "The program is newer than your prepared disc, so the disc is prepared again. Your saved games " \
+      "and settings stay as they are.", \
+      "Das Programm ist neuer als deine vorbereitete Disc, deshalb wird sie neu vorbereitet. Deine " \
+      "Spielstände und Einstellungen bleiben, wie sie sind.") \
     X(T_CANCEL, "Cancel", "Abbrechen") \
     X(T_FAILED, "That did not work", "Das hat nicht geklappt") \
     X(T_NO_FILE, \

@@ -58,7 +58,7 @@ static struct {
     int seconds;
     int disc;
     char error[32], detail[400];
-    bool finished, cancelled;
+    bool finished, cancelled, again;
 } progress;
 
 /* The dialog may answer on a thread of its own. */
@@ -306,6 +306,7 @@ static void prepare(const char *image, int disc)
     progress.disc = disc;
     progress.seconds = -1;
     progress.step = image ? T_READ : T_ANALYSE;
+    progress.again = !image;
     if (image) {
         arguments[count++] = image;
     } else {
@@ -857,7 +858,7 @@ static void draw_prepare(void)
         SDL_strlcpy(left, tr(progress.seconds >= 45 ? T_MINUTE : T_SECONDS), sizeof left);
     ui_text(FONT_TEXT, RIGHT_X, y, INK, left);
     y += 62;
-    ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK_PENCIL, tr(T_ONCE));
+    ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK_PENCIL, tr(progress.again ? T_AFTER_UPDATE : T_ONCE));
     ui_disabled(progress.cancelled);
     if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_CANCEL)) || (ui_key(SDLK_ESCAPE) && !progress.cancelled)) {
         progress.cancelled = true;
