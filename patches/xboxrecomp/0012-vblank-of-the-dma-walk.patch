@@ -1,0 +1,49 @@
+Sample the vertical blank when a DMA walk begins
+
+The flip hold measures a frame from the vblank count its walk began in
+(nv2a_pb_exec_walk_begin), but only the segment scan took that sample. Under
+RECOMP_PB_WALK=dma the count stayed 0, so every flip was held for the one
+after the last target, however late the title was. Each vblank it missed
+became a credit, and it worked them off without any pacing: Pitfall: The Lost
+Expedition ran at 99 frames a second after loading a level.
+
+diff --git a/src/kernel/nv2a_pb_scan.c b/src/kernel/nv2a_pb_scan.c
+index a339477..f405c34 100644
+--- a/src/kernel/nv2a_pb_scan.c
++++ b/src/kernel/nv2a_pb_scan.c
+@@ -346,8 +346,12 @@ void nv2a_pb_scan(uint32_t put_phys)
+         s_get = put, s_pend_left = 0;
+         return;
+     }
+-    if (s_exec_enabled)
++    if (s_exec_enabled) {
++        extern void nv2a_pb_exec_walk_begin(void);
++
++        nv2a_pb_exec_walk_begin();            /* the flip hold's vblank */
+         get_reg = xbox_Nv2aRegPtr(NV2A_USER_DMA_GET);
++    }
+ 
+     pb_consume(mem, put, &words);             /* the method PUT stalled inside */
+ 
+diff --git a/tests/nv2a_pb_walk/nv2a_pb_walk_test.c b/tests/nv2a_pb_walk/nv2a_pb_walk_test.c
+index b7f6bfb..b3e51f9 100644
+--- a/tests/nv2a_pb_walk/nv2a_pb_walk_test.c
++++ b/tests/nv2a_pb_walk/nv2a_pb_walk_test.c
+@@ -68,7 +68,8 @@ int nv2a_pb_exec_run(uint32_t method, const uint32_t *p, uint32_t n)
+ }
+ void nv2a_pb_exec_report(void) {}
+ void xbox_Nv2aAckBusyBits(void) {}
+-void nv2a_pb_exec_walk_begin(void) {}       /* the flip hold's vblank sample */
++static int s_walks;
++void nv2a_pb_exec_walk_begin(void) { s_walks++; }  /* the flip hold's vblank sample */
+ 
+ void nv2a_pb_resync(uint32_t get_phys);
+ void nv2a_pb_scan(uint32_t put_phys);
+@@ -119,6 +120,7 @@ int main(void)
+     put(0x400, hdr(1, 0, 0x0308)); put(0x404, 15);
+ 
+     nv2a_pb_scan(0x408);
++    CHECK(s_walks == 1);        /* each walk says when it began */
+     CHECK(s_n == 5);
+     expect(0, 0x0100, 11);
+     expect(1, 0x0104, 12);      /* the count walks the method up by 4 */

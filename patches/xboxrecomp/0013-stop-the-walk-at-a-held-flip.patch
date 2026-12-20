@@ -1,0 +1,188 @@
+Stop the DMA walk behind a flip that waits for its vblank
+
+A title may be two frames ahead of the GPU. If both were in the pushbuffer
+when a walk began, it ran through both: two frames were presented within a
+millisecond, the first was never seen, and the hold then kept the second for
+two vblanks. The count of flips was right and the picture stuttered. The GPU
+does not get past FLIP_STALL before the flip, so the walk now stops there,
+leaves DMA_GET behind it and goes on from that place once the flip is
+released. The segment scan is as before.
+
+diff --git a/src/kernel/nv2a_pb_exec.c b/src/kernel/nv2a_pb_exec.c
+index ef5bb0a..5493c24 100644
+--- a/src/kernel/nv2a_pb_exec.c
++++ b/src/kernel/nv2a_pb_exec.c
+@@ -4488,6 +4488,12 @@ int nv2a_pb_exec_flip_poll(void)
+     return xbox_FlipHoldPoll(&s_flip_hold, c, now, ok);
+ }
+ 
++/* 1 while a flip waits for its vblank. The DMA walk stops behind it. */
++int nv2a_pb_exec_flip_held(void)
++{
++    return s_flip_hold.held;
++}
++
+ /* The hold's line in the periodic [GPU] report, then reset. */
+ static void flip_hold_report(void)
+ {
+diff --git a/src/kernel/nv2a_pb_scan.c b/src/kernel/nv2a_pb_scan.c
+index f405c34..60a9ec3 100644
+--- a/src/kernel/nv2a_pb_scan.c
++++ b/src/kernel/nv2a_pb_scan.c
+@@ -260,6 +260,18 @@ static int      s_in_call;
+ static uint32_t s_pend_left, s_pend_i, s_pend_method, s_pend_subch;
+ static int      s_pend_noninc;
+ 
++/* The walk stopped behind a FLIP_STALL whose flip is held. What follows is
++ * the next frame, which the GPU does not touch before the flip. */
++#define NV097_FLIP_STALL 0x0130u
++extern int nv2a_pb_exec_flip_held(void);
++static int      s_stopped;
++
++/* Where a walk to `put` has got to: there, or behind a held flip. */
++uint32_t nv2a_pb_scan_position(uint32_t put)
++{
++    return s_stopped ? s_get : put;
++}
++
+ /* DMA_GET is the GPU's fetch pointer: nothing at or past it has been read, and
+  * XDK D3D relies on exactly that. Its fence wait reads GET and, when the fence
+  * is far enough on, patches a "wake me" software method into the pushbuffer at
+@@ -330,6 +342,10 @@ static void pb_consume(const uint8_t *mem, uint32_t put, uint32_t *words)
+         s_pend_i++;
+         s_pend_left--;
+         (*words)++;
++        if (m == NV097_FLIP_STALL && s_exec_enabled && nv2a_pb_exec_flip_held()) {
++            s_stopped = 1;
++            return;
++        }
+     }
+ }
+ 
+@@ -353,9 +369,10 @@ void nv2a_pb_scan(uint32_t put_phys)
+         get_reg = xbox_Nv2aRegPtr(NV2A_USER_DMA_GET);
+     }
+ 
++    s_stopped = 0;
+     pb_consume(mem, put, &words);             /* the method PUT stalled inside */
+ 
+-    while (s_get != put) {
++    while (s_get != put && !s_stopped) {
+         uint32_t at, target;
+         uint32_t w;
+ 
+diff --git a/src/kernel/xbox_memory_layout.c b/src/kernel/xbox_memory_layout.c
+index 465164e..117502e 100644
+--- a/src/kernel/xbox_memory_layout.c
++++ b/src/kernel/xbox_memory_layout.c
+@@ -1812,11 +1812,10 @@ static DWORD WINAPI nv2a_ack_thread(LPVOID param)
+          * locked while it waits; the release depends only on the vblank
+          * count and the clock.
+          *
+-         * The hold is per submitted segment: the walk that arms it finishes
+-         * its segment and sets GET to PUT, and the next segment waits. A
+-         * D3D present kicks off right after its stall, so the stall ends
+-         * its segment and the two are the same; a segment carrying two
+-         * flips paces only the last. */
++         * The DMA walk stops right behind the stall, with GET there, and
++         * the next pass goes on from it. The segment scan cannot: there
++         * the walk that arms the hold finishes its segment, and one that
++         * carries two flips paces only the last. */
+         extern int nv2a_pb_exec_flip_poll(void);
+         int flip_held = nv2a_pb_exec_flip_poll();
+         nv2a_ack_busy_bits(flip_held);
+@@ -1952,10 +1951,13 @@ static DWORD WINAPI nv2a_ack_thread(LPVOID param)
+                     volatile uint32_t *get =
+                         (volatile uint32_t *)((char *)regs
+                                               + NV2A_USER_DMA_GET);
+-                    *get = put;
+-                    get_written = put;
++                    extern uint32_t nv2a_pb_scan_position(uint32_t);
++
++                    last_put = nv2a_pb_scan_position(put);
++                    *get = last_put;
++                    get_written = last_put;
+                 }
+-                last_put = put; last_put_ms = now_ms;
++                last_put_ms = now_ms;
+                 /* GET as well as PUT. A title that stops submitting has either
+                  * finished or is spinning on the GPU catching up, and only GET
+                  * tells those apart -- D3D waits for GET to reach PUT before it
+diff --git a/tests/nv2a_pb_segment/nv2a_pb_segment_test.c b/tests/nv2a_pb_segment/nv2a_pb_segment_test.c
+index 543f7fb..902fef5 100644
+--- a/tests/nv2a_pb_segment/nv2a_pb_segment_test.c
++++ b/tests/nv2a_pb_segment/nv2a_pb_segment_test.c
+@@ -54,6 +54,7 @@ int nv2a_pb_exec_run(uint32_t method, const uint32_t *p, uint32_t n)
+ void nv2a_pb_exec_report(void) {}
+ void xbox_Nv2aAckBusyBits(void) {}
+ void nv2a_pb_exec_walk_begin(void) {}
++int nv2a_pb_exec_flip_held(void) { return 0; }
+ 
+ void nv2a_pb_scan_segment(uint32_t start_va, uint32_t end_va);
+ int nv2a_pb_scan_wrap(uint32_t start_va, uint32_t put_va);
+diff --git a/tests/nv2a_pb_walk/nv2a_pb_walk_test.c b/tests/nv2a_pb_walk/nv2a_pb_walk_test.c
+index b3e51f9..a3b6a23 100644
+--- a/tests/nv2a_pb_walk/nv2a_pb_walk_test.c
++++ b/tests/nv2a_pb_walk/nv2a_pb_walk_test.c
+@@ -31,6 +31,7 @@ volatile uint32_t *xbox_Nv2aRegPtr(uint32_t offset)
+ 
+ static struct { uint32_t subch, method, param, get; } s_seen[64];
+ static int s_n;
++static int s_hold_flips, s_held;             /* what the flip hold would do */
+ static uint32_t s_title_moves_get_at;       /* a method that makes the title write GET */
+ static uint32_t s_title_get;
+ 
+@@ -45,7 +46,10 @@ void nv2a_pb_exec_method(uint32_t subch, uint32_t method, uint32_t param)
+     s_n++;
+     if (method == s_title_moves_get_at)
+         s_get_reg = s_title_get;
++    if (method == 0x0130 && s_hold_flips)
++        s_held = 1;
+ }
++int nv2a_pb_exec_flip_held(void) { return s_held; }
+ /* The executor's constant short path: declined, so every word reaches the
+  * recorder above. */
+ int nv2a_pb_exec_constant_word(uint32_t method, uint32_t param)
+@@ -73,6 +77,7 @@ void nv2a_pb_exec_walk_begin(void) { s_walks++; }  /* the flip hold's vblank sam
+ 
+ void nv2a_pb_resync(uint32_t get_phys);
+ void nv2a_pb_scan(uint32_t put_phys);
++uint32_t nv2a_pb_scan_position(uint32_t put);
+ 
+ static int s_fail;
+ #define CHECK(c) do { if (!(c)) { printf("FAIL line %d: %s\n", __LINE__, #c); s_fail = 1; } } while (0)
+@@ -271,6 +276,34 @@ int main(void)
+         expect(n0, 0x0710, 61);
+     }
+ 
++    /* Two frames sent at once: the walk waits behind the first one's
++     * FLIP_STALL, in the middle of a method too, and goes on from there. */
++    {
++        int n0 = s_n = 0;
++
++        title_sets_get(0xF00);
++        put(0xF00, hdr(3, 0, 0x012C)); put(0xF04, 81); put(0xF08, 82); put(0xF0C, 83);
++        put(0xF10, hdr(1, 0, 0x0720)); put(0xF14, 84);
++        put(0xF18, hdr(1, 0, 0x0130)); put(0xF1C, 85);
++        s_hold_flips = 1;
++        nv2a_pb_scan(0xF20);
++        CHECK(s_n == n0 + 2);
++        expect(n0 + 1, 0x0130, 82);
++        CHECK(s_get_reg == 0xF0C);
++        CHECK(nv2a_pb_scan_position(0xF20) == 0xF0C);
++        s_held = 0;
++        nv2a_pb_scan(0xF20);
++        CHECK(s_n == n0 + 5);
++        expect(n0 + 2, 0x0134, 83);
++        expect(n0 + 3, 0x0720, 84);
++        expect(n0 + 4, 0x0130, 85);
++        s_held = 0;
++        nv2a_pb_scan(0xF20);
++        CHECK(s_n == n0 + 5);
++        CHECK(nv2a_pb_scan_position(0xF20) == 0xF20);
++        s_hold_flips = 0;
++    }
++
+     if (!s_fail)
+         printf("nv2a pushbuffer walk: ok\n");
+     return s_fail;
