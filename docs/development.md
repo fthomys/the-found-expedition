@@ -284,6 +284,18 @@ python tools/sound.py build/runs/usa.wav --picture   # loudness, holes, spectrog
 
 The pictures show the game's artwork: look at them, never commit them.
 
+To look at a place in the game, or to find a fault there:
+
+| Tool | What it does |
+|---|---|
+| `tools/visit.py` | opens the game in a window at a level, for a person to look; `--give torch`, `--record` |
+| `tools/call.py` | sends calls to that game, such as `HarryAddInventoryItem:tnt`; `--keep NAME` saves the frame of now |
+| `tools/frame_diff.py` | which draws one frame has that another has not |
+| `tools/level_info.py` | the titles of the levels, and what their data names |
+| `tools/menu_pictures.py` | pictures of the menus, button by button from the title |
+| `tools/first_start.py` | what shaders new to the driver cost, and making them all ahead |
+| `tools/log_test.py` | the log levels, through the launcher |
+
 ## When it stops
 
 | The log says | Meaning | What to do |
