@@ -111,8 +111,9 @@ Right after it:
 - [ ] Saved games as on a PC, next after the launcher's settings: one file per place
       with date, level and playing time in its name, and backups. They are in the
       user's folder already, but laid out as on the console's hard disk
-- [ ] Importing saved games from an Xbox, and from the PlayStation 2 version if its
-      format allows it. The player's files are only read
+- [ ] Importing saved games from an Xbox and from the PlayStation 2 version, which
+      has the same form ([game-notes.md](game-notes.md#the-playstation-2-versions-saves)).
+      The player's files are only read
 - [x] A quick start, straight to the title screen: no legal notice, no logos, no
       film before the title. The way of 2004 is a choice on the page "Game"
 - [ ] Button pictures that match the controller in use. The Xbox's black and

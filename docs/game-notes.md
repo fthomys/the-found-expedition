@@ -359,6 +359,11 @@ is shown. Lists have their length in front.
 | 3, slider | `UIDDSliderIconDef`, 76 bytes | x and y at +0x24 and +0x2C, font +0x40, text +0x44, size +0x48; the slider itself to the right of that by +0x00, its start value +0x18, its step +0x1C |
 | 4, choice | `UIDDAdjustableIconDef`, 104 bytes | as the slider; +0x18 the list of texts to choose from, +0x1C the one "Default Values" sets |
 
+The set `levels` has a `LevelDescription` (208 bytes) per level: +0x04 the hash
+of its name, +0x44 its title as the player reads it, in the disc's language.
+Texts are in a second part of the file, at the offset in +0x1C, which is loaded
+behind the first one, whose size is at +0x08, at the next multiple of 8.
+
 A text is a pointer to a pointer to UTF-16. `PauseTest` is a page without items on
 blank paper that nothing opens. The main menu is `FrontEndMain`, the one in a
 running game `PauseMain`.
@@ -433,8 +438,8 @@ the saved game's title.
 |---|---|
 | 0x00000 | u32 CRC-32 over the first 0x60400 bytes, with this word as 0 |
 | 0x00004 | u32 CRC-32 of the program's version text; another one counts as damaged |
-| 0x00400 | four places of 0x18000 bytes; the first 36 bytes of each are what the page shows, among them the seconds played at +0x08 |
-| 0x60400 | 20 bytes of signature by the XDK (`XCalculateSignature`), then the end of the file |
+| 0x00400 | four places of 0x18000 bytes |
+| 0x60400 | 20 bytes of signature by the XDK (`XCalculateSignature`): HMAC-SHA1 over everything before it, with a key of the console's kernel. Then the file ends |
 
 | | Germany | Europe, USA |
 |---|---|---|
@@ -443,8 +448,66 @@ the saved game's title.
 | Reads the file | 0x00103F20 | 0x00106720 |
 | Writes the file | 0x00104860 | 0x00107060 |
 
-European and American saves therefore have the same form, German ones do
-not fit the other two.
+Only the version text keeps a German save from the other two versions. With
+that word, the checksum and the signature made again, a place loads on all
+three.
+
+### A place
+
+| Offset | Content |
+|---|---|
+| 0x000 | u32 hours, minutes and seconds played |
+| 0x00C | u32 percent done |
+| 0x010 | u32 145 and u32 how many of them are found; the page shows 138 instead of 145 |
+| 0x018 | u32 18 and u32 how many idols are found |
+| 0x020 | u8 1 if the place is empty |
+| 0x400 | u32 count, then the first list |
+
+The first list has 12 bytes per entry, ascending by name: u32 hash of the
+name, u32 hash of the type (`ESGVInt` 0xD6AD6E9D or `ESGVFloat` 0x3C988052),
+the value. It grows with the game: 198 entries in the second minute, 995 after
+two hours.
+
+The second list follows at once: the byte 0x0B, u32 count, then the entries,
+ascending by name:
+
+| Content | Size |
+|---|---|
+| hash of the name | 4 |
+| kind, a letter as in the table of script functions | 1 |
+| 0 | 2 |
+| 1 | 4 |
+| value | 4 for `i`, `f` and `r`, 12 for `v`, 64 for `m` |
+| 0x900DBEEF | 4 |
+
+Then, for `i`, `r`, `v` and `m`, u32 count and that many blank entries, whose
+name is 0xFFFFFFFF and which lack the 0x900DBEEF. One last 0x900DBEEF ends the
+place. Used and blank together there is room for 532 `i` and `f`, 50 `r`, 50
+`v` and 10 `m`. The names are not spelled out on the disc.
+
+| Name | List | Value |
+|---|---|---|
+| 0x9C4B2A1C | first | the level the place continues in, as the hash of its name |
+| 0x174CD628 | second, `r` | another level, probably the one before |
+
+### The PlayStation 2 version's saves
+
+Seen so far are those of the European disc, SLES-51688. They are in the
+memory card's folder `BESLES-51688Pitfall`:
+
+| File | Content |
+|---|---|
+| `PitfallSave1`, `PitfallSave2` | 0x60400 bytes each, the same as `save.dat` without the signature. The version text is `1.0.12.16-1`, as on the German Xbox disc |
+| `Pitfall` | u32, 1 in all saves seen; presumably which of the two is the newer one |
+| `icon.sys`, `*.ico` | what the console's browser shows |
+
+With a signature they load on the German version as they are, and on the other
+two with their version word. The game writes such a place again with every
+value it had.
+
+PCSX2 keeps a card as a folder with these files in it, or as an image. The
+image starts with `Sony PS2 Memory Card Format` and has 16 bytes of check data
+after each page of 512.
 
 ## Paths the program names
 
