@@ -54,7 +54,10 @@ the order.
 - [ ] The game at the same point on macOS. On Apple silicon all three versions show
       their films, the title screen and the menu, and the US version plays a05 and
       b01 at 30 frames a second. Not tried: a real controller, playing by hand,
-      saving, the notebook pages, Intel Macs
+      saving, the notebook pages
+- [ ] Macs with an Intel processor, later. Our patch 0009 does not compile there, and
+      without it the sound would wait for ever: the decoder for trapped writes,
+      `mmio_decode_x86_64.h`, knows the registers of Linux only
 
 ## 5. Launcher and packages
 

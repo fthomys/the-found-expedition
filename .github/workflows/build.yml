@@ -1,6 +1,6 @@
 # Builds our program on Windows, Linux and macOS and packs it with tools/package.py: a
-# Windows installer (Inno Setup) with a zip next to it, a Linux AppImage and tar.gz, and
-# a macOS app in a DMG and a zip, the last two for Intel and ARM. Each package brings the
+# Windows installer (Inno Setup) with a zip next to it, a Linux AppImage and tar.gz for
+# Intel and ARM, and a macOS app in a DMG and a zip. Each package brings the
 # translator with its own Python and clang. There is no game here, so package.py lets them
 # compile a library of a few lines and the program run it. Every push to main and every
 # night replace the pre-release "nightly" with the packages; a tag v* (v0.1.0) makes a
@@ -69,9 +69,6 @@ jobs:
             settings: ''
           - system: macos arm64
             runner: macos-15
-            settings: -D FE_STATIC_OPENSSL=ON
-          - system: macos x86_64
-            runner: macos-15-intel
             settings: -D FE_STATIC_OPENSSL=ON
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45

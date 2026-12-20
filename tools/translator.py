@@ -45,10 +45,6 @@ FETCHED = {
         (PYTHON + "aarch64-unknown-linux-gnu-install_only_stripped.tar.gz",
          "6ba18019c976442543df14609e3c8d32943a85dff417900cea3fc9290a61748d"),
         (CLANG + "ubuntu-22.04-aarch64.tar.xz", "8285046ceb5fb848bcdb8db2bdaef075725453b128ab339f8d4498140dd62eb5")),
-    ("macos", "x86_64"): (
-        (PYTHON + "x86_64-apple-darwin-install_only_stripped.tar.gz",
-         "f42a1c210e73a27dcbecb5bafc0ef6733b5d9f2606c73fc714ecef3e3428cfc0"),
-        (CLANG + "macos-universal.tar.xz", "b4351e7d29b9b0a706802a29e9006b0c617e06608d8d781d521d463c783bf46c")),
     ("macos", "arm64"): (
         (PYTHON + "aarch64-apple-darwin-install_only_stripped.tar.gz",
          "d48c41b0e03bb060c3a87e18b00e4b1947671fb0286fa6c9066e1637f40c82c8"),

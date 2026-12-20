@@ -9,8 +9,7 @@ disc, the German, the European or the US version.
 | Windows 10 and 11 | `-windows-x86_64-setup.exe`, or the zip, which runs from any folder |
 | Linux on a PC | `-linux-x86_64.AppImage`, made executable (`chmod +x`), or the `.tar.gz` |
 | Linux on ARM | `-linux-arm64.AppImage` or the `.tar.gz` |
-| Mac with Apple silicon | `-macos-arm64.dmg` |
-| Mac with an Intel processor | `-macos-x86_64.dmg` |
+| Mac with Apple silicon (M1 or newer) | `-macos-arm64.dmg` |
 
 The programs are not signed. Windows: "More info", then "Run anyway". macOS:
 open it once, then allow it under System Settings, Privacy & Security.

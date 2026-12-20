@@ -150,7 +150,6 @@ def make_box(listing):
 
 def install_unix(listing):
     if sys.platform == "darwin":
-        # Homebrew builds from source what it has no package for, as on Macs with Intel.
         missing = [name for name in MACOS if subprocess.run(["brew", "--prefix", "--installed", name],
                                                             capture_output=True).returncode]
         commands = [["brew", "install", *missing]] if missing else []
