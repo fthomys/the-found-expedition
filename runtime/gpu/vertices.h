@@ -22,4 +22,9 @@ int vertices_write(const Nv2aRawBatch *batch, uint32_t inputs, PipelineState *st
  * not made of floats. */
 int vertices_span(const Nv2aRawBatch *batch, int axis, float *low, float *high);
 
+/* Calls `each` for every vertex the batch draws, with the inputs in `inputs` as
+ * the program reads them. 0 when they cannot be read. */
+int vertices_each(const Nv2aRawBatch *batch, uint32_t inputs,
+                  void (*each)(const float in[16][4], void *context), void *context);
+
 #endif

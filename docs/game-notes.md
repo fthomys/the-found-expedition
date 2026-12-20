@@ -187,6 +187,10 @@ Programs that read c20 draw on the screen itself: texts, fades, black bars and
 the copy of the scene. The display (health and so on) is 3D, drawn last into the
 same surface by a camera with the shape 640/448.
 
+With the canteen in Harry's hand the display adds five glass cubes and a gold bar under
+them. The bar is a model on four bones (c44 to c55, weights in v1) whose first bone lies
+in the middle of the screen: where it is drawn shows only in its vertices.
+
 ### Text on the screen
 
 The menus and the title screen write through one font function. The title

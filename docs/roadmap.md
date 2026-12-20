@@ -121,7 +121,7 @@ Right after it:
       bars fill a 16:9 screen, films and the legal notice stay 4:3
 - [ ] Wider than 16:9 (21:9, 32:9), which is there but has not been looked at
 - [ ] The display with everything it can show (items, amounts, bosses) on a wide
-      screen; seen so far: the health
+      screen; seen so far: the health and the canteen
 - [ ] 60 Hz on the European versions
 - [ ] Unlocked frame rate, 120 and more on a PC that can do it. The game
       already measures its frame time, but not below 1/60 of a second

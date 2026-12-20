@@ -1,5 +1,6 @@
 #include "vertices.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -262,6 +263,58 @@ int vertices_span(const Nv2aRawBatch *batch, int axis, float *low, float *high)
         memcpy(&x, source.data + (size_t)batch->indices[i] * source.stride + 4 * axis, sizeof x);
         *low = i && *low < x ? *low : x;
         *high = i && *high > x ? *high : x;
+    }
+    return 1;
+}
+
+/* What the card hands the program for this element. */
+static void read_input(const Source *source, const uint8_t *in, float out[4])
+{
+    uint8_t card[16];
+    int16_t shorts[4];
+
+    convert(source, card, in);
+    switch (source->type) {
+    case TYPE_D3DCOLOR:
+    case TYPE_BYTE:
+        for (int i = 0; i < 4; i++)
+            out[i] = card[i] / 255.0f;
+        return;
+    case TYPE_SHORT_NORMALIZED:
+        memcpy(shorts, card, sizeof shorts);
+        for (int i = 0; i < 4; i++)
+            out[i] = fmaxf(shorts[i] / 32767.0f, -1.0f);
+        return;
+    }
+    out[0] = out[1] = out[2] = 0.0f;
+    out[3] = 1.0f;
+    memcpy(out, card, source->bytes);
+}
+
+int vertices_each(const Nv2aRawBatch *batch, uint32_t inputs,
+                  void (*each)(const float in[16][4], void *context), void *context)
+{
+    Source sources[16];
+    float in[16][4] = { { 0.0f } };
+    uint32_t last = 0;
+
+    if (!batch->count)
+        return 0;
+    for (uint32_t i = 0; i < batch->count; i++)
+        last = batch->indices[i] > last ? batch->indices[i] : last;
+    for (int i = 0; i < 16; i++) {
+        if (!(inputs & 1u << i))
+            continue;
+        if (!find_source(batch, i, last, &sources[i]))
+            return 0;
+        card_format(&sources[i], &sources[i].bytes);
+    }
+    for (uint32_t entry = 0; entry < batch->count; entry++) {
+        for (int i = 0; i < 16; i++)
+            if (inputs & 1u << i)
+                read_input(&sources[i], sources[i].data
+                           + (size_t)batch->indices[entry] * sources[i].stride, in[i]);
+        each(in, context);
     }
     return 1;
 }

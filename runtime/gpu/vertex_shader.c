@@ -47,6 +47,16 @@ int vertex_program_reads(const uint32_t (*program)[4], uint32_t start, uint32_t 
     return 0;
 }
 
+int vertex_program_writes_constants(const uint32_t (*program)[4], uint32_t start)
+{
+    uint32_t count = vertex_program_length(program, start);
+
+    for (uint32_t i = 0; i < count; i++)
+        if (field(program[start + i], 3, 12, 4) && !field(program[start + i], 3, 11, 1))
+            return 1;
+    return 0;
+}
+
 static const char *const helpers =
     /* Anything times 0 is 0, infinity too. */
     "vec4 mul(vec4 a, vec4 b) {\n"

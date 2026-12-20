@@ -30,6 +30,8 @@ uint32_t vertex_program_length(const uint32_t (*program)[4], uint32_t start);
 uint32_t vertex_program_inputs(const uint32_t (*program)[4], uint32_t start);
 /* Whether it reads a constant, named with its number in the program. */
 int vertex_program_reads(const uint32_t (*program)[4], uint32_t start, uint32_t constant);
+/* Whether it writes constants, which running it on the CPU would do as well. */
+int vertex_program_writes_constants(const uint32_t (*program)[4], uint32_t start);
 void vertex_shader_write(Text *out, const uint32_t (*program)[4], uint32_t start, int flat);
 
 enum { TEXTURE_PLAIN, TEXTURE_CUBE, TEXTURE_VOLUME };

@@ -19,6 +19,7 @@ When this page is out of date, replace it.
 | The game on a Discord profile | `tools/discord_test.py` with a stand-in for the app |
 | Even frames on Windows, RTX 4080 at 60 Hz | `tools/slow_frames.py usa --window --limit 18`: Vulkan 3599 of 3599 frames one blank apart, Direct3D 12 3595, with one new shader of 47 ms |
 | "Found Expedition" in the options, between HUD and Controls | pictures on all three discs, from the main menu and the pause menu |
+| The canteen's display on a wide screen: the gold bar under the glass cubes, at the left edge | `tools/visit.py a03b --give canteen` on all three discs, with Vulkan. Finding the edge from the vertices costs about 0.35 ms a frame. Not seen with Direct3D 12 or Metal |
 | The torch lights a dark cave, with Vulkan | the owner in `c09`; its light is a 3D texture ([game-notes.md](game-notes.md#harry)). Not seen with Direct3D 12 or Metal |
 | Log levels, also changed while the game runs | a start through the launcher with `FE_LAUNCHER_SCRIPT`, the level changed by `set:log-level` |
 
