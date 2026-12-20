@@ -50,6 +50,7 @@ set(RUNTIME_SOURCES
     runtime/imports.c
     runtime/sha256.c
     runtime/library_host.c
+    runtime/log.c
     runtime/manual.c
     runtime/manual_europe.c
     runtime/manual_germany.c
@@ -143,7 +144,8 @@ target_link_libraries(${target} PRIVATE xboxrecomp SDL3::SDL3 glslang SPIRV
 # Outside Windows the library takes g_recomp_regs from the program by name.
 set_target_properties(${target} PROPERTIES ENABLE_EXPORTS ON)
 if(WIN32)
-    target_sources(${target} PRIVATE packaging/windows/the-found-expedition.rc)
+    target_sources(${target} PRIVATE packaging/windows/the-found-expedition.rc
+        packaging/windows/the-found-expedition.manifest)
     target_link_libraries(${target} PRIVATE d3d11 d3dcompiler dxgi dxguid winmm dbghelp shell32)
 endif()
 if(MSVC)

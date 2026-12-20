@@ -28,7 +28,7 @@ fonts that are built in. Nothing comes from the game.
 | Which one | the saved games in a chosen file, or the backups. After that the places are shown to choose from, and what is there goes to the backups |
 | Settings | the picture from "As in 2004" to "Best" and what is behind it, window or full screen, the size of the window, Vulkan or DirectX 12 where both work, the quick start, the language. The left page explains the row that is pointed at |
 | Preparing | the step, the time left, Cancel |
-| Error | what went wrong in plain words, and the log where it helps |
+| Error | what went wrong in plain words, the exact reason, and the log |
 
 The map on the left page shows the way to the treasure. Its red part is the
 progress while a disc is prepared, and how far the newest saved game is on the
@@ -48,9 +48,10 @@ side. The window starts in the language of the system; a choice is kept as
 ## Preparing a disc
 
 The launcher runs `tools/prepare.py` with `--watch` and reads the lines it
-prints ([development.md](development.md#building)). It finds the script beside
-the program, in a Mac app's `Resources`, or in the checkout the program was
-built in.
+prints ([development.md](development.md#building)). It finds the script in the
+folder `translator` beside the program or in a Mac app's `Resources`, with a
+Python and a compiler of its own ([development.md](development.md#packages)), or
+in the checkout the program was built in.
 
 - Cancel and closing the window close the script's input, and it ends with
   everything it started. What it had finished is kept, so that the next time
@@ -80,8 +81,22 @@ A saved game of one version of the disc goes on in the others.
 The game is the same program in a process of its own, with `--game`,
 `--library` and `--user-dir`. The launcher hides while it runs and comes back
 afterwards. A crash cannot take the launcher along, and the page then offers
-the log. `prepare.log` and `game.log` in the user folder hold what the last
-run printed.
+the log.
+
+## The log
+
+`the-found-expedition.log` in the user folder, and the one of the start before
+as `the-found-expedition-previous.log`. Every line has the time and who wrote it:
+
+| Who | What |
+|---|---|
+| `launcher` | the build, the system, the folders, where it looked for the translator, which discs are ready, what it started and how that ended, every error page |
+| `prepare` | which Python and compiler, the free space, each step and how long it took, the whole text of an error |
+| `game` | all the game prints |
+
+"Open the log" is on the settings page and on every error page, which also says
+in small writing what exactly went wrong. The translator's own output is in
+`gen/<version>/recompile.log`.
 
 ## Testing it
 

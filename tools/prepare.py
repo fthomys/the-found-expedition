@@ -18,6 +18,7 @@ goes on when the launcher is closed or crashes.
 
 import argparse
 import os
+import platform
 import shutil
 import signal
 import subprocess
@@ -59,6 +60,7 @@ class Progress:
             seconds = time.monotonic() - self.started
             self.spent += seconds
             self.expected += USUAL[self.steps[self.number]]
+            print(f"{self.steps[self.number]} took {seconds:.0f} s", flush=True)
         return seconds
 
     def repeat(self):
@@ -168,6 +170,11 @@ def prepare(args, progress):
     import library
     import recompile
 
+    print(f"Python {platform.python_version()} at {sys.executable}, {platform.platform()}")
+    print(f"translator {recompile.ROOT}, discs in {recompile.HOME}, "
+          f"{shutil.disk_usage(recompile.HOME).free >> 30} GB free")
+    # Looked for now, not after four minutes.
+    print(f"compiler {library.find_clang()}", flush=True)
     version = args.again or unpack(args.image, progress)
     if args.again:
         # Asked for because it does not work: not even a library that looks up to date stays.
@@ -206,7 +213,7 @@ def main():
         return 1
     except (RuntimeError, OSError, SystemExit) as error:
         # The whole text goes to the log; a line has to hold the launcher's message.
-        print(error, file=sys.stderr, flush=True)
+        traceback.print_exc()
         say("error", "failed", " ".join(str(error).split())[:600])
         return 1
     finally:

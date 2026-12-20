@@ -129,6 +129,7 @@
       "Ein Teil des Programms fehlt. Installiere es neu.") \
     X(T_GAME_FAILED, "The game ended with an error (%d). The log says more.", \
       "Das Spiel ist mit einem Fehler beendet worden (%d). Mehr steht im Protokoll.") \
+    X(T_MISSING, "Missing: %s", "Es fehlt: %s") \
     X(T_OPEN_LOG, "Open the log", "Protokoll öffnen") \
     X(T_BACK, "Back", "Zurück")
 
