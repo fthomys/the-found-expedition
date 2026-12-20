@@ -1,6 +1,11 @@
 # The toolkit links OpenSSL on Linux and macOS. Homebrew replaces a formula's
 # versioned folder at every update, so its stable link in opt/ is used instead, and
 # a cached path elsewhere or no longer there is looked up again.
+option(FE_STATIC_OPENSSL "OpenSSL inside the programs, so that packages run without it" OFF)
+if(FE_STATIC_OPENSSL)
+    set(OPENSSL_USE_STATIC_LIBS TRUE)
+endif()
+
 if(APPLE AND NOT OPENSSL_ROOT_DIR AND NOT DEFINED ENV{OPENSSL_ROOT_DIR})
     find_program(BREW brew)
     if(BREW)
@@ -23,6 +28,16 @@ foreach(entry OPENSSL_INCLUDE_DIR OPENSSL_CRYPTO_LIBRARY OPENSSL_SSL_LIBRARY)
     elseif(OPENSSL_ROOT_DIR)
         string(FIND "${${entry}}" "${OPENSSL_ROOT_DIR}/" at)
         if(NOT at EQUAL 0)
+            set(stale TRUE)
+        endif()
+    endif()
+    # A library of the other kind than FE_STATIC_OPENSSL asks for.
+    if(entry MATCHES "LIBRARY$")
+        set(archive FALSE)
+        if("${${entry}}" MATCHES "\\.a$")
+            set(archive TRUE)
+        endif()
+        if((archive AND NOT FE_STATIC_OPENSSL) OR (FE_STATIC_OPENSSL AND NOT archive))
             set(stale TRUE)
         endif()
     endif()

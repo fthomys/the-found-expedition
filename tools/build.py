@@ -4,6 +4,7 @@
     python tools/build.py germany          one version
     python tools/build.py --preset abi-check germany
     python tools/build.py -j 6             fewer compilers at once
+    python tools/build.py -D FE_STATIC_OPENSSL=ON      a CMake setting, as the packages use
 
 On Windows this sets up the Visual Studio compiler itself, so it works from
 any shell. The programs end up in build/<preset>/bin/.
@@ -40,6 +41,7 @@ def main():
     parser.add_argument("versions", nargs="*")
     parser.add_argument("--preset", default="release")
     parser.add_argument("-j", "--jobs", type=int, default=max(1, (os.cpu_count() or 4) - 2))
+    parser.add_argument("-D", dest="settings", action="append", default=[], metavar="NAME=VALUE")
     args = parser.parse_args()
 
     env = dict(os.environ)
@@ -54,7 +56,8 @@ def main():
         raise SystemExit("CMake not found.")
 
     targets = [t for v in args.versions for t in ("--target", f"the-found-expedition-{v}")]
-    for command in ([cmake, "--preset", args.preset],
+    settings = [f"-D{setting}" for setting in args.settings]
+    for command in ([cmake, "--preset", args.preset, *settings],
                     [cmake, "--build", "--preset", args.preset, "-j", str(args.jobs), *targets]):
         result = subprocess.run(command, cwd=ROOT, env=env)
         if result.returncode:
