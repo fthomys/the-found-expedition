@@ -49,7 +49,6 @@ enum {
 #define VALUE_END "AdjustableValue"
 
 enum { ENGLISH, GERMAN, LANGUAGES };
-enum { STAGE_ORIGINAL, STAGE_GOOD, STAGE_BEST, STAGE_OWN };
 enum { MOST_VALUES = 9 };
 
 enum { PAGE_OF_PICTURE, PAGE_OF_GAME, PAGES };
@@ -70,7 +69,7 @@ typedef struct {
 
 static const Choice choices[] = {
     { PAGE_OF_PICTURE, PREFIX "picture", SETTINGS, { "Picture", "Bild" }, 4,
-      { STAGE_ORIGINAL, STAGE_GOOD, STAGE_BEST, STAGE_OWN },
+      { PICTURE_2004, PICTURE_GOOD, PICTURE_BEST, PICTURE_OWN },
       { { "As in 2004", "Good", "Best", "Custom" },
         { "Wie 2004", "Sch\xF6n", "Maximal", "Eigenes" } } },
     { PAGE_OF_PICTURE, PREFIX "render-scale", SETTING_RENDER_SCALE, { "Resolution", "Aufl\xF6sung" }, 8,
@@ -260,7 +259,7 @@ static void write_choice(int i, float y, uint32_t like)
     MEMF(record + CHOICE_Y) = y;
     MEMF(record + CHOICE_VALUE_X) = 0.49f;
     /* The game's own "Default Values" takes it from here. */
-    MEM32(record + CHOICE_DEFAULT) = entry_of(choice, choice->setting == SETTINGS ? STAGE_GOOD
+    MEM32(record + CHOICE_DEFAULT) = entry_of(choice, choice->setting == SETTINGS ? PICTURE_GOOD
                                               : setting_default(choice->setting));
     MEM32(record + CHOICE_LIST) = list;
     MEM32(record + CHOICE_CAPTION) = write_text(choice->caption[language()]);
@@ -402,36 +401,10 @@ static void write_pages(uint32_t types)
 
 /* Values ----------------------------------------------------------------- */
 
-static const struct { int scale, anti_aliasing, anisotropy; } stages[] = {
-    [STAGE_GOOD] = { 0, 4, 16 }, [STAGE_BEST] = { 0, 8, 16 }
-};
-
-static int stage(void)
-{
-    if (setting(SETTING_ORIGINAL_PICTURE))
-        return STAGE_ORIGINAL;
-    for (int i = STAGE_GOOD; i <= STAGE_BEST; i++)
-        if (setting(SETTING_RENDER_SCALE) == stages[i].scale
-            && setting(SETTING_ANTI_ALIASING) == stages[i].anti_aliasing
-            && setting(SETTING_ANISOTROPY) == stages[i].anisotropy)
-            return i;
-    return STAGE_OWN;
-}
-
-static void change_stage(int wanted)
-{
-    setting_change(SETTING_ORIGINAL_PICTURE, wanted == STAGE_ORIGINAL);
-    if (wanted != STAGE_GOOD && wanted != STAGE_BEST)
-        return;
-    setting_change(SETTING_RENDER_SCALE, stages[wanted].scale);
-    setting_change(SETTING_ANTI_ALIASING, stages[wanted].anti_aliasing);
-    setting_change(SETTING_ANISOTROPY, stages[wanted].anisotropy);
-}
-
 /* Which entry of the list is set now. */
 static uint32_t position(const Choice *choice)
 {
-    return entry_of(choice, choice->setting == SETTINGS ? stage() : setting(choice->setting));
+    return entry_of(choice, choice->setting == SETTINGS ? (int)picture_stage() : setting(choice->setting));
 }
 
 /* What stands on the page follows when one choice changes others. */
@@ -447,7 +420,7 @@ static void choose(const Choice *choice, uint32_t value)
     if (value >= (uint32_t)choice->count || value == position(choice))
         return;
     if (choice->setting == SETTINGS) {
-        change_stage(choice->values[value]);
+        picture_stage_change(choice->values[value]);
     } else {
         setting_change(choice->setting, choice->values[value]);
         if (choice->page == PAGE_OF_PICTURE && choice->setting != SETTING_FULLSCREEN)

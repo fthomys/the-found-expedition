@@ -28,6 +28,7 @@ static Setting settings[SETTINGS] = {
     [SETTING_QUICK_START] = { "quick-start", 0, 1, 1, 1, { 1 } },
     [SETTING_LANGUAGE] = { "launcher-language", 0, 2, 0, 0, { 0 } },
     [SETTING_DISC] = { "disc", 0, 3, 0, 0, { 0 } },
+    [SETTING_GRAPHICS] = { "graphics", 0, 2, 0, 0, { 0 } },
 };
 
 static char path[1200];
@@ -129,4 +130,37 @@ void settings_load(const char *folder)
             SDL_SetAtomicInt(&settings[id].value, value);
     }
     fclose(file);
+}
+
+static const struct { int scale, anti_aliasing, anisotropy; } stages[] = {
+    [PICTURE_GOOD] = { 0, 4, 16 }, [PICTURE_BEST] = { 0, 8, 16 }
+};
+
+PictureStage picture_stage(void)
+{
+    if (setting(SETTING_ORIGINAL_PICTURE))
+        return PICTURE_2004;
+    for (int i = PICTURE_GOOD; i <= PICTURE_BEST; i++)
+        if (setting(SETTING_RENDER_SCALE) == stages[i].scale
+            && setting(SETTING_ANTI_ALIASING) == stages[i].anti_aliasing
+            && setting(SETTING_ANISOTROPY) == stages[i].anisotropy)
+            return (PictureStage)i;
+    return PICTURE_OWN;
+}
+
+void picture_stage_change(PictureStage stage)
+{
+    setting_change(SETTING_ORIGINAL_PICTURE, stage == PICTURE_2004);
+    if (stage != PICTURE_GOOD && stage != PICTURE_BEST)
+        return;
+    setting_change(SETTING_RENDER_SCALE, stages[stage].scale);
+    setting_change(SETTING_ANTI_ALIASING, stages[stage].anti_aliasing);
+    setting_change(SETTING_ANISOTROPY, stages[stage].anisotropy);
+}
+
+const char *setting_graphics(void)
+{
+    static const char *const drivers[] = { NULL, "vulkan", "direct3d12" };
+
+    return drivers[setting(SETTING_GRAPHICS)];
 }

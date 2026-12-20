@@ -7,6 +7,7 @@
 #include <SDL3/SDL.h>
 
 #include "../disc.h"
+#include "../gpu/gpu.h"
 #include "../library_host.h"
 #include "../settings.h"
 #include "../version.h"
@@ -15,7 +16,7 @@
 
 #define DISCORD "https://discord.gg/wuhdSvaYra"
 
-typedef enum { PAGE_WELCOME, PAGE_MAIN, PAGE_PREPARE, PAGE_ERROR } Page;
+typedef enum { PAGE_WELCOME, PAGE_MAIN, PAGE_PREPARE, PAGE_ERROR, PAGE_SETTINGS } Page;
 
 static const char *const texts[2][T_COUNT] = {
 #define ENGLISH(id, english, german) english,
@@ -502,18 +503,132 @@ static void draw_main(bool *quit)
         play();
 
     y = 382;
-    if (ui_entry(FONT_TEXT, RIGHT_X, y, tr(setting(SETTING_FULLSCREEN) ? T_FULLSCREEN : T_WINDOW)))
-        setting_change(SETTING_FULLSCREEN, !setting(SETTING_FULLSCREEN));
+    if (ui_entry(FONT_TEXT, RIGHT_X, y, tr(T_SETTINGS)))
+        page = PAGE_SETTINGS;
     if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_SAVES)))
         open_folder(path_in(user_dir, "UDATA"));
     if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_DISCORD)) && !SDL_OpenURL(DISCORD))
         fprintf(stderr, "Cannot open %s: %s\n", DISCORD, SDL_GetError());
-    if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_LANGUAGE))) {
+    if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_QUIT)) || ui_key(SDLK_ESCAPE))
+        *quit = true;
+}
+
+/* Where the next row of the settings goes, and what the left page says about the one
+ * that is pointed at. */
+static float row;
+static LauncherText hint;
+
+static int option(LauncherText caption, LauncherText about, const char *value)
+{
+    bool pointed;
+    const int step = ui_option(RIGHT_X, row, PAGE_W, tr(caption), value, &pointed);
+
+    row += 36;
+    if (pointed)
+        hint = about;
+    return step;
+}
+
+/* A setting with a list of values, which starts again at its end. */
+static void list(LauncherText caption, LauncherText about, SettingId id, const int *values, int count,
+                 const char *value)
+{
+    const int step = option(caption, about, value);
+    int at = 0;
+
+    while (at < count - 1 && values[at] < setting(id))
+        at++;
+    if (step)
+        setting_change(id, values[(at + step + count) % count]);
+}
+
+static const char *times(int value)
+{
+    static char text[16];
+
+    SDL_snprintf(text, sizeof text, "%dx", value);
+    return value > 1 ? text : tr(T_OFF);
+}
+
+static void window_option(void)
+{
+    const SDL_DisplayMode *screen = SDL_GetDesktopDisplayMode(SDL_GetDisplayForWindow(ui_window()));
+    const bool wide = setting(SETTING_WIDESCREEN) && !setting(SETTING_ORIGINAL_PICTURE);
+    const int height = 480 * setting(SETTING_WINDOW_SIZE);
+    int values[8], count = 0;
+    char text[32];
+
+    for (int i = 1; i <= 8; i++)
+        if (i == 1 || !screen || 480 * i <= screen->h * (screen->pixel_density > 0 ? screen->pixel_density : 1))
+            values[count++] = i;
+    SDL_snprintf(text, sizeof text, "%d x %d", wide ? height * 16 / 9 : height * 4 / 3, height);
+    list(T_WINDOW_SIZE, T_WINDOW_SIZE_HINT, SETTING_WINDOW_SIZE, values, count, text);
+}
+
+/* Only what works here, and nothing at all where there is no choice. */
+static void graphics_option(void)
+{
+    static const char *const names[] = { NULL, "Vulkan", "DirectX 12" };
+    static int values[3], count;
+
+    if (!count) {
+        count = 1;
+        if (gpu_works("vulkan"))
+            values[count++] = 1;
+        if (gpu_works("direct3d12"))
+            values[count++] = 2;
+    }
+    if (count > 2)
+        list(T_GRAPHICS, T_GRAPHICS_HINT, SETTING_GRAPHICS, values, count,
+             setting(SETTING_GRAPHICS) ? names[setting(SETTING_GRAPHICS)] : tr(T_AUTOMATIC));
+}
+
+static void draw_settings(void)
+{
+    static const LauncherText stages[] = { T_AS_IN_2004, T_GOOD, T_BEST, T_OWN };
+    static const int scales[] = { 0, 1, 2, 3, 4, 5, 6, 8 }, samples[] = { 1, 2, 4, 8 };
+    static const int anisotropy[] = { 1, 2, 4, 8, 16 }, switched[] = { 0, 1 };
+    const int stage = picture_stage();
+    char lines[16];
+    int step;
+
+    draw_left_page(chosen < 0 ? 0.0f : 1.0f);
+    ui_text(FONT_HEAD, RIGHT_X, PAGE_TOP - 8, INK, tr(T_SETTINGS));
+    row = PAGE_TOP + 46;
+    hint = T_COUNT;
+
+    /* Custom is what the rows below make of it, not a step of its own. */
+    step = option(T_PICTURE, T_PICTURE_HINT, tr(stages[stage]));
+    if (step)
+        picture_stage_change((PictureStage)(stage == PICTURE_OWN ? PICTURE_GOOD : (stage + step + 3) % 3));
+    ui_disabled(stage == PICTURE_2004);
+    SDL_snprintf(lines, sizeof lines, "%d", 480 * setting(SETTING_RENDER_SCALE));
+    list(T_RESOLUTION, T_RESOLUTION_HINT, SETTING_RENDER_SCALE, scales, SDL_arraysize(scales),
+         setting(SETTING_RENDER_SCALE) ? lines : tr(T_SCREEN));
+    list(T_EDGES, T_EDGES_HINT, SETTING_ANTI_ALIASING, samples, SDL_arraysize(samples),
+         times(setting(SETTING_ANTI_ALIASING)));
+    list(T_TEXTURES, T_TEXTURES_HINT, SETTING_ANISOTROPY, anisotropy, SDL_arraysize(anisotropy),
+         times(setting(SETTING_ANISOTROPY)));
+    list(T_WIDESCREEN, T_WIDESCREEN_HINT, SETTING_WIDESCREEN, switched, 2,
+         tr(setting(SETTING_WIDESCREEN) ? T_ON : T_OFF));
+    ui_disabled(false);
+
+    list(T_DISPLAY, T_DISPLAY_HINT, SETTING_FULLSCREEN, switched, 2,
+         tr(setting(SETTING_FULLSCREEN) ? T_WHOLE_SCREEN : T_IN_WINDOW));
+    ui_disabled(setting(SETTING_FULLSCREEN));
+    window_option();
+    ui_disabled(false);
+    graphics_option();
+    list(T_START, T_START_HINT, SETTING_QUICK_START, switched, 2,
+         tr(setting(SETTING_QUICK_START) ? T_QUICK : T_AS_IN_2004));
+    if (option(T_LANGUAGE_CAPTION, T_COUNT, tr(T_LANGUAGE_NAME))) {
         setting_change(SETTING_LANGUAGE, german ? 1 : 2);
         choose_language();
     }
-    if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_QUIT)) || ui_key(SDLK_ESCAPE))
-        *quit = true;
+    if (hint != T_COUNT)
+        ui_paragraph(FONT_SMALL, LEFT_X, PAGE_TOP + 114, PAGE_W, INK_PENCIL, tr(hint));
+    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_BACK)) || ui_key(SDLK_ESCAPE))
+        find_discs();
 }
 
 static void draw_prepare(void)
@@ -583,6 +698,7 @@ static void draw(bool *quit)
     case PAGE_MAIN: draw_main(quit); break;
     case PAGE_PREPARE: draw_prepare(); break;
     case PAGE_ERROR: draw_error(); break;
+    case PAGE_SETTINGS: draw_settings(); break;
     }
 }
 
@@ -603,7 +719,7 @@ static void load_script(void)
 
 static bool run_script(bool *quit)
 {
-    static const char *const pages[] = { "welcome", "main", "prepare", "error" };
+    static const char *const pages[] = { "welcome", "main", "prepare", "error", "settings" };
     const char *now = game.process ? "game" : pages[page];
     char line[2100], word[32] = "", rest[2048] = "";
     size_t length;

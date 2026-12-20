@@ -12,6 +12,7 @@ contributors (`.claude/memory/`). Claude Code's own memory for this
 checkout lives under `~/.claude/projects/<path>/memory/`; on a new
 machine, copy `.claude/memory/*` there, and copy back what changed before
 committing. Personal preferences and paths of one machine stay out of it.
+`.claude/skills/` holds skills for everyone who works here with Claude Code.
 
 ## Rules
 

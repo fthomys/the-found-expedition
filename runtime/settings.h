@@ -15,6 +15,7 @@ typedef enum {
     SETTING_QUICK_START,        /* no legal notice, logos and film before the title */
     SETTING_LANGUAGE,           /* of the launcher. 0: the system's, 1: English, 2: German */
     SETTING_DISC,               /* played last. 0: none yet, then as in discs[] */
+    SETTING_GRAPHICS,           /* 0: what suits the system, 1: Vulkan, 2: Direct3D 12 */
     SETTINGS
 } SettingId;
 
@@ -30,6 +31,15 @@ void settings_load(const char *folder);
 void setting_override(SettingId id, int value);
 /* For good. Values that are not allowed are ignored. */
 void setting_change(SettingId id, int value);
+
+/* The picture as a whole: everything else about it follows from the first three. */
+typedef enum { PICTURE_2004, PICTURE_GOOD, PICTURE_BEST, PICTURE_OWN } PictureStage;
+PictureStage picture_stage(void);
+/* PICTURE_OWN only leaves the picture of 2004. */
+void picture_stage_change(PictureStage stage);
+
+/* SDL's name of the chosen graphics interface, or NULL to let the program choose. */
+const char *setting_graphics(void);
 
 /* Grows with every change. */
 int settings_revision(void);

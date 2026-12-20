@@ -26,8 +26,44 @@
     X(T_USA, "USA", "USA") \
     X(T_ADD, "Add a disc", "Disc hinzufügen") \
     X(T_PLAY, "Play", "Spielen") \
-    X(T_WINDOW, "Picture: in a window", "Bild: im Fenster") \
-    X(T_FULLSCREEN, "Picture: whole screen", "Bild: ganzer Bildschirm") \
+    X(T_SETTINGS, "Settings", "Einstellungen") \
+    X(T_PICTURE, "Picture", "Bild") \
+    X(T_PICTURE_HINT, "How much better than on the Xbox it looks.", "Wie viel schöner als auf der Xbox es aussieht.") \
+    X(T_AS_IN_2004, "As in 2004", "Wie 2004") \
+    X(T_GOOD, "Good", "Schön") \
+    X(T_BEST, "Best", "Maximal") \
+    X(T_OWN, "Custom", "Eigenes") \
+    X(T_RESOLUTION, "Resolution", "Auflösung") \
+    X(T_RESOLUTION_HINT, "Lines of the picture. Screen follows the size of the window.", \
+      "Zeilen des Bildes. Bildschirm richtet sich nach dem Fenster.") \
+    X(T_SCREEN, "Screen", "Bildschirm") \
+    X(T_EDGES, "Smooth edges", "Glatte Kanten") \
+    X(T_EDGES_HINT, "Takes the steps out of edges, leaves and grass included.", \
+      "Nimmt Kanten die Treppen, auch bei Blättern und Gras.") \
+    X(T_TEXTURES, "Sharp textures", "Scharfe Texturen") \
+    X(T_TEXTURES_HINT, "Keeps floors and walls sharp in the distance.", \
+      "Hält Böden und Wände auch in der Ferne scharf.") \
+    X(T_WIDESCREEN, "Widescreen", "Breitbild") \
+    X(T_WIDESCREEN_HINT, "Shows more to the left and right instead of stretching.", \
+      "Zeigt links und rechts mehr, statt zu verzerren.") \
+    X(T_DISPLAY, "Display", "Anzeige") \
+    X(T_DISPLAY_HINT, "F11 switches while playing.", "Im Spiel schaltet F11 um.") \
+    X(T_IN_WINDOW, "Window", "Fenster") \
+    X(T_WHOLE_SCREEN, "Full screen", "Vollbild") \
+    X(T_WINDOW_SIZE, "Window size", "Fenstergröße") \
+    X(T_WINDOW_SIZE_HINT, "The window opens at this size.", "So groß geht das Fenster auf.") \
+    X(T_GRAPHICS, "Graphics", "Grafik") \
+    X(T_GRAPHICS_HINT, "Automatic takes Vulkan first. Change it if the picture has faults.", \
+      "Automatisch nimmt zuerst Vulkan. Wechsle, wenn das Bild Fehler hat.") \
+    X(T_AUTOMATIC, "Automatic", "Automatisch") \
+    X(T_START, "Start", "Start") \
+    X(T_START_HINT, "Quick goes straight to the title, without logos and film.", \
+      "Schnell geht direkt zum Titel, ohne Logos und Film.") \
+    X(T_QUICK, "Quick", "Schnell") \
+    X(T_OFF, "Off", "Aus") \
+    X(T_ON, "On", "An") \
+    X(T_LANGUAGE_CAPTION, "Language", "Sprache") \
+    X(T_LANGUAGE_NAME, "English", "Deutsch") \
     X(T_SAVES, "Open saved games", "Spielstände öffnen") \
     X(T_DISCORD, "Join Discord", "Zum Discord") \
     X(T_PREPARING, "Preparing", "Vorbereitung") \

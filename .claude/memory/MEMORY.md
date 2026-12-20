@@ -5,4 +5,5 @@
 - [Tools in tools/](feedback-tools.md): development tools are kept in the repo, not thrown away
 - [Launcher decisions](launcher-decisions.md): comes first at every start, looks like the notebook; CI on every system; what a first start costs
 Always load the antislop skills needed
+- [Saved games](saved-games.md): next after the launcher; no Xbox layout any more, import from Xbox and PlayStation 2, a player's files are only read
 - [In-game text in the game font](feedback-game-font.md): additions to the game screens use the game font, no overlay of ours

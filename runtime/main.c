@@ -123,7 +123,10 @@ static int start_gpu(void)
         fprintf(stderr, "[BOOT] %s\n", SDL_GetError());
         return 0;
     }
-    if (gpu_start(options.gpu[0] ? options.gpu : NULL))
+    if (gpu_start(options.gpu[0] ? options.gpu : setting_graphics()))
+        return 1;
+    /* The player's choice may have stopped working, such as with a new driver. */
+    if (!options.gpu[0] && setting_graphics() && gpu_start(NULL))
         return 1;
     fprintf(stderr, "[BOOT] no usable graphics card, drawing on the CPU\n");
     return 0;

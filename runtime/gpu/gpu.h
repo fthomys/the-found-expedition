@@ -13,6 +13,8 @@ typedef struct SDL_GPUTexture SDL_GPUTexture;
  * is "vulkan", "direct3d12", "metal" or NULL. 0 when there is no usable
  * graphics card. */
 int gpu_start(const char *driver);
+/* Whether the game can be drawn with it on this computer. */
+int gpu_works(const char *driver);
 SDL_GPUDevice *gpu_device(void);
 
 /* How pictures are drawn. The first time before the game starts, then whenever

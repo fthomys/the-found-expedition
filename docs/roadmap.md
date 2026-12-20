@@ -75,8 +75,8 @@ The first early build:
 - [x] Choosing between several installed versions. That is the choice of language
       too: each disc has only one
 - [x] The launcher itself in English and German
-- [x] A window or the whole screen, the folder of the saved games and the Discord
-      server in the launcher
+- [x] The settings of the picture, window or full screen, Vulkan or DirectX 12, the
+      folder of the saved games and the Discord server in the launcher
 - [ ] A faster translation: it is four and a half minutes of the first start, most of
       it on one core
 - [ ] The launcher says when there is a newer version and fetches it
@@ -108,9 +108,11 @@ Right after it:
       and the physics have to be checked at higher rates
 - [ ] Larger textures from the player's own copy of the PC version, which has the
       same archives and names; and a folder for texture packs
-- [ ] Saved games as on a PC: one file per place with date, level and playing time
-      in its name, backups, and reading the ones of the Xbox. They are in the
+- [ ] Saved games as on a PC, next after the launcher's settings: one file per place
+      with date, level and playing time in its name, and backups. They are in the
       user's folder already, but laid out as on the console's hard disk
+- [ ] Importing saved games from an Xbox, and from the PlayStation 2 version if its
+      format allows it. The player's files are only read
 - [x] A quick start, straight to the title screen: no legal notice, no logos, no
       film before the title. The way of 2004 is a choice on the page "Game"
 - [ ] Button pictures that match the controller in use. The Xbox's black and

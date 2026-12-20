@@ -23,7 +23,8 @@ fonts that are built in. Nothing comes from the game.
 | Page | What it holds |
 |---|---|
 | Welcome | what is needed, and choosing the disc image. Shown while no disc is ready |
-| Discs | the prepared discs with a cross at the chosen one, adding another, Play, window or whole screen, the folder of the saved games, Discord, the language |
+| Discs | the prepared discs with a cross at the chosen one, adding another, Play, the settings, the folder of the saved games, Discord |
+| Settings | the picture from "As in 2004" to "Best" and what is behind it, window or full screen, the size of the window, Vulkan or DirectX 12 where both work, the quick start, the language. The left page explains the row that is pointed at |
 | Preparing | the step, the time left, Cancel |
 | Error | what went wrong in plain words, and the log where it helps |
 
@@ -33,6 +34,9 @@ progress while a disc is prepared.
 An entry is chosen with the mouse, or with Tab or the arrow keys and Enter;
 the keyboard draws a ring around it. Escape goes back or quits. Enter starts
 the game on the page with the discs.
+
+The settings are the ones of the menu in the game and lie in the same
+`settings.ini`, so a change in one shows in the other.
 
 The texts are in `runtime/launcher/texts.h`, English and German side by
 side. The window starts in the language of the system; a choice is kept as
@@ -76,7 +80,7 @@ quit
 | Step | Does |
 |---|---|
 | `wait 500` | waits that many milliseconds |
-| `until main` | waits for a page: `welcome`, `main`, `prepare`, `error`, or `game` while it runs |
+| `until main` | waits for a page: `welcome`, `main`, `settings`, `prepare`, `error`, or `game` while it runs |
 | `click X Y` | a click at design pixels |
 | `key Tab` | a key, by SDL's name for it |
 | `answer FILE` | what the next file dialog answers |

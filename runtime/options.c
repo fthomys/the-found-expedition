@@ -79,7 +79,8 @@ static void usage(const char *program)
            "                   0 for as large as the window\n"
            "  --anti-aliasing N  smooth edges with 2, 4 or 8 samples a pixel, 1 is off\n"
            "  --anisotropy N   textures stay sharp at an angle, 2 to 16, 1 is off\n"
-           "  --quick-start N  0 for the legal notice, the logos and the film of 2004 first\n",
+           "  --quick-start N  0 for the legal notice, the logos and the film of 2004 first\n"
+           "  --graphics N     0 for the best there is, 1 for Vulkan, 2 for DirectX 12\n",
            program);
 }
 

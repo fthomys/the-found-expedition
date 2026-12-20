@@ -122,6 +122,7 @@ well, which then counts for this run only:
 | `--anti-aliasing N` | 4 | smooth edges with 2, 4 or 8 samples a pixel, leaves and grass included; 1 is off |
 | `--anisotropy N` | 16 | textures stay sharp at an angle, 2 to 16; 1 is off |
 | `--quick-start N` | 1 | straight to the title screen; 0 shows the legal notice, the logos and the film first |
+| `--graphics N` | 0 | 1 for Vulkan, 2 for Direct3D 12; 0 chooses, Vulkan first. If the chosen one does not work, the other is taken. `--gpu` wins over it |
 
 Any `RECOMP_*` variable of
 [the toolkit](../xboxrecomp/docs/runtime/environment-variables.md) set in

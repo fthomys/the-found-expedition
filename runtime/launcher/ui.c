@@ -778,6 +778,33 @@ bool ui_entry(UiFont font, float x, float y, const char *label)
     return chosen;
 }
 
+int ui_option(float x, float y, float w, const char *caption, const char *value, bool *pointed)
+{
+    const float h = 34, length = ui_text_width(FONT_TEXT, value), end = x + w - 18, start = end - length;
+    const float middle = y + ui_line_height(FONT_TEXT) / 2;
+    const UiInk faded = entries.disabled ? INK_FADED : INK;
+    bool over, focused, chosen, clicked;
+
+    chosen = entry(x - 8, y - 3, w + 16, h, &over, &focused);
+    clicked = chosen && input.taken;
+    ui_text(FONT_TEXT, x, y, faded, caption);
+    ui_text(FONT_TEXT, start, y, over || focused ? INK_RED : faded, value);
+    *pointed = over || focused;
+    if (*pointed) {
+        ui_line(start - 9, middle - 6, start - 16, middle, 2, INK_RED);
+        ui_line(start - 16, middle, start - 9, middle + 6, 2, INK_RED);
+        ui_line(end + 9, middle - 6, end + 16, middle, 2, INK_RED);
+        ui_line(end + 16, middle, end + 9, middle + 6, 2, INK_RED);
+    }
+    if (focused)
+        ui_line(x - 2, y + h - 7, x + w + 2, y + h - 8, 1.8f, INK_RED);
+    if (clicked && input.up_x >= start - 24 && input.up_x < start + length / 2)
+        return -1;
+    if (focused && ui_key(SDLK_LEFT))
+        return -1;
+    return chosen || (focused && ui_key(SDLK_RIGHT));
+}
+
 bool ui_choice(float x, float y, const char *label, bool chosen)
 {
     const float w = ui_text_width(FONT_ENTRY, label), h = SDL_max(ui_line_height(FONT_ENTRY), 34.0f);

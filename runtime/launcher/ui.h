@@ -63,6 +63,9 @@ void ui_cross(float x, float y, float size, float width, UiInk ink);
 
 /* A line of writing to choose: with the mouse, or with Tab or the arrow keys and Enter. */
 bool ui_entry(UiFont font, float x, float y, const char *label);
+/* A setting with its value: 1 for the next value, -1 for the one before. With the mouse on
+ * the value's halves, with the keyboard by Left, Right and Enter. */
+int ui_option(float x, float y, float w, const char *caption, const char *value, bool *pointed);
 /* The same as one of several, with a ring around the mark of the chosen one. */
 bool ui_choice(float x, float y, const char *label, bool chosen);
 

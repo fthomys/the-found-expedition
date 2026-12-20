@@ -884,6 +884,11 @@ SDL_GPUDevice *gpu_device(void)
     return device;
 }
 
+int gpu_works(const char *driver)
+{
+    return SDL_GPUSupportsShaderFormats(shader_formats(), driver);
+}
+
 int gpu_start(const char *driver)
 {
     static const Nv2aRawBackend backend = {
