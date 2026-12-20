@@ -34,7 +34,10 @@ enum {
     COMMAND_CANCEL = 100, COMMAND_OPEN = 101, COMMAND_ASK = 115,
     COMMAND_EXIT = 0x1000,      /* ours, the game ignores what it does not know */
 
-    MEMORY = 0x8000
+    MEMORY = 0x8000,
+
+    /* The first entries of the game's menu colours are its dark ink. */
+    INK_COLOURS = 3, COLOUR_SIZE = 16, COLOUR_ALPHA = 12
 };
 
 #define PREFIX "fe."
@@ -101,11 +104,11 @@ static const struct {
      * game's, or at the end. */
     const char *after[GAME_PAGES];
 } entries[] = {
-    { PREFIX "open", { "THE FOUND EXPEDITION", "THE FOUND EXPEDITION" },
-      COMMAND_OPEN, LINK_TO_PAGE, PAGE_OURS, { { 0.24f, 0.48f, 14.0f }, { 0.72f, 0.485f, 11.0f } },
+    { PREFIX "open", { "FOUND EXPEDITION", "FOUND EXPEDITION" },
+      COMMAND_OPEN, LINK_TO_PAGE, PAGE_OURS, { { 0.715f, 0.25f, 12.0f }, { 0.72f, 0.485f, 11.0f } },
       { "front.main.load" } },
     { PREFIX "exit", { "EXIT GAME", "SPIEL BEENDEN" },
-      COMMAND_ASK, LINK_TO_DIALOG, DIALOG_EXIT, { { 0.72f, 0.565f, 16.0f } } },
+      COMMAND_ASK, LINK_TO_DIALOG, DIALOG_EXIT, { { 0.80f, 0.862f, 13.5f } } },
 };
 enum { ENTRIES = sizeof entries / sizeof entries[0] };
 
@@ -580,6 +583,16 @@ void menu_choice_made(void)
     for (int i = 0; i < CHOICES; i++)
         if (ours.choice[i] && MEM32(g_ecx + SHOWN_RECORD) == ours.choice[i])
             shown[i] = g_ecx;
+}
+
+/* The game writes its menu text in ink at 78 % opacity, so its drawings show through
+ * every letter; with our picture the ink is solid, with "As in 2004" the game's own. */
+void menu_frame(const MenuAddresses *game)
+{
+    const float alpha = setting(SETTING_ORIGINAL_PICTURE) ? MEMF(game->ink_alpha) : 1.0f;
+
+    for (uint32_t i = 0; i < INK_COLOURS; i++)
+        MEMF(game->ink + COLOUR_SIZE * i + COLOUR_ALPHA) = alpha;
 }
 
 void menu_command(void)

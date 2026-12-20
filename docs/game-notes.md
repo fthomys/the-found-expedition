@@ -391,6 +391,7 @@ and `SliderValue` or `AdjustableValue` behind it, such as
 | 0x000D7430 | 0x000D9C70 | carries out a command, its first argument |
 | 0x00128270 | 0x0012AA40 | makes a choice ready; it keeps its record at +0x110 and the entry shown at +0x118 |
 | 0x002ACA00, 0x002ACAA0 | 0x002AF100, 0x002AF1A0 | read and write a whole number in the list of values |
+| 0x0047C620 | 0x0047FB00 | the menus' colours, four floats each with the alpha last; the first three are the dark ink, with the alpha 0.784 from 0x0045D0FC (Europe, USA 0x004603F4); filled by 0x0011E6F0 (0x00120ED0) |
 
 ### Button pictures
 

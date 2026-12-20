@@ -13,6 +13,7 @@
 typedef struct {
     uint32_t hash_name, read_value, write_value;
     uint32_t values;            /* what both get as their first argument */
+    uint32_t ink, ink_alpha;    /* the menu's colours, and the alpha of its dark ink */
 } MenuAddresses;
 
 /* In place of the game's function that finds a record by type and name. */
@@ -25,5 +26,7 @@ void menu_write_value(const MenuAddresses *game);
 void menu_choice_made(void);
 /* On entry of the function that carries out what a menu item or an answer asks for. */
 void menu_command(void);
+/* Once a frame: the ink of every menu text, see menu.c. */
+void menu_frame(const MenuAddresses *game);
 
 #endif

@@ -13,10 +13,16 @@ void sub_0036E4D0_enter(void)
     d3d_semaphore_created(g_ecx);
 }
 
+static const MenuAddresses menu = {
+    .hash_name = 0x0030A140, .read_value = 0x002AEBA0, .write_value = 0x002AEC60, .values = 0x00480E50,
+    .ink = 0x0047FB00, .ink_alpha = 0x004603F4
+};
+
 /* The end of a frame in the main loop. */
 void sub_00279A00_enter(void)
 {
     script_run_calls();
+    menu_frame(&menu);
 }
 
 /* The shape of the screen, width over height. */
@@ -39,10 +45,6 @@ void sub_0028C6D0_enter(void)
 {
     widescreen_camera_used(0x0028C820);
 }
-
-static const MenuAddresses menu = {
-    .hash_name = 0x0030A140, .read_value = 0x002AEBA0, .write_value = 0x002AEC60, .values = 0x00480E50
-};
 
 void sub_00290840(void)
 {

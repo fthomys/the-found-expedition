@@ -112,10 +112,11 @@ the order.
       mouse later
 - [x] Settings in one place, kept for the next start, that take effect while the
       game runs. The first start has the good picture, not the Xbox's
-- [x] "The Found Expedition" as an entry of its own in the main menu and the pause
+- [x] "Found Expedition" as an entry of its own in the main menu and the pause
       menu, drawn by the game in Harry's notebook, with pages for the picture (As in
       2004, Good, Best or Custom, and what is behind them) and the game
 - [x] "Exit Game" in the main menu, which ends the program after a question
+- [x] Menu text in solid ink; "As in 2004" keeps the game's lighter ink
 - [ ] More pages there: window and monitor, sound, controls
 - [x] F10 switches between the picture of 2004 and ours while playing
 - [ ] A photo mode: stop the game, move the camera, hide the display, save a
