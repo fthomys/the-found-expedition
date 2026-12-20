@@ -33,7 +33,8 @@
 > your computer.
 
 This is an early build. Every level starts and runs, but nobody has played
-the game through yet.
+the game through yet. It is played on Windows; on Linux and on Macs it has been
+tried far less.
 
 ## Features
 
