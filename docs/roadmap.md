@@ -75,7 +75,7 @@ The first early build:
       A whole first start was only seen with the Windows package; Linux and macOS
       are checked by the CI with a library of a few lines
 - [x] A launcher that takes the player's disc image, recognises the
-      version and translates it on their machine, five and a half minutes on a fast PC. It comes first at every start
+      version and translates it on their machine, under three minutes on a fast PC. It comes first at every start
       and looks like Harry's notebook, drawn by us: nothing of the game is in the
       download
 - [x] Choosing between several installed versions. That is the choice of language
@@ -91,8 +91,8 @@ The first early build:
 - [x] The game on the player's Discord profile: the level, how much is done, for how
       long, with a switch to turn it off. Seen with a stand-in on Windows
       (`tools/discord_test.py`), not yet with Discord itself
-- [ ] A faster translation: it is four and a half minutes of the first start, most of
-      it on one core. The translator becomes a program in C, stage by stage, each one
+- [ ] A faster translation: it is two of the first start's 2:44 minutes, most of it on
+      one core. The translator becomes a program in C, stage by stage, each one
       checked against the Python toolkit: the same output for all three discs. Players
       still install nothing extra. Done: the disassembly, 3.5 seconds instead of 158.
       Next: writing the C code, about 95 seconds

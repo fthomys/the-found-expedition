@@ -59,8 +59,7 @@ compiler, and through `tools/library.py` a library with the code of each disc,
 `gen/<version>/game.dll` (`.so`, `.dylib`), with clang. Three quarters of the cores
 are used unless `JOBS` says otherwise.
 
-On a 16-thread machine, translating all three versions takes about four and a half
-minutes. The generated code is 114 MB of C per version, and compiling it takes 50
+On a 16-thread machine, translating all three versions takes about two minutes. The generated code is 114 MB of C per version, and compiling it takes 50
 seconds. After a new hook in `runtime/manual_<version>.c` only the sorting runs again,
 14 seconds, and the file with the hooked function is compiled. A change elsewhere in
 `runtime/` takes seconds.
