@@ -43,6 +43,11 @@ metadata:
   whether the game itself wrote there.
 - The game is never run for a test while a build is going: under that load
   it managed 49 frames in 70 seconds, and the result said nothing.
+- The translator on the player's machine moves from Python to C, as far as
+  it makes sense: the owner asked for it on 2026-12-20, for speed and so
+  that the package does not rest on Python. The condition: players install
+  nothing extra. The Python toolkit stays as the reference, and the C
+  version has to write the same code for all three discs.
 
 **How to apply:** the current state is in `docs/architecture.md`. Related:
 [[project-overview]].
