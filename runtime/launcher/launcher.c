@@ -16,7 +16,7 @@
 #include "texts.h"
 #include "ui.h"
 
-#define DISCORD "https://discord.gg/wuhdSvaYra"
+#define DISCORD "https://discord.gg/8hA4rgVzBG"
 
 typedef enum { PAGE_WELCOME, PAGE_MAIN, PAGE_PREPARE, PAGE_ERROR, PAGE_SETTINGS, PAGE_SAVES, PAGE_PICK } Page;
 
