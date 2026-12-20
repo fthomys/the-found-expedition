@@ -58,6 +58,17 @@ the order.
 
 ## 5. Launcher and packages
 
+- [x] Packages for Windows, Linux and macOS, made by the CI: a pre-release `nightly`
+      with every push and every night, a release with every tag `v*`. Without the
+      launcher they only say that they hold no game
+
+The first early build, with a plain square as its icon:
+
+- [ ] The translated code as a library of its own, built once per disc, and our
+      code as a program, ready to run. An update then brings only the program.
+      Adding a hook must not change the translated code any more (it costs a new
+      translation today)
+- [ ] A compiler and the translator in the package, so players install nothing else
 - [ ] A launcher that takes the player's disc image, recognises the
       version and translates it on their machine. It comes first at every start
       and looks like Harry's notebook, drawn by us: nothing of the game is in the
@@ -65,24 +76,20 @@ the order.
 - [ ] Choosing between several installed versions. That is the choice of language
       too: each disc has only one
 - [ ] The launcher itself in English and German
-- [ ] Saved games in the launcher: open their folder, back them up, bring a backup
-      back
+- [ ] A window or the whole screen, the folder of the saved games and the Discord
+      server in the launcher
+- [ ] The launcher says when there is a newer version and fetches it
+
+Right after it:
+
+- [ ] Saved games in the launcher: back them up, bring a backup back
 - [ ] The first start recognises the monitor, its resolution and its refresh rate
       and picks a window or the whole screen to match
 - [ ] The choice of the monitor when there are several, in the launcher and in the
       game's settings; a monitor that is gone falls back to the main one
 - [ ] Window, borderless fullscreen and exclusive fullscreen to choose from, the
       last one with resolution and refresh rate. F11 is borderless so far
-- [ ] A compiler in the package, so players install nothing else
-- [ ] Updates without building the game again. Its translated code takes minutes
-      and hardly ever changes, our own takes seconds: the two become a library
-      and a program, the library is built once per disc, and an update brings
-      only the program, ready to run. Adding a hook must then not change the
-      translated code any more (it costs a new translation today)
-- [x] Packages for Windows, Linux and macOS, made by the CI: a pre-release `nightly`
-      with every push and every night, a release with every tag `v*`. Without the
-      launcher they only say that they hold no game
-- [ ] The launcher says when there is a newer version and fetches it
+- [ ] An icon of our own
 
 ## 6. Better than the original, each switchable
 
