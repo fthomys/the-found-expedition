@@ -58,7 +58,7 @@ LINUX = {
         libxtst libxkbcommon wayland wayland-protocols libdecor mesa libdrm alsa-lib
         libpulse pipewire dbus"""),
 }
-MACOS = ["cmake", "ninja"]
+MACOS = ["cmake", "ninja", "openssl"]
 
 
 def os_release():
