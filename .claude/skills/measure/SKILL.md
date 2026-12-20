@@ -30,9 +30,8 @@ python tools/levels.py usa && python tools/first_start.py usa --ahead build/runs
 | `first_start`: frames that made something | tens of milliseconds with Vulkan |
 | `first_start --ahead`: made ahead | a fraction of a second |
 
-The tools take the disc played; the numbers so far, in `docs/handoff.md` under "The
-stutters" and "The first run", are from the US disc, so name `usa` first to compare with
-them. New ones replace them there, with the computer they came from.
+The tools take the disc played. The numbers so far came from the US disc, so name `usa`
+first to compare with them, and say which computer new ones came from.
 
 ## Reporting
 
