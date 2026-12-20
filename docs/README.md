@@ -8,4 +8,5 @@
 | [coverage.md](coverage.md) | How much of the game is translated, and what is not |
 | [game-notes.md](game-notes.md) | What is known about the game: discs, sections, archives, addresses |
 | [roadmap.md](roadmap.md) | What works and what is planned, as a checklist |
+| [handoff.md](handoff.md) | Where the work stands right now and where to go on |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | The rules for changes |
