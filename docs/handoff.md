@@ -43,7 +43,7 @@ Only what needs hands and eyes is left:
 | Harry turns round at once | by playing, above all at the edge of a cliff |
 | sharp icons in the task bar | by looking, at 100 % and 150 % scaling |
 | the torch lights nothing in a dark cave | reported on Discord with a picture. Which level, Vulkan or Direct3D 12, and whether F10 (the picture of 2004) changes it, is asked |
-| level `050BF177` stood at 0 fps once | in a visit of `tools/levels.py usa` with `--play 4`, as did an `[ICALL] target 0x00000000` in it and in `a05`. `a05` was fine when visited again |
+| `[ICALL] target 0x00000000` in `a05` | once, in a visit of `tools/levels.py usa` with `--play 4`; fine when visited again. `050BF177` ("0-Characters", a test room of the developers that play never reaches) stops at 0 fps after the same message every time |
 
 The release itself is the skill `release` ([development.md](development.md)).
 
