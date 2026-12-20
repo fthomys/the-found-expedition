@@ -33,6 +33,8 @@ GEN = HOME / "gen"
 CONFIG = ROOT / "config"
 
 STAGES = ["parse", "disasm", "func_id", "abi", "recomp", "arrange"]
+# 250 functions a file: larger units can run the compiler out of memory.
+LIFTING = ["--split", "250", "--game-name", "Pitfall: The Lost Expedition"]
 TITLES = ["Parsing", "Disassembly", "Function ID", "Calling conventions", "Writing C code", "Sorting it"]
 
 
@@ -92,8 +94,19 @@ def disasm_arguments(version, work, out):
     return [ORIG / version / "default.xbe", "--analysis-json", work / "default_analysis.json", "-o", out, *seeds]
 
 
+def lift_arguments(version, work, out):
+    return [ORIG / version / "default.xbe", "--analysis-json", work / "default_analysis.json",
+            "--functions", work / "disasm" / "functions.json",
+            "--identified", work / "func_id" / "identified_functions.json",
+            "--abi", work / "abi" / "abi_functions.json", "--gen-dir", out, *LIFTING]
+
+
+def toolkit_lift_arguments(version, work, out):
+    return [ORIG / version / "default.xbe", "--all", "--gen-dir", out, "--output-dir", out.parent / "recomp",
+            "--disasm-dir", work / "disasm", "--func-id-dir", work / "func_id", "--abi-dir", work / "abi", *LIFTING]
+
+
 def own_disasm(version, work, out, log):
-    """The first stage that recomp/ took over. Both write the same (tools/compare_stages.py)."""
     (out / "asm").mkdir(parents=True, exist_ok=True)
     # With it the toolkit would take our files for its own, whatever the seeds were.
     (out / ".disasm_cache.json").unlink(missing_ok=True)
@@ -101,6 +114,30 @@ def own_disasm(version, work, out, log):
     listing = [] if packed() else ["--listing"]
     command = [translator_program(), "disasm", *disasm_arguments(version, work, out), *listing]
     run_stage(command, ["recomp", *command[1:]], log)
+
+
+def own_lift(version, work, out, log):
+    out.mkdir(parents=True, exist_ok=True)
+    command = [translator_program(), "lift", *lift_arguments(version, work, out)]
+    run_stage(command, ["recomp", *command[1:]], log)
+
+
+# The stages that recomp/ took over. Both write the same (tools/compare_stages.py).
+OWN = {"disasm": own_disasm, "recomp": own_lift}
+
+
+def run_own(stage, version, work, out, log):
+    """False where the toolkit has to do it: recomp is not built, or met something it does not know."""
+    if stage not in OWN or not translator_program():
+        return False
+    try:
+        OWN[stage](version, work, out, log)
+    except RuntimeError:
+        shutil.rmtree(out, ignore_errors=True)
+        with open(log, "a", encoding="utf-8") as file:
+            file.write("recomp cannot do this, so the toolkit does\n")
+        return False
+    return True
 
 
 def recognise(iso, configs):
@@ -172,11 +209,7 @@ def recompile(version, first_stage, board):
                     "-o", func_id, "-v"],
         "abi": ["tools.abi_analysis", xbe, "--disasm-dir", disasm, "--func-id-dir", func_id,
                 "--output-dir", abi, "-v"],
-        # 250 functions a file: larger units can run the compiler out of memory.
-        "recomp": ["tools.recomp", xbe, "--all", "--split", "250", "--gen-dir", work / "code",
-                   "--output-dir", work / "recomp", "--disasm-dir", disasm,
-                   "--func-id-dir", func_id, "--abi-dir", abi,
-                   "--game-name", "Pitfall: The Lost Expedition"],
+        "recomp": ["tools.recomp", *toolkit_lift_arguments(version, work, work / "code")],
     }
     stamp = out / "stamp.json"
     done = json.loads(stamp.read_text(encoding="utf-8")) if stamp.exists() else {}
@@ -197,9 +230,7 @@ def recompile(version, first_stage, board):
             shutil.rmtree(work / "code", ignore_errors=True)
         if stage == "arrange":
             arrange(work / "code", out / "src", version)
-        elif stage == "disasm" and translator_program():
-            own_disasm(version, work, disasm, log)
-        else:
+        elif not run_own(stage, version, work, disasm if stage == "disasm" else work / "code", log):
             toolkit(commands[stage], log)
         done[stage] = keys[stage]
         stamp.write_text(json.dumps(done, indent=2), encoding="utf-8")

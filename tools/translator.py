@@ -198,7 +198,12 @@ def check_recomp(recomp, home):
     found = [(f["start"], f["end"]) for f in json.loads((home / "functions.json").read_text(encoding="utf-8"))]
     if found != [("0x00011000", "0x00011005")]:
         raise SystemExit(f"{recomp} finds {found} in a program with one function.")
-    print("recomp finds the function")
+    subprocess.run([recomp, "lift", home / "small.xbe", "--analysis-json", home / "small.json",
+                    "--functions", home / "functions.json", "--gen-dir", home, "--game-name", "check"],
+                   check=True, stdout=subprocess.DEVNULL)
+    if "POP32(esp, ebp);" not in (home / "recomp_0000.c").read_text(encoding="utf-8"):
+        raise SystemExit(f"{recomp} does not translate a program with one function.")
+    print("recomp finds the function and translates it")
 
 
 def check(folder, program):

@@ -30,6 +30,8 @@ the order.
 - [x] Menu and first level on the German and European version
 - [x] Controls, played by the owner
 - [ ] The keyboard as a stand-in for the controller
+- [ ] Turning round, left to right or forward to back, comes a little late, says a
+      player. Compare it with the original before changing anything
 - [x] Sound effects, streamed music and speech, by ear
 - [ ] The sound modes in the options: the console reports stereo. Whether Dolby
       Pro Logic II, mono and Dolby Digital do anything has not been looked at
@@ -75,7 +77,7 @@ The first early build:
       A whole first start was only seen with the Windows package; Linux and macOS
       are checked by the CI with a library of a few lines
 - [x] A launcher that takes the player's disc image, recognises the
-      version and translates it on their machine, under three minutes on a fast PC. It comes first at every start
+      version and translates it on their machine, about a minute on a fast PC. It comes first at every start
       and looks like Harry's notebook, drawn by us: nothing of the game is in the
       download
 - [x] Choosing between several installed versions. That is the choice of language
@@ -91,12 +93,13 @@ The first early build:
 - [x] The game on the player's Discord profile: the level, how much is done, for how
       long, with a switch to turn it off. Seen with a stand-in on Windows
       (`tools/discord_test.py`), not yet with Discord itself
-- [ ] A faster translation: it is two of the first start's 2:44 minutes, most of it on
-      one core. The translator becomes a program in C, stage by stage, each one
-      checked against the Python toolkit: the same output for all three discs. Players
-      still install nothing extra. Done: the disassembly, 3.5 seconds instead of 158.
-      Next: writing the C code, about 95 seconds
-- [ ] The launcher says when there is a newer version and fetches it
+- [x] A faster translation: the disassembly and writing the C code are a program in C,
+      checked against the Python toolkit. 7 seconds instead of 250, and 67 for a whole
+      first start instead of 341
+- [ ] The rest of the translation in C too (16 seconds, half of it finding out what the
+      functions are), until no package needs Python, which is 51 MB
+- [ ] The launcher says when there is a newer version and fetches it, from the channel
+      the player chose: finished versions, nightly builds, or never
 
 Right after it:
 

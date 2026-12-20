@@ -160,7 +160,8 @@ if(MSVC)
 endif()
 
 # The translator: takes over from the Python toolkit stage by stage.
-add_executable(recomp recomp/main.c recomp/decode.c recomp/disasm.c recomp/functions.c recomp/image.c recomp/util.c)
+add_executable(recomp recomp/main.c recomp/code.c recomp/decode.c recomp/disasm.c recomp/functions.c recomp/image.c
+    recomp/lift.c recomp/translate.c recomp/util.c)
 target_link_libraries(recomp PRIVATE capstone)
 if(WIN32)
     target_sources(recomp PRIVATE packaging/windows/the-found-expedition.manifest)

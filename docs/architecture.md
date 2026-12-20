@@ -38,15 +38,23 @@ side:
 | disasm | `recomp/` | functions, jump targets and references, from every code section |
 | func_id | toolkit | which functions are library code or virtual methods |
 | abi | toolkit | calling convention and parameters of every function |
-| recomp | toolkit | the C code |
+| recomp | `recomp/` | the C code |
 | arrange | `tools/arrange_code.py` | sorted into `gen/<version>/src/`: one file for every 16 KiB of the program, with declarations of its own, so that a small change compiles only the files it touches. Our hooks go in here |
 
 `recomp/` is a program of its own with Capstone built in. It reads and writes the
-files of the toolkit's stage it replaces and has to write the same to the last byte,
-which `tools/compare_stages.py` checks. Where it is not built, the toolkit does the
-work. It is fast because it decodes every instruction once and keeps it by its address
-(`decode.c`); `functions.c` has the passes of the toolkit's `functions.py` in the same
-order.
+files of the toolkit's stages it replaces and has to write the same to the last byte,
+which `tools/compare_stages.py` checks. Where it is not built, or ends with an error,
+the toolkit does the work. It is fast because it decodes every instruction once and
+keeps it by its address.
+
+| Command | Files | What they do |
+|---|---|---|
+| `recomp disasm` | `decode.c`, `functions.c`, `disasm.c` | the instructions, the passes of the toolkit's `functions.py` in the same order, the files |
+| `recomp lift` | `code.c`, `lift.c`, `translate.c` | the operands, each instruction as lines of C, then whole functions: blocks, flags from block to block and from caller to callee, the files |
+
+`recomp lift` knows what the three discs need and ends with an error at anything else.
+The toolkit also searches the code for further functions, which takes it a minute and
+finds none on our discs; that search is left out.
 
 A stage runs again only when its inputs changed: the seeds, the toolkit's
 commit, a patch to its tools, or the list of hooks for the last stage

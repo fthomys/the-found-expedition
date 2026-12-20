@@ -59,7 +59,7 @@ compiler, and through `tools/library.py` a library with the code of each disc,
 `gen/<version>/game.dll` (`.so`, `.dylib`), with clang. Three quarters of the cores
 are used unless `JOBS` says otherwise.
 
-On a 16-thread machine, translating all three versions takes about two minutes. The generated code is 114 MB of C per version, and compiling it takes 50
+On a 16-thread machine, translating all three versions takes half a minute. The generated code is 114 MB of C per version, and compiling it takes 50
 seconds. After a new hook in `runtime/manual_<version>.c` only the sorting runs again,
 14 seconds, and the file with the hooked function is compiled. A change elsewhere in
 `runtime/` takes seconds.
@@ -90,7 +90,7 @@ python-build-standalone and clang from llvm-mingw, both by address and checksum 
 file; a new version of them is a change there. Nothing is written into the folder later.
 
 There is no disc on the CI. Instead `translator.py --check` has `recomp` take a program of
-five bytes apart, starts the toolkit's programs with the packed Python, compiles a library of a few lines with the packed clang, and has
+five bytes apart and translate it, starts the toolkit's programs with the packed Python, compiles a library of a few lines with the packed clang, and has
 the packed program run it (`--test-library`). To try a package here without downloads:
 
 ```
@@ -197,7 +197,7 @@ python tools/walk.py usa a05 shot press:start shot press:down shot
 python tools/walk.py usa a05 peek:46D180:5D58 poke:411464:3FE38E39 wait:2 shot
 ```
 
-`tools/compare_stages.py` runs our translator (`recomp/`) and the toolkit's stage it
+`tools/compare_stages.py` runs our translator (`recomp/`) and the toolkit's stages it
 replaces on every disc and compares their files, which have to be the same. It belongs
 to every change in `recomp/` and to every update of the toolkit.
 
