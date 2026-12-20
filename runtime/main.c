@@ -148,6 +148,8 @@ static int start_gpu(void)
         fprintf(stderr, "[BOOT] no controllers: %s\n", SDL_GetError());
     if (options.software)
         return 0;
+    /* On a Mac a borderless window would otherwise move to a Space of its own. */
+    SDL_SetHint(SDL_HINT_VIDEO_MAC_FULLSCREEN_SPACES, "0");
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         fprintf(stderr, "[BOOT] %s\n", SDL_GetError());
         return 0;

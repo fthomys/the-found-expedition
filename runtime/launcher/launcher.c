@@ -779,6 +779,8 @@ static void picture_options(void)
     static const LauncherText stages[] = { T_AS_IN_2004, T_GOOD, T_BEST, T_OWN };
     static const int scales[] = { 0, 1, 2, 3, 4, 5, 6, 8 }, samples[] = { 1, 2, 4, 8 };
     static const int anisotropy[] = { 1, 2, 4, 8, 16 };
+    static const int displays[] = { DISPLAY_WINDOW, DISPLAY_BORDERLESS, DISPLAY_FULLSCREEN };
+    static const LauncherText display_names[] = { T_IN_WINDOW, T_BORDERLESS, T_WHOLE_SCREEN };
     const int stage = picture_stage();
     char lines[16];
     /* Custom is what the rows below make of it, not a step of its own. */
@@ -798,8 +800,8 @@ static void picture_options(void)
          tr(setting(SETTING_WIDESCREEN) ? T_ON : T_OFF));
     ui_disabled(false);
 
-    list(T_DISPLAY, T_DISPLAY_HINT, SETTING_FULLSCREEN, switched, 2,
-         tr(setting(SETTING_FULLSCREEN) ? T_WHOLE_SCREEN : T_IN_WINDOW));
+    list(T_DISPLAY, T_DISPLAY_HINT, SETTING_FULLSCREEN, displays, SDL_arraysize(displays),
+         tr(display_names[setting(SETTING_FULLSCREEN)]));
     ui_disabled(setting(SETTING_FULLSCREEN));
     window_option();
     ui_disabled(false);

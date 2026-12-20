@@ -6,7 +6,7 @@
 
 typedef enum {
     SETTING_WINDOW_SIZE,        /* times 640x480 */
-    SETTING_FULLSCREEN,
+    SETTING_FULLSCREEN,         /* DisplayKind */
     SETTING_ORIGINAL_PICTURE,   /* as on the Xbox, whatever the ones below say */
     SETTING_WIDESCREEN,         /* the world fills a window wider than 4:3 */
     SETTING_RENDER_SCALE,       /* times 640x480, 0: as large as the window */
@@ -34,6 +34,9 @@ void settings_load(const char *folder);
 void setting_override(SettingId id, int value);
 /* For good. Values that are not allowed are ignored. */
 void setting_change(SettingId id, int value);
+
+/* Borderless is a window as large as the screen, full screen has the screen for itself. */
+typedef enum { DISPLAY_WINDOW, DISPLAY_BORDERLESS, DISPLAY_FULLSCREEN } DisplayKind;
 
 /* The picture as a whole: everything else about it follows from the first three. */
 typedef enum { PICTURE_2004, PICTURE_GOOD, PICTURE_BEST, PICTURE_OWN } PictureStage;

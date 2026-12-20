@@ -109,8 +109,8 @@ Right after it:
       and picks a window or the whole screen to match
 - [ ] The choice of the monitor when there are several, in the launcher and in the
       game's settings; a monitor that is gone falls back to the main one
-- [ ] Window, borderless fullscreen and exclusive fullscreen to choose from, the
-      last one with resolution and refresh rate. F11 is borderless so far
+- [x] Window, borderless and full screen to choose from
+- [ ] Resolution and refresh rate for full screen, which takes those of the desktop so far
 - [x] Icons of our own: the notebook for the launcher, a compass for the running game
 
 ## 6. Better than the original, each switchable

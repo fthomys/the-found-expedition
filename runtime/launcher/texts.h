@@ -51,8 +51,10 @@
     X(T_WIDESCREEN_HINT, "Shows more to the left and right instead of stretching.", \
       "Zeigt links und rechts mehr, statt zu verzerren.") \
     X(T_DISPLAY, "Display", "Anzeige") \
-    X(T_DISPLAY_HINT, "F11 switches while playing.", "Im Spiel schaltet F11 um.") \
+    X(T_DISPLAY_HINT, "Borderless is a window as large as the screen. F11 switches while playing.", \
+      "Randlos ist ein Fenster, so groß wie der Bildschirm. Im Spiel schaltet F11 um.") \
     X(T_IN_WINDOW, "Window", "Fenster") \
+    X(T_BORDERLESS, "Borderless", "Randlos") \
     X(T_WHOLE_SCREEN, "Full screen", "Vollbild") \
     X(T_WINDOW_SIZE, "Window size", "Fenstergröße") \
     X(T_WINDOW_SIZE_HINT, "The window opens at this size.", "So groß geht das Fenster auf.") \

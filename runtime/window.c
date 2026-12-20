@@ -100,6 +100,50 @@ static SDL_Rect picture_area(int width, int height, float shape)
     return (SDL_Rect){ (width - fit_width) / 2, (height - fit_height) / 2, fit_width, fit_height };
 }
 
+/* What no camera housing covers of a window with this many pixels. */
+static SDL_Rect free_area(int width, int height)
+{
+    const float density = window ? SDL_GetWindowPixelDensity(window) : 0.0f;
+    SDL_Rect safe;
+    int w, h;
+
+    if (density <= 0.0f || !SDL_GetWindowSafeArea(window, &safe) || !SDL_GetWindowSize(window, &w, &h)
+        || (safe.w == w && safe.h == h))
+        return (SDL_Rect){ 0, 0, width, height };
+    return (SDL_Rect){ (int)((float)safe.x * density), (int)((float)safe.y * density),
+                       SDL_min(width, (int)((float)safe.w * density)), SDL_min(height, (int)((float)safe.h * density)) };
+}
+
+/* Without a mode of its own SDL makes a borderless window of the size of the screen. */
+static void use_display(DisplayKind kind)
+{
+    static DisplayKind now = DISPLAY_WINDOW;
+    const SDL_DisplayMode *desktop = SDL_GetDesktopDisplayMode(SDL_GetDisplayForWindow(window));
+    SDL_DisplayMode mode;
+    bool own;
+
+    if (kind == now)
+        return;
+    now = kind;
+    own = kind == DISPLAY_FULLSCREEN && desktop
+          && SDL_GetClosestFullscreenDisplayMode(desktop->displayID, desktop->w, desktop->h, desktop->refresh_rate,
+                                                 true, &mode);
+    if (!SDL_SetWindowFullscreenMode(window, own ? &mode : NULL)
+        || !SDL_SetWindowFullscreen(window, kind != DISPLAY_WINDOW))
+        fprintf(stderr, "[WINDOW] %s\n", SDL_GetError());
+}
+
+/* Between the window and what covered the screen last. */
+static void switch_display(void)
+{
+    static int last = DISPLAY_BORDERLESS;
+    const int now = setting(SETTING_FULLSCREEN);
+
+    if (now != DISPLAY_WINDOW)
+        last = now;
+    setting_change(SETTING_FULLSCREEN, now == DISPLAY_WINDOW ? last : DISPLAY_WINDOW);
+}
+
 /* Of a new window, and what tests without one draw for. */
 static void start_size(int *width, int *height)
 {
@@ -122,12 +166,16 @@ static void use_settings(void)
     };
 
     start_size(&width, &height);
-    if (window)
+    if (window) {
         SDL_GetWindowSizeInPixels(window, &width, &height);
+        area = free_area(width, height);
+        width = area.w;
+        height = area.h;
+    }
     if (settings_revision() == revision && width == last_width && height == last_height)
         return;
     if (window && settings_revision() != revision)
-        SDL_SetWindowFullscreen(window, setting(SETTING_FULLSCREEN) != 0);
+        use_display((DisplayKind)setting(SETTING_FULLSCREEN));
     revision = settings_revision();
     last_width = width;
     last_height = height;
@@ -162,12 +210,12 @@ static void show_frame(void)
     if (SDL_WaitAndAcquireGPUSwapchainTexture(commands, window, &screen, &width, &height)
         && screen) {
         const bool whole = setting(SETTING_ORIGINAL_PICTURE) != 0;
-        const SDL_Rect area = picture_area((int)width, (int)height,
-            whole ? 4.0f / 3.0f : picture_shape((int)width, (int)height));
+        const SDL_Rect all = free_area((int)width, (int)height);
+        const SDL_Rect area = picture_area(all.w, all.h, whole ? 4.0f / 3.0f : picture_shape(all.w, all.h));
         Uint32 level = 0, hidden;
         SDL_GPUBlitInfo info = {
             .destination = {
-                .texture = screen, .x = (Uint32)area.x, .y = (Uint32)area.y,
+                .texture = screen, .x = (Uint32)(all.x + area.x), .y = (Uint32)(all.y + area.y),
                 .w = (Uint32)area.w, .h = (Uint32)area.h
             },
             .load_op = SDL_GPU_LOADOP_CLEAR, .clear_color = { 0, 0, 0, 1 },
@@ -258,7 +306,7 @@ static void handle(const SDL_Event *event)
         if (event->key.key == SDLK_F11
             || (event->key.key == SDLK_RETURN && event->key.mod & SDL_KMOD_ALT)) {
             if (!event->key.repeat)
-                setting_change(SETTING_FULLSCREEN, !setting(SETTING_FULLSCREEN));
+                switch_display();
             break;
         }
         if (event->key.key == SDLK_F10 && !event->key.repeat)

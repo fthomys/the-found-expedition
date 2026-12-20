@@ -141,7 +141,7 @@ well, which then counts for this run only:
 | Setting | Default | Meaning |
 |---|---|---|
 | `--window-size N` | 2 | height of the window, 1 to 8 times 480 |
-| `--fullscreen N` | 0 | 1 for the whole screen; F11 or Alt+Enter switches |
+| `--fullscreen N` | 0 | 1 for a borderless window as large as the screen, 2 for full screen; F11 or Alt+Enter switches between the window and the one used last |
 | `--original-picture N` | 0 | 1 for the picture of the Xbox, whatever the rest says; F10 switches |
 | `--widescreen N` | 1 | the world fills a window that is wider than 4:3; 0 keeps 4:3 |
 | `--render-scale N` | 0 | the picture is drawn 1 to 8 times larger than on the Xbox; 0 for as large as the window |

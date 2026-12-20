@@ -19,7 +19,7 @@ typedef struct {
 
 static Setting settings[SETTINGS] = {
     [SETTING_WINDOW_SIZE] = { "window-size", 1, 8, 2, 2, { 2 } },
-    [SETTING_FULLSCREEN] = { "fullscreen", 0, 1, 0, 0, { 0 } },
+    [SETTING_FULLSCREEN] = { "fullscreen", 0, 2, 0, 0, { 0 } },
     [SETTING_ORIGINAL_PICTURE] = { "original-picture", 0, 1, 0, 0, { 0 } },
     [SETTING_WIDESCREEN] = { "widescreen", 0, 1, 1, 1, { 1 } },
     [SETTING_RENDER_SCALE] = { "render-scale", 0, 8, 0, 0, { 0 } },
