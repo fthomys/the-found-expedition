@@ -9,7 +9,7 @@ This is an early build. It holds no game, and the launcher that will take your
 disc, translate it and keep it up to date is still being built. Started now,
 the program says so and ends. Until the launcher is there, the game runs only
 from a build of the source code, as described at
-https://github.com/fthomys/the-found-expedition-xboxrecomp
+https://github.com/fthomys/the-found-expedition
 
 Starting it
   Windows  The Start menu entry of the installer, or the-found-expedition.exe.

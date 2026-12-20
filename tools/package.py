@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PACKAGING = ROOT / "packaging"
 NAME = "the-found-expedition"
 TITLE = "The Found Expedition"
-SOURCE = "https://github.com/fthomys/the-found-expedition-xboxrecomp"
+SOURCE = "https://github.com/fthomys/the-found-expedition"
 
 
 def system():

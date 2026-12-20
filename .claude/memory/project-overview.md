@@ -23,9 +23,7 @@ The owner's standing decisions:
   and lets them choose the version, which decides the language: the game never
   asks the console for one.
 - "Pitfall" appears only in the subtitle, since the name is a trademark.
-- The repository is public since 2026-12-20 and called
-  `the-found-expedition-xboxrecomp`. Only the repository: the app, its program
-  and its packages stay "The Found Expedition".
+- The repository is public since 2026-12-20.
 
 **How to apply:** product questions (names, defaults, what becomes a
 setting) are the owner's: ask with a recommendation. Technical choices:
