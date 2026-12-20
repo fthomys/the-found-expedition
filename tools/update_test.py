@@ -33,8 +33,8 @@ OUT = ROOT / "build" / "update-test"
 NAME = "the-found-expedition"
 WINDOWS, MAC = sys.platform == "win32", sys.platform == "darwin"
 OLD, NEW = "nightly-20260101-0000000", "nightly-20991231-fffffff"
-# Where the launcher writes the offer, in its design pixels, and Cancel.
-OFFER, CANCEL = "click 120 200", "click 560 550"
+# The middle of the note with the offer on the first page, in design pixels, and Cancel.
+OFFER, CANCEL = "click 276 256", "click 560 550"
 LOG = NAME + ".log"
 
 

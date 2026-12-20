@@ -40,7 +40,7 @@ fonts that are built in. Nothing comes from the game.
 | Page | What it holds |
 |---|---|
 | Welcome | what is needed, and choosing the disc image. Shown while no disc is ready |
-| Discs | the prepared discs with their language and a cross at the chosen one: the one played last, else one in the launcher's language. Adding another, Play, the settings, the saved games, Discord. At the bottom of the left page, here and on Welcome, the way to GitHub, and below the title a newer version when there is one |
+| Discs | the prepared discs with their language and a cross at the chosen one: the one played last, else one in the launcher's language. Adding another, Play, the settings, the saved games, Discord. At the bottom of the left page, here and on Welcome, the way to GitHub. A newer version is a note taped in beside the entries under Play, and on Welcome under the title; the whole note installs it |
 | New version | how much of it has arrived, Cancel |
 | Saved games | the four places with level, percent, playing time and date; importing one, the backups, the folder |
 | Which one | the saved games in a chosen file, or the backups. After that the places are shown to choose from, and what is there goes to the backups |
@@ -193,3 +193,6 @@ quit
 | `answer FILE` | what the next file dialog answers |
 | `shot FILE` | saves the next frame as a BMP |
 | `quit` | closes the window |
+
+`tools/launcher_pictures.py` takes pictures of Welcome and Discs with a newer version
+on offer, in both languages.

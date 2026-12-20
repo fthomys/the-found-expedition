@@ -86,6 +86,32 @@ static void need(SDL_Texture *texture, int more_vertices, int more_indices)
     batch_texture = texture;
 }
 
+/* While a note is drawn, all that is on it turns with it, around x, y in design pixels. */
+static struct {
+    bool on;
+    float cos, sin, x, y;
+} turn;
+
+/* Screen pixels. */
+static void turned(float *x, float *y)
+{
+    const float cx = left + turn.x * scale, cy = top + turn.y * scale, dx = *x - cx, dy = *y - cy;
+
+    if (!turn.on)
+        return;
+    *x = cx + dx * turn.cos - dy * turn.sin;
+    *y = cy + dx * turn.sin + dy * turn.cos;
+}
+
+/* Design pixels, the other way round: where a point of the window lies on the note. */
+static void unturned(float x, float y, float *out_x, float *out_y)
+{
+    const float dx = x - turn.x, dy = y - turn.y;
+
+    *out_x = turn.on ? turn.x + dx * turn.cos + dy * turn.sin : x;
+    *out_y = turn.on ? turn.y - dx * turn.sin + dy * turn.cos : y;
+}
+
 static void quad(int a, int b, int c, int d)
 {
     const int corners[6] = { a, b, c, b, d, c };
@@ -524,10 +550,14 @@ static float write_run(const Font *font, float x, float baseline, const SDL_FCol
         if (!ink || q.x1 <= q.x0)
             continue;
         need(atlas, 4, 6);
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < 4; i++) {
+            float corner_x = i & 1 ? q.x1 : q.x0, corner_y = i & 2 ? q.y1 : q.y0;
+
+            turned(&corner_x, &corner_y);
             vertices[vertex_count + i] = (SDL_Vertex){
-                { i & 1 ? q.x1 : q.x0, i & 2 ? q.y1 : q.y0 }, *ink, { i & 1 ? q.s1 : q.s0, i & 2 ? q.t1 : q.t0 }
+                { corner_x, corner_y }, *ink, { i & 1 ? q.s1 : q.s0, i & 2 ? q.t1 : q.t0 }
             };
+        }
         quad(vertex_count, vertex_count + 1, vertex_count + 2, vertex_count + 3);
         vertex_count += 4;
     }
@@ -605,10 +635,14 @@ static void ribbon(const UiPoint *points, int count, float width, UiInk ink)
         const float half = width * scale * (0.36f + 0.28f * noise(points[i].x / 9, points[i].y / 9, 5));
         const float offsets[4] = { -half - 0.8f, -half, half, half + 0.8f };
 
-        for (int k = 0; k < 4; k++)
+        for (int k = 0; k < 4; k++) {
+            float at_x = x + nx * offsets[k], at_y = y + ny * offsets[k];
+
+            turned(&at_x, &at_y);
             vertices[vertex_count + 4 * i + k] = (SDL_Vertex){
-                { x + nx * offsets[k], y + ny * offsets[k] }, k == 0 || k == 3 ? clear : solid, { 0, 0 }
+                { at_x, at_y }, k == 0 || k == 3 ? clear : solid, { 0, 0 }
             };
+        }
         for (int k = 0; i && k < 3; k++) {
             const int now = vertex_count + 4 * i + k;
 
@@ -747,12 +781,18 @@ UiPoint ui_curve_at(const UiPoint *points, int count, float done)
 }
 
 /* One click chooses one entry only: a page it opens may have another under the pointer. */
+static bool inside(float px, float py, float x, float y, float w, float h)
+{
+    unturned(px, py, &px, &py);
+    return px >= x && px < x + w && py >= y && py < y + h;
+}
+
 static bool entry(float x, float y, float w, float h, bool *pointed, bool *focused)
 {
     const int id = entries.count++;
-    const bool over = input.x >= x && input.x < x + w && input.y >= y && input.y < y + h;
-    const bool from = input.down_x >= x && input.down_x < x + w && input.down_y >= y && input.down_y < y + h;
-    const bool to = input.up_x >= x && input.up_x < x + w && input.up_y >= y && input.up_y < y + h;
+    const bool over = inside(input.x, input.y, x, y, w, h);
+    const bool from = inside(input.down_x, input.down_y, x, y, w, h);
+    const bool to = inside(input.up_x, input.up_y, x, y, w, h);
 
     *pointed = over && !entries.disabled;
     *focused = entries.shown && entries.focus == id && !entries.disabled;
@@ -822,4 +862,126 @@ bool ui_choice(float x, float y, const char *label, bool chosen)
     if (focused)
         ui_ring(x + 32 + w / 2, y + h / 2, w / 2 + 18, h / 2 + 5, 1.8f, INK_RED);
     return picked;
+}
+
+/* A shape filled from its middle. With `soft`, its edge fades out over that many design pixels. */
+static void fill(const UiPoint *edge, int count, SDL_FColor colour, float soft)
+{
+    const int rings = soft > 0 ? 2 : 1;
+    SDL_FColor clear = colour;
+    UiPoint middle = { 0, 0 };
+    float x, y;
+
+    clear.a = 0;
+    need(NULL, rings * count + 1, 9 * count);
+    for (int i = 0; i < count; i++) {
+        middle.x += edge[i].x / count;
+        middle.y += edge[i].y / count;
+    }
+    x = left + middle.x * scale;
+    y = top + middle.y * scale;
+    turned(&x, &y);
+    vertices[vertex_count] = (SDL_Vertex){ { x, y }, colour, { 0, 0 } };
+    for (int i = 0; i < count; i++) {
+        const float dx = edge[i].x - middle.x, dy = edge[i].y - middle.y, length = hypotf(dx, dy);
+
+        for (int ring = 0; ring < rings; ring++) {
+            const float out = ring && length > 0 ? soft / length : 0;
+
+            x = left + (edge[i].x + dx * out) * scale;
+            y = top + (edge[i].y + dy * out) * scale;
+            turned(&x, &y);
+            vertices[vertex_count + 1 + ring * count + i] = (SDL_Vertex){ { x, y }, ring ? clear : colour, { 0, 0 } };
+        }
+    }
+    for (int i = 0; i < count; i++) {
+        const int a = vertex_count + 1 + i, b = vertex_count + 1 + (i + 1) % count;
+
+        indices[index_count++] = vertex_count;
+        indices[index_count++] = a;
+        indices[index_count++] = b;
+        if (rings > 1)
+            quad(a, b, a + count, b + count);
+    }
+    vertex_count += rings * count + 1;
+}
+
+enum { NOTE_EDGE = 160 };
+
+/* The edge of a slip cut by hand, a little uneven. */
+static int slip(float x, float y, float w, float h, UiPoint *out)
+{
+    const UiPoint corners[5] = { { x, y }, { x + w, y }, { x + w, y + h }, { x, y + h }, { x, y } };
+    int count = 0;
+
+    for (int side = 0; side < 4; side++) {
+        const UiPoint a = corners[side], b = corners[side + 1];
+        const float length = distance(a, b), nx = (b.y - a.y) / length, ny = (a.x - b.x) / length;
+        const int steps = SDL_min((int)(length / 10) + 1, NOTE_EDGE / 4);
+
+        for (int i = 0; i < steps; i++) {
+            const float t = (float)i / steps, off = 1.6f * (noise(count * 0.6f, 4, 31) - 0.5f);
+
+            out[count++] = (UiPoint){ a.x + t * (b.x - a.x) + nx * off, a.y + t * (b.y - a.y) + ny * off };
+        }
+    }
+    return count;
+}
+
+/* A strip of tape across a corner, torn off at both ends. */
+static void tape(float x, float y, float degrees)
+{
+    static const UiPoint shape[10] = {
+        { -30, -10 }, { 30, -10 }, { 27, -5 }, { 30, 0 }, { 27, 5 },
+        { 30, 10 }, { -30, 10 }, { -27, 5 }, { -30, 0 }, { -27, -5 },
+    };
+    const float c = cosf(degrees * PI / 180), s = sinf(degrees * PI / 180);
+    const SDL_FColor colour = { 0.9f, 0.86f, 0.72f, 0.72f };
+    UiPoint edge[10];
+
+    for (int i = 0; i < 10; i++)
+        edge[i] = (UiPoint){ x + shape[i].x * c - shape[i].y * s, y + shape[i].x * s + shape[i].y * c };
+    fill(edge, 10, colour, 0);
+}
+
+enum { NOTE_PAD = 18, NOTE_GAP = 14 };
+
+float ui_note_width(const char *head, const char *line, const char *label)
+{
+    return SDL_max(SDL_max(ui_text_width(FONT_ENTRY, head), ui_text_width(FONT_SMALL, line)),
+                   ui_text_width(FONT_ENTRY, label)) + 2 * NOTE_PAD;
+}
+
+bool ui_note(float x, float y, float degrees, const char *head, const char *line, const char *label)
+{
+    const float big = ui_line_height(FONT_ENTRY), small = ui_line_height(FONT_SMALL);
+    const float w = ui_note_width(head, line, label), h = 2 * NOTE_GAP + 2 * big + small + 6;
+    const float label_y = y + h - NOTE_GAP - big, label_w = ui_text_width(FONT_ENTRY, label);
+    const SDL_FColor shadow = { 0.08f, 0.05f, 0.02f, 0.3f }, paper = { 0.985f, 0.955f, 0.85f, 1 };
+    UiPoint edge[NOTE_EDGE], shade[NOTE_EDGE];
+    bool pointed, focused, chosen;
+    int count;
+
+    turn.on = true;
+    turn.cos = cosf(degrees * PI / 180);
+    turn.sin = sinf(degrees * PI / 180);
+    turn.x = x + w / 2;
+    turn.y = y + h / 2;
+    count = slip(x, y, w, h, edge);
+    for (int i = 0; i < count; i++)
+        shade[i] = (UiPoint){ edge[i].x + 3, edge[i].y + 5 };
+    fill(shade, count, shadow, 6);
+    fill(edge, count, paper, 0);
+    chosen = entry(x, y, w, h, &pointed, &focused);
+    ui_text(FONT_ENTRY, x + NOTE_PAD, y + NOTE_GAP, INK, head);
+    ui_text(FONT_SMALL, x + NOTE_PAD, y + NOTE_GAP + big, INK_PENCIL, line);
+    ui_text(FONT_ENTRY, x + NOTE_PAD, label_y, entries.disabled ? INK_FADED : INK_RED, label);
+    ui_line(x + NOTE_PAD - 2, label_y + big - 1, x + NOTE_PAD + label_w + 4, label_y + big - 2,
+            pointed ? 3.2f : 2.2f, INK_RED);
+    if (focused)
+        ui_ring(x + w / 2, y + h / 2, w / 2 + 14, h / 2 + 10, 1.8f, INK_RED);
+    tape(x + 8, y + 4, -36);
+    tape(x + w - 8, y + 4, 36);
+    turn.on = false;
+    return chosen;
 }

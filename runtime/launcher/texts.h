@@ -83,7 +83,7 @@
       "How much goes into the log. Trace writes everything, Error only crashes and faults.", \
       "Wie viel ins Log kommt. Trace schreibt alles, Error nur Abstürze und Fehler.") \
     X(T_NEW_VERSION, "New version", "Neue Version") \
-    X(T_GET_UPDATE, "Get the new version", "Neue Version holen") \
+    X(T_INSTALL, "Install", "Installieren") \
     X(T_LOADING, "Downloading", "Wird heruntergeladen") \
     X(T_INSTALLING, "Installing", "Wird installiert") \
     X(T_MEGABYTES, "%d of %d MB", "%d von %d MB") \

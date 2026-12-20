@@ -68,5 +68,9 @@ bool ui_entry(UiFont font, float x, float y, const char *label);
 int ui_option(float x, float y, float w, const char *caption, const char *value, bool *pointed);
 /* The same as one of several, with a ring around the mark of the chosen one. */
 bool ui_choice(float x, float y, const char *label, bool chosen);
+/* A slip of paper taped onto the page, turned by `degrees`: a heading, a line in pencil and
+ * an entry, which the whole slip answers to. x, y is its top left before it turns. */
+bool ui_note(float x, float y, float degrees, const char *head, const char *line, const char *label);
+float ui_note_width(const char *head, const char *line, const char *label);
 
 #endif

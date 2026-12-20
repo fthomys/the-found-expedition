@@ -594,19 +594,19 @@ static void draw_github(void)
         open_page(GITHUB);
 }
 
-/* Below the title, where the page has room. */
-static void draw_offer(void)
+/* A note taped in where the eye goes, at most as far as the edge of the paper. */
+static void draw_offer(float x, float y)
 {
-    const float w = ui_text_width(FONT_TEXT, tr(T_GET_UPDATE));
+    const float w = ui_note_width(tr(T_NEW_VERSION), update_version(), tr(T_INSTALL));
 
     if (update_state() != UPDATE_OFFERED)
         return;
-    if (ui_entry(FONT_TEXT, LEFT_X, PAGE_TOP + 114, tr(T_GET_UPDATE))) {
+    if (ui_note(SDL_min(x, RIGHT_X + PAGE_W - w), y, -4, tr(T_NEW_VERSION), update_version(),
+                tr(T_INSTALL))) {
         update_start(home_dir, user_dir);
         if (update_state() == UPDATE_LOADING)
             page = PAGE_UPDATE;
     }
-    ui_line(LEFT_X - 2, PAGE_TOP + 143, LEFT_X + w + 4, PAGE_TOP + 142, 2.2f, INK_RED);
 }
 
 static void draw_welcome(bool *quit)
@@ -627,7 +627,7 @@ static void draw_welcome(bool *quit)
     }
     if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_QUIT)) || ui_key(SDLK_ESCAPE))
         *quit = true;
-    draw_offer();
+    draw_offer(LEFT_X + 96, PAGE_TOP + 118);
     draw_github();
 }
 
@@ -664,7 +664,7 @@ static void draw_main(bool *quit)
         open_page(DISCORD);
     if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_QUIT)) || ui_key(SDLK_ESCAPE))
         *quit = true;
-    draw_offer();
+    draw_offer(RIGHT_X + PAGE_W, 362);
     draw_github();
 }
 
