@@ -25,6 +25,9 @@ typedef struct {
 void saves_open(const char *user_dir, const char *game_dir);
 const char *saves_folder(void);
 
+/* In the disc's language; NULL for a level it does not know. */
+const char *saves_level_title(uint32_t level);
+
 /* False when the place, from 0 on, is empty. */
 bool saves_at(int place, SavedGame *save);
 /* The replaced ones, newest first. */

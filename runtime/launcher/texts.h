@@ -60,6 +60,9 @@
     X(T_START_HINT, "Quick goes straight to the title, without logos and film.", \
       "Schnell geht direkt zum Titel, ohne Logos und Film.") \
     X(T_QUICK, "Quick", "Schnell") \
+    X(T_DISCORD_PROFILE, "On Discord", "Auf Discord") \
+    X(T_DISCORD_HINT, "Your Discord profile shows the level and how much you have done.", \
+      "Dein Discord-Profil zeigt das Level und wie viel du geschafft hast.") \
     X(T_OFF, "Off", "Aus") \
     X(T_ON, "On", "An") \
     X(T_LANGUAGE_CAPTION, "Language", "Sprache") \

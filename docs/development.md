@@ -198,6 +198,10 @@ python tools/walk.py usa a05 shot press:start shot press:down shot
 python tools/walk.py usa a05 peek:46D180:5D58 poke:411464:3FE38E39 wait:2 shot
 ```
 
+`tools/discord_test.py` checks what the game tells Discord, on all versions at once. It
+stands in for the Discord app on a pipe that `FE_DISCORD` names, so nobody's profile
+changes. Without a window and without that variable the game never looks for Discord.
+
 `tools/compare_options.py` shows the same place with different options of the
 program, at the size it was drawn:
 

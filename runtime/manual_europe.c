@@ -1,3 +1,4 @@
+#include "activity.h"
 #include "credit.h"
 #include "d3d.h"
 #include "disc.h"
@@ -20,6 +21,8 @@ static const CreditAddresses credit = {
     .measure = 0x002B0760, .screen = 0x00480F60
 };
 
+static const ActivityAddresses activity = { .level = 0x00480648, .progress = 0x0046099C, .percent = 0x000C04A0 };
+
 /* Direct3D calls this with its device right after it made the GPU semaphore. */
 static void device_made(void)
 {
@@ -31,6 +34,7 @@ static void frame_ends(void)
 {
     script_run_calls();
     menu_frame(&menu);
+    activity_frame(&activity);
 }
 
 static void camera_used(void)

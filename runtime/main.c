@@ -11,6 +11,7 @@
 
 #include "crash.h"
 #include "disc.h"
+#include "discord.h"
 #include "gpu/gpu.h"
 #include "launcher/launcher.h"
 #include "library_host.h"
@@ -197,6 +198,7 @@ int main(int argc, char **argv)
     setvbuf(stderr, NULL, _IONBF, 0);
     crash_handler_install();
     settings_load(options.user_dir);
+    discord_start(options.headless);
     if (options.dump_threads > 0)
         threads_dump_every(options.dump_threads);
     if (start_gpu()) {

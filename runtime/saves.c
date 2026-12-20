@@ -185,15 +185,20 @@ static void read_titles(void)
     free(set);
 }
 
-/* In the language of the disc, else as it was when it was saved. */
-static const char *title_of(const Place *place)
+const char *saves_level_title(uint32_t level)
 {
-    const uint32_t level = level_of(place->bytes);
-
     for (int i = 0; i < title_count; i++)
         if (titles[i].level == level)
             return titles[i].title;
-    return place->title;
+    return NULL;
+}
+
+/* In the language of the disc, else as it was when it was saved. */
+static const char *title_of(const Place *place)
+{
+    const char *title = saves_level_title(level_of(place->bytes));
+
+    return title ? title : place->title;
 }
 
 static void describe(const Place *place, const char *path, int index, SavedGame *save)

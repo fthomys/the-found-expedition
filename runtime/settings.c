@@ -29,6 +29,7 @@ static Setting settings[SETTINGS] = {
     [SETTING_LANGUAGE] = { "launcher-language", 0, 2, 0, 0, { 0 } },
     [SETTING_DISC] = { "disc", 0, 3, 0, 0, { 0 } },
     [SETTING_GRAPHICS] = { "graphics", 0, 2, 0, 0, { 0 } },
+    [SETTING_DISCORD] = { "discord", 0, 1, 1, 1, { 1 } },
 };
 
 static char path[1200];

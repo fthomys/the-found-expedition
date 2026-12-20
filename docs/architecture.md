@@ -78,6 +78,7 @@ compiled again, and a hook that is gone needs nothing.
 | `launcher/` | the window that comes first ([launcher.md](launcher.md)) |
 | `options.c` | command line, the save folder, the toolkit's switches |
 | `settings.c` | what the player can change, kept in `settings.ini`; read and changed on any thread |
+| `activity.c`, `discord.c` | the level and the percent on the player's Discord profile: the first asks the game every two seconds, the second passes it to the Discord app on a thread of its own |
 | `log.c` | the launcher's log ([launcher.md](launcher.md#the-log)) |
 | `saves.c` | the saved games as files ([below](#saved-games)), and reading those of an Xbox and a PlayStation 2 |
 | `crash.c` | passes trapped sound and USB registers on; names the guest function and call chain of a crash |

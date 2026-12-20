@@ -1,0 +1,63 @@
+#include "activity.h"
+
+#include <stdio.h>
+
+#include <SDL3/SDL_timer.h>
+
+#include "disc.h"
+#include "discord.h"
+#include "recomp_types.h"
+#include "saves.h"
+
+/* Fields of the game's objects, see docs/game-notes.md. */
+enum { LEVEL_LOADED = 0x1C, LEVEL_NAME = 0x0C };
+enum { EVERY_MS = 2000 };
+
+/* The hash of its name, 0 in the main menu. */
+static uint32_t level_now(uint32_t holder)
+{
+    const uint32_t object = MEM32(holder), loaded = object ? MEM32(object + LEVEL_LOADED) : 0;
+
+    return loaded ? MEM32(loaded + LEVEL_NAME) : 0;
+}
+
+static int percent_now(const ActivityAddresses *game)
+{
+    const uint32_t eax = g_eax, ecx = g_ecx, edx = g_edx, esp = g_esp;
+    const uint32_t object = MEM32(game->progress);
+    double done;
+
+    if (!object)
+        return 0;
+    PUSH32(g_esp, 0);
+    g_ecx = object;
+    recomp_lookup(game->percent)();
+    done = g_fp_stack[g_fp_top];
+    g_fp_top = (g_fp_top + 1) & 7;
+    g_eax = eax;
+    g_ecx = ecx;
+    g_edx = edx;
+    g_esp = esp;
+    return (int)(done * 100.0);
+}
+
+void activity_frame(const ActivityAddresses *game)
+{
+    static uint64_t next;
+    const uint64_t now = SDL_GetTicks();
+    const char *title = NULL;
+    char done[32] = "";
+    uint32_t level;
+
+    if (now < next)
+        return;
+    next = now + EVERY_MS;
+    level = level_now(game->level);
+    if (level) {
+        title = saves_level_title(level);
+        snprintf(done, sizeof done, disc->german ? "%d %% geschafft" : "%d %% done", percent_now(game));
+    }
+    if (!level)
+        title = disc->german ? "Im Hauptmenü" : "In the main menu";
+    discord_show(title ? title : "", done);
+}

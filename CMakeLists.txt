@@ -38,11 +38,13 @@ set(RUNTIME_SOURCES
     runtime/options.c
     runtime/screenshots.c
     runtime/settings.c
+    runtime/activity.c
     runtime/console.c
     runtime/crash.c
     runtime/credit.c
     runtime/d3d.c
     runtime/disc.c
+    runtime/discord.c
     runtime/files.c
     runtime/gamepads.c
     runtime/guest_threads.c

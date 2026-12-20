@@ -620,7 +620,7 @@ static int option(LauncherText caption, LauncherText about, const char *value)
     bool pointed;
     const int step = ui_option(RIGHT_X, row, PAGE_W, tr(caption), value, &pointed);
 
-    row += 36;
+    row += 33;
     if (pointed)
         hint = about;
     return step;
@@ -718,6 +718,8 @@ static void draw_settings(void)
     graphics_option();
     list(T_START, T_START_HINT, SETTING_QUICK_START, switched, 2,
          tr(setting(SETTING_QUICK_START) ? T_QUICK : T_AS_IN_2004));
+    list(T_DISCORD_PROFILE, T_DISCORD_HINT, SETTING_DISCORD, switched, 2,
+         tr(setting(SETTING_DISCORD) ? T_ON : T_OFF));
     if (option(T_LANGUAGE_CAPTION, T_COUNT, tr(T_LANGUAGE_NAME))) {
         setting_change(SETTING_LANGUAGE, german ? 1 : 2);
         choose_language();

@@ -295,6 +295,7 @@ receives the result.
 |---|---|---|---|
 | `LoadLevel(r)` | 0x000E0F10 | 0x000E3750 | asks the level manager (0x00460998 in the US version) for a level; ignored in the menus, before a game runs |
 | `StartLevel(r)` | 0x000E0F50 | 0x000E3790 | calls the level manager's start (0x0014F190 in the US version) itself instead of asking for it |
+| `GetCurLevel()` | 0x002D9E20 | 0x002DC4F0 | the hash of the running level's name, 0 in the menus: from the object at 0x0047D168 (Europe, USA 0x00480648) to the one at its +0x1C, there at +0x0C |
 | `StartSaveUi()` | 0x000E2920 | 0x000E5160 | opens the page for saving: writes 5 to +0x28 of the interface object (pointer at 0x0046E520 in the US version) |
 
 `KillHarry` is empty in the released game; `SetHarryCurHealth(0)` does it. Dying
@@ -451,6 +452,15 @@ the saved game's title.
 Only the version text keeps a German save from the other two versions. With
 that word, the checksum and the signature made again, a place loads on all
 three.
+
+The percent comes from a function of the object that counts what is done. It
+returns 0 to 1 as a float, times 100 and cut off. It can be one more right after
+loading than in the saved game, and saving again writes that.
+
+| | Germany | Europe, USA |
+|---|---|---|
+| Function, `this` is the object | 0x000C0500 | 0x000C04A0 |
+| Pointer to the object | 0x0045D6A4 | 0x0046099C |
 
 ### A place
 

@@ -26,7 +26,7 @@ fonts that are built in. Nothing comes from the game.
 | Discs | the prepared discs with a cross at the chosen one, adding another, Play, the settings, the saved games, Discord |
 | Saved games | the four places with level, percent, playing time and date; importing one, the backups, the folder |
 | Which one | the saved games in a chosen file, or the backups. After that the places are shown to choose from, and what is there goes to the backups |
-| Settings | the picture from "As in 2004" to "Best" and what is behind it, window or full screen, the size of the window, Vulkan or DirectX 12 where both work, the quick start, the language. The left page explains the row that is pointed at |
+| Settings | the picture from "As in 2004" to "Best" and what is behind it, window or full screen, the size of the window, Vulkan or DirectX 12 where both work, the quick start, the game on one's Discord profile, the language. The left page explains the row that is pointed at |
 | Preparing | the step, the time left, Cancel |
 | Error | what went wrong in plain words, the exact reason, and the log |
 
