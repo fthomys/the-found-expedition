@@ -283,15 +283,20 @@ static bool fit_window(void)
 bool ui_open(const char *title)
 {
     const char *driver = NULL;
-    float density;
+    float density, size;
+    SDL_Rect room;
 
     if (!SDL_Init(SDL_INIT_VIDEO))
         return false;
     density = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay());
     if (density <= 0)
         density = 1;
-    window = SDL_CreateWindow(title, (int)(UI_W * density), (int)(UI_H * density),
-                              SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE);
+    size = 1.15f * density;
+    /* Room for the title bar too, so that the whole notebook stays on a small screen. */
+    if (SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &room) && room.w > 0 && room.h > 0)
+        size = SDL_min(size, SDL_min(0.96f * room.w / UI_W, (room.h - 40 * density) / UI_H));
+    window = SDL_CreateWindow(title, (int)(UI_W * size), (int)(UI_H * size),
+                              SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN);
     if (!window)
         return false;
     icon_launcher(window);
@@ -306,7 +311,6 @@ bool ui_open(const char *title)
         return false;
     SDL_SetRenderVSync(renderer, 1);
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
-    SDL_SetWindowMinimumSize(window, UI_W / 2, UI_H / 2);
     desk = paint(paint_desk);
     book = paint(paint_book);
     hand = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_POINTER);

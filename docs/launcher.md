@@ -31,8 +31,9 @@ The disc image is not needed any more afterwards.
 
 ## Pages
 
-The window is an open notebook of 960x620 design pixels, scaled to the
-display. Everything in it is drawn by `runtime/launcher/ui.c`: the paper and
+The window is an open notebook of 960x620 design pixels, shown 1.15 times as
+large on the display's scale and never larger than the screen has room for. Its
+size is fixed. Everything in it is drawn by `runtime/launcher/ui.c`: the paper and
 the desk from noise, lines and rings as strokes of a pen, the writing in two
 fonts that are built in. Nothing comes from the game.
 
