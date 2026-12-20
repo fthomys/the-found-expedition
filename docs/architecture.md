@@ -198,7 +198,7 @@ executor's thread:
 | `surfaces.c` | what the game draws into; lives on the card and can be larger than the game's picture |
 | `pipelines.c` | blending, depth, stencil and culling as pipelines, kept once made |
 | `wide.c` | on a wide screen: gives texts and the display, made for 4:3, their shape back and puts the display to the edges; `surfaces.c` does it for films |
-| `timing.c` | what a slow frame spent its time on, for `FE_SLOW_FRAMES` |
+| `timing.c` | what a slow frame spent its time on, for `FE_SLOW_FRAMES`, and when each frame came, for `FE_FRAME_TIMES` |
 | `commands.c` | records uploads and draws and sends both to the card |
 
 With `--anti-aliasing` a surface has two textures: one with several samples a

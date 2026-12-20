@@ -3,6 +3,7 @@
 #include "d3d.h"
 #include "disc.h"
 #include "disc_constants.h"
+#include "gpu/timing.h"
 #include "library_host.h"
 #include "manual.h"
 #include "menu.h"
@@ -32,6 +33,7 @@ static void device_made(void)
 /* In the main loop. */
 static void frame_ends(void)
 {
+    timing_moment(MOMENT_GAME, timing_start());
     script_run_calls();
     menu_frame(&menu);
     activity_frame(&activity);

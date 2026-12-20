@@ -223,11 +223,21 @@ python tools/speed.py usa a05 --against build/old/the-found-expedition.exe --hz 
 `tools/slow_frames.py` finds stutters. It fights the jaguar at the start of a new game,
 turns the camera all the time and lists every frame that took too long with the shaders,
 pipelines and textures it made. `FE_SLOW_FRAMES=25` does the same in any run, for frames
-above 25 ms:
+above 25 ms. After that it says how evenly the frames follow each other, from
+`FE_FRAME_TIMES=FILE`:
 
 ```
 python tools/slow_frames.py usa --window --limit 18
 ```
+
+| Line of `FE_FRAME_TIMES` | When |
+|---|---|
+| `g` | the game's loop is done with a frame |
+| `d` | the renderer hands a frame over |
+| `s` | the window gives it to the screen |
+
+Behind the letter are the beginning and the end in milliseconds and the number of
+vertical blanks so far. With an even rhythm every frame is one blank after the last.
 
 Buttons are pressed with the toolkit's `RECOMP_PAD_SCRIPT`, such as
 `--env "RECOMP_PAD_SCRIPT=6000:start,10000:down"`. The title screen is there two

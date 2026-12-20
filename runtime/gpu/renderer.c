@@ -860,6 +860,7 @@ static void present(uint32_t address, uint32_t pitch)
     uint32_t vertical = REG(SET_SURFACE_CLIP_VERTICAL);
     Surface *surface = surface_at(address, pitch, (vertical & 0xFFFF) + (vertical >> 16));
     char path[sizeof screenshot_path];
+    const uint64_t start = timing_start();
 
     if (batch_list) {
         fclose(batch_list);
@@ -884,6 +885,7 @@ static void present(uint32_t address, uint32_t pitch)
     textures_next_frame();
     surfaces_next_frame();
     change_picture();
+    timing_moment(MOMENT_DRAWN, start);
     timing_frame();
 }
 

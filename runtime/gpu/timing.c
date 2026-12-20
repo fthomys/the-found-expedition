@@ -4,7 +4,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <SDL3/SDL_mutex.h>
 #include <SDL3/SDL_timer.h>
+
+#include "kernel.h"
 
 static struct {
     uint64_t spent;
@@ -25,6 +28,22 @@ void timing_end(TimeOf what, uint64_t start)
 static double milliseconds(uint64_t time)
 {
     return (double)time / 1e6;
+}
+
+void timing_moment(Moment what, uint64_t start)
+{
+    static SDL_InitState opened;
+    static FILE *file;
+
+    if (SDL_ShouldInit(&opened)) {
+        const char *path = getenv("FE_FRAME_TIMES");
+
+        file = path ? fopen(path, "w") : NULL;
+        SDL_SetInitialized(&opened, true);
+    }
+    if (file)
+        fprintf(file, "%c %.3f %.3f %u\n", "gds"[what], milliseconds(start),
+                milliseconds(SDL_GetTicksNS()), xbox_VblankCount());
 }
 
 void timing_frame(void)

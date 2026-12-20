@@ -13,6 +13,15 @@ typedef enum {
     TIMES
 } TimeOf;
 
+/* With FE_FRAME_TIMES=FILE each of these becomes a line there: what, when it began and
+ * ended in ms, and how many vertical blanks the game had seen. */
+typedef enum {
+    MOMENT_GAME,                /* the game is done with a frame */
+    MOMENT_DRAWN,               /* the renderer hands it over */
+    MOMENT_SHOWN                /* the window gives it to the screen */
+} Moment;
+
+void timing_moment(Moment what, uint64_t start);
 uint64_t timing_start(void);
 void timing_end(TimeOf what, uint64_t start);
 void timing_frame(void);

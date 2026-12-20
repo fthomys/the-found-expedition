@@ -6,6 +6,7 @@
 #include <SDL3/SDL.h>
 
 #include "gpu/gpu.h"
+#include "gpu/timing.h"
 #include "icon.h"
 #include "keyboard.h"           /* the toolkit's key table */
 #include "recomp_exit_hook.h"
@@ -150,6 +151,7 @@ static void show_frame(void)
     SDL_GPUTexture *screen;
     Uint32 width, height;
     GpuFrame frame = { 0 };
+    const uint64_t start = timing_start();
 
     frames += gpu_take_frame(&frame);
     if (!window || !frame.texture)
@@ -183,6 +185,7 @@ static void show_frame(void)
         SDL_BlitGPUTexture(commands, &info);
     }
     SDL_SubmitGPUCommandBuffer(commands);
+    timing_moment(MOMENT_SHOWN, start);
 }
 
 #ifndef _WIN32

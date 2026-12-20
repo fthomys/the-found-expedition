@@ -6,12 +6,16 @@
 
 Harry runs, fights and turns the camera all the way round, again and again. Every frame
 above --limit milliseconds is listed with the shaders, pipelines and textures it made and
-how long it waited for the card. Close other programs first. --pictures shows the way in
+how long it waited for the card. After that comes how evenly the frames follow each other:
+in the game's loop, from the renderer and on the window, and how long after the vertical
+blank. Close other programs first. --pictures shows the way in
 build/runs/slow-<version>/ and makes frames slow itself: look at them, never commit them.
 """
 
 import argparse
+import collections
 import re
+import statistics
 import sys
 import time
 
@@ -22,7 +26,32 @@ from script_functions import VERSIONS, Program
 
 SLOW = re.compile(r"\[SLOW\] frame (\d+) at ([\d.]+) s: ([\d.]+) ms, (.*)")
 PART = re.compile(r"(\d+) (\w+) ([\d.]+)")
+MOMENT = re.compile(r"^([gds]) ([\d.]+) ([\d.]+) (\d+)$", re.MULTILINE)
 MOVES = ["rright:1500", "lup+b:700", "rleft:1500", "lup+rright:1500", "b:300", "ldown:700", "rright+x:1200", "lleft+rleft:900"]
+
+
+def rhythm(path, rate, seconds):
+    """Print how evenly the frames came in the last `seconds` of the file FE_FRAME_TIMES wrote."""
+    period = 1000 / rate
+    moments = [(kind, float(end), int(blanks)) for kind, _, end, blanks in MOMENT.findall(path.read_text())]
+    last = max((end for _, end, _ in moments), default=0)
+    moments = [m for m in moments if m[1] > last - 1000 * seconds]
+    if not moments:
+        return
+    # The blanks keep to a grid, and the earliest moment after one shows where it lies.
+    grid = min(end - period * blanks for _, end, blanks in moments)
+    print(f"{'':8}{'a second':>9}{'gap, ms: least':>16}{'median':>8}{'most':>7}{'above 1.5 blanks':>18}"
+          f"{'after the blank, ms: 5 %':>26}{'50 %':>6}{'95 %':>6}   blanks from frame to frame")
+    for kind, name in (("g", "game"), ("d", "drawn"), ("s", "shown")):
+        own = [(end, blanks) for what, end, blanks in moments if what == kind]
+        if len(own) < 3:
+            continue
+        gaps = [b[0] - a[0] for a, b in zip(own, own[1:])]
+        steps = collections.Counter(b[1] - a[1] for a, b in zip(own, own[1:]))
+        after = statistics.quantiles([end - grid - period * blanks for end, blanks in own], n=20)
+        print(f"{name:8}{len(own) / seconds:9.1f}{min(gaps):16.1f}{statistics.median(gaps):8.1f}{max(gaps):7.1f}"
+              f"{sum(gap > 1.5 * period for gap in gaps):18}{after[0]:26.1f}{after[9]:6.1f}{after[18]:6.1f}   "
+              + ", ".join(f"{step}: {count}" for step, count in sorted(steps.items())))
 
 
 def main():
@@ -37,12 +66,12 @@ def main():
     parser.add_argument("--program", help="another build of the program")
     args = parser.parse_args()
 
-    environment = {"FE_SLOW_FRAMES": args.limit}
+    folder = ROOT / "build" / "runs" / f"slow-{args.version}"
+    environment = {"FE_SLOW_FRAMES": args.limit, "FE_FRAME_TIMES": folder / "frames.txt"}
     if args.window:
         environment |= {"FE_HIDE_WINDOW": "1"}
         args.arg.append("--mute")
     xbe = Program(ROOT / "orig" / args.version / "default.xbe")
-    folder = ROOT / "build" / "runs" / f"slow-{args.version}"
     session = Session(args.version, folder, xbe, args.arg, environment, args.program,
                       hidden=not args.window, shots=bool(args.pictures))
     try:
@@ -74,6 +103,7 @@ def main():
     for at, took, parts in sorted(frames, key=lambda f: -f[1])[:15]:
         print(f"{at:8.2f} s {took:7.1f} ms  " + ", ".join(f"{count} {name} {spent:.1f}"
                                                          for name, (count, spent) in parts.items() if count))
+    rhythm(folder / "frames.txt", 60 if args.version == "usa" else 50, args.seconds)
 
 
 if __name__ == "__main__":
