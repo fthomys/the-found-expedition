@@ -136,6 +136,8 @@ Right after it:
       `.psu`. So far they came from our own runs, PCSX2 and a `.psu` made from a card
 - [x] A quick start, straight to the title screen: no legal notice, no logos, no
       film before the title. The way of 2004 is a choice on the page "General"
+- [x] The frame rate at the top left in the game's font, from the title screen on,
+      switched on the page "General"
 - [ ] Button pictures that match the controller in use. The Xbox's black and
       white buttons are LB and RB today and have to look like it, its L and R
       are LT and RT. A PlayStation controller is recognised and gets its own

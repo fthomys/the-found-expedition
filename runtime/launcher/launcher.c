@@ -831,6 +831,8 @@ static void general_options(void)
          tr(setting(SETTING_QUICK_START) ? T_QUICK : T_AS_IN_2004));
     list(T_DISCORD_PROFILE, T_DISCORD_HINT, SETTING_DISCORD, switched, 2,
          tr(setting(SETTING_DISCORD) ? T_ON : T_OFF));
+    list(T_FRAME_RATE, T_FRAME_RATE_HINT, SETTING_SHOW_FRAME_RATE, switched, 2,
+         tr(setting(SETTING_SHOW_FRAME_RATE) ? T_ON : T_OFF));
     if (update_packaged())
         updates_option();
     if (option(T_LANGUAGE_CAPTION, T_COUNT, tr(T_LANGUAGE_NAME))) {

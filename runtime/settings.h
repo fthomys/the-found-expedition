@@ -20,6 +20,7 @@ typedef enum {
     SETTING_DISCORD,            /* the game on the player's Discord profile */
     SETTING_UPDATES,            /* UpdateChannel in launcher/update.h */
     SETTING_LOG_LEVEL,          /* LogLevel in log.h: what the launcher's log keeps */
+    SETTING_SHOW_FRAME_RATE,    /* the frames a second at the top left */
     SETTINGS
 } SettingId;
 

@@ -112,7 +112,9 @@ hook that is gone.
 | `d3d.c` | tells the GPU where to report its progress |
 | `window.c` | the window and its keyboard; shows the renderer's pictures |
 | `startup.c` | the quick start, past the legal notice, the logos and the film before the title |
-| `credit.c` | the project's name and the build line under the title and the main menu, written by the game's own font code |
+| `game_text.c` | lines written by the game's own font code, in the light colour of its title screen, for the two below |
+| `credit.c` | the project's name and the build line under the title and the main menu |
+| `frame_rate.c` | the frames a second at the top left while `show-frame-rate` is on, with the mean and the longest frame time of the last second; only in frames that go to the screen ([game-notes.md](game-notes.md#drawing-a-frame)) |
 | `menu.c` | "Found Expedition" in the game's options: the pages Picture, Improvements and General in the notebook, which change our settings; "Exit Game"; the menus' ink, solid unless the picture is "As in 2004" |
 | `fixes.c` | fixes to how the game plays ([below](#fixes)) |
 | `widescreen.c` | answers the game's question for the shape of the screen, and keeps its cameras up to date when the window changes |

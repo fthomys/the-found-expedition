@@ -4,6 +4,7 @@
 #include "disc.h"
 #include "disc_constants.h"
 #include "fixes.h"
+#include "frame_rate.h"
 #include "gpu/timing.h"
 #include "library_host.h"
 #include "manual.h"
@@ -18,9 +19,10 @@ static const MenuAddresses menu = {
     .ink = 0x0047FB00, .ink_alpha = 0x004603F4
 };
 
-static const CreditAddresses credit = {
+static const TextAddresses text = {
     .draw = 0x002B09E0, .set_size = 0x002AFDE0, .rebind = 0x002AFFD0,
-    .measure = 0x002B0760, .screen = 0x00480F60
+    .measure = 0x002B0760, .screen = 0x00480F60,
+    .fonts = 0x00481108, .font_take = 0x00286320
 };
 
 static const ActivityAddresses activity = { .level = 0x00480648, .progress = 0x0046099C, .percent = 0x000C04A0 };
@@ -61,7 +63,14 @@ static void draw_title(void)
     const uint32_t title = g_ecx, context = MEM32(g_esp + 4);
 
     library_original(0x0006C860);
-    credit_draw(&credit, title, context);
+    credit_draw(&text, title, context);
+}
+
+/* The graphics object ends a frame: everything is drawn, the fade included. */
+static void frame_drawn(void)
+{
+    frame_rate_draw(&text, MEM32(g_esp + 4));
+    library_original(0x002C6C40);
 }
 
 /* Writes save.dat, and is called again while the page says so. */
@@ -89,6 +98,7 @@ static const DiscHook hooks[] = {
     HOOK_REPLACE(0x00107060, write_save),
     HOOK_ENTER(0x0009A9B0, fix_quick_turn),
     HOOK_ENTER(0x0009C8A0, fix_quick_turn),
+    HOOK_REPLACE(0x002C6C40, frame_drawn),
 };
 
 const Disc disc_europe = {

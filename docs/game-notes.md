@@ -191,6 +191,22 @@ With the canteen in Harry's hand the display adds five glass cubes and a gold ba
 them. The bar is a model on four bones (c44 to c55, weights in v1) whose first bone lies
 in the middle of the screen: where it is drawn shows only in its vertices.
 
+### Drawing a frame
+
+The main loop asks the graphics object for a draw context, lets the screen that
+runs draw into it and ends it:
+
+| Germany | Europe, USA | What |
+|---|---|---|
+| 0x000C7420 | 0x000C73C0 | draws a frame of the main loop |
+| 0x002C3DE0 | 0x002C64E0 | begins a frame, virtual method +0x38 of the graphics object (vtable 0x0043A488 in Germany); its argument says where to draw, 0 for the screen, and it returns the context |
+| 0x002C4540 | 0x002C6C40 | ends the frame of a context, virtual method +0x3C; only a context that draws to the screen goes on to be shown |
+
+The context keeps where it draws at +0x18. With 1 the game draws a whole frame
+into a texture and shows it again in the following frames, twice as large: at
+the start of a level and when the pause notebook opens. What is added to such a
+frame comes back with it.
+
 ### Text on the screen
 
 The menus and the title screen write through one font function. The title
@@ -207,6 +223,12 @@ argument.
 | 0x002AE060 | 0x002B0760 | measures a string: where to put its width and height (0 to 1), the text, 1, 0 |
 | 0x0006C8C0 | 0x0006C860 | the title screen's draw function |
 | 0x0047DA80 | 0x00480F60 | holds the graphics object, with the screen's width at +0x0C and height at +0x10 |
+| 0x0047DC28 | 0x00481108 | the fonts manager |
+| 0x00283C20 | 0x00286320 | hands out a resource of a manager by the hash of its name; `this` is the manager, then the hash, 0 and 0 |
+
+Taking the menu font from the manager in the first second, before the title
+screen has taken it, makes another of the game's threads call the addresses 0
+and 0xD2 shortly after.
 
 x counts the 640 columns and y the 448 lines from line 16, both from 0 to 1.
 The colour is four floats at font +0x5C, the last one alpha; the size is at

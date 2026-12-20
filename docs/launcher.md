@@ -47,7 +47,7 @@ fonts that are built in. Nothing comes from the game.
 | Settings | leads to the three pages below. There the left page explains the row that is pointed at |
 | Picture | from "As in 2004" to "Best" and what is behind it, a window, borderless or full screen, the size of the window, Vulkan or DirectX 12 where both work |
 | Improvements | fixes to how the game plays, each with a row of its own, such as Harry turning round at once |
-| General | the quick start, the game on one's Discord profile, the [updates](#updates) in a package, the language, the [log](#the-log) and its level |
+| General | the quick start, the game on one's Discord profile, the frame rate in the game, the [updates](#updates) in a package, the language, the [log](#the-log) and its level |
 | Preparing | the step, the time left, Cancel |
 | Error | what went wrong in plain words, the exact reason, and the log |
 

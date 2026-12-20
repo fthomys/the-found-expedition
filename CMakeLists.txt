@@ -47,6 +47,8 @@ set(RUNTIME_SOURCES
     runtime/discord.c
     runtime/files.c
     runtime/fixes.c
+    runtime/frame_rate.c
+    runtime/game_text.c
     runtime/gamepads.c
     runtime/guest_threads.c
     runtime/icon.c
