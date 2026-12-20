@@ -31,15 +31,13 @@ Not in git, and so not on the other machine:
 ## On a Mac
 
 - The tools need the Python in `.venv`, such as `.venv/bin/python tools/slow_frames.py usa`.
-- Speed comes first there, see [handoff.md](handoff.md#next-on-a-mac-the-speed). At 30 frames
-  a second the numbers of the stutters cannot be compared with the ones from the Windows PC.
+- What is open there is in [handoff.md](handoff.md#next-on-a-mac-the-graphics-card).
 - The renderer is Metal, sound goes through Core Audio. Films, title screen and menu were
   seen on all three versions. A real controller, playing by hand, saving and the notebook
   pages were never tried.
 - macOS reports trapped accesses as `SIGBUS`. In `lldb` first:
   `process handle SIGBUS SIGSEGV --stop false --notify false --pass true`.
-- `tools/slow_frames.py` and the game starting by itself after a new preparation have only
-  run on Windows.
+- The game starting by itself after a new preparation has only run on Windows.
 - `tools/update_test.py --packages dist` needs a package, and `tools/package.py` needs
   `dmgbuild` in `.venv`. The test opens a window for a moment, and macOS may ask about the
   local network.
@@ -70,23 +68,7 @@ Not in git, and so not on the other machine:
 - Texts for players are plain: no reassuring extra sentences, no stock phrases.
 - Macs with Intel processors come later.
 
-## The stutters, in more detail
-
-Reported by a player with a 12-core processor and an RTX 4080 SUPER, and seen by the owner.
-The measurement ran on Windows with an RTX 4080, Vulkan and the US disc.
-
-- Frames of 32 to 34 ms, with 200 to 400 batches and about 1 ms in the renderer. The wait
-  for the card was 0.0 to 0.2 ms.
-- The toolkit counted 601 flips in 10 seconds, so none was lost. It held 601 flips for
-  8.6 seconds together, which is the normal wait for the next blank.
-- They come in the menu too, where a frame has 55 batches.
-- Most of them were in the first half minute of the run.
-
-A guess, not proven: a frame is ready so close to the vertical blank that it sometimes
-slips to the next one. To find out, log when the game asks for the flip, when the blank
-comes and when `present()` in `runtime/gpu/renderer.c` runs, and look at the slow ones.
-The time the window shows a frame (`gpu_take_frame`, `runtime/window.c`) is not in the
-measurement at all.
+## Shaders
 
 Here a new shader takes about 3 ms and a new pipeline 0.1 ms, because the driver knows them
 from earlier runs. On a computer that runs the game for the first time that can be much

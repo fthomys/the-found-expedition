@@ -1,0 +1,19 @@
+Count the frames a second of the report in real time
+
+clock() is real time on Windows only. POSIX adds up the processor time of all
+threads, so a title that kept two cores busy at 60 frames a second was
+reported with 30.
+
+diff --git a/src/kernel/nv2a_pb_exec.c b/src/kernel/nv2a_pb_exec.c
+index 5493c24..dd08b0e 100644
+--- a/src/kernel/nv2a_pb_exec.c
++++ b/src/kernel/nv2a_pb_exec.c
+@@ -5365,7 +5365,7 @@ void nv2a_pb_exec_report(void)
+         /* Frames per second of guest time, from flips between reports. */
+         static uint32_t last_flips;
+         static unsigned long last_ms;
+-        unsigned long now = (unsigned long)(clock() * 1000.0 / CLOCKS_PER_SEC);
++        unsigned long now = (unsigned long)(xbox_HostNowNs() / 1000000u);
+         if (last_ms && now > last_ms)
+             fprintf(stderr, "[GPU] %.2f fps (%u flips)%c",
+                     (s_gpu.flips - last_flips) * 1000.0 / (now - last_ms),

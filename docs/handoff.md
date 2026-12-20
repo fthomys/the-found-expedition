@@ -27,54 +27,36 @@ When this page is out of date, replace it.
   on Linux.
 - Saved games straight from a real Xbox or PlayStation 2.
 
-## Next on a Mac: the speed
+## Next on a Mac: the graphics card
 
-The owner goes on there and wants the game to run faster on it. Last seen on an M4, earlier
-on 2026-12-20: the US version plays `a05` and `b01` at 30 frames a second. That is exactly
-half of 60, so every frame may just miss the next refresh. Nobody has measured why.
+The frame rate in the log was wrong on Linux and macOS: it counted processor time (patch
+0014). What was read as 30 frames a second in `a05` are 60. Without waiting for the blank
+the processor has plenty left.
 
-1. Measure again first, as a lot has changed since:
-   `.venv/bin/python tools/slow_frames.py usa --level a05 --window --limit 18`. It shows how
-   much of a frame is the renderer. The rest is the game's code, the toolkit and waiting.
-2. `.venv/bin/python tools/speed.py usa a05 b01 --hz 1000` runs without waiting for the
-   refresh. Far more than 60 frames means that only the pacing is wrong, and the stutters
-   below are the same problem. Less than 60 means that the Mac has too much to do.
-3. In that case `sample the-found-expedition 10` shows where the threads spend their time.
-   Look at the trapped hardware registers early: every access goes through a signal there,
-   and a page is 16 KB instead of 4, so more registers share a trapped one (patch 0010).
-   That is a suspicion and not a finding.
+The card has not. In the fight after New Game, in a window of the usual size, the renderer
+waits for it: 302 frames in 40 seconds took longer than 18 ms, with waits of 6.7 seconds
+together. With `--render-scale 2` there is no wait at all. To find out: which resolution and
+how much anti-aliasing an M4 can take, and whether the render passes store more than they
+have to.
 
-`tools/slow_frames.py` has not run on a Mac before, and `tools/speed.py` may not have either.
+## The stutters
 
-## Next: the stutters
+Fixed in the toolkit, measured on an M4 with the fight against the jaguar, 40 seconds,
+`--window --limit 18 --arg=--render-scale --arg=2`:
 
-Players see stutters in the fight against the jaguar right after New Game, when the
-camera turns. They are measured and not fixed:
+| US disc | before | after |
+|---|---|---|
+| frames above 25 ms | 73 | 3 |
+| frames that stayed for two blanks | 80 | 1 |
 
-```
-python tools/slow_frames.py usa --window --limit 18 --seconds 60
-```
+There were two faults. The game may send two frames at once, and the GPU drew both in the
+same blank and then held the second for two (patch 0013). And the hold counted from zero
+instead of from the blank a frame began in, so that the game made up for every blank it had
+missed, without any pacing (patch 0012). The German disc has 4 frames above 25 ms at 50 Hz.
 
-| On an RTX 4080 with Vulkan, 60 seconds | |
-|---|---|
-| frames above 25 ms | 23 without a window, 27 with one |
-| frames above 40 ms | none |
-| of them with a new shader, pipeline or texture | none |
-| time the renderer needs for such a frame | about 1 ms |
-| frames a second, as the game counts them | 60 |
+Still to do: the same measurement on Windows, where the stutters were reported.
 
-The slow ones last two refreshes of the screen, and the average is still right. So a
-frame comes late and the next one right behind it: the cause is the pacing and not the
-renderer. Why it comes late is not known yet. Places to look:
-
-| Where | What it does |
-|---|---|
-| `RECOMP_FLIP_PACING`, set in `runtime/options.c`, used in the toolkit's `nv2a_pb_exec.c` | holds a finished frame until the vertical blank |
-| `RECOMP_VBLANK`, `RECOMP_VBLANK_HZ`, patch 0004 | when the vertical blank comes |
-| `runtime/window.c` | when the window shows a frame |
-
-The German and the European disc run at 50 Hz and need the same measurement. Leave out
-`--pictures` while measuring: reading a picture back makes a slow frame of its own.
+## Next: the first run
 
 The very first run on a computer has not been measured. The driver then knows none of our
 pipelines, and shaders are made at the moment they are needed. Keeping a list of them and

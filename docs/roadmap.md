@@ -30,11 +30,7 @@ the order.
 - [x] Menu and first level on the German and European version
 - [x] Controls, played by the owner
 - [ ] The keyboard as a stand-in for the controller
-- [ ] Stutters in the fight against the jaguar at the start, when the camera turns. Measured
-      with `tools/slow_frames.py`: 23 to 27 frames a minute last two refreshes instead of
-      one, while 60 a second arrive on average. The renderer needs 1 ms for them and makes no
-      shader, pipeline or texture, so it is the pacing: one comes late and the next
-      right behind it
+- [x] Even frames: each one waits for its own vertical blank
 - [ ] The first run of all on a computer, when the driver has none of our pipelines yet, has
       not been measured. Shaders could be kept and made before the game needs them
 - [x] Sound effects, streamed music and speech, by ear
@@ -59,9 +55,9 @@ the order.
       reaches the title screen and the menu with Vulkan. Not tried: the European and
       US versions, a real controller, playing a level
 - [ ] The game at the same point on macOS. On Apple silicon all three versions show
-      their films, the title screen and the menu, and the US version plays a05 and
-      b01 at 30 frames a second, which has to become 60. Not tried: a real controller, playing by hand,
-      saving, the notebook pages
+      their films, the title screen and the menu, and a05 runs at 60 frames a second. The
+      fight after New Game is too much for the graphics card of an M4 at the resolution of
+      the window. Not tried: a real controller, playing by hand, saving, the notebook pages
 - [ ] Macs with an Intel processor, later. Our patch 0009 does not compile there, and
       without it the sound would wait for ever: the decoder for trapped writes,
       `mmio_decode_x86_64.h`, knows the registers of Linux only
