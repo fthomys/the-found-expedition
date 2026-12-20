@@ -125,12 +125,6 @@ jobs:
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVersion=$env:VERSION" `
             "/DSource=$pwd\dist\the-found-expedition" "/DOutput=$pwd\dist" packaging\windows\installer.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      # with a stand-in for GitHub: the old version fetches the new one and comes back as it
-      - name: Update
-        run: |
-          py=python; [[ -x .venv/bin/python ]] && py=.venv/bin/python
-          [[ $RUNNER_OS == Windows ]] && python -m pip install --quiet pillow
-          $py tools/update_test.py --packages dist
       # how the disk image opens, for whoever has no Mac
       - name: Picture of the disk image
         if: runner.os == 'macOS'
@@ -143,6 +137,13 @@ jobs:
           sleep 8
           mkdir -p build/look && screencapture -x build/look/disk-image.png
           hdiutil detach "$volume" -force
+      # with a stand-in for GitHub: the old version fetches the new one and comes back as it.
+      # After the picture, because macOS then asks about the network
+      - name: Update
+        run: |
+          py=python; [[ -x .venv/bin/python ]] && py=.venv/bin/python
+          [[ $RUNNER_OS == Windows ]] && python -m pip install --quiet pillow
+          $py tools/update_test.py --packages dist
       - uses: actions/upload-artifact@v7
         if: runner.os == 'macOS'
         with:

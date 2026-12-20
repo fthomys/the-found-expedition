@@ -25,7 +25,7 @@ from pathlib import Path
 
 from arrange_code import arrange, read_hooks
 from progress import Board
-from toolkit import HOME, PATCHES, commit, packed, prepare, translator_program
+from toolkit import HOME, PATCHES, commit, packed, prepare, translator_key, translator_program
 
 ROOT = Path(__file__).resolve().parent.parent
 ORIG = HOME / "orig"
@@ -183,12 +183,12 @@ def import_iso(iso, configs, board):
     return version
 
 
-def stage_keys(version):
+def stage_keys(version, translator=""):
     """What each stage's result depends on, as one hash per stage."""
     seeds = "".join(p.read_text(encoding="utf-8") for p in seed_files(version))
     fixes = "".join(text for path in sorted(PATCHES.glob("*.patch"))
                     if "+++ b/tools/" in (text := path.read_text(encoding="utf-8")))
-    analysis = hashlib.sha256((commit() + version + seeds + fixes).encode()).hexdigest()
+    analysis = hashlib.sha256((commit() + version + seeds + fixes + translator).encode()).hexdigest()
     own = (ROOT / "tools" / "arrange_code.py").read_text(encoding="utf-8")
     arranged = f"{analysis} {sorted(read_hooks(version).items())} {own}"
     return {**dict.fromkeys(STAGES, analysis),
@@ -210,7 +210,7 @@ def recompile(version, first_stage, board):
     analysis = work / "default_analysis.json"
     stamp = out / "stamp.json"
     done = json.loads(stamp.read_text(encoding="utf-8")) if stamp.exists() else {}
-    keys = stage_keys(version)
+    keys = stage_keys(version, translator_key())
     stale = [stage for stage in STAGES if done.get(stage) != keys[stage]]
     first = min((STAGES.index(s) for s in stale + ([first_stage] if first_stage else [])),
                 default=len(STAGES))

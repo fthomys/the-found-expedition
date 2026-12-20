@@ -36,6 +36,14 @@ def translator_program(build=ROOT / "build" / "release"):
     return program if program.exists() else None
 
 
+def translator_key():
+    """Changes with the sources of recomp. A player's copy has it from tools/translator.py."""
+    if packed():
+        return (ROOT / "recomp.key").read_text(encoding="utf-8")
+    sources = sorted((ROOT / "recomp").glob("*.[ch]"))
+    return hashlib.sha256("".join(p.read_text(encoding="utf-8") for p in sources).encode()).hexdigest()
+
+
 def commit():
     if packed():
         return (TOOLKIT / STATE).read_text(encoding="utf-8").splitlines()[0]

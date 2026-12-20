@@ -57,8 +57,8 @@ finds none on our discs; that search is left out. So are its stages `func_id` an
 is known from the disassembly. The comparison leaves those comments out.
 
 A stage runs again only when its inputs changed: the seeds, the toolkit's
-commit, a patch to its tools, or the list of hooks for the last stage
-(`gen/<version>/stamp.json`).
+commit, a patch to its tools, the sources of `recomp/`, or the list of hooks for the
+last stage (`gen/<version>/stamp.json`).
 
 Every guest function becomes one C function named after its address, such
 as `sub_0016173B`. The x86 registers are thread-local variables, guest
@@ -77,10 +77,17 @@ The generated names are addresses, so every version has a library of its own.
 | the guest's registers | one thread-local block in the program (patch 0011). Windows does not let a library name it, so `runtime/library/library.h` finds it through the thread's own table; elsewhere the library takes it from the program by name. On a Mac without Xcode that needs a stand-in for the program at linking, `runtime/library/program.c` |
 | our hooks | a variable for each, which the program sets when it loads the library. A hook runs before a function or in its place |
 
-An update of the program works with the library that is there, as long as the
-interface and the list of hooks are the same. `GAME_LIBRARY_INTERFACE` counts the
-changes to the interface. With a new hook only the file of that function is
-compiled again, and a hook that is gone needs nothing.
+An update of the program works with the library that is there. A player's disc is
+prepared again only in these cases, and then only the files that changed are compiled:
+
+| Change | What makes the library too old |
+|---|---|
+| the table of functions, or the registers | `GAME_LIBRARY_INTERFACE`, raised by hand, and the size of the registers |
+| a new hook, or one that now replaces its function | the program misses it in the library |
+| a fix in `recomp/`, a seed, a patch to the toolkit | nothing by itself: raise `GAME_LIBRARY_INTERFACE` when players need it |
+
+Everything else in `runtime/` is in the program and needs nothing, and neither does a
+hook that is gone.
 
 ## Runtime
 

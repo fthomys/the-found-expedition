@@ -24,7 +24,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-from toolkit import PATCHES, STATE, prepare, translator_program
+from toolkit import PATCHES, STATE, prepare, translator_key, translator_program
 
 ROOT = Path(__file__).resolve().parent.parent
 DOWNLOADS = ROOT / "build" / "downloads"
@@ -179,6 +179,7 @@ def build(folder, python=None, clang=None, recomp=None):
         shutil.copy2(path, folder / "runtime" / path.name)
     (folder / "bin").mkdir()
     shutil.copy2(recomp, folder / "bin" / recomp.name)
+    (folder / "recomp.key").write_text(translator_key(), encoding="utf-8")
     (folder / "tools").mkdir()
     for name in SCRIPTS:
         shutil.copy2(ROOT / "tools" / name, folder / "tools" / name)
