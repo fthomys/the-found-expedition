@@ -6,7 +6,8 @@
 
 Windows: a folder and a zip; the CI makes the installer from the folder with Inno
 Setup (packaging/windows/installer.iss). Linux: a tar.gz, and an AppImage when
-APPIMAGETOOL names appimagetool. macOS: an app, in a DMG and in a zip.
+APPIMAGETOOL names appimagetool. macOS: an app, in a DMG and in a zip; needs the
+Python package dmgbuild.
 
 The translator with its Python and clang goes in as well (tools/translator.py), so that
 the launcher can prepare a disc. Nothing of the game does: the program holds none, and
@@ -31,6 +32,8 @@ PACKAGING = ROOT / "packaging"
 NAME = "the-found-expedition"
 TITLE = "The Found Expedition"
 SOURCE = "https://github.com/fthomys/the-found-expedition"
+# The height Finder counts as part of a window, above the picture.
+TITLE_BAR = 28
 
 
 def system():
@@ -171,18 +174,30 @@ def pack_macos(dist, folder, base, version):
                MINIMUM=minimum_macos(contents / "MacOS" / NAME)), encoding="utf-8")
     run("codesign", "--force", "--deep", "--sign", "-", app)
 
-    image = dist / "dmg"
-    image.mkdir()
-    shutil.copytree(app, image / app.name, symlinks=True)
-    (image / "Applications").symlink_to("/Applications")
-    shutil.copy2(folder / "README.txt", image / "README.txt")
-    # What hdiutil reckons by itself can be too little for a package with a compiler in it.
-    size = sum(path.lstat().st_size for path in image.rglob("*")) >> 20
-    run("hdiutil", "create", "-volname", TITLE, "-srcfolder", image, "-size", f"{size * 6 // 5 + 64}m",
-        "-format", "UDZO", "-ov", dist / f"{base}.dmg")
+    disk_image(dist / f"{base}.dmg", app)
     run("ditto", "-c", "-k", "--norsrc", "--noextattr", "--keepParent", app, dist / f"{base}.zip")
-    shutil.rmtree(image)
     shutil.rmtree(app.parent)
+
+
+def disk_image(target, app):
+    """The app and the Applications folder on the map that tools/package_art.py draws."""
+    import dmgbuild
+
+    size = sum(path.lstat().st_size for path in app.rglob("*"))
+    dmgbuild.build_dmg(str(target), TITLE, settings={
+        "files": [str(app)],
+        "symlinks": {"Applications": "/Applications"},
+        "icon": str(ROOT / "assets" / "launcher.icns"),
+        # dmgbuild adds the @2x picture beside it for sharp displays.
+        "background": str(ROOT / "assets" / "dmg-background.png"),
+        "window_rect": ((200, 160), (720, 470 + TITLE_BAR)),
+        "icon_locations": {app.name: (176, 226), "Applications": (548, 226)},
+        "icon_size": 112,
+        "text_size": 13,
+        "format": "ULMO",
+        # Its own reckoning can be too little for a package with a compiler in it.
+        "size": str(size * 6 // 5 + (64 << 20)),
+    })
 
 
 def main():

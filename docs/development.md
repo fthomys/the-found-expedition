@@ -82,7 +82,7 @@ builds it with `build.py --program` with every push and every night, starts it w
 |---|---|
 | Windows x86_64 | installer from Inno Setup (`packaging/windows/installer.iss`) and a zip |
 | Linux x86_64 and arm64 | AppImage and tar.gz, built on Ubuntu 22.04 for an old glibc |
-| macOS arm64 | the app in a DMG and a zip for macOS 11 or newer, signed only ad hoc |
+| macOS arm64 | the app in a DMG and a zip for macOS 11 or newer, signed only ad hoc. `dmgbuild` makes the DMG; the CI keeps a picture of it as Finder shows it, the artifact `look of the disk image` |
 
 Beside the program lies the folder `translator` with everything that prepares a disc,
 so that a player installs nothing. `tools/translator.py` puts it together: our tools, the

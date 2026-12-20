@@ -108,6 +108,10 @@ jobs:
           echo "APPIMAGETOOL=$PWD/appimagetool" >> "$GITHUB_ENV"
           # the runners have no FUSE for an AppImage to mount itself
           echo "APPIMAGE_EXTRACT_AND_RUN=1" >> "$GITHUB_ENV"
+      # writes the window, its picture and the places of the icons without asking Finder
+      - name: Disk image tool
+        if: runner.os == 'macOS'
+        run: .venv/bin/python -m pip install --quiet dmgbuild==2.0.0
       - name: Package and check
         run: |
           py=python; [[ -x .venv/bin/python ]] && py=.venv/bin/python
@@ -121,6 +125,24 @@ jobs:
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVersion=$env:VERSION" `
             "/DSource=$pwd\dist\the-found-expedition" "/DOutput=$pwd\dist" packaging\windows\installer.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      # how the disk image opens, for whoever has no Mac
+      - name: Picture of the disk image
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        run: |
+          volume="/Volumes/The Found Expedition"
+          open dist/*.dmg
+          for _ in {1..60}; do [[ -d $volume ]] && break; sleep 1; done
+          ls -la "$volume"
+          sleep 8
+          mkdir -p build/look && screencapture -x build/look/disk-image.png
+          hdiutil detach "$volume" -force
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'macOS'
+        with:
+          name: look of the disk image
+          path: build/look/*.png
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v7
         with:
           name: packages ${{ matrix.system }}
@@ -143,6 +165,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
+          pattern: packages *
           path: dist
           merge-multiple: true
       - name: Release
@@ -187,6 +210,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
+          pattern: packages *
           path: dist
           merge-multiple: true
       - name: Nightly
