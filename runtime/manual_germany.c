@@ -81,6 +81,8 @@ void sub_0006C200_enter(void)
     startup_title();
 }
 
+/* Built without a game there is no body to wrap. */
+#ifndef FE_WITHOUT_GAME
 static const CreditAddresses credit = {
     .draw = 0x002AE2E0, .set_size = 0x002AD6E0, .rebind = 0x002AD8D0,
     .measure = 0x002AE060, .screen = 0x0047DA80
@@ -96,6 +98,7 @@ void sub_0006C8C0(void)
     sub_0006C8C0_gen();
     credit_draw(&credit, title, context);
 }
+#endif
 
 recomp_func_t recomp_lookup_manual(uint32_t va)
 {
