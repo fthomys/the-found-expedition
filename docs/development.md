@@ -5,10 +5,11 @@ The rules for changes are in [CONTRIBUTING.md](../CONTRIBUTING.md).
 ## Setup
 
 You need your own disc of the Xbox game as an image: the German, the
-European or the US one, or several. Put the `.iso` files into `orig/`.
+European or the US one, or several. Put the `.iso` files into `orig/`, where they can
+lie side by side: `make run GAME=usa` picks one.
 
 ```
-git clone --recurse-submodules git@github.com:fthomys/the-found-expedition.git
+git clone --recurse-submodules https://github.com/fthomys/the-found-expedition.git
 cd the-found-expedition
 make deps
 ```
@@ -217,6 +218,15 @@ processor time:
 
 ```
 python tools/speed.py usa a05 --against build/old/the-found-expedition.exe --hz 1000
+```
+
+`tools/slow_frames.py` finds stutters. It fights the jaguar at the start of a new game,
+turns the camera all the time and lists every frame that took too long with the shaders,
+pipelines and textures it made. `FE_SLOW_FRAMES=25` does the same in any run, for frames
+above 25 ms:
+
+```
+python tools/slow_frames.py usa --window --limit 18
 ```
 
 Buttons are pressed with the toolkit's `RECOMP_PAD_SCRIPT`, such as

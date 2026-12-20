@@ -45,7 +45,7 @@ MOVES = ["lup:1500", "a", "x", "lup+a:700", "lright:900", "b", "rright:700", "lu
 class Session:
     """One running program that is sent from level to level."""
 
-    def __init__(self, version, folder, xbe, options=(), env=(), program=None):
+    def __init__(self, version, folder, xbe, options=(), env=(), program=None, **how):
         self.folder = folder
         shutil.rmtree(folder, ignore_errors=True)
         (folder / "user").mkdir(parents=True)
@@ -57,7 +57,7 @@ class Session:
         self.lines, self.answers, self.answered = [], {}, threading.Condition()
         self.process = start(version, folder, options,
                              {"FE_CALLS": self.calls, "RECOMP_PAD_LIVE": self.pad, **dict(env)},
-                             program=program)
+                             program=program, **how)
         self.reader = threading.Thread(target=self.read, daemon=True)
         self.reader.start()
 

@@ -1,4 +1,5 @@
 #include "shader_compiler.h"
+#include "timing.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -76,7 +77,7 @@ SDL_GPUShader *shader_compile(SDL_GPUDevice *device, SDL_GPUShaderStage stage, c
     uint32_t *words;
     char *source_there = NULL;
     void *code = NULL;
-    const Uint64 start = SDL_GetTicksNS();
+    const uint64_t start = timing_start();
 
     if (!started)
         started = glslang_initialize_process();
@@ -106,5 +107,6 @@ SDL_GPUShader *shader_compile(SDL_GPUDevice *device, SDL_GPUShaderStage stage, c
     free(source_there);
     free(code);
     free(words);
+    timing_end(TIME_SHADERS, start);
     return shader;
 }

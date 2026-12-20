@@ -1,4 +1,5 @@
 #include "commands.h"
+#include "timing.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -72,7 +73,10 @@ static void begin(void)
     if (!set->transfer)
         create_set(set);
     if (set->fence) {
+        const uint64_t start = timing_start();
+
         SDL_WaitForGPUFences(device, true, &set->fence, 1);
+        timing_end(TIME_WAITING, start);
         SDL_ReleaseGPUFence(device, set->fence);
         set->fence = NULL;
     }

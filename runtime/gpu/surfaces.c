@@ -10,6 +10,7 @@
 #include "nv2a.h"
 #include "pipelines.h"
 #include "shader_compiler.h"
+#include "timing.h"
 #include "wide.h"
 
 extern uint32_t nv2a_resolve(uint32_t offset);
@@ -525,6 +526,7 @@ uint32_t *surface_read(Surface *surface, uint32_t times)
     const SDL_GPUTextureTransferInfo to = { .transfer_buffer = transfer };
     uint32_t *pixels = malloc(size);
     const void *mapped;
+    const uint64_t start = timing_start();
     SDL_GPUCopyPass *pass;
 
     if (!transfer || !pixels) {
@@ -542,6 +544,7 @@ uint32_t *surface_read(Surface *surface, uint32_t times)
     SDL_UnmapGPUTransferBuffer(device, transfer);
     SDL_ReleaseGPUTransferBuffer(device, transfer);
     SDL_ReleaseGPUTexture(device, copy);
+    timing_end(TIME_READING, start);
     return pixels;
 }
 

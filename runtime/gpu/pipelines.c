@@ -1,4 +1,5 @@
 #include "pipelines.h"
+#include "timing.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -118,7 +119,7 @@ static SDL_GPUGraphicsPipeline *create(SDL_GPUDevice *device, const PipelineStat
                                                      : SDL_GPU_TEXTUREFORMAT_INVALID
         }
     };
-    const Uint64 start = SDL_GetTicksNS();
+    const uint64_t start = timing_start();
     SDL_GPUGraphicsPipeline *pipeline;
 
     if (state->blend) {
@@ -139,6 +140,7 @@ static SDL_GPUGraphicsPipeline *create(SDL_GPUDevice *device, const PipelineStat
         fprintf(stderr, "[GPU] pipeline: %s\n", SDL_GetError());
     if (getenv("FE_GPU_DEBUG"))
         fprintf(stderr, "[GPU] pipeline took %.1f ms\n", (double)(SDL_GetTicksNS() - start) / 1e6);
+    timing_end(TIME_PIPELINES, start);
     return pipeline;
 }
 

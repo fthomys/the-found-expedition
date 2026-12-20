@@ -30,8 +30,13 @@ the order.
 - [x] Menu and first level on the German and European version
 - [x] Controls, played by the owner
 - [ ] The keyboard as a stand-in for the controller
-- [ ] Turning round, left to right or forward to back, comes a little late, says a
-      player. Compare it with the original before changing anything
+- [ ] Stutters in the fight against the jaguar at the start, when the camera turns. Measured
+      with `tools/slow_frames.py`: 23 to 27 frames a minute last two refreshes instead of
+      one, while 60 a second arrive on average. The renderer needs 1 ms for them and makes no
+      shader, pipeline or texture, so it is the pacing: one comes late and the next
+      right behind it
+- [ ] The first run of all on a computer, when the driver has none of our pipelines yet, has
+      not been measured. Shaders could be kept and made before the game needs them
 - [x] Sound effects, streamed music and speech, by ear
 - [ ] The sound modes in the options: the console reports stereo. Whether Dolby
       Pro Logic II, mono and Dolby Digital do anything has not been looked at
@@ -154,6 +159,8 @@ Right after it:
       picture at full size
 - [ ] An extras page: start Pitfall and Pitfall II, choose a level, full health
 - [ ] Go on with the last saved game right after the start
+- [ ] Fixes to how the game plays, each with a switch of its own. First: Harry turns round
+      at once instead of with the delay of the original
 
 ## Open questions
 

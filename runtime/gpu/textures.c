@@ -8,6 +8,7 @@
 #include "guest.h"
 #include "hash.h"
 #include "nv2a.h"
+#include "timing.h"
 
 extern uint32_t nv2a_resolve(uint32_t offset);
 
@@ -268,7 +269,7 @@ static uint32_t face_bytes(const Texture *texture)
     return texture->cube ? (bytes + 127) & ~127u : bytes;
 }
 
-static void upload(const Entry *entry, const uint8_t *data, const uint32_t *palette)
+static void upload_all(const Entry *entry, const uint8_t *data, const uint32_t *palette)
 {
     const Texture *texture = &entry->key;
     int blocks = format_of(texture->format)->layout == LAYOUT_BLOCKS;
@@ -296,6 +297,14 @@ static void upload(const Entry *entry, const uint8_t *data, const uint32_t *pale
             at += size;
         }
     }
+}
+
+static void upload(const Entry *entry, const uint8_t *data, const uint32_t *palette)
+{
+    const uint64_t start = timing_start();
+
+    upload_all(entry, data, palette);
+    timing_end(TIME_TEXTURES, start);
 }
 
 static SDL_GPUTexture *create_picture(const Texture *texture)

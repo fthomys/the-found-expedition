@@ -74,6 +74,7 @@ set(RUNTIME_SOURCES
     runtime/gpu/surfaces.c
     runtime/gpu/text.c
     runtime/gpu/textures.c
+    runtime/gpu/timing.c
     runtime/gpu/vertex_shader.c
     runtime/gpu/vertices.c
     runtime/gpu/wide.c

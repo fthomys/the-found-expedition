@@ -1,0 +1,20 @@
+#ifndef FE_GPU_TIMING_H
+#define FE_GPU_TIMING_H
+
+#include <stdint.h>
+
+/* Where the time of a frame goes. With FE_SLOW_FRAMES=25 every frame that takes longer than
+ * 25 ms is logged with what it did; tools/slow_frames.py reads that. */
+typedef enum {
+    TIME_DRAWING,               /* all of the renderer, with the others in it */
+    TIME_SHADERS, TIME_PIPELINES, TIME_TEXTURES,
+    TIME_WAITING,               /* for the card to be done with older frames */
+    TIME_READING,               /* pictures back from the card */
+    TIMES
+} TimeOf;
+
+uint64_t timing_start(void);
+void timing_end(TimeOf what, uint64_t start);
+void timing_frame(void);
+
+#endif

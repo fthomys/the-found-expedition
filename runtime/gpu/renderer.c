@@ -15,6 +15,7 @@
 #include "shaders.h"
 #include "surfaces.h"
 #include "textures.h"
+#include "timing.h"
 #include "vertices.h"
 #include "wide.h"
 
@@ -421,7 +422,7 @@ static void list_batch(const Nv2aRawBatch *batch, const uint32_t *reg)
     }
 }
 
-static void draw_batch(const Nv2aRawBatch *batch)
+static void draw(const Nv2aRawBatch *batch)
 {
     const uint32_t *reg = nv2a_registers();
     PipelineState state;
@@ -514,6 +515,14 @@ static void draw_batch(const Nv2aRawBatch *batch)
 enum { CLEAR_DEPTH = 1, CLEAR_STENCIL = 2, CLEAR_COLORS = 0xF0 };
 
 /* A part of the surface is cleared with a triangle inside the scissor. */
+static void draw_batch(const Nv2aRawBatch *batch)
+{
+    const uint64_t start = timing_start();
+
+    draw(batch);
+    timing_end(TIME_DRAWING, start);
+}
+
 static void clear_part(const Targets *targets, const Surface *surface, SDL_Rect area,
                        uint32_t color_mask)
 {
@@ -875,6 +884,7 @@ static void present(uint32_t address, uint32_t pitch)
     textures_next_frame();
     surfaces_next_frame();
     change_picture();
+    timing_frame();
 }
 
 /* Start ------------------------------------------------------------------- */
