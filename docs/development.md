@@ -108,6 +108,11 @@ No game file ever goes there. The icons in `assets/` are drawn by `tools/icons.p
 pictures for the installer and the disk image by `tools/package_art.py`. Both need Pillow
 and numpy; the build only reads the files.
 
+`tools/installer_test.py` tries the Windows installer. It builds harmless copies, goes
+through every page in English and German on a desktop nobody sees, takes pictures of them
+in `build/installer-test`, and measures the installation with and without the window. A
+message box or a missing file is an error.
+
 ## Running
 
 ```
