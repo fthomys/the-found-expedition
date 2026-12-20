@@ -76,15 +76,21 @@ def run(command):
         raise RuntimeError(f"{' '.join(map(str, command))}\n{done.stdout}{done.stderr}")
 
 
+def mac_link_commands(clang, system, objects, target):
+    """Without Xcode, which a player does not have: with lld, and against a stand-in for the program."""
+    program = objects.with_name("program")
+    lld = [clang, system, "-nostdlib", "-fuse-ld=lld"]
+    return [[*lld, "-ffreestanding", "-Wl,-undefined,dynamic_lookup", OURS / "program.c", "-o", program],
+            [*lld, "-bundle", f"-Wl,-bundle_loader,{program}", f"@{objects}", "-o", target]]
+
+
 def link_command(clang, objects, target):
     command = [clang, TARGET, "-shared", "-nostdlib", f"@{objects}", "-o", target]
     if sys.platform == "win32":
         # The .pdb gives a crash report the names of the game's functions.
         return command + ["-fuse-ld=lld", "-Wl,--entry,DllMainCRTStartup", f"-Wl,--pdb={target.with_suffix('.pdb')}"]
     if sys.platform == "darwin":
-        # A player has no Xcode and so neither its linker nor the list of what libSystem holds.
-        ours = clang.parent == ROOT / "clang" / "bin"
-        return command + ["-Wl,-undefined,dynamic_lookup", "-fuse-ld=lld" if ours else "-lSystem"]
+        return command + ["-Wl,-undefined,dynamic_lookup", "-lSystem"]
     return command + ["-fuse-ld=lld"]
 
 
@@ -137,7 +143,10 @@ def build(version, jobs=JOBS, optimisation="-O1", report=lambda done, total: Non
     names = objects / "files.txt"
     names.write_text("\n".join(f'"{(objects / path.stem).as_posix()}.o"' for path in files), encoding="utf-8")
     new = target.with_name(f"new-{target.name}")
-    run(link_command(clang, names, new))
+    bundled = clang.parent == ROOT / "clang" / "bin"
+    for command in (mac_link_commands(clang, TARGET, names, new) if bundled and sys.platform == "darwin"
+                    else [link_command(clang, names, new)]):
+        run(command)
     os.replace(new, target)
     if new.with_suffix(".pdb").exists():
         os.replace(new.with_suffix(".pdb"), target.with_suffix(".pdb"))

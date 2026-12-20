@@ -176,8 +176,10 @@ def pack_macos(dist, folder, base, version):
     shutil.copytree(app, image / app.name, symlinks=True)
     (image / "Applications").symlink_to("/Applications")
     shutil.copy2(folder / "README.txt", image / "README.txt")
-    run("hdiutil", "create", "-volname", TITLE, "-srcfolder", image, "-format", "UDZO", "-ov",
-        dist / f"{base}.dmg")
+    # What hdiutil reckons by itself can be too little for a package with a compiler in it.
+    size = sum(path.lstat().st_size for path in image.rglob("*")) >> 20
+    run("hdiutil", "create", "-volname", TITLE, "-srcfolder", image, "-size", f"{size * 6 // 5 + 64}m",
+        "-format", "UDZO", "-ov", dist / f"{base}.dmg")
     run("ditto", "-c", "-k", "--norsrc", "--noextattr", "--keepParent", app, dist / f"{base}.zip")
     shutil.rmtree(image)
     shutil.rmtree(app.parent)

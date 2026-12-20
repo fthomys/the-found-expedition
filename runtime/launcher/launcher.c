@@ -321,17 +321,28 @@ static void prepare(const char *image, int disc)
     page = PAGE_PREPARE;
 }
 
+/* The game runs in the same program. In a Mac app the folder SDL names is Resources. */
+static const char *own_program(void)
+{
+#ifdef _WIN32
+    const char *name = "the-found-expedition.exe";
+#else
+    const char *name = "the-found-expedition";
+#endif
+    static char path[1200];
+
+    SDL_snprintf(path, sizeof path, "%s%s", SDL_GetBasePath(), name);
+    if (!exists(path))
+        SDL_snprintf(path, sizeof path, "%s../MacOS/%s", SDL_GetBasePath(), name);
+    return path;
+}
+
 static void play(void)
 {
-    char program[1100], folder[1200], library[1200];
-#ifdef _WIN32
-    const char *suffix = ".exe";
-#else
-    const char *suffix = "";
-#endif
+    const char *program = own_program();
+    char folder[1200], library[1200];
     const char *arguments[] = { program, "--game", folder, "--library", library, "--user-dir", user_dir, NULL };
 
-    SDL_snprintf(program, sizeof program, "%sthe-found-expedition%s", SDL_GetBasePath(), suffix);
     SDL_strlcpy(folder, folder_of(chosen), sizeof folder);
     SDL_strlcpy(library, library_of(chosen), sizeof library);
     setting_change(SETTING_DISC, chosen + 1);

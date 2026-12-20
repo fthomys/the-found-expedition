@@ -58,7 +58,7 @@ The generated names are addresses, so every version has a library of its own.
 | In between (`runtime/game_library.h`) | How |
 |---|---|
 | what the translated code needs: kernel imports, reports, mathematics, copying memory | a table of functions the program hands over. The library uses no C library, so a player needs a compiler and nothing else |
-| the guest's registers | one thread-local block in the program (patch 0011). Windows does not let a library name it, so `runtime/library/library.h` finds it through the thread's own table; elsewhere the library takes it from the program by name |
+| the guest's registers | one thread-local block in the program (patch 0011). Windows does not let a library name it, so `runtime/library/library.h` finds it through the thread's own table; elsewhere the library takes it from the program by name. On a Mac without Xcode that needs a stand-in for the program at linking, `runtime/library/program.c` |
 | our hooks | a variable for each, which the program sets when it loads the library. A hook runs before a function or in its place |
 
 An update of the program works with the library that is there, as long as the
