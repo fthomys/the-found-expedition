@@ -64,7 +64,33 @@
     X(T_ON, "On", "An") \
     X(T_LANGUAGE_CAPTION, "Language", "Sprache") \
     X(T_LANGUAGE_NAME, "English", "Deutsch") \
-    X(T_SAVES, "Open saved games", "Spielstände öffnen") \
+    X(T_SAVES, "Saved games", "Spielstände") \
+    X(T_SAVES_FILES, "Saved games", "Spielstände") \
+    X(T_EMPTY, "empty", "leer") \
+    X(T_UNKNOWN_LEVEL, "Unknown level", "Unbekanntes Level") \
+    X(T_SAVE_DETAILS, "%u %%, %u:%02u h", "%u %%, %u:%02u h") \
+    X(T_IMPORT, "Import a saved game", "Spielstand importieren") \
+    X(T_IMPORT_HINT, \
+      "To import: save.dat of an Xbox, or a memory card (.ps2, .psu) or PitfallSave1 of a PlayStation 2.", \
+      "Zum Importieren: save.dat der Xbox, Speicherkarte (.ps2, .psu) oder PitfallSave1 der PlayStation 2.") \
+    X(T_BACKUPS, "Backups", "Sicherungen") \
+    X(T_BACKUPS_HINT, "Choose one to put it back into a place.", \
+      "Wähle eine aus, um sie auf einen Platz zurückzuholen.") \
+    X(T_NO_BACKUPS, \
+      "There are none yet. Each time a place is saved over, what was there is kept here.", \
+      "Es gibt noch keine. Immer wenn ein Platz überschrieben wird, kommt der alte Stand hierher.") \
+    X(T_OLDER, "Older ones", "Ältere") \
+    X(T_FOLDER, "Open the folder", "Ordner öffnen") \
+    X(T_WHICH_SAVE, "Which one?", "Welcher Stand?") \
+    X(T_WHICH_PLACE, "Into which place?", "Auf welchen Platz?") \
+    X(T_PLACE_KEPT, "What is in that place now goes to the backups.", \
+      "Was jetzt auf dem Platz liegt, kommt zu den Sicherungen.") \
+    X(T_NO_SAVES, \
+      "There is no saved game of Pitfall: The Lost Expedition in this file, or it is damaged.", \
+      "In dieser Datei ist kein Spielstand von Pitfall: The Lost Expedition, oder sie ist beschädigt.") \
+    X(T_SAVE_FAILED, \
+      "The saved game could not be written. Nothing was lost: the place is as it was.", \
+      "Der Spielstand ließ sich nicht schreiben. Es ist nichts verloren: Der Platz ist, wie er war.") \
     X(T_DISCORD, "Join Discord", "Zum Discord") \
     X(T_PREPARING, "Preparing", "Vorbereitung") \
     X(T_READ, "Looking at the disc", "Disc ansehen") \

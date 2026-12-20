@@ -20,6 +20,8 @@ typedef struct Disc {
     const char *name, *title, *xbe_sha256;
     int refresh;
     int german;
+    /* The folder and the name XAPI gives its saved game, and the version text in it. */
+    const char *save_folder, *save_name, *save_version;
     const DiscHook *hooks;
     size_t hook_count;
 } Disc;

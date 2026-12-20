@@ -5,6 +5,7 @@
 #include "library_host.h"
 #include "manual.h"
 #include "menu.h"
+#include "saves.h"
 #include "script.h"
 #include "startup.h"
 #include "widescreen.h"
@@ -56,6 +57,13 @@ static void draw_title(void)
     credit_draw(&credit, title, context);
 }
 
+/* Writes save.dat, and is called again while the page says so. */
+static void write_save(void)
+{
+    library_original(0x00104860);
+    saves_from_console();
+}
+
 static const DiscHook hooks[] = {
     HOOK_ENTER(0x0036B930, device_made),
     HOOK_ENTER(0x00277300, frame_ends),
@@ -71,9 +79,11 @@ static const DiscHook hooks[] = {
     HOOK_ENTER(0x000C6080, startup_step),
     HOOK_ENTER(0x0006C200, startup_title),
     HOOK_REPLACE(0x0006C8C0, draw_title),
+    HOOK_REPLACE(0x00104860, write_save),
 };
 
 const Disc disc_germany = {
     "germany", GERMANY_TITLE, GERMANY_XBE_SHA256, GERMANY_REFRESH, 1,
+    GERMANY_SAVE_FOLDER, GERMANY_SAVE_NAME, GERMANY_SAVE_VERSION,
     hooks, sizeof hooks / sizeof *hooks
 };

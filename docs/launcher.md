@@ -23,13 +23,16 @@ fonts that are built in. Nothing comes from the game.
 | Page | What it holds |
 |---|---|
 | Welcome | what is needed, and choosing the disc image. Shown while no disc is ready |
-| Discs | the prepared discs with a cross at the chosen one, adding another, Play, the settings, the folder of the saved games, Discord |
+| Discs | the prepared discs with a cross at the chosen one, adding another, Play, the settings, the saved games, Discord |
+| Saved games | the four places with level, percent, playing time and date; importing one, the backups, the folder |
+| Which one | the saved games in a chosen file, or the backups. After that the places are shown to choose from, and what is there goes to the backups |
 | Settings | the picture from "As in 2004" to "Best" and what is behind it, window or full screen, the size of the window, Vulkan or DirectX 12 where both work, the quick start, the language. The left page explains the row that is pointed at |
 | Preparing | the step, the time left, Cancel |
 | Error | what went wrong in plain words, and the log where it helps |
 
 The map on the left page shows the way to the treasure. Its red part is the
-progress while a disc is prepared.
+progress while a disc is prepared, and how far the newest saved game is on the
+pages about them.
 
 An entry is chosen with the mouse, or with Tab or the arrow keys and Enter;
 the keyboard draws a ring around it. Escape goes back or quits. Enter starts
@@ -57,6 +60,21 @@ built in.
 - When the game ends with code 3, its library does not fit the program any
   more, such as after an update. The launcher then makes it again by itself.
 
+## Importing a saved game
+
+The chosen file is only read. `runtime/saves.c` goes by its content, not by its
+name:
+
+| File | From |
+|---|---|
+| `save.dat` | an Xbox |
+| `PitfallSave1`, `PitfallSave2` | a PlayStation 2, or a folder that PCSX2 uses as a memory card |
+| memory card image, such as `Mcd001.ps2` | PCSX2 |
+| `.psu` | a folder copied from a PlayStation 2's memory card |
+| `.sav` | this program |
+
+A saved game of one version of the disc goes on in the others.
+
 ## Starting the game
 
 The game is the same program in a process of its own, with `--game`,
@@ -81,7 +99,7 @@ quit
 | Step | Does |
 |---|---|
 | `wait 500` | waits that many milliseconds |
-| `until main` | waits for a page: `welcome`, `main`, `settings`, `prepare`, `error`, or `game` while it runs |
+| `until main` | waits for a page: `welcome`, `main`, `settings`, `saves`, `pick` (which one), `prepare`, `error`, or `game` while it runs |
 | `click X Y` | a click at design pixels |
 | `key Tab` | a key, by SDL's name for it |
 | `answer FILE` | what the next file dialog answers |

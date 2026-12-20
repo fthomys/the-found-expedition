@@ -16,6 +16,7 @@
 #include "library_host.h"
 #include "ohci.h"
 #include "options.h"
+#include "saves.h"
 #include "screenshots.h"
 #include "settings.h"
 #include "sha256.h"
@@ -73,6 +74,29 @@ static int open_disc(const char *folder)
     return disc != NULL;
 }
 
+/* Everything the game expects on the console's hard disk. Earlier builds had it loose in
+ * the user folder; the saved games among it stay there, untouched. */
+static const char *console_folder(void)
+{
+    static const char *const names[] = { "Partition0.img", "Partition1.img", "Partition2.img", "Partition3.img",
+                                         "Partition4.img", "Partition5.img", "SystemData", "TitleData", "UserData",
+                                         "TDATA", "Cache" };
+    static char folder[1100];
+
+    snprintf(folder, sizeof folder, "%s/Console", options.user_dir);
+    if (SDL_GetPathInfo(folder, NULL) || !SDL_CreateDirectory(folder))
+        return folder;
+    for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
+        char from[1200], to[1200];
+
+        snprintf(from, sizeof from, "%s/%s", options.user_dir, names[i]);
+        snprintf(to, sizeof to, "%s/%s", folder, names[i]);
+        if (SDL_GetPathInfo(from, NULL))
+            SDL_RenamePath(from, to);
+    }
+    return folder;
+}
+
 static int boot(void)
 {
     char build[160];
@@ -91,7 +115,9 @@ static int boot(void)
         fprintf(stderr, "[BOOT] no APU, the game will run without sound\n");
 
     xbox_kernel_init();
-    xbox_path_init(options.game_dir, options.user_dir);
+    saves_open(options.user_dir, options.game_dir);
+    saves_to_console(console_folder());
+    xbox_path_init(options.game_dir, console_folder());
     xbox_kernel_bridge_init();
     xbox_OhciInit();
     g_esp = XBOX_STACK_TOP;
@@ -101,7 +127,7 @@ static int boot(void)
     version_build_line(NULL, build, sizeof build);
     fprintf(stderr, "[BOOT] %s, %s\n", version_project, build);
     fprintf(stderr, "[BOOT] %s version, game %s, saves %s\n",
-            disc->name, options.game_dir, options.user_dir);
+            disc->name, options.game_dir, saves_folder());
     library_run();
 
     fprintf(stderr, "[BOOT] the game returned\n");

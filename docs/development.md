@@ -100,7 +100,7 @@ Without `--game` the program opens its [launcher](launcher.md).
 | `--home DIR` | where the launcher keeps discs and translated code; default the folder of `--user-dir` |
 | `--game DIR` | the unpacked disc, the folder with `default.xbe` |
 | `--library FILE` | the translated code of that disc; default `gen/<version>/game.dll` (`.so`, `.dylib`) |
-| `--user-dir DIR` | saved games and cache; default `%LOCALAPPDATA%\The Found Expedition`, `~/Library/Application Support/The Found Expedition` or `~/.local/share/the-found-expedition` |
+| `--user-dir DIR` | [saved games](architecture.md#saved-games), settings and logs; default `%LOCALAPPDATA%\The Found Expedition`, `~/Library/Application Support/The Found Expedition` or `~/.local/share/the-found-expedition` |
 | `--headless` | no window |
 | `--mute` | no sound |
 | `--shots DIR` | save the picture once a second |

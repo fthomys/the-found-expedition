@@ -55,6 +55,7 @@ set(RUNTIME_SOURCES
     runtime/manual_germany.c
     runtime/manual_usa.c
     runtime/menu.c
+    runtime/saves.c
     runtime/script.c
     runtime/startup.c
     runtime/threads.c
@@ -93,7 +94,7 @@ foreach(version germany europe usa)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/config/${version}.json")
     file(READ "config/${version}.json" config)
     string(TOUPPER ${version} upper)
-    foreach(key title xbe_sha256)
+    foreach(key title xbe_sha256 save_folder save_name save_version)
         string(JSON value GET "${config}" ${key})
         string(TOUPPER ${key} name)
         string(APPEND constants "#define ${upper}_${name} \"${value}\"\n")

@@ -9,6 +9,7 @@
 #include "../disc.h"
 #include "../gpu/gpu.h"
 #include "../library_host.h"
+#include "../saves.h"
 #include "../settings.h"
 #include "../version.h"
 #include "texts.h"
@@ -16,7 +17,7 @@
 
 #define DISCORD "https://discord.gg/wuhdSvaYra"
 
-typedef enum { PAGE_WELCOME, PAGE_MAIN, PAGE_PREPARE, PAGE_ERROR, PAGE_SETTINGS } Page;
+typedef enum { PAGE_WELCOME, PAGE_MAIN, PAGE_PREPARE, PAGE_ERROR, PAGE_SETTINGS, PAGE_SAVES, PAGE_PICK } Page;
 
 static const char *const texts[2][T_COUNT] = {
 #define ENGLISH(id, english, german) english,
@@ -60,6 +61,8 @@ static struct {
 static SDL_Mutex *answer_lock;
 static char answer[2048];
 static bool answered;
+/* What was asked for: a saved game, or else a disc image. */
+static bool wants_save;
 
 static const char *tr(LauncherText text)
 {
@@ -362,19 +365,62 @@ static void SDLCALL take_answer(void *data, const char *const *files, int filter
 
 static char script_answer[2048];
 
-static void ask_for_image(void)
+static void ask_for_file(bool save)
 {
     /* SDL reads them until the dialog answers. */
     static SDL_DialogFileFilter filters[2];
     const char *const given[] = { script_answer, NULL };
 
+    wants_save = save;
     if (script_answer[0]) {
         take_answer(NULL, given, 0);
         return;
     }
-    filters[0] = (SDL_DialogFileFilter){ tr(T_IMAGES), "iso;xiso" };
-    filters[1] = (SDL_DialogFileFilter){ tr(T_ALL_FILES), "*" };
+    filters[save] = save ? (SDL_DialogFileFilter){ tr(T_SAVES_FILES), "sav;dat;ps2;psu" }
+                         : (SDL_DialogFileFilter){ tr(T_IMAGES), "iso;xiso" };
+    /* The first one is shown, and a PitfallSave1 has no ending. */
+    filters[!save] = (SDL_DialogFileFilter){ tr(T_ALL_FILES), "*" };
     SDL_ShowOpenFileDialog(take_answer, NULL, ui_window(), filters, 2, NULL, false);
+}
+
+static void ask_for_image(void)
+{
+    ask_for_file(false);
+}
+
+static SavedGame places[SAVE_PLACES], choices[100];
+static bool filled[SAVE_PLACES];
+static int choice_count, first_choice;
+static bool choosing_backup;
+/* The one that is to be put into a place, or none. */
+static const SavedGame *picked;
+
+static void open_saves(void)
+{
+    saves_open(user_dir, chosen < 0 ? "" : folder_of(chosen));
+    for (int i = 0; i < SAVE_PLACES; i++)
+        filled[i] = saves_at(i, &places[i]);
+    picked = NULL;
+    page = PAGE_SAVES;
+}
+
+static void open_backups(void)
+{
+    choice_count = saves_backups(choices, SDL_arraysize(choices));
+    first_choice = 0;
+    choosing_backup = true;
+    page = PAGE_PICK;
+}
+
+static void look_into(const char *path)
+{
+    choice_count = saves_in_file(path, choices, SDL_arraysize(choices));
+    first_choice = 0;
+    choosing_backup = false;
+    if (choice_count > 0)
+        page = PAGE_PICK;
+    else
+        fail(choice_count ? T_NO_FILE : T_NO_SAVES, 0, NULL);
 }
 
 static void follow_dialog(void)
@@ -387,7 +433,9 @@ static void follow_dialog(void)
     answered = false;
     SDL_strlcpy(image, answer, sizeof image);
     SDL_UnlockMutex(answer_lock);
-    if (ready && !preparing.process)
+    if (ready && wants_save)
+        look_into(image);
+    else if (ready && !preparing.process)
         prepare(image, -1);
 }
 
@@ -508,7 +556,7 @@ static void draw_main(bool *quit)
     if (ui_entry(FONT_TEXT, RIGHT_X, y, tr(T_SETTINGS)))
         page = PAGE_SETTINGS;
     if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_SAVES)))
-        open_folder(path_in(user_dir, "UDATA"));
+        open_saves();
     if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_DISCORD)) && !SDL_OpenURL(DISCORD))
         fprintf(stderr, "Cannot open %s: %s\n", DISCORD, SDL_GetError());
     if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_QUIT)) || ui_key(SDLK_ESCAPE))
@@ -633,6 +681,107 @@ static void draw_settings(void)
         find_discs();
 }
 
+/* A saved game in two lines: the level, and below it how far and when. */
+static bool draw_save(float y, const char *number, const SavedGame *save, bool can_choose)
+{
+    char title[128], details[96];
+    SDL_DateTime at;
+    bool chosen_now = false;
+
+    SDL_snprintf(title, sizeof title, "%s%s", number,
+                 !save ? tr(T_EMPTY) : save->title[0] ? save->title : tr(T_UNKNOWN_LEVEL));
+    if (can_choose)
+        chosen_now = ui_entry(FONT_TEXT, RIGHT_X, y, title);
+    else
+        ui_text(FONT_TEXT, RIGHT_X, y, save ? INK : INK_PENCIL, title);
+    if (!save)
+        return chosen_now;
+    SDL_snprintf(details, sizeof details, tr(T_SAVE_DETAILS), save->percent, save->hours, save->minutes);
+    if (save->saved && SDL_TimeToDateTime(save->saved, &at, true)) {
+        const size_t length = strlen(details);
+
+        if (german)
+            SDL_snprintf(details + length, sizeof details - length, ", %d.%d.%04d, %02d:%02d", at.day, at.month,
+                         at.year, at.hour, at.minute);
+        else
+            SDL_snprintf(details + length, sizeof details - length, ", %04d-%02d-%02d, %02d:%02d", at.year, at.month,
+                         at.day, at.hour, at.minute);
+    }
+    ui_text(FONT_SMALL, RIGHT_X + ui_text_width(FONT_TEXT, number), y + 33, INK_PENCIL, details);
+    return chosen_now;
+}
+
+/* How far the player is on the map: as far as the newest saved game. */
+static float way_done(void)
+{
+    int newest = -1;
+
+    for (int i = 0; i < SAVE_PLACES; i++)
+        if (filled[i] && (newest < 0 || places[i].saved > places[newest].saved))
+            newest = i;
+    return newest < 0 ? 0.0f : SDL_min(places[newest].percent, 100) / 100.0f;
+}
+
+static void draw_saves(void)
+{
+    float y = PAGE_TOP + 46;
+
+    draw_left_page(way_done());
+    ui_text(FONT_HEAD, RIGHT_X, PAGE_TOP - 8, INK, tr(picked ? T_WHICH_PLACE : T_SAVES));
+    for (int i = 0; i < SAVE_PLACES; i++, y += 62) {
+        char number[8];
+
+        SDL_snprintf(number, sizeof number, "%d  ", i + 1);
+        if (!draw_save(y, number, filled[i] ? &places[i] : NULL, picked != NULL))
+            continue;
+        if (saves_put(picked, i))
+            open_saves();
+        else
+            fail(T_SAVE_FAILED, 0, NULL);
+        return;
+    }
+    ui_paragraph(FONT_SMALL, LEFT_X, PAGE_TOP + 114, PAGE_W, INK_PENCIL, tr(picked ? T_PLACE_KEPT : T_IMPORT_HINT));
+    if (!picked) {
+        y += 12;
+        if (ui_entry(FONT_TEXT, RIGHT_X, y, tr(T_IMPORT)))
+            ask_for_file(true);
+        if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_BACKUPS)))
+            open_backups();
+        if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_FOLDER)))
+            open_folder(saves_folder());
+    }
+    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_BACK)) || ui_key(SDLK_ESCAPE)) {
+        if (picked) {
+            picked = NULL;
+            page = PAGE_PICK;
+        } else {
+            find_discs();
+        }
+    }
+}
+
+static void draw_pick(void)
+{
+    enum { ON_PAGE = 6 };
+    float y = PAGE_TOP + 46;
+
+    draw_left_page(way_done());
+    ui_text(FONT_HEAD, RIGHT_X, PAGE_TOP - 8, INK, tr(choosing_backup ? T_BACKUPS : T_WHICH_SAVE));
+    if (!choice_count)
+        ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, tr(T_NO_BACKUPS));
+    else if (choosing_backup)
+        ui_paragraph(FONT_SMALL, LEFT_X, PAGE_TOP + 114, PAGE_W, INK_PENCIL, tr(T_BACKUPS_HINT));
+    for (int i = first_choice; i < choice_count && i < first_choice + ON_PAGE; i++, y += 62)
+        if (draw_save(y, "", &choices[i], true)) {
+            picked = &choices[i];
+            page = PAGE_SAVES;
+        }
+    if (choice_count > ON_PAGE && ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 46, tr(T_OLDER)))
+        first_choice = first_choice + ON_PAGE < choice_count ? first_choice + ON_PAGE : 0;
+    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_BACK)) || ui_key(SDLK_ESCAPE))
+        open_saves();
+}
+
 static void draw_prepare(void)
 {
     float y = PAGE_TOP - 8;
@@ -673,7 +822,10 @@ static void draw_error(void)
     y += 58;
     SDL_snprintf(text, sizeof text, tr(failure.text), failure.code);
     y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, text) + 26;
-    if (failure.text == T_NO_FILE || failure.text == T_NOT_A_DISC || failure.text == T_UNKNOWN_DISC) {
+    if (failure.text == T_NO_SAVES || (failure.text == T_NO_FILE && wants_save)) {
+        if (ui_entry(FONT_ENTRY, RIGHT_X, y, tr(T_IMPORT)))
+            ask_for_file(true);
+    } else if (failure.text == T_NO_FILE || failure.text == T_NOT_A_DISC || failure.text == T_UNKNOWN_DISC) {
         if (ui_entry(FONT_ENTRY, RIGHT_X, y, tr(T_CHOOSE)))
             ask_for_image();
     } else if (failure.log && ui_entry(FONT_ENTRY, RIGHT_X, y, tr(T_OPEN_LOG))) {
@@ -701,6 +853,8 @@ static void draw(bool *quit)
     case PAGE_PREPARE: draw_prepare(); break;
     case PAGE_ERROR: draw_error(); break;
     case PAGE_SETTINGS: draw_settings(); break;
+    case PAGE_SAVES: draw_saves(); break;
+    case PAGE_PICK: draw_pick(); break;
     }
 }
 
@@ -721,7 +875,7 @@ static void load_script(void)
 
 static bool run_script(bool *quit)
 {
-    static const char *const pages[] = { "welcome", "main", "prepare", "error", "settings" };
+    static const char *const pages[] = { "welcome", "main", "prepare", "error", "settings", "saves", "pick" };
     const char *now = game.process ? "game" : pages[page];
     char line[2100], word[32] = "", rest[2048] = "";
     size_t length;

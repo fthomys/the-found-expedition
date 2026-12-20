@@ -78,6 +78,7 @@ compiled again, and a hook that is gone needs nothing.
 | `launcher/` | the window that comes first ([launcher.md](launcher.md)) |
 | `options.c` | command line, the save folder, the toolkit's switches |
 | `settings.c` | what the player can change, kept in `settings.ini`; read and changed on any thread |
+| `saves.c` | the saved games as files ([below](#saved-games)), and reading those of an Xbox and a PlayStation 2 |
 | `crash.c` | passes trapped sound and USB registers on; names the guest function and call chain of a crash |
 | `console.c` | the console's TV standard |
 | `guest_threads.c` | ids of the game's threads |
@@ -114,6 +115,39 @@ All of them are described in
 The program's main thread belongs to the window, as macOS demands. The
 game starts on a thread of its own with a stack of 64 MB, and every further
 guest thread is a thread of the system.
+
+## Saved games
+
+The user folder holds a file for each of the game's four places, shared by all
+discs:
+
+| In the user folder | What |
+|---|---|
+| `Saved games/1 - Crash Site - 12 % - 0h42 - 2026-12-20.sav` | a place. The number at the start says which one, the rest of the name is for people |
+| `Saved games/Backups/` | what was replaced, with the time in front, the newest 100 |
+| `Console/` | what the game expects on the console's hard disk, its `save.dat` among it |
+
+The game still reads and writes its own `save.dat`
+([game-notes.md](game-notes.md#saved-games)). It is made from the files before
+the game starts, with the version text of the disc that is played. After the
+game wrote it, every place that changed goes into its file. The new file is
+complete before the old one is copied to the backups and replaced.
+
+Earlier builds kept the console's layout loose in the user folder. The first
+start takes the saved games over from there and leaves those files as they are.
+
+A `.sav` file is little-endian:
+
+| Offset | Content |
+|---|---|
+| 0x00 | `TFESAVE1` |
+| 0x08 | u32 size of this header, 256 |
+| 0x0C | u32 size of the place, whose zeros at the end are left out |
+| 0x10 | u32 CRC-32 of the place |
+| 0x14 | u32 hash of the level's name |
+| 0x18 | u64 when it was saved, in nanoseconds since 1970 (UTC) |
+| 0x20 | title of the level, UTF-8 |
+| 0x100 | the place as it is in `save.dat` |
 
 ## Renderer
 

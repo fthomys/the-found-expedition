@@ -489,6 +489,7 @@ place. Used and blank together there is room for 532 `i` and `f`, 50 `r`, 50
 |---|---|---|
 | 0x9C4B2A1C | first | the level the place continues in, as the hash of its name |
 | 0x174CD628 | second, `r` | another level, probably the one before |
+| 0x95943448 | first, float | seconds played when the level was entered. A loaded game counts on from here, so it shows less time than the page did |
 
 ### The PlayStation 2 version's saves
 

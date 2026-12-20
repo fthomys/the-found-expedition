@@ -5,5 +5,8 @@
   "xbe_version": 1,
   "region": "North America",
   "entry_point": "0x00163E3B",
-  "refresh": 60
+  "refresh": 60,
+  "save_folder": "3E6C4D5C8AFF",
+  "save_name": "Saved Game",
+  "save_version": "1.0.12.4-1"
 }
