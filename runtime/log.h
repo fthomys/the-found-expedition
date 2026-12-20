@@ -22,6 +22,7 @@ void log_line(LogLevel level, const char *who, const char *format, ...);
 /* A program whose lines have no level of their own. Starts as zeros. */
 typedef struct {
     LogLevel last;
+    int running;    /* the console is set up; until then LOG_DEBUG counts as LOG_INFO */
     int fault;      /* something broke: all that follows is about it */
 } LogSource;
 void log_printed(LogSource *source, const char *who, const char *line);

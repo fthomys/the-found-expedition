@@ -98,7 +98,14 @@ static LogLevel level_of(const char *line, LogLevel before)
 
 void log_printed(LogSource *source, const char *who, const char *line)
 {
-    source->last = level_of(line, source->last);
+    LogLevel level = source->last = level_of(line, source->last);
+
     source->fault |= strstr(line, "[CRASH]") || strstr(line, "Traceback") || strstr(line, "@error");
-    log_line(source->fault ? LOG_ERROR : source->last, who, "%s", line);
+    if (source->fault)
+        level = LOG_ERROR;
+    else if (!source->running && level == LOG_DEBUG)
+        level = LOG_INFO;
+    /* The game turns its picture on when all else is there. */
+    source->running |= strstr(line, "SetDisplayMode") != NULL;
+    log_line(level, who, "%s", line);
 }
