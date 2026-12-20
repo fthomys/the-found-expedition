@@ -104,7 +104,9 @@ Source: "{#Source}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs 
 
 [Icons]
 Name: "{autoprograms}\The Found Expedition"; Filename: "{app}\{#Program}"
-Name: "{autodesktop}\The Found Expedition"; Filename: "{app}\{#Program}"; Tasks: desktopicon
+; Windows puts a new shortcut into the first free place of the desktop, so one that is there
+; stays as it is.
+Name: "{autodesktop}\The Found Expedition"; Filename: "{app}\{#Program}"; Tasks: desktopicon; Check: NeedsDesktopIcon
 
 [Run]
 Filename: "{app}\{#Program}"; Description: "{cm:LaunchProgram,The Found Expedition}"; Flags: nowait postinstall skipifsilent
@@ -115,6 +117,13 @@ Filename: "{app}\{#Program}"; Flags: nowait runasoriginaluser; Check: ComesBack
 function ComesBack: Boolean;
 begin
   Result := WizardSilent and (ExpandConstant('{param:RELAUNCH|0}') = '1');
+end;
+
+// Also when the program moved to another folder, as the old one would lead nowhere.
+function NeedsDesktopIcon: Boolean;
+begin
+  Result := not FileExists(ExpandConstant('{autodesktop}\The Found Expedition.lnk')) or
+            (CompareText(RemoveBackslash(WizardForm.PrevAppDir), RemoveBackslash(ExpandConstant('{app}'))) <> 0);
 end;
 
 const
