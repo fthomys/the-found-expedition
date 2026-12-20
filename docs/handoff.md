@@ -17,6 +17,9 @@ When this page is out of date, replace it.
 | Harry turns round at once with `quick-turn`, on all three discs | `tools/turning.py`: he faces the other way in the same frame instead of after 180 ms |
 | The three pages of settings | pictures of the launcher in both languages and of the notebook on the German and US disc |
 | The game on a Discord profile | `tools/discord_test.py` with a stand-in for the app |
+| Even frames on Windows, RTX 4080 at 60 Hz | `tools/slow_frames.py usa --window --limit 18`: Vulkan 3599 of 3599 frames one blank apart, Direct3D 12 3595, with one new shader of 47 ms |
+| "Found Expedition" in the options, between HUD and Controls | pictures on all three discs, from the main menu and the pause menu |
+| Log levels, also changed while the game runs | a start through the launcher with `FE_LAUNCHER_SCRIPT`, the level changed by `set:log-level` |
 
 ## Not tested
 
@@ -31,16 +34,16 @@ When this page is out of date, replace it.
 
 ## Next on a Windows PC
 
-The owner goes on there, and after that comes v1.0.0. None of this has run on Windows yet:
+Only what needs hands and eyes is left:
 
 | What | How to see it |
 |---|---|
-| the stutters are gone, with Vulkan and with Direct3D 12 | `python tools/slow_frames.py usa --window --limit 18 --seconds 60`, then the same with `--arg=--gpu --arg=direct3d12`. Below the list it says how many blanks lie between two frames, which should be 1 nearly always |
-| shaders are ready from the second start on | `shaders.bin` in the user folder, and in the log "shaders and ... pipelines made ahead". The first start is worth a measurement with the driver's shader cache emptied |
 | Borderless and Full screen | both in the settings and with F11, also with two monitors and when another program comes to the front |
 | an update leaves the shortcut on the desktop in its place | the first update from a build with this change to a newer one |
 | Harry turns round at once | by playing, above all at the edge of a cliff |
 | sharp icons in the task bar | by looking, at 100 % and 150 % scaling |
+| the torch lights nothing in a dark cave | reported on Discord with a picture. Which level, Vulkan or Direct3D 12, and whether F10 (the picture of 2004) changes it, is asked |
+| level `050BF177` stood at 0 fps once | in a visit of `tools/levels.py usa` with `--play 4`, as did an `[ICALL] target 0x00000000` in it and in `a05`. `a05` was fine when visited again |
 
 The release itself is the skill `release` ([development.md](development.md)).
 
@@ -90,6 +93,14 @@ Measured on an M4, the first frame of the first level:
 | the very first, and the system knows none of the shaders | 0.8 s, for 14 shaders of about 50 ms |
 | a later one, and the system has forgotten them, as after a new driver | not at all |
 | a later one | not at all, 50 ms before |
+
+On Windows with an RTX 4080, the driver meeting every shader for the first time (`FE_GPU_FRESH`):
+
+| Start | Stands still for |
+|---|---|
+| the very first, Vulkan | 70 ms in the first frame of the level, for 15 shaders |
+| the very first, Direct3D 12 | 0.55 s there, and 0.18 s in the title, as every shader goes through Microsoft's compiler |
+| a later one | not at all: 51 shaders and 148 pipelines, all that 90 levels needed, are made ahead in 0.15 s with Vulkan and 0.5 to 1 s with Direct3D 12 |
 
 The list in `shaders.bin` does that ([architecture.md](architecture.md#shaders-ahead-of-the-game)).
 For the very first start two ways were tried and brought nothing: the vertex programs in
