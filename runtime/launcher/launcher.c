@@ -142,7 +142,7 @@ static void find_tools(void)
     const char *places[] = { "translator/", "../Resources/translator/", "../../../" };
 
     tools[0] = 0;
-    log_line(LOG_DEBUG, "launcher", "program folder %s", base ? base : "unknown");
+    log_line(LOG_INFO, "launcher", "program folder %s", base ? base : "unknown");
     for (size_t i = 0; base && i < SDL_arraysize(places); i++) {
         char path[1100];
 
