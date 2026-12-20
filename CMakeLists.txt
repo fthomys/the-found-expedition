@@ -47,6 +47,7 @@ set(RUNTIME_SOURCES
     runtime/script.c
     runtime/startup.c
     runtime/threads.c
+    runtime/version.c
     runtime/widescreen.c
     runtime/window.c
     runtime/gpu/commands.c
@@ -65,6 +66,13 @@ set(RUNTIME_SOURCES
 if(NOT WIN32)
     list(APPEND RUNTIME_SOURCES runtime/sound_device.c)
 endif()
+
+# The revision and the time of the build, written again at every build.
+set(version_header "${CMAKE_BINARY_DIR}/generated/version_info.h")
+add_custom_target(version_info
+    COMMAND ${CMAKE_COMMAND} -DSOURCE=${CMAKE_CURRENT_SOURCE_DIR} -DOUT=${version_header}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/WriteVersion.cmake
+    BYPRODUCTS "${version_header}")
 
 # One program per translated version: their generated functions share names.
 set(VERSIONS germany europe usa)
@@ -105,7 +113,9 @@ foreach(version ${VERSIONS_FOUND})
         FE_XBE_SHA256="${xbe_sha256}"
         FE_REFRESH=${refresh}
     )
-    target_include_directories(${target} PRIVATE runtime "${generated}" ${TOOLKIT_DIR}/include)
+    target_include_directories(${target} PRIVATE runtime "${generated}" ${TOOLKIT_DIR}/include
+        "${CMAKE_BINARY_DIR}/generated")
+    add_dependencies(${target} version_info)
     target_link_libraries(${target} PRIVATE xboxrecomp SDL3::SDL3 glslang SPIRV
         glslang-default-resource-limits spirv-cross-c)
     if(WIN32)

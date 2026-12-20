@@ -17,6 +17,7 @@
 #include "settings.h"
 #include "sha256.h"
 #include "threads.h"
+#include "version.h"
 #include "video/video_player.h"
 #include "window.h"
 
@@ -79,6 +80,7 @@ static void *load_xbe(size_t *size)
 
 static int boot(void)
 {
+    char build[160];
     size_t xbe_size = 0;
     void *xbe = load_xbe(&xbe_size);
 
@@ -105,6 +107,8 @@ static int boot(void)
         fprintf(stderr, "[BOOT] flat dispatch table unavailable, indirect calls will be slow\n");
     xbox_WatchdogStart();
 
+    version_build_line(NULL, build, sizeof build);
+    fprintf(stderr, "[BOOT] %s, %s\n", version_project, build);
     fprintf(stderr, "[BOOT] %s version, game %s, saves %s\n",
             FE_VERSION, options.game_dir, options.user_dir);
     xbe_entry_point();

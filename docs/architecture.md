@@ -56,6 +56,7 @@ accepts only the `default.xbe` it was made from.
 | File | Does |
 |---|---|
 | `main.c` | checks the XBE, maps guest memory, starts kernel and sound, calls the game's entry point |
+| `version.c` | the project's name and the build line (system, disc, graphics, revision, time of the build), from `cmake/WriteVersion.cmake` at every build |
 | `options.c` | command line, the save folder, the toolkit's switches |
 | `settings.c` | what the player can change, kept in `settings.ini`; read and changed on any thread |
 | `crash.c` | passes trapped sound and USB registers on; names the guest function and call chain of a crash |
