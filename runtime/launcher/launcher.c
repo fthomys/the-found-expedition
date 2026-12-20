@@ -15,11 +15,12 @@
 #include "../version.h"
 #include "texts.h"
 #include "ui.h"
+#include "update.h"
 
 #define DISCORD "https://discord.gg/8hA4rgVzBG"
 #define GITHUB "https://github.com/fthomys/the-found-expedition"
 
-typedef enum { PAGE_WELCOME, PAGE_MAIN, PAGE_PREPARE, PAGE_ERROR, PAGE_SETTINGS, PAGE_SAVES, PAGE_PICK } Page;
+typedef enum { PAGE_WELCOME, PAGE_MAIN, PAGE_PREPARE, PAGE_ERROR, PAGE_SETTINGS, PAGE_SAVES, PAGE_PICK, PAGE_UPDATE } Page;
 
 static const char *const texts[2][T_COUNT] = {
 #define ENGLISH(id, english, german) english,
@@ -577,6 +578,21 @@ static void draw_github(void)
         open_page(GITHUB);
 }
 
+/* Below the title, where the page has room. */
+static void draw_offer(void)
+{
+    const float w = ui_text_width(FONT_TEXT, tr(T_GET_UPDATE));
+
+    if (update_state() != UPDATE_OFFERED)
+        return;
+    if (ui_entry(FONT_TEXT, LEFT_X, PAGE_TOP + 114, tr(T_GET_UPDATE))) {
+        update_start(home_dir, user_dir);
+        if (update_state() == UPDATE_LOADING)
+            page = PAGE_UPDATE;
+    }
+    ui_line(LEFT_X - 2, PAGE_TOP + 143, LEFT_X + w + 4, PAGE_TOP + 142, 2.2f, INK_RED);
+}
+
 static void draw_welcome(bool *quit)
 {
     float y = PAGE_TOP - 8;
@@ -595,6 +611,7 @@ static void draw_welcome(bool *quit)
     }
     if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_QUIT)) || ui_key(SDLK_ESCAPE))
         *quit = true;
+    draw_offer();
     draw_github();
 }
 
@@ -629,7 +646,35 @@ static void draw_main(bool *quit)
         open_page(DISCORD);
     if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_QUIT)) || ui_key(SDLK_ESCAPE))
         *quit = true;
+    draw_offer();
     draw_github();
+}
+
+static void draw_update(void)
+{
+    const UpdateState state = update_state();
+    float y = PAGE_TOP - 8, done;
+    int loaded, all;
+    char text[96];
+
+    done = state == UPDATE_LOADING ? update_progress(&loaded, &all) : 1;
+    draw_left_page(done);
+    ui_text(FONT_HEAD, RIGHT_X, y, INK, tr(T_NEW_VERSION));
+    y += 52;
+    ui_text(FONT_SMALL, RIGHT_X, y, INK_PENCIL, update_version());
+    y += 62;
+    ui_text(FONT_ENTRY, RIGHT_X, y, INK_RED, tr(state == UPDATE_LOADING ? T_LOADING : T_INSTALLING));
+    y += 40;
+    if (state == UPDATE_LOADING) {
+        SDL_snprintf(text, sizeof text, tr(T_MEGABYTES), loaded, all);
+        ui_text(FONT_TEXT, RIGHT_X, y, INK, text);
+    }
+    y += 62;
+    ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK_PENCIL, tr(T_STARTS_AGAIN));
+    ui_disabled(state != UPDATE_LOADING);
+    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_CANCEL)) || ui_key(SDLK_ESCAPE))
+        update_cancel();
+    ui_disabled(false);
 }
 
 /* Where the next row of the settings goes, and what the left page says about the one
@@ -637,12 +682,14 @@ static void draw_main(bool *quit)
 static float row;
 static LauncherText hint;
 
+enum { ROW = 31 };
+
 static int option(LauncherText caption, LauncherText about, const char *value)
 {
     bool pointed;
     const int step = ui_option(RIGHT_X, row, PAGE_W, tr(caption), value, &pointed);
 
-    row += 33;
+    row += ROW;
     if (pointed)
         hint = about;
     return step;
@@ -702,6 +749,19 @@ static void graphics_option(void)
              setting(SETTING_GRAPHICS) ? names[setting(SETTING_GRAPHICS)] : tr(T_AUTOMATIC));
 }
 
+static void updates_option(void)
+{
+    static const int channels[] = { UPDATES_OFF, UPDATES_FINISHED, UPDATES_NIGHTLY };
+    static const LauncherText names[] = { T_OFF, T_FINISHED, T_NIGHTLY };
+    const int at = update_channel() - UPDATES_OFF;
+    const int step = option(T_UPDATES, T_UPDATES_HINT, tr(names[at]));
+
+    if (step) {
+        setting_change(SETTING_UPDATES, channels[(at + step + 3) % 3]);
+        update_look(user_dir);
+    }
+}
+
 static void draw_settings(void)
 {
     static const LauncherText stages[] = { T_AS_IN_2004, T_GOOD, T_BEST, T_OWN };
@@ -742,6 +802,8 @@ static void draw_settings(void)
          tr(setting(SETTING_QUICK_START) ? T_QUICK : T_AS_IN_2004));
     list(T_DISCORD_PROFILE, T_DISCORD_HINT, SETTING_DISCORD, switched, 2,
          tr(setting(SETTING_DISCORD) ? T_ON : T_OFF));
+    if (update_packaged())
+        updates_option();
     if (option(T_LANGUAGE_CAPTION, T_COUNT, tr(T_LANGUAGE_NAME))) {
         setting_change(SETTING_LANGUAGE, german ? 1 : 2);
         choose_language();
@@ -927,7 +989,26 @@ static void draw(bool *quit)
     case PAGE_SETTINGS: draw_settings(); break;
     case PAGE_SAVES: draw_saves(); break;
     case PAGE_PICK: draw_pick(); break;
+    case PAGE_UPDATE: draw_update(); break;
     }
+}
+
+/* True when the launcher has to make room for the new version. */
+static bool follow_update(void)
+{
+    const UpdateState state = update_state();
+
+    if (page != PAGE_UPDATE)
+        return false;
+    if (state == UPDATE_FAILED) {
+        failure.text = T_NOT_UPDATED;
+        SDL_strlcpy(failure.detail, update_error(), sizeof failure.detail);
+        page = PAGE_ERROR;
+    } else if (state == UPDATE_CANCELLED) {
+        find_discs();
+        update_look(user_dir);
+    }
+    return state == UPDATE_RESTART;
 }
 
 /* For tests, FE_LAUNCHER_SCRIPT names a file with one step a line: "wait 500", "click 560 310",
@@ -947,7 +1028,7 @@ static void load_script(void)
 
 static bool run_script(bool *quit)
 {
-    static const char *const pages[] = { "welcome", "main", "prepare", "error", "settings", "saves", "pick" };
+    static const char *const pages[] = { "welcome", "main", "prepare", "error", "settings", "saves", "pick", "update" };
     const char *now = game.process ? "game" : pages[page];
     char line[2100], word[32] = "", rest[2048] = "";
     size_t length;
@@ -957,7 +1038,8 @@ static bool run_script(bool *quit)
     length = strcspn(script.next, "\r\n");
     SDL_snprintf(line, sizeof line, "%.*s", (int)length, script.next);
     sscanf(line, "%31s %2047[^\n]", word, rest);
-    if (!strcmp(word, "until") && strcmp(rest, now))
+    if (!strcmp(word, "until") && strcmp(rest, now)
+        && (strcmp(rest, "looked") || update_state() == UPDATE_LOOKING))
         return false;
     script.next += length + strspn(script.next + length, "\r\n");
     if (!strcmp(word, "wait"))
@@ -1031,9 +1113,13 @@ int launcher_run(const char *home, const char *user)
     find_discs();
     log_discs();
     load_script();
+    update_tidy(user_dir);
+    update_look(user_dir);
 
     while (!quit) {
-        const bool busy = preparing.process || game.process || script.next;
+        const UpdateState update = update_state();
+        const bool busy = preparing.process || game.process || script.next || update == UPDATE_LOOKING
+                          || page == PAGE_UPDATE;
         SDL_Event event;
 
         if (SDL_WaitEventTimeout(&event, again ? 0 : busy ? 60 : 500)) {
@@ -1046,6 +1132,7 @@ int launcher_run(const char *home, const char *user)
         }
         follow_dialog();
         follow_children();
+        quit |= follow_update();
         again = run_script(&quit);
         if (game.process)
             continue;
@@ -1061,6 +1148,7 @@ int launcher_run(const char *home, const char *user)
         ended(&preparing, NULL, &code);
         SDL_Delay(50);
     }
+    update_close();
     ui_close();
     return 0;
 }

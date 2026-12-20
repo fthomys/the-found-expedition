@@ -196,6 +196,11 @@ int options_parse(Options *o, int argc, char **argv)
             return 2;
         }
     }
+    /* An update starts the new version with the folders of the old one. */
+    if (!o->user_dir[0] && getenv("FE_USER_DIR"))
+        snprintf(o->user_dir, sizeof o->user_dir, "%s", getenv("FE_USER_DIR"));
+    if (!o->home_dir[0] && getenv("FE_LAUNCHER_HOME"))
+        snprintf(o->home_dir, sizeof o->home_dir, "%s", getenv("FE_LAUNCHER_HOME"));
     if (!o->user_dir[0])
         use_default_user_dir(o);
     if (!o->home_dir[0])

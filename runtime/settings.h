@@ -17,6 +17,7 @@ typedef enum {
     SETTING_DISC,               /* played last. 0: none yet, then as in discs[] */
     SETTING_GRAPHICS,           /* 0: what suits the system, 1: Vulkan, 2: Direct3D 12 */
     SETTING_DISCORD,            /* the game on the player's Discord profile */
+    SETTING_UPDATES,            /* UpdateChannel in launcher/update.h */
     SETTINGS
 } SettingId;
 

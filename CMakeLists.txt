@@ -79,6 +79,7 @@ set(RUNTIME_SOURCES
     runtime/gpu/wide.c
     runtime/launcher/launcher.c
     runtime/launcher/ui.c
+    runtime/launcher/update.c
 )
 if(NOT WIN32)
     list(APPEND RUNTIME_SOURCES runtime/sound_device.c)

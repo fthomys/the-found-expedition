@@ -15,5 +15,6 @@ The programs are not signed. Windows: "More info", then "Run anyway". macOS:
 open it once, then allow it under System Settings, Privacy & Security.
 
 The launcher asks for the disc image and prepares it once, which takes some
-minutes and about 1.5 GB of space. If something goes wrong, "Open the log"
+minutes and about 1.5 GB of space. Newer versions come through the launcher too,
+except for the zip on Windows. If something goes wrong, "Open the log"
 shows what happened; please add that file to a report.

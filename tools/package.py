@@ -64,7 +64,7 @@ def openssl_license():
                                 text=True).stdout.strip()
         candidates.append(Path(prefix) / "LICENSE.txt")
     candidates += [Path("/usr/share/doc/libssl-dev/copyright"), Path("/usr/share/doc/libssl3/copyright"),
-                   Path("/usr/share/licenses/openssl/LICENSE.txt")]
+                   Path("/usr/share/doc/libssl3t64/copyright"), Path("/usr/share/licenses/openssl/LICENSE.txt")]
     for path in candidates:
         if path.is_file():
             return path
@@ -119,6 +119,8 @@ def stage(folder, build, version, python, clang):
     program = built_program(build)
     shutil.copy2(program, folder / program.name)
     (folder / "README.txt").write_text(filled("README.txt", VERSION=version), encoding="utf-8")
+    # The launcher looks for updates where this is, on the channel it names.
+    (folder / "version.txt").write_text(version + "\n", encoding="utf-8")
     translator.build(folder / "translator", python, clang, translator.translator_program(build))
     write_licenses(folder / "licenses", build, folder / "translator")
     translator.check(folder / "translator", folder / program.name)

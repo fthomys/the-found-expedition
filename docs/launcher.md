@@ -23,10 +23,11 @@ fonts that are built in. Nothing comes from the game.
 | Page | What it holds |
 |---|---|
 | Welcome | what is needed, and choosing the disc image. Shown while no disc is ready |
-| Discs | the prepared discs with their language and a cross at the chosen one: the one played last, else one in the launcher's language. Adding another, Play, the settings, the saved games, Discord. At the bottom of the left page, here and on Welcome, the way to GitHub |
+| Discs | the prepared discs with their language and a cross at the chosen one: the one played last, else one in the launcher's language. Adding another, Play, the settings, the saved games, Discord. At the bottom of the left page, here and on Welcome, the way to GitHub, and below the title a newer version when there is one |
+| New version | how much of it has arrived, Cancel |
 | Saved games | the four places with level, percent, playing time and date; importing one, the backups, the folder |
 | Which one | the saved games in a chosen file, or the backups. After that the places are shown to choose from, and what is there goes to the backups |
-| Settings | the picture from "As in 2004" to "Best" and what is behind it, window or full screen, the size of the window, Vulkan or DirectX 12 where both work, the quick start, the game on one's Discord profile, the language. The left page explains the row that is pointed at |
+| Settings | the picture from "As in 2004" to "Best" and what is behind it, window or full screen, the size of the window, Vulkan or DirectX 12 where both work, the quick start, the game on one's Discord profile, the [updates](#updates) in a package, the language. The left page explains the row that is pointed at |
 | Preparing | the step, the time left, Cancel |
 | Error | what went wrong in plain words, the exact reason, and the log |
 
@@ -99,6 +100,40 @@ as `the-found-expedition-previous.log`. Every line has the time and who wrote it
 in small writing what exactly went wrong. The translator's own output is in
 `gen/<version>/recompile.log`.
 
+## Updates
+
+`runtime/launcher/update.c` asks GitHub at every start, in the background, and only in a
+package: `tools/package.py` puts a `version.txt` beside the program. The setting
+`updates` holds the channel.
+
+| Channel | Release on GitHub |
+|---|---|
+| Nightly | the pre-release `nightly`, made anew with every push to `main`. Where a nightly starts |
+| Finished only | the latest release. Where a tag `v*` without a hyphen starts |
+| Off | nothing is asked |
+
+The notes of each release end with a line the CI writes,
+`<!-- build sha=abc1234 time=1766248061 version=... -->`. Newer is what was committed
+later than this program, so changing the channel never goes back to an older version.
+The file is checked against the sha256 that GitHub names. Without `curl`, which every
+system has, or without a connection nothing is offered, and the log says why.
+
+| Package | How it is replaced |
+|---|---|
+| Windows installer | the new one runs silently over the same folder (`/RELAUNCH=1`) and starts the launcher again |
+| Linux AppImage | the file changes places with the new one |
+| Linux tar.gz | the folder changes places with the new one |
+| macOS app | the app out of the DMG changes places with the old one |
+| Windows zip, or a place that cannot be written to | the launcher opens the release's page instead |
+
+The new version gets the folders of the old one through `FE_USER_DIR` and
+`FE_LAUNCHER_HOME`. If the old one cannot be replaced, it goes back to its place.
+Discs are translated again only when that is needed ([above](#preparing-a-disc)).
+
+`tools/update_test.py` goes the whole way with a stand-in for GitHub that
+`FE_UPDATE_URL` names. The CI runs it with the packages of every system before
+they are published.
+
 ## Testing it
 
 `FE_LAUNCHER_SCRIPT` names a file with one step a line:
@@ -115,7 +150,7 @@ quit
 | Step | Does |
 |---|---|
 | `wait 500` | waits that many milliseconds |
-| `until main` | waits for a page: `welcome`, `main`, `settings`, `saves`, `pick` (which one), `prepare`, `error`, or `game` while it runs |
+| `until main` | waits for a page: `welcome`, `main`, `settings`, `saves`, `pick` (which one), `prepare`, `update`, `error`, or `game` while it runs. `looked`: for GitHub's answer about updates |
 | `click X Y` | a click at design pixels |
 | `key Tab` | a key, by SDL's name for it |
 | `answer FILE` | what the next file dialog answers |

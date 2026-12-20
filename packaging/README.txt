@@ -10,6 +10,9 @@ file of the German, the European or the US version. Preparing it takes some
 minutes, once for each disc, and about 1.5 GB of space. After that you can play,
 and the image is not needed any more.
 
+The launcher asks GitHub at every start for a newer version and fetches it when
+you choose it. "Updates" in its settings changes that or turns it off.
+
 If something goes wrong, "Open the log" shows what happened. That file helps
 when you report it at
 https://github.com/fthomys/the-found-expedition/issues

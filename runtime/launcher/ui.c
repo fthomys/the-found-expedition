@@ -780,7 +780,7 @@ bool ui_entry(UiFont font, float x, float y, const char *label)
 
 int ui_option(float x, float y, float w, const char *caption, const char *value, bool *pointed)
 {
-    const float h = 34, length = ui_text_width(FONT_TEXT, value), end = x + w - 18, start = end - length;
+    const float h = 31, length = ui_text_width(FONT_TEXT, value), end = x + w - 18, start = end - length;
     const float middle = y + ui_line_height(FONT_TEXT) / 2;
     const UiInk faded = entries.disabled ? INK_FADED : INK;
     bool over, focused, chosen, clicked;
@@ -797,7 +797,7 @@ int ui_option(float x, float y, float w, const char *caption, const char *value,
         ui_line(end + 16, middle, end + 9, middle + 6, 2, INK_RED);
     }
     if (focused)
-        ui_line(x - 2, y + h - 7, x + w + 2, y + h - 8, 1.8f, INK_RED);
+        ui_line(x - 2, y + h - 4, x + w + 2, y + h - 5, 1.8f, INK_RED);
     if (clicked && input.up_x >= start - 24 && input.up_x < start + length / 2)
         return -1;
     if (focused && ui_key(SDLK_LEFT))

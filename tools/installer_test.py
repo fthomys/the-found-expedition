@@ -95,6 +95,7 @@ def harmless(slow, as_shipped):
         if times != 1:
             sys.exit(f"{SCRIPT.name} has changed, {pattern} is there {times} times")
     change(r"^AppId=.*?$", "AppId=found-expedition-test\nUninstallable=no")
+    change(r"^DefaultDirName=.*?$", f"DefaultDirName={OUT}\\nowhere")
     change(r"^\[Icons\]\n.*?(?=^\[Run\])", "")
     change(r'(?<=^\[Run\]\n)Filename: "[^"]*"', 'Filename: "{sys}\\where.exe"')
     change("nowait postinstall skipifsilent", "nowait postinstall skipifsilent runhidden")
@@ -107,8 +108,8 @@ def harmless(slow, as_shipped):
     return text
 
 
-def build(name, source, slow=False, as_shipped=False):
-    folder = OUT / name
+def build(name, source, slow=False, as_shipped=False, out=OUT):
+    folder = out / name
     folder.mkdir()
     script = folder / "test.iss"
     script.write_text(harmless(slow, as_shipped), encoding="utf-8-sig")
@@ -134,22 +135,27 @@ def children(window):
 
 
 class Run:
-    """One run of a test installer; leaving it ends whatever is still there."""
+    """One run of a test installer, or of another program with its own environment; leaving
+    it ends whatever is still there."""
 
-    def __init__(self, setup, name, *options):
+    def __init__(self, setup, name, *options, command=None, environment=None):
         self.name, self.folder = name, setup.parent / name
         self.target, self.log = self.folder / "installed", self.folder / "log.txt"
-        self.folder.mkdir()
         self.desktop = user32.CreateDesktopW(f"{DESKTOP}-{name}", None, None, 0, 0x10000000, None)
         if not self.desktop or not user32.SetThreadDesktop(self.desktop):
             raise ctypes.WinError(ctypes.get_last_error())
         start, self.info = StartupInfo(desktop=f"{DESKTOP}-{name}"), ProcessInfo()
         start.cb = ctypes.sizeof(start)
-        line = subprocess.list2cmdline([str(setup), f"/DIR={self.target}", f"/LOG={self.log}",
-                                        "/CURRENTUSER", "/NORESTART", *options])
+        if not command:
+            self.folder.mkdir()
+            command = [setup, f"/DIR={self.target}", f"/LOG={self.log}", "/CURRENTUSER", "/NORESTART", *options]
+        line = subprocess.list2cmdline(map(str, command))
+        variables = environment and ctypes.create_unicode_buffer(
+            "".join(f"{key}={value}\0" for key, value in {**os.environ, **environment}.items()) + "\0")
         self.began = time.monotonic()
         if not kernel32.CreateProcessW(None, ctypes.create_unicode_buffer(line), None, None, False,
-                                       0, None, None, ctypes.byref(start), ctypes.byref(self.info)):
+                                       0x400 if variables else 0, variables, None, ctypes.byref(start),
+                                       ctypes.byref(self.info)):
             raise ctypes.WinError(ctypes.get_last_error())
 
     def __enter__(self):
@@ -201,8 +207,7 @@ class Run:
         return found and int(found[1]) * 3600 + int(found[2]) * 60 + float(found[3])
 
     def ended(self, limit=60):
-        if kernel32.WaitForSingleObject(self.info.process, limit * 1000):
-            raise RuntimeError(f"{self.name}: did not end")
+        self.until("its end", lambda: not kernel32.WaitForSingleObject(self.info.process, 0), limit)
         code = wintypes.DWORD()
         kernel32.GetExitCodeProcess(self.info.process, ctypes.byref(code))
         if code.value:

@@ -30,6 +30,7 @@ static Setting settings[SETTINGS] = {
     [SETTING_DISC] = { "disc", 0, 3, 0, 0, { 0 } },
     [SETTING_GRAPHICS] = { "graphics", 0, 2, 0, 0, { 0 } },
     [SETTING_DISCORD] = { "discord", 0, 1, 1, 1, { 1 } },
+    [SETTING_UPDATES] = { "updates", 0, 3, 0, 0, { 0 } },
 };
 
 static char path[1200];

@@ -125,6 +125,12 @@ jobs:
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVersion=$env:VERSION" `
             "/DSource=$pwd\dist\the-found-expedition" "/DOutput=$pwd\dist" packaging\windows\installer.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      # with a stand-in for GitHub: the old version fetches the new one and comes back as it
+      - name: Update
+        run: |
+          py=python; [[ -x .venv/bin/python ]] && py=.venv/bin/python
+          [[ $RUNNER_OS == Windows ]] && python -m pip install --quiet pillow
+          $py tools/update_test.py --packages dist
       # how the disk image opens, for whoever has no Mac
       - name: Picture of the disk image
         if: runner.os == 'macOS'

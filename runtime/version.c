@@ -48,6 +48,16 @@ void version_short_line(char *out, size_t size)
     SDL_snprintf(out, size, "%s, %s %s", FE_SHOWN, SDL_GetPlatform(), ARCH);
 }
 
+const char *version_revision(void)
+{
+    return FE_REVISION;
+}
+
+long long version_committed(void)
+{
+    return FE_COMMITTED;
+}
+
 void version_build_line(const char *renderer, char *out, size_t size)
 {
     const char *shown = renderer_name(renderer);

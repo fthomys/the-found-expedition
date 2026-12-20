@@ -65,6 +65,23 @@
     X(T_DISCORD_PROFILE, "On Discord", "Auf Discord") \
     X(T_DISCORD_HINT, "Your Discord profile shows the level and how much you have done.", \
       "Dein Discord-Profil zeigt das Level und wie viel du geschafft hast.") \
+    X(T_UPDATES, "Updates", "Updates") \
+    X(T_UPDATES_HINT, \
+      "Asks GitHub at every start. Nightly gets each change at once.", \
+      "Fragt bei jedem Start auf GitHub nach. Nightly bekommt jede Änderung sofort.") \
+    X(T_FINISHED, "Finished only", "Nur fertige") \
+    X(T_NIGHTLY, "Nightly", "Nightly") \
+    X(T_NEW_VERSION, "New version", "Neue Version") \
+    X(T_GET_UPDATE, "Get the new version", "Neue Version holen") \
+    X(T_LOADING, "Fetching it", "Wird geholt") \
+    X(T_INSTALLING, "Putting it in place", "Wird eingebaut") \
+    X(T_MEGABYTES, "%d of %d MB", "%d von %d MB") \
+    X(T_STARTS_AGAIN, \
+      "After that The Found Expedition starts again by itself. Your discs and saved games stay.", \
+      "Danach startet The Found Expedition von selbst neu. Deine Discs und Spielstände bleiben.") \
+    X(T_NOT_UPDATED, \
+      "The new version did not arrive. The one you have still works.", \
+      "Die neue Version ist nicht angekommen. Deine jetzige geht weiter.") \
     X(T_OFF, "Off", "Aus") \
     X(T_ON, "On", "An") \
     X(T_LANGUAGE_CAPTION, "Language", "Sprache") \

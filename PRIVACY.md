@@ -1,13 +1,22 @@
 # Privacy
 
-The Found Expedition collects nothing. The program never opens a
-network connection. Building it downloads four libraries from GitHub the
+The Found Expedition collects nothing. The only thing it does online is look
+for a newer version of itself, and that can be turned off. Building it downloads four libraries from GitHub the
 first time: SDL3, glslang, SPIRV-Cross and Capstone.
 
 Saved games, your settings and the game's cache go to one folder on your computer
 ([where](docs/development.md#running)). When you report a problem, you
 choose what to attach; a log contains the folder paths you started the
 program with.
+
+## Updates
+
+A downloaded package asks GitHub at every start of the launcher whether there is
+a newer version, with the `curl` of your system. GitHub sees your internet address,
+as with every visit to a web page, and the name of the program. Nothing about you,
+your computer or your discs is sent. A new version is downloaded only when you
+choose it. "Updates: Off" in the launcher's settings stops the question. A program
+you built yourself never asks.
 
 ## Discord
 
@@ -18,5 +27,4 @@ the app on the same computer and to nobody else; what Discord does with it is up
 to Discord and your settings there. "On Discord" in the launcher's settings turns
 it off. Without the app nothing happens.
 
-This page changes together with the next feature that goes online, such
-as a launcher that looks for updates.
+This page changes together with the next feature that goes online.

@@ -108,8 +108,15 @@ Name: "{autodesktop}\The Found Expedition"; Filename: "{app}\{#Program}"; Tasks:
 
 [Run]
 Filename: "{app}\{#Program}"; Description: "{cm:LaunchProgram,The Found Expedition}"; Flags: nowait postinstall skipifsilent
+; The launcher puts a new version over itself silently and comes back with it.
+Filename: "{app}\{#Program}"; Flags: nowait runasoriginaluser; Check: ComesBack
 
 [Code]
+function ComesBack: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:RELAUNCH|0}') = '1');
+end;
+
 const
   Ink = $141F29;
   Pencil = $465C6E;
