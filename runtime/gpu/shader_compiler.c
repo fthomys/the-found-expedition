@@ -60,18 +60,25 @@ static uint32_t *to_spirv(SDL_GPUShaderStage stage, const char *source, size_t *
     return words;
 }
 
-/* macOS keeps what it has compiled, by the text of a shader. FE_GPU_FRESH=WORD changes every
- * text, so that a test meets them as on the very first start. */
-static char *unseen(char *source)
+/* Drivers and macOS keep what they have compiled. FE_GPU_FRESH=WORD changes every shader, so
+ * that a test meets them as on the very first start: a comment is enough for macOS, the
+ * driver needs other code, which is a function nobody calls. Returns a copy, or NULL. */
+static char *unseen(const char *source, int code)
 {
     const char *word = getenv("FE_GPU_FRESH");
-    const size_t length = source ? strlen(source) : 0;
-    char *longer;
+    const size_t room = source && word ? strlen(source) + strlen(word) + 64 : 0;
+    char *changed = room ? malloc(room) : NULL;
+    uint32_t number = 0;
 
-    if (!source || !word || !(longer = realloc(source, length + strlen(word) + 8)))
-        return source;
-    snprintf(longer + length, strlen(word) + 8, "\n// %s\n", word);
-    return longer;
+    if (!changed)
+        return NULL;
+    for (const char *c = word; *c; c++)
+        number = 31 * number + (uint8_t)*c;
+    if (code)
+        snprintf(changed, room, "%s\nuint unseen() { return %uu; }\n", source, number);
+    else
+        snprintf(changed, room, "%s\n// %s\n", source, word);
+    return changed;
 }
 
 void shader_compiler_start(void)
@@ -92,11 +99,12 @@ SDL_GPUShader *shader_compile(SDL_GPUDevice *device, SDL_GPUShaderStage stage, c
     const int vertex = stage == SDL_GPU_SHADERSTAGE_VERTEX;
     SDL_GPUShader *shader;
     uint32_t *words;
-    char *source_there = NULL;
+    char *source_there = NULL, *fresh = unseen(source, 1);
     void *code = NULL;
     const uint64_t start = SDL_GetTicksNS();
 
-    words = to_spirv(stage, source, &info.code_size);
+    words = to_spirv(stage, fresh ? fresh : source, &info.code_size);
+    free(fresh);
     if (!words)
         return NULL;
     if (info.format & SDL_GPU_SHADERFORMAT_SPIRV) {
@@ -108,7 +116,12 @@ SDL_GPUShader *shader_compile(SDL_GPUDevice *device, SDL_GPUShaderStage stage, c
         if (source_there)
             code = shader_compile_hlsl(source_there, vertex, &info.code_size);
     } else {
-        code = unseen(shader_to_msl(words, info.code_size / sizeof *words, vertex));
+        source_there = shader_to_msl(words, info.code_size / sizeof *words, vertex);
+        code = unseen(source_there, 0);
+        if (!code) {
+            code = source_there;
+            source_there = NULL;
+        }
         info.code_size = code ? strlen(code) + 1 : 0;
         info.entrypoint = "main0";
     }

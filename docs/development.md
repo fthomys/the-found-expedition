@@ -264,7 +264,7 @@ of a function, and with `--refs` who uses an address.
 
 `FE_GPU_DEBUG=1` turns on SDL's checks and, where they are installed,
 Vulkan's validation layers, and prints how long each shader took.
-`FE_GPU_FRESH=WORD` changes the text of every shader on a Mac, so that a run meets them as
+`FE_GPU_FRESH=WORD` changes every shader with Vulkan and on a Mac, so that a run meets them as
 on the very first start; take another word each time.
 `FE_GPU_SURFACES=DIR` saves everything the game draws into, such as shadow
 textures, together with each picture of `--shots`, and `FE_GPU_BATCHES=FILE`
