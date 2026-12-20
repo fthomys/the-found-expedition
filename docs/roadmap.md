@@ -135,7 +135,7 @@ Right after it:
 - [ ] Importing with files from real consoles: a `save.dat` off an Xbox and a
       `.psu`. So far they came from our own runs, PCSX2 and a `.psu` made from a card
 - [x] A quick start, straight to the title screen: no legal notice, no logos, no
-      film before the title. The way of 2004 is a choice on the page "Game"
+      film before the title. The way of 2004 is a choice on the page "General"
 - [ ] Button pictures that match the controller in use. The Xbox's black and
       white buttons are LB and RB today and have to look like it, its L and R
       are LT and RT. A PlayStation controller is recognised and gets its own
@@ -145,8 +145,8 @@ Right after it:
 - [x] Settings in one place, kept for the next start, that take effect while the
       game runs. The first start has the good picture, not the Xbox's
 - [x] "Found Expedition" as an entry of its own in the main menu and the pause
-      menu, drawn by the game in Harry's notebook, with pages for the picture (As in
-      2004, Good, Best or Custom, and what is behind them) and the game
+      menu, drawn by the game in Harry's notebook, with the pages "Picture" (As in
+      2004, Good, Best or Custom, and what is behind them), "Improvements" and "General"
 - [x] "Exit Game" in the main menu, which ends the program after a question
 - [x] Menu text in solid ink; "As in 2004" keeps the game's lighter ink
 - [ ] More pages there: window and monitor, sound, controls
@@ -155,8 +155,8 @@ Right after it:
       picture at full size
 - [ ] An extras page: start Pitfall and Pitfall II, choose a level, full health
 - [ ] Go on with the last saved game right after the start
-- [ ] Fixes to how the game plays, each with a switch of its own. First: Harry turns round
-      at once instead of with the delay of the original
+- [x] Harry turns round at once, the first of the fixes on the page "Improvements"
+- [ ] More fixes to how the game plays, each with a switch of its own
 
 ## Open questions
 

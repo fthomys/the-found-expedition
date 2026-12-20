@@ -29,6 +29,8 @@
     X(T_ADD, "Add a disc", "Disc hinzufügen") \
     X(T_PLAY, "Play", "Spielen") \
     X(T_SETTINGS, "Settings", "Einstellungen") \
+    X(T_FIXES, "Improvements", "Verbesserungen") \
+    X(T_GENERAL, "General", "Allgemein") \
     X(T_PICTURE, "Picture", "Bild") \
     X(T_PICTURE_HINT, "How much better than on the Xbox it looks.", "Wie viel schöner als auf der Xbox es aussieht.") \
     X(T_AS_IN_2004, "As in 2004", "Wie 2004") \
@@ -62,6 +64,9 @@
     X(T_START_HINT, "Quick goes straight to the title, without logos and film.", \
       "Schnell geht direkt zum Titel, ohne Logos und Film.") \
     X(T_QUICK, "Quick", "Schnell") \
+    X(T_TURNING, "Turning round", "Umdrehen") \
+    X(T_TURNING_HINT, "How fast Harry changes direction while running.", "Wie schnell Harry beim Laufen die Richtung wechselt.") \
+    X(T_AT_ONCE, "At once", "Sofort") \
     X(T_DISCORD_PROFILE, "On Discord", "Auf Discord") \
     X(T_DISCORD_HINT, "Your Discord profile shows the level and how much you have done.", \
       "Dein Discord-Profil zeigt das Level und wie viel du geschafft hast.") \

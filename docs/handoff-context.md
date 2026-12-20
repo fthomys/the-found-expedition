@@ -63,7 +63,9 @@ Not in git, and so not on the other machine:
   nothing.
 - The launcher looks for updates itself, with the channels stable, nightly and off.
 - After an update the disc is prepared again and the game then starts by itself.
-- Harry turning round faster comes as a fix with a switch. The delay is the original's.
+- Harry turning round faster is a fix with a switch, off until a player wants it.
+- The settings have three pages, the same in the launcher and in the notebook: Picture,
+  Improvements for the fixes, and General.
 - Shaders made ahead of time are wanted, if they help.
 - Texts for players are plain: no reassuring extra sentences, no stock phrases.
 - Macs with Intel processors come later.
@@ -76,16 +78,10 @@ more. That needs a measurement with the driver's cache emptied.
 
 ## The fix for turning round
 
-Nothing is written yet. What is known:
-
-- `runtime/gamepads.c` reads the stick at the moment the game asks, without smoothing. The
-  delay is therefore in the game's own code for Harry's movement, which has not been looked
-  for. Find it in the binary and write it into [game-notes.md](game-notes.md) first.
-- Every disc has its own addresses. Those of Europe and the USA are often the same, the
-  German ones differ. `tools/find_same.py` helps to find a function on another disc.
-- A switch needs an entry in `runtime/settings.c`, a row in `runtime/launcher/launcher.c`
-  with its texts in `texts.h`, and one in the notebook (`runtime/menu.c`).
-- A new hook makes players prepare their disc again once. Only the changed file is compiled.
+What slows Harry down is in [game-notes.md](game-notes.md#harry), the fix in
+[architecture.md](architecture.md#fixes). It keeps his speed and turns it into the new
+direction. Nobody has played with it yet: whether that feels right, above all at the edge of
+a cliff, is for the owner to say. `tools/turning.py` only measures how long he needs.
 
 ## Found out the hard way
 

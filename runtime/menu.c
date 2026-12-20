@@ -51,10 +51,11 @@ enum {
 enum { ENGLISH, GERMAN, LANGUAGES };
 enum { MOST_VALUES = 9 };
 
-enum { PAGE_OF_PICTURE, PAGE_OF_GAME, PAGES };
+enum { PAGE_OF_PICTURE, PAGE_OF_FIXES, PAGE_OF_GENERAL, PAGES };
 static const struct { const char *name, *caption[LANGUAGES]; } pages[PAGES] = {
     [PAGE_OF_PICTURE] = { PREFIX "page.picture", { "PICTURE", "BILD" } },
-    [PAGE_OF_GAME] = { PREFIX "page.game", { "GAME", "SPIEL" } },
+    [PAGE_OF_FIXES] = { PREFIX "page.fixes", { "IMPROVEMENTS", "VERBESSERUNGEN" } },
+    [PAGE_OF_GENERAL] = { PREFIX "page.general", { "GENERAL", "ALLGEMEIN" } },
 };
 
 typedef struct {
@@ -86,8 +87,10 @@ static const Choice choices[] = {
       { { "Off", "On" }, { "Aus", "An" } } },
     { PAGE_OF_PICTURE, PREFIX "fullscreen", SETTING_FULLSCREEN, { "Full Screen", "Vollbild" }, 2, { 0, 1 },
       { { "Off", "On" }, { "Aus", "An" } } },
-    { PAGE_OF_GAME, PREFIX "quick-start", SETTING_QUICK_START, { "Start", "Start" }, 2, { 0, 1 },
+    { PAGE_OF_GENERAL, PREFIX "quick-start", SETTING_QUICK_START, { "Start", "Start" }, 2, { 0, 1 },
       { { "As in 2004", "Quick" }, { "Wie 2004", "Schnell" } } },
+    { PAGE_OF_FIXES, PREFIX "quick-turn", SETTING_QUICK_TURN, { "Turning Round", "Umdrehen" }, 2, { 0, 1 },
+      { { "As in 2004", "At Once" }, { "Wie 2004", "Sofort" } } },
 };
 enum { CHOICES = sizeof choices / sizeof choices[0] };
 

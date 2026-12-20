@@ -14,6 +14,8 @@ When this page is out of date, replace it.
 | A whole first start of the Windows package, 51 seconds | the launcher without a window, Python not on the path |
 | [Updates](launcher.md#updates) through the launcher | `tools/update_test.py` with a stand-in for GitHub, in the CI on every system |
 | A disc is prepared again after an update, then the game starts | with a stand-in for the preparation |
+| Harry turns round at once with `quick-turn`, on all three discs | `tools/turning.py`: he faces the other way in the same frame instead of after 180 ms |
+| The three pages of settings | pictures of the launcher in both languages and of the notebook on the German and US disc |
 | The game on a Discord profile | `tools/discord_test.py` with a stand-in for the app |
 
 ## Not tested
@@ -58,17 +60,19 @@ Still to do: the same measurement on Windows, where the stutters were reported.
 
 ## Next: the first run
 
-The very first run on a computer has not been measured. The driver then knows none of our
-pipelines, and shaders are made at the moment they are needed. Keeping a list of them and
-making them at the start would help there, if the measurement says so.
+Measured on an M4 with a program whose shaders the system did not know yet: the first frame
+of the first level makes 15 shaders and stands still for 0.8 seconds. Each takes about 50 ms.
+From the second start on the same frame takes 50 ms, and the 15 shaders 30 ms of that.
+
+A list of them, kept in the user folder and worked off while the title is shown, would take
+care of every start but the first. For the first one the list would have to come with the
+program, and it would hold vertex programs of the game, which must not be published. It could
+be made while a disc is prepared. Not measured: Windows with the driver's cache emptied.
 
 ## After that
 
-1. Fixes to how the game plays, each with a switch of its own, so that the original stays
-   available. The first: Harry turns round at once. The delay is the original's, our
-   way from the stick to the game has none (`runtime/gamepads.c`). Hooks are the base
-   ([architecture.md](architecture.md#one-program-a-library-per-disc)); a list of such
-   fixes with name, setting and addresses for each disc does not exist yet.
+1. More fixes to how the game plays. The first one, Harry turning round at once, is there
+   with its switch; how to add another is in [architecture.md](architecture.md#fixes).
 2. The rest of the preparation in C: reading and unpacking the disc, sorting the code,
    `tools/prepare.py` and `tools/library.py`. Then the packages need no Python.
 3. Choice of monitor and resolution.

@@ -31,6 +31,7 @@ static const char *const texts[2][T_COUNT] = {
 static const LauncherText disc_names[3] = { T_GERMANY, T_EUROPE, T_USA };
 
 static Page page;
+static int settings_page;       /* of settings_pages[] */
 static int german;
 static char home_dir[1024], user_dir[1024], tools[1100], python[1100];
 /* Python came with the program. */
@@ -645,8 +646,10 @@ static void draw_main(bool *quit)
         play();
 
     y = 382;
-    if (ui_entry(FONT_TEXT, RIGHT_X, y, tr(T_SETTINGS)))
+    if (ui_entry(FONT_TEXT, RIGHT_X, y, tr(T_SETTINGS))) {
         page = PAGE_SETTINGS;
+        settings_page = 0;
+    }
     if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_SAVES)))
         open_saves();
     if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_DISCORD)))
@@ -769,22 +772,18 @@ static void updates_option(void)
     }
 }
 
-static void draw_settings(void)
+static const int switched[] = { 0, 1 };
+
+static void picture_options(void)
 {
     static const LauncherText stages[] = { T_AS_IN_2004, T_GOOD, T_BEST, T_OWN };
     static const int scales[] = { 0, 1, 2, 3, 4, 5, 6, 8 }, samples[] = { 1, 2, 4, 8 };
-    static const int anisotropy[] = { 1, 2, 4, 8, 16 }, switched[] = { 0, 1 };
+    static const int anisotropy[] = { 1, 2, 4, 8, 16 };
     const int stage = picture_stage();
     char lines[16];
-    int step;
-
-    draw_left_page(chosen < 0 ? 0.0f : 1.0f);
-    ui_text(FONT_HEAD, RIGHT_X, PAGE_TOP - 8, INK, tr(T_SETTINGS));
-    row = PAGE_TOP + 46;
-    hint = T_COUNT;
-
     /* Custom is what the rows below make of it, not a step of its own. */
-    step = option(T_PICTURE, T_PICTURE_HINT, tr(stages[stage]));
+    const int step = option(T_PICTURE, T_PICTURE_HINT, tr(stages[stage]));
+
     if (step)
         picture_stage_change((PictureStage)(stage == PICTURE_OWN ? PICTURE_GOOD : (stage + step + 3) % 3));
     ui_disabled(stage == PICTURE_2004);
@@ -805,6 +804,16 @@ static void draw_settings(void)
     window_option();
     ui_disabled(false);
     graphics_option();
+}
+
+static void fixes_options(void)
+{
+    list(T_TURNING, T_TURNING_HINT, SETTING_QUICK_TURN, switched, 2,
+         tr(setting(SETTING_QUICK_TURN) ? T_AT_ONCE : T_AS_IN_2004));
+}
+
+static void general_options(void)
+{
     list(T_START, T_START_HINT, SETTING_QUICK_START, switched, 2,
          tr(setting(SETTING_QUICK_START) ? T_QUICK : T_AS_IN_2004));
     list(T_DISCORD_PROFILE, T_DISCORD_HINT, SETTING_DISCORD, switched, 2,
@@ -815,12 +824,38 @@ static void draw_settings(void)
         setting_change(SETTING_LANGUAGE, german ? 1 : 2);
         choose_language();
     }
-    if (hint != T_COUNT)
-        ui_paragraph(FONT_SMALL, LEFT_X, PAGE_TOP + 114, PAGE_W, INK_PENCIL, tr(hint));
     if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 46, tr(T_OPEN_LOG)))
         open_log();
-    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_BACK)) || ui_key(SDLK_ESCAPE))
-        find_discs();
+}
+
+/* The first one leads to the others. */
+static const struct { LauncherText name; void (*options)(void); } settings_pages[] = {
+    { T_SETTINGS, NULL }, { T_PICTURE, picture_options }, { T_FIXES, fixes_options }, { T_GENERAL, general_options }
+};
+
+static void draw_settings(void)
+{
+    const int shown = settings_page;
+    float y = PAGE_TOP + 62;
+
+    draw_left_page(chosen < 0 ? 0.0f : 1.0f);
+    ui_text(FONT_HEAD, RIGHT_X, PAGE_TOP - 8, INK, tr(settings_pages[shown].name));
+    row = PAGE_TOP + 46;
+    hint = T_COUNT;
+    if (settings_pages[shown].options)
+        settings_pages[shown].options();
+    else
+        for (int i = 1; i < (int)SDL_arraysize(settings_pages); i++, y += 52)
+            if (ui_entry(FONT_ENTRY, RIGHT_X, y, tr(settings_pages[i].name)))
+                settings_page = i;
+    if (hint != T_COUNT)
+        ui_paragraph(FONT_SMALL, LEFT_X, PAGE_TOP + 114, PAGE_W, INK_PENCIL, tr(hint));
+    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_BACK)) || ui_key(SDLK_ESCAPE)) {
+        if (shown)
+            settings_page = 0;
+        else
+            find_discs();
+    }
 }
 
 /* A saved game in two lines: the level, and below it how far and when. */
@@ -983,10 +1018,12 @@ static void draw_error(void)
 static void draw(bool *quit)
 {
     static Page before = PAGE_WELCOME;
+    static int settings_before;
 
-    if (page != before)
+    if (page != before || settings_page != settings_before)
         ui_new_page();
     before = page;
+    settings_before = settings_page;
     ui_begin();
     switch (page) {
     case PAGE_WELCOME: draw_welcome(quit); break;
