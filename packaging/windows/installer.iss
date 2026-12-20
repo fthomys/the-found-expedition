@@ -58,40 +58,40 @@ Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 [Messages]
 en.WelcomeLabel1=Ready for the expedition?
 de.WelcomeLabel1=Bereit für die Expedition?
-en.WelcomeLabel2=This installs The Found Expedition for you alone. No administrator is needed.%n%nYou need the image of your own Xbox disc. The game itself is not included.
-de.WelcomeLabel2=Das installiert The Found Expedition nur für dich. Ein Administrator wird nicht gebraucht.%n%nDu brauchst das Abbild deiner eigenen Xbox-Disc. Das Spiel selbst ist nicht dabei.
+en.WelcomeLabel2=Installs The Found Expedition on this PC.%n%nTo play, you need an image of your own Xbox disc. The game is not included.
+de.WelcomeLabel2=Installiert The Found Expedition auf diesem PC.%n%nZum Spielen brauchst du ein Abbild deiner eigenen Xbox-Disc. Das Spiel ist nicht enthalten.
 en.ClickNext=
 de.ClickNext=
 en.SelectDirLabel3=The Found Expedition goes into this folder.
 de.SelectDirLabel3=The Found Expedition kommt in diesen Ordner.
 en.SelectDirBrowseLabel=
 de.SelectDirBrowseLabel=
-en.DiskSpaceMBLabel=It needs [mb] MB there.
-de.DiskSpaceMBLabel=Dort braucht es [mb] MB.
+en.DiskSpaceMBLabel=Needs [mb] MB of disk space.
+de.DiskSpaceMBLabel=Braucht [mb] MB Speicherplatz.
 en.SelectTasksLabel2=
 de.SelectTasksLabel2=
 en.WizardSelectDir=Where to?
 de.WizardSelectDir=Wohin?
-en.WizardSelectTasks=One more thing
-de.WizardSelectTasks=Noch etwas?
+en.WizardSelectTasks=Shortcut
+de.WizardSelectTasks=Verknüpfung
 en.WizardInstalling=On the way ...
 de.WizardInstalling=Unterwegs ...
 en.InstallingLabel=
 de.InstallingLabel=
 en.FinishedHeadingLabel=You made it!
 de.FinishedHeadingLabel=Angekommen!
-en.FinishedLabel=The Found Expedition is installed. Next you choose the image of your disc.
-en.FinishedLabelNoIcons=The Found Expedition is installed. Next you choose the image of your disc.
-de.FinishedLabel=The Found Expedition ist installiert. Als Nächstes wählst du das Abbild deiner Disc.
-de.FinishedLabelNoIcons=The Found Expedition ist installiert. Als Nächstes wählst du das Abbild deiner Disc.
+en.FinishedLabel=The Found Expedition is installed. Next, choose your disc image in the launcher.
+en.FinishedLabelNoIcons=The Found Expedition is installed. Next, choose your disc image in the launcher.
+de.FinishedLabel=The Found Expedition ist installiert. Wähle als Nächstes im Launcher das Abbild deiner Disc.
+de.FinishedLabelNoIcons=The Found Expedition ist installiert. Wähle als Nächstes im Launcher das Abbild deiner Disc.
 en.ClickFinish=
 de.ClickFinish=
 
 [CustomMessages]
 en.End=installer-end-en.png
 de.End=installer-end-de.png
-en.DeleteData=Also delete the saved games and settings of The Found Expedition?%n%n%1%n%nKeep them to play on after installing it again.
-de.DeleteData=Auch die Spielstände und Einstellungen von The Found Expedition löschen?%n%n%1%n%nBehalte sie, um nach einer neuen Installation weiterzuspielen.
+en.DeleteData=Also delete the saved games and settings of The Found Expedition?%n%n%1%n%nKeep them if you want to play on after reinstalling.
+de.DeleteData=Auch die Spielstände und Einstellungen von The Found Expedition löschen?%n%n%1%n%nBehalte sie, wenn du nach einer Neuinstallation weiterspielen willst.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -121,6 +121,8 @@ const
   Ink = $141F29;
   Pencil = $465C6E;
   Red = $1628B0;
+  // Windows' LB_GETITEMHEIGHT.
+  GetItemHeight = $1A1;
   // The size the pictures are drawn for.
   PageWidth = 596;
   PageHeight = 432;
@@ -261,7 +263,9 @@ begin
   else if Page = wpFinished then begin
     // Only now: Setup changes both while it fills the page, and the text would cover the list.
     Place(WizardForm.FinishedLabel, 30, 126, 236, 88);
+    // No higher than its entries: the empty part of a list shows the wrong piece of the picture.
     Place(WizardForm.RunList, 28, 220, 240, 60);
+    WizardForm.RunList.Height := WizardForm.RunList.Items.Count * SendMessage(WizardForm.RunList.Handle, GetItemHeight, 0, 0);
     WizardForm.NextButton.Left := WizardForm.CancelButton.Left + WizardForm.CancelButton.Width - WizardForm.NextButton.Width;
   end else
     WizardForm.NextButton.Caption := SetupMessage(msgButtonNext);

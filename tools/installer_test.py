@@ -65,6 +65,8 @@ for function, result, arguments in (
         (user32.PostMessageW, wintypes.BOOL, [HWND, wintypes.UINT, wintypes.WPARAM,
                                               wintypes.LPARAM]),
         (user32.PrintWindow, wintypes.BOOL, [HWND, HDC, wintypes.UINT]),
+        (user32.SendMessageW, wintypes.LPARAM, [HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]),
+        (user32.GetClientRect, wintypes.BOOL, [HWND, ctypes.c_void_p]),
         (user32.GetDC, HDC, [HWND]), (user32.ReleaseDC, ctypes.c_int, [HWND, HDC]),
         (gdi32.CreateCompatibleDC, HDC, [HDC]),
         (gdi32.CreateCompatibleBitmap, HANDLE, [HDC, ctypes.c_int, ctypes.c_int]),
@@ -200,6 +202,25 @@ class Run:
         user32.PostMessageW(self.until(f"the button {names}", lambda: self.button(*names)),
                             0xF5, 0, 0)
 
+    def check_list(self):
+        """On a screen, unlike in our pictures, the part of a list without entries shows the
+        wrong piece of the map. Setup arranges the page only after the button is there."""
+        count, height = 0x18B, 0x1A1
+        end = time.monotonic() + 5
+        while True:
+            empty = []
+            for one in children(self.form()):
+                if words(one, user32.GetClassNameW) == "TNewCheckListBox":
+                    room = wintypes.RECT()
+                    user32.GetClientRect(one, ctypes.byref(room))
+                    empty.append(room.bottom - user32.SendMessageW(one, count, 0, 0)
+                                 * user32.SendMessageW(one, height, 0, 0))
+            if empty and max(empty) <= 0:
+                return
+            if time.monotonic() > end:
+                raise RuntimeError(f"{self.name}: empty pixels of the list on the last page: {empty}")
+            time.sleep(0.05)
+
     def at(self, line):
         """When the installer's log has this line, in seconds of the day."""
         text = self.log.read_text(encoding="utf-8-sig", errors="replace") if self.log.exists() else ""
@@ -268,6 +289,7 @@ def through(setup, source, language, name, pictures):
                 run.picture(f"installing-{step:02}")
             time.sleep(0.5 if pictures else 0.05)
         run.until("the last page", lambda: run.button(finish))
+        run.check_list()
         if pictures:
             time.sleep(0.5)
             run.picture("finished")
