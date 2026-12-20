@@ -102,10 +102,10 @@ static const struct {
     const char *after[GAME_PAGES];
 } entries[] = {
     { PREFIX "open", { "THE FOUND EXPEDITION", "THE FOUND EXPEDITION" },
-      COMMAND_OPEN, LINK_TO_PAGE, PAGE_OURS, { { 0.255f, 0.50f, 13.0f }, { 0.72f, 0.485f, 11.0f } },
+      COMMAND_OPEN, LINK_TO_PAGE, PAGE_OURS, { { 0.24f, 0.48f, 14.0f }, { 0.72f, 0.485f, 11.0f } },
       { "front.main.load" } },
     { PREFIX "exit", { "EXIT GAME", "SPIEL BEENDEN" },
-      COMMAND_ASK, LINK_TO_DIALOG, DIALOG_EXIT, { { 0.72f, 0.598f, 14.0f } } },
+      COMMAND_ASK, LINK_TO_DIALOG, DIALOG_EXIT, { { 0.72f, 0.565f, 16.0f } } },
 };
 enum { ENTRIES = sizeof entries / sizeof entries[0] };
 
