@@ -99,11 +99,16 @@ python tools/package.py test --python C:/Python314 --clang DIR --out build/packa
 ```
 
 Every push to `main` and every night replace the pre-release `nightly`; a tag `v*`
-Every push to `main` and every night replace the pre-release `nightly`; a tag `v*`
 makes a release and posts it in `#tfe-releases` on Discord, through the webhook in the
-secret `DISCORD_RELEASES`; a pre-release is not posted. Both start with the text in
-`packaging/release-notes.md`. On Linux and macOS OpenSSL is built in
-(`-D FE_STATIC_OPENSSL=ON`).
+secret `DISCORD_RELEASES`; a pre-release, with a hyphen such as `v1.1.0-rc1`, is not posted.
+
+The notes of a release are the version's section of [CHANGELOG.md](../CHANGELOG.md) and
+then `packaging/release-notes.md`. A tag whose version has no section stops the CI before it
+builds; only a pre-release needs none. `python tools/release_notes.py v1.0.0` prints them
+before the tag. For Claude Code the whole way is the skill `release`
+(`.claude/skills/release/SKILL.md`).
+
+On Linux and macOS OpenSSL is built in (`-D FE_STATIC_OPENSSL=ON`).
 No game file ever goes there. The icons in `assets/` are drawn by `tools/icons.py`, the
 pictures for the installer and the disk image by `tools/package_art.py`. Both need Pillow
 and numpy; the build only reads the files.

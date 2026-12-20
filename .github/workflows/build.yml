@@ -32,6 +32,14 @@ jobs:
         with:
           submodules: true      # the docs link into the toolkit
       - run: python3 tools/check.py
+      # a tag whose version is not in CHANGELOG.md stops here, before the builds
+      - name: Notes of the release
+        run: |
+          if [[ $GITHUB_REF == refs/tags/v* ]]; then
+            python3 tools/release_notes.py "$GITHUB_REF_NAME" >> "$GITHUB_STEP_SUMMARY"
+          else
+            python3 tools/release_notes.py --check
+          fi
 
   version:
     runs-on: ubuntu-latest
@@ -49,7 +57,7 @@ jobs:
 
   build:
     name: ${{ matrix.system }}
-    needs: version
+    needs: [version, check]
     strategy:
       fail-fast: false
       matrix:
@@ -183,10 +191,16 @@ jobs:
           # a tag with a hyphen (v0.2.0-rc1) is a pre-release
           pre=()
           [[ $VERSION == *-* ]] && pre=(--prerelease)
-          # GitHub's own list of changes follows; a release without it is still one
-          { cat packaging/release-notes.md; echo
-            gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$VERSION" --jq .body ||
-              echo "::warning::GitHub's generated notes are missing from the release" >&2
+          # GitHub's link to the commits since the version before; without it the release is
+          # still one. Left to itself GitHub compares with the nightly
+          previous=$(python3 tools/release_notes.py --previous "$VERSION")
+          : > github.md
+          if [[ -n $previous ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$VERSION" \
+              -f previous_tag_name="$previous" --jq .body > github.md ||
+              echo "::warning::GitHub's generated notes are missing from the release"
+          fi
+          { python3 tools/release_notes.py "$VERSION" github.md
             echo; echo "<!-- build sha=${GITHUB_SHA::7} time=$(git log -1 --format=%ct) version=$VERSION -->"
           } > notes.md
           gh release create "$VERSION" dist/* --title "The Found Expedition $VERSION" \

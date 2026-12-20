@@ -76,6 +76,8 @@ committing. Personal preferences and paths of one machine stay out of it.
   ticked in the commit that finishes it.
 - `LEGAL.md`, `CREDITS.md` and `PRIVACY.md` change together with the code
   they describe.
+- `CHANGELOG.md` gets a section in the commit before each release tag, and
+  only then: what changed for players. The skill `release` does that.
 
 ## Commands
 
