@@ -10,7 +10,7 @@ Prints a line for the launcher whenever something changes:
     @step disasm             read, unpack, the stages of recompile.py, compile
     @progress 0.412 95       how much of everything is done, and the seconds left
     @done usa
-    @error unknown-disc ...  not-a-disc, unknown-disc, no-space or failed, and the details
+    @error unknown-disc ...  no-file, not-a-disc, unknown-disc, no-space or failed, and the details
 
 With --watch it ends, and all it started, once its standard input closes: so nothing
 goes on when the launcher is closed or crashes.
@@ -120,6 +120,15 @@ def folder_size(folder):
     return sum(path.stat().st_size for path in folder.rglob("*") if path.is_file())
 
 
+def readable(image):
+    """Whether the image can be read from now. A network drive can be gone at any time."""
+    try:
+        with open(image, "rb") as file:
+            return bool(file.read(1))
+    except OSError:
+        return False
+
+
 def unpack(image, progress):
     import recompile
 
@@ -127,8 +136,8 @@ def unpack(image, progress):
     progress.begin("read")
     # The toolkit's programs run in a folder of their own.
     image = Path(image).resolve()
-    if not image.is_file():
-        raise Failure("not-a-disc", f"no such file: {image}")
+    if not readable(image):
+        raise Failure("no-file", f"cannot read {image}")
     recompile.ORIG.mkdir(parents=True, exist_ok=True)
     recompile.GEN.mkdir(parents=True, exist_ok=True)
     # What is left when the last time was cut short.
@@ -139,7 +148,7 @@ def unpack(image, progress):
     except recompile.UnknownDisc as error:
         raise Failure("unknown-disc", str(error))
     except RuntimeError as error:
-        raise Failure("not-a-disc", str(error))
+        raise Failure("not-a-disc" if readable(image) else "no-file", str(error))
     progress.end()
     say("disc", version)
     if not (recompile.ORIG / version / "default.xbe").exists():
@@ -147,7 +156,10 @@ def unpack(image, progress):
             raise Failure("no-space", str(SPACE_NEEDED >> 30))
         size, partial = image.stat().st_size, recompile.partial_folder(version)
         progress.begin("unpack", lambda: folder_size(partial) / size)
-        recompile.unpack(image, version)
+        try:
+            recompile.unpack(image, version)
+        except RuntimeError as error:
+            raise Failure("failed" if readable(image) else "no-file", str(error))
         progress.end()
     return version
 

@@ -82,6 +82,11 @@
       "des Prozessors bleibt frei.") \
     X(T_CANCEL, "Cancel", "Abbrechen") \
     X(T_FAILED, "That did not work", "Das hat nicht geklappt") \
+    X(T_NO_FILE, \
+      "This file cannot be read. If it is on a network drive or an external disk, check that the drive is " \
+      "connected, then choose the file again.", \
+      "Diese Datei lässt sich nicht lesen. Liegt sie auf einem Netzlaufwerk oder einer externen Festplatte, " \
+      "prüfe, ob das Laufwerk verbunden ist, und wähle die Datei noch einmal aus.") \
     X(T_NOT_A_DISC, \
       "This file is not the image of an Xbox disc. Images of a PC or PlayStation version do not work either.", \
       "Diese Datei ist kein Abbild einer Xbox-Disc. Auch Abbilder der PC- oder PlayStation-Version gehen nicht.") \

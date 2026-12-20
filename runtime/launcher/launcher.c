@@ -319,6 +319,8 @@ static void follow_children(void)
     if (ended(&preparing, take_progress, &code)) {
         if (progress.cancelled)
             find_discs();
+        else if (!strcmp(progress.error, "no-file"))
+            fail(T_NO_FILE, 0, NULL);
         else if (!strcmp(progress.error, "not-a-disc"))
             fail(T_NOT_A_DISC, 0, NULL);
         else if (!strcmp(progress.error, "unknown-disc"))
@@ -671,7 +673,7 @@ static void draw_error(void)
     y += 58;
     SDL_snprintf(text, sizeof text, tr(failure.text), failure.code);
     y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, text) + 26;
-    if (failure.text == T_NOT_A_DISC || failure.text == T_UNKNOWN_DISC) {
+    if (failure.text == T_NO_FILE || failure.text == T_NOT_A_DISC || failure.text == T_UNKNOWN_DISC) {
         if (ui_entry(FONT_ENTRY, RIGHT_X, y, tr(T_CHOOSE)))
             ask_for_image();
     } else if (failure.log && ui_entry(FONT_ENTRY, RIGHT_X, y, tr(T_OPEN_LOG))) {

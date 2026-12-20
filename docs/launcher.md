@@ -71,7 +71,8 @@ run printed.
 
 ```
 answer D:/discs/usa.iso
-click 600 330
+key Tab
+key Return
 until main
 shot build/runs/main.bmp
 quit
