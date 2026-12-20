@@ -6,6 +6,7 @@
 #include <SDL3/SDL.h>
 
 #include "gpu/gpu.h"
+#include "icon.h"
 #include "keyboard.h"           /* the toolkit's key table */
 #include "recomp_exit_hook.h"
 #include "settings.h"
@@ -298,6 +299,7 @@ int window_run(int (*game)(void), int visible)
             fprintf(stderr, "[WINDOW] %s\n", SDL_GetError());
             return 1;
         }
+        icon_game(window);
     }
     use_settings();
     gpu_on_frame(frame_ready);

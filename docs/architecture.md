@@ -20,6 +20,7 @@ runtime/, toolkit's src/, SDL3 ------> CMake --------------> the-found-expeditio
 | `patches/` | fixes to the toolkit, applied to a copy of it in `build/toolkit` (`tools/toolkit.py`) |
 | `tools/` | translating, building, running, checking |
 | `xboxrecomp/` | the toolkit, an unmodified submodule: translator, Xbox kernel, GPU, sound, USB |
+| `assets/` | the icons (`tools/icons.py`) |
 | `third_party/` | fonts and the font renderer of the launcher |
 | `docs/` | this documentation |
 | `orig/`, `gen/`, `build/` | the discs, the translated code, the programs; ignored by git |
@@ -73,6 +74,7 @@ compiled again, and a hook that is gone needs nothing.
 | `disc.c` | what differs from disc to disc, and which one it is |
 | `library_host.c` | loads the game library, hands it our functions and sets the hooks |
 | `version.c` | the project's name and the build line (system, disc, graphics, revision, time of the build), from `cmake/WriteVersion.cmake` at every build |
+| `icon.c` | the icons of the launcher's and the game's window |
 | `launcher/` | the window that comes first ([launcher.md](launcher.md)) |
 | `options.c` | command line, the save folder, the toolkit's switches |
 | `settings.c` | what the player can change, kept in `settings.ini`; read and changed on any thread |

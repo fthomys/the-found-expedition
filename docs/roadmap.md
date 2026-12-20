@@ -62,7 +62,7 @@ the order.
       with every push and every night, a release with every tag `v*`. Without the
       launcher they only say that they hold no game
 
-The first early build, with a plain square as its icon:
+The first early build:
 
 - [x] The translated code as a library of its own, built once per disc, and our
       code as a program, ready to run. An update then brings only the program, and
@@ -90,7 +90,7 @@ Right after it:
       game's settings; a monitor that is gone falls back to the main one
 - [ ] Window, borderless fullscreen and exclusive fullscreen to choose from, the
       last one with resolution and refresh rate. F11 is borderless so far
-- [ ] An icon of our own
+- [x] Icons of our own: the notebook for the launcher, a compass for the running game
 
 ## 6. Better than the original, each switchable
 

@@ -9,6 +9,7 @@
 #define STBTT_STATIC
 #include "stb_truetype.h"
 
+#include "../icon.h"
 #include "fonts.h"
 
 #define PI 3.14159265f
@@ -293,6 +294,7 @@ bool ui_open(const char *title)
                               SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE);
     if (!window)
         return false;
+    icon_launcher(window);
 #ifdef _WIN32
     /* G-Sync runs the whole screen at the rate of any window with a Direct3D swap chain,
      * and this one draws only when something happens. */

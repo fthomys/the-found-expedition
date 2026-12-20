@@ -32,6 +32,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#Output}
 OutputBaseFilename=the-found-expedition-{#Version}-windows-x86_64-setup
+SetupIconFile=..\..\assets\launcher.ico
 UninstallDisplayIcon={app}\{#Program}
 Compression=lzma2
 SolidCompression=yes

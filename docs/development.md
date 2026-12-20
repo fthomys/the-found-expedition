@@ -84,8 +84,8 @@ packs it with `tools/package.py`:
 
 Every push to `main` and every night replace the pre-release `nightly`; a tag `v*`
 makes a release. On Linux and macOS OpenSSL is built in (`-D FE_STATIC_OPENSSL=ON`).
-The AppImage's icon is a plain square until the project has a logo. No game file
-ever goes there.
+No game file ever goes there. The icons in `assets/` are drawn by `tools/icons.py`,
+which needs Pillow and numpy; the build only reads the files.
 
 ## Running
 

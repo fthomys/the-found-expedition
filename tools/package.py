@@ -17,11 +17,9 @@ import platform
 import re
 import shutil
 import stat
-import struct
 import subprocess
 import sys
 import tarfile
-import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -113,20 +111,6 @@ def stage(folder, build, version):
     write_licenses(folder / "licenses", build)
 
 
-def placeholder_icon(path, size=256):
-    """A plain square until the project has its logo (docs/development.md)."""
-    pixel = bytes((0xC9, 0xB8, 0x8E, 0xFF))
-    rows = b"".join(b"\0" + pixel * size for _ in range(size))
-
-    def chunk(kind, data):
-        return (struct.pack(">I", len(data)) + kind + data
-                + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF))
-
-    header = struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)
-    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
-                     + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
-
-
 def pack_windows(dist, folder, base):
     shutil.make_archive(str(dist / base), "zip", folder.parent, folder.name)
 
@@ -145,7 +129,7 @@ def pack_linux(dist, folder, base, version):
                           f'exec "$here/usr/bin/{NAME}" "$@"\n', encoding="utf-8")
     run_script.chmod(run_script.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
     shutil.copyfile(PACKAGING / "linux" / f"{NAME}.desktop", appdir / f"{NAME}.desktop")
-    placeholder_icon(appdir / f"{NAME}.png")
+    shutil.copyfile(ROOT / "assets" / "launcher-256.png", appdir / f"{NAME}.png")
     run(tool, appdir, dist / f"{base}.AppImage", env={**os.environ, "ARCH": arch()})
     shutil.rmtree(appdir)
 
@@ -166,6 +150,8 @@ def pack_macos(dist, folder, base, version):
         target = contents / "MacOS" if item.name.startswith(NAME) else resources
         target.mkdir(exist_ok=True)
         (shutil.copytree if item.is_dir() else shutil.copy2)(item, target / item.name)
+    resources.mkdir(exist_ok=True)
+    shutil.copyfile(ROOT / "assets" / "launcher.icns", resources / "icon.icns")
     short = re.sub(r"[^0-9.]", "", version.split("-")[0].lstrip("v")) or "0.0.0"
     (contents / "Info.plist").write_text(
         filled("macos/Info.plist", VERSION=version, SHORT_VERSION=short, EXECUTABLE=NAME,

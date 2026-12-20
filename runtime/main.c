@@ -153,6 +153,8 @@ int main(int argc, char **argv)
     status = options_parse(&options, argc, argv);
     if (status >= 0)
         return status;
+    /* Linux finds the desktop entry, and with it the icon, under this name. */
+    SDL_SetAppMetadata("The Found Expedition", NULL, "the-found-expedition");
     if (!options.game_dir[0])
         return launcher_run(options.home_dir, options.user_dir);
     if (!open_disc(options.game_dir))

@@ -46,6 +46,7 @@ set(RUNTIME_SOURCES
     runtime/files.c
     runtime/gamepads.c
     runtime/guest_threads.c
+    runtime/icon.c
     runtime/imports.c
     runtime/sha256.c
     runtime/library_host.c
@@ -102,16 +103,32 @@ foreach(version germany europe usa)
 endforeach()
 file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/generated/disc_constants.h" CONTENT "${constants}" @ONLY)
 
-# The launcher's fonts, built in: it has to draw before anything else is there.
-set(fonts "")
-foreach(font hand title)
-    set(file "${CMAKE_CURRENT_SOURCE_DIR}/third_party/fonts/${font}.ttf")
+# Adds a file as an array of bytes to the C code in the variable `code`.
+function(embed code name file)
+    set(file "${CMAKE_CURRENT_SOURCE_DIR}/${file}")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${file}")
     file(READ "${file}" bytes HEX)
     string(REGEX REPLACE "(..)" "0x\\1," bytes "${bytes}")
-    string(APPEND fonts "static const unsigned char font_${font}[] = {${bytes}};\n")
+    set(${code} "${${code}}static const unsigned char ${name}[] = {${bytes}};\n" PARENT_SCOPE)
+endfunction()
+
+# The launcher's fonts, built in: it has to draw before anything else is there.
+set(fonts "")
+foreach(font hand title)
+    embed(fonts font_${font} third_party/fonts/${font}.ttf)
 endforeach()
 file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/generated/fonts.h" CONTENT "${fonts}" @ONLY)
+
+set(icons "#include <stddef.h>\ntypedef struct { const unsigned char *data; size_t size; } IconFile;\n")
+foreach(name launcher game)
+    set(list "")
+    foreach(size 16 24 32 48 64 128 256)
+        embed(icons ${name}_${size} assets/${name}-${size}.png)
+        string(APPEND list "{ ${name}_${size}, sizeof ${name}_${size} }, ")
+    endforeach()
+    string(APPEND icons "static const IconFile ${name}_icons[] = { ${list}};\n")
+endforeach()
+file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/generated/icons.h" CONTENT "${icons}" @ONLY)
 
 # The program holds nothing of the game: it loads a library with the translated code
 # of the player's disc (tools/library.py).
@@ -125,7 +142,8 @@ target_link_libraries(${target} PRIVATE xboxrecomp SDL3::SDL3 glslang SPIRV
 # Outside Windows the library takes g_recomp_regs from the program by name.
 set_target_properties(${target} PROPERTIES ENABLE_EXPORTS ON)
 if(WIN32)
-    target_link_libraries(${target} PRIVATE d3d11 d3dcompiler dxgi dxguid winmm dbghelp)
+    target_sources(${target} PRIVATE packaging/windows/the-found-expedition.rc)
+    target_link_libraries(${target} PRIVATE d3d11 d3dcompiler dxgi dxguid winmm dbghelp shell32)
 endif()
 if(MSVC)
     target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
