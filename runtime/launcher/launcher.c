@@ -361,6 +361,8 @@ static void play(void)
 
 static void follow_children(void)
 {
+    /* The game runs with a library that was just made again. */
+    static bool made_again;
     int code;
 
     if (ended(&preparing, take_progress, &code)) {
@@ -379,6 +381,10 @@ static void follow_children(void)
         else {
             setting_change(SETTING_DISC, progress.disc + 1);
             find_discs();
+            /* Play was pressed before the disc had to be prepared again. */
+            made_again = progress.again && chosen == progress.disc;
+            if (made_again)
+                play();
         }
     }
     if (ended(&game, NULL, &code)) {
@@ -388,10 +394,11 @@ static void follow_children(void)
             SDL_ShowWindow(ui_window());
             SDL_RaiseWindow(ui_window());
         }
-        if (code == EXIT_LIBRARY)
+        if (code == EXIT_LIBRARY && !made_again)
             prepare(NULL, chosen);
         else if (code)
             fail(T_GAME_FAILED, code, NULL);
+        made_again = false;
     }
 }
 
