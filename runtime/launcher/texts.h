@@ -24,6 +24,8 @@
     X(T_GERMANY, "Germany", "Deutschland") \
     X(T_EUROPE, "Europe", "Europa") \
     X(T_USA, "USA", "USA") \
+    X(T_IN_GERMAN, "German", "Deutsch") \
+    X(T_IN_ENGLISH, "English", "Englisch") \
     X(T_ADD, "Add a disc", "Disc hinzufügen") \
     X(T_PLAY, "Play", "Spielen") \
     X(T_SETTINGS, "Settings", "Einstellungen") \

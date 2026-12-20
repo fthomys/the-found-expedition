@@ -114,14 +114,18 @@ static const char *folder_of(int disc_index)
     return path;
 }
 
+/* The one played last, else one in the launcher's language, else any. */
+static int suits(int disc_index)
+{
+    return disc_index == setting(SETTING_DISC) - 1 ? 2 : !discs[disc_index]->german == !german;
+}
+
 static void find_discs(void)
 {
-    const int last = setting(SETTING_DISC) - 1;
-
     chosen = -1;
     for (int i = 0; i < 3; i++) {
         installed[i] = exists(library_of(i)) && exists(path_in(folder_of(i), "default.xbe"));
-        if (installed[i] && (chosen < 0 || i == last))
+        if (installed[i] && (chosen < 0 || suits(i) > suits(chosen)))
             chosen = i;
     }
     page = chosen < 0 ? PAGE_WELCOME : PAGE_MAIN;
@@ -591,6 +595,7 @@ static void draw_main(bool *quit)
                 chosen = i;
                 setting_change(SETTING_DISC, i + 1);
             }
+            ui_text(FONT_SMALL, RIGHT_X + 170, y + 8, INK_PENCIL, tr(discs[i]->german ? T_IN_GERMAN : T_IN_ENGLISH));
             y += 38;
         }
     if (!(installed[0] && installed[1] && installed[2]) && ui_entry(FONT_TEXT, RIGHT_X + 32, y + 2, tr(T_ADD)))
