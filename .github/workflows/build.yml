@@ -171,7 +171,7 @@ jobs:
         env:
           WEBHOOK: ${{ secrets.DISCORD_RELEASES }}
           VERSION: ${{ needs.version.outputs.version }}
-          ROLE: '1584207192607821894'
+          ROLE: '1584212541670695053'
         run: |
           url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$VERSION"
           printf '{"content": "<@&%s> The Found Expedition %s is out.\\n%s", "allowed_mentions": {"roles": ["%s"]}}' \
