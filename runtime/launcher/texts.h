@@ -73,8 +73,8 @@
     X(T_DISCORD_HINT, "Your Discord profile shows the level and how much you have done.", \
       "Dein Discord-Profil zeigt das Level und wie viel du geschafft hast.") \
     X(T_FRAME_RATE, "Frame rate", "Bildrate") \
-    X(T_FRAME_RATE_HINT, "Frames a second at the top left of the game, with the average and the longest frame.", \
-      "Bilder pro Sekunde oben links im Spiel, mit dem Mittel und dem längsten Bild.") \
+    X(T_FRAME_RATE_HINT, "Frames a second and the renderer's work at the top left of the game. F3 switches it while playing.", \
+      "Bilder pro Sekunde und die Arbeit des Renderers oben links im Spiel. F3 schaltet beim Spielen um.") \
     X(T_UPDATES, "Updates", "Updates") \
     X(T_UPDATES_HINT, \
       "Checks GitHub at every start. Nightly gets every change right away.", \

@@ -18,7 +18,7 @@
 
 const char version_project[] = "The Found Expedition Recompilation Project";
 
-static const char *renderer_name(const char *driver)
+const char *version_renderer_name(const char *driver)
 {
     if (!driver)
         return NULL;
@@ -33,7 +33,7 @@ static const char *renderer_name(const char *driver)
 
 void version_credit_lines(const char *renderer, char *first, char *second, size_t size)
 {
-    const char *shown = renderer_name(renderer);
+    const char *shown = version_renderer_name(renderer);
     int year = 0, month = 0, day = 0, hour = 0, minute = 0;
 
     sscanf(FE_BUILT, "%d-%d-%d %d:%d", &year, &month, &day, &hour, &minute);
@@ -60,7 +60,7 @@ long long version_committed(void)
 
 void version_build_line(const char *renderer, char *out, size_t size)
 {
-    const char *shown = renderer_name(renderer);
+    const char *shown = version_renderer_name(renderer);
 
     SDL_snprintf(out, size, "%s %s%s%s%s%s - Build: %s - %s UTC", SDL_GetPlatform(), ARCH,
                  disc ? " - " : "", disc ? disc->title : "", shown ? " - " : "", shown ? shown : "", FE_SHOWN, FE_BUILT);

@@ -21,6 +21,14 @@ typedef enum {
     MOMENT_SHOWN                /* the window gives it to the screen */
 } Moment;
 
+/* What the renderer did in the last whole second, for the frame rate's lines. */
+typedef struct {
+    uint32_t frames;
+    uint64_t spent[TIMES];      /* ns */
+    uint32_t count[TIMES];
+} TimingSecond;
+void timing_last_second(TimingSecond *second);
+
 void timing_moment(Moment what, uint64_t start);
 uint64_t timing_start(void);
 void timing_end(TimeOf what, uint64_t start);

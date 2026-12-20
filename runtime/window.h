@@ -7,6 +7,13 @@
  * process. Call after gpu_start(). */
 int window_run(int (*game)(void), int visible);
 
+/* What the frame rate's lines tell of the picture, on any thread. */
+typedef struct {
+    int width, height;          /* of the frame as the renderer drew it */
+    float refresh;              /* of the screen the window is on, 0 when unknown */
+} WindowNumbers;
+void window_numbers(WindowNumbers *numbers);
+
 /* Ends the program at once, on any thread. */
 void window_close_game(void);
 

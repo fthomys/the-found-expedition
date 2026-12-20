@@ -20,6 +20,7 @@ static SDL_Window *window;
 static Uint32 frame_event, end_event;
 static SDL_AtomicInt frame_waiting;
 static int frames;
+static SDL_AtomicInt frame_width, frame_height, refresh_hundredths;
 
 /* The key table is indexed by Windows key codes on every system. */
 static int key_code(SDL_Keycode key)
@@ -202,6 +203,10 @@ static void show_frame(void)
     const uint64_t start = timing_start();
 
     frames += gpu_take_frame(&frame);
+    if (frame.texture) {
+        SDL_SetAtomicInt(&frame_width, (int)frame.width);
+        SDL_SetAtomicInt(&frame_height, (int)frame.height);
+    }
     if (!window || !frame.texture)
         return;
     commands = SDL_AcquireGPUCommandBuffer(gpu_device());
@@ -247,14 +252,24 @@ void xbox_FramebufferWindowSetTitle(const uint16_t *name, int length) { (void)na
 void xbox_FramebufferWindowFrameStats(uint32_t draws) { (void)draws; }
 #endif
 
+void window_numbers(WindowNumbers *numbers)
+{
+    numbers->width = SDL_GetAtomicInt(&frame_width);
+    numbers->height = SDL_GetAtomicInt(&frame_height);
+    numbers->refresh = (float)SDL_GetAtomicInt(&refresh_hundredths) / 100.0f;
+}
+
 static void show_rate(void)
 {
     static Uint64 since;
     Uint64 now = SDL_GetTicks();
+    const SDL_DisplayMode *mode;
     char title[80];
 
     if (!window || now - since < 1000)
         return;
+    mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
+    SDL_SetAtomicInt(&refresh_hundredths, mode ? (int)(mode->refresh_rate * 100.0f + 0.5f) : 0);
     SDL_snprintf(title, sizeof title, "The Found Expedition - %.0f fps",
                  frames * 1000.0 / (double)(now - since));
     SDL_SetWindowTitle(window, title);
@@ -307,6 +322,11 @@ static void handle(const SDL_Event *event)
             || (event->key.key == SDLK_RETURN && event->key.mod & SDL_KMOD_ALT)) {
             if (!event->key.repeat)
                 switch_display();
+            break;
+        }
+        if (event->key.key == SDLK_F3) {
+            if (!event->key.repeat)
+                setting_change(SETTING_SHOW_FRAME_RATE, !setting(SETTING_SHOW_FRAME_RATE));
             break;
         }
         if (event->key.key == SDLK_F10 && !event->key.repeat)

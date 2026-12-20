@@ -110,11 +110,11 @@ hook that is gone.
 | `imports.c` | the kernel functions we answer instead of the toolkit |
 | `files.c` | lets other programs read a file the game opened for itself alone |
 | `d3d.c` | tells the GPU where to report its progress |
-| `window.c` | the window and its keyboard; shows the renderer's pictures |
+| `window.c` | the window and its keyboard (F3 the frame rate, F10 the picture of 2004, F11 the full screen); shows the renderer's pictures |
 | `startup.c` | the quick start, past the legal notice, the logos and the film before the title |
 | `game_text.c` | lines written by the game's own font code, in the light colour of its title screen, for the two below |
 | `credit.c` | the project's name and the build line under the title and the main menu |
-| `frame_rate.c` | the frames a second at the top left while `show-frame-rate` is on, with the mean and the longest frame time of the last second; only in frames that go to the screen ([game-notes.md](game-notes.md#drawing-a-frame)) |
+| `frame_rate.c` | lines at the top left while `show-frame-rate` is on: the frames a second with the mean and the longest frame time, the picture (interface, size, smooth edges, sharp textures, the game's and the screen's rate), and the renderer's draws, time, waiting and new shaders, pipelines and textures of the last second; only in frames that go to the screen ([game-notes.md](game-notes.md#drawing-a-frame)) |
 | `menu.c` | "Found Expedition" in the game's options: the pages Picture, Improvements and General in the notebook, which change our settings; "Exit Game"; the menus' ink, solid unless the picture is "As in 2004" |
 | `fixes.c` | fixes to how the game plays ([below](#fixes)) |
 | `widescreen.c` | answers the game's question for the shape of the screen, and keeps its cameras up to date when the window changes |
