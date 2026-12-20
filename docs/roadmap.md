@@ -86,8 +86,8 @@ The first early build:
 - [x] The Windows installer as a page of the notebook: the way on the map grows with
       the installation, and a stamp ends it (`tools/package_art.py`,
       `tools/installer_test.py`)
-- [ ] The Mac disk image as a treasure map, the app dragged onto the cross. The
-      picture is there, the image does not use it yet
+- [x] The Mac disk image as a treasure map, the app dragged onto the cross. Seen in
+      Finder on the CI; nobody has installed from it yet
 - [x] The game on the player's Discord profile: the level, how much is done, for how
       long, with a switch to turn it off. Seen with a stand-in on Windows
       (`tools/discord_test.py`), not yet with Discord itself
