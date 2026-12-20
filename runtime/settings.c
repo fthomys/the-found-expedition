@@ -26,6 +26,7 @@ static Setting settings[SETTINGS] = {
     [SETTING_ANTI_ALIASING] = { "anti-aliasing", 1, 8, 4, 4, { 4 } },
     [SETTING_ANISOTROPY] = { "anisotropy", 1, 16, 16, 16, { 16 } },
     [SETTING_QUICK_START] = { "quick-start", 0, 1, 1, 1, { 1 } },
+    [SETTING_QUICK_TURN] = { "quick-turn", 0, 1, 0, 0, { 0 } },
     [SETTING_LANGUAGE] = { "launcher-language", 0, 2, 0, 0, { 0 } },
     [SETTING_DISC] = { "disc", 0, 3, 0, 0, { 0 } },
     [SETTING_GRAPHICS] = { "graphics", 0, 2, 0, 0, { 0 } },

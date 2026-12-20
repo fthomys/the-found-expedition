@@ -148,6 +148,7 @@ well, which then counts for this run only:
 | `--anti-aliasing N` | 4 | smooth edges with 2, 4 or 8 samples a pixel, leaves and grass included; 1 is off |
 | `--anisotropy N` | 16 | textures stay sharp at an angle, 2 to 16; 1 is off |
 | `--quick-start N` | 1 | straight to the title screen; 0 shows the legal notice, the logos and the film first |
+| `--quick-turn N` | 0 | 1 and Harry turns round at once while he walks or stands |
 | `--graphics N` | 0 | 1 for Vulkan, 2 for Direct3D 12; 0 chooses, Vulkan first. If the chosen one does not work, the other is taken. `--gpu` wins over it |
 
 Any `RECOMP_*` variable of
@@ -238,6 +239,13 @@ python tools/slow_frames.py usa --window --limit 18
 
 Behind the letter are the beginning and the end in milliseconds and the number of
 vertical blanks so far. With an even rhythm every frame is one blank after the last.
+
+`tools/turning.py` reverses the stick while Harry runs and measures how long he needs to
+face the other way and to run there, without and with the fix `quick-turn`:
+
+```
+python tools/turning.py usa
+```
 
 Buttons are pressed with the toolkit's `RECOMP_PAD_SCRIPT`, such as
 `--env "RECOMP_PAD_SCRIPT=6000:start,10000:down"`. The title screen is there two

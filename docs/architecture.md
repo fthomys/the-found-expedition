@@ -113,7 +113,8 @@ hook that is gone.
 | `window.c` | the window and its keyboard; shows the renderer's pictures |
 | `startup.c` | the quick start, past the legal notice, the logos and the film before the title |
 | `credit.c` | the project's name and the build line under the title and the main menu, written by the game's own font code |
-| `menu.c` | "Found Expedition" in the main menu and the pause menu: pages in the notebook that change our settings; "Exit Game"; the menus' ink, solid unless the picture is "As in 2004" |
+| `menu.c` | "Found Expedition" in the main menu and the pause menu: the pages Picture, Improvements and General in the notebook, which change our settings; "Exit Game"; the menus' ink, solid unless the picture is "As in 2004" |
+| `fixes.c` | fixes to how the game plays ([below](#fixes)) |
 | `widescreen.c` | answers the game's question for the shape of the screen, and keeps its cameras up to date when the window changes |
 | `gamepads.c` | controllers through SDL3, in place of the toolkit's XInput and SDL2; off without a window, so that tests do not follow someone else's controller |
 | `sound_device.c` | the sound device through SDL3 on Linux and macOS, where the toolkit's own is SDL2 (patch 0006); Windows uses its XAudio2 |
@@ -140,6 +141,21 @@ All of them are described in
 The program's main thread belongs to the window, as macOS demands. The
 game starts on a thread of its own with a stack of 64 MB, and every further
 guest thread is a thread of the system.
+
+## Fixes
+
+A fix changes how the game plays. It is a hook in `runtime/fixes.c`, the same for every
+disc, and does nothing while its setting is 0, so that the game's own code runs alone. The
+addresses are in `manual_<version>.c`, what is known about the place is in
+[game-notes.md](game-notes.md).
+
+| Fix | Setting | Germany | Europe, USA |
+|---|---|---|---|
+| Harry turns round at once while he walks or stands: from 60 degrees on, his direction and his velocity follow the stick without the delay of the original | `quick-turn` | 0x0009AA10, 0x0009C900 | 0x0009A9B0, 0x0009C8A0 |
+
+A new one also needs a row in `settings.c`, in `fixes_options()` of the launcher with its
+texts, and in `choices[]` of `menu.c` on the page Improvements. Its hook makes players
+prepare their disc again once.
 
 ## Saved games
 

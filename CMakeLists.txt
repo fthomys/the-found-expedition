@@ -46,6 +46,7 @@ set(RUNTIME_SOURCES
     runtime/disc.c
     runtime/discord.c
     runtime/files.c
+    runtime/fixes.c
     runtime/gamepads.c
     runtime/guest_threads.c
     runtime/icon.c

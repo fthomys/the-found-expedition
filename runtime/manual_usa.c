@@ -3,6 +3,7 @@
 #include "d3d.h"
 #include "disc.h"
 #include "disc_constants.h"
+#include "fixes.h"
 #include "gpu/timing.h"
 #include "library_host.h"
 #include "manual.h"
@@ -86,6 +87,8 @@ static const DiscHook hooks[] = {
     HOOK_ENTER(0x0006C1A0, startup_title),
     HOOK_REPLACE(0x0006C860, draw_title),
     HOOK_REPLACE(0x00107060, write_save),
+    HOOK_ENTER(0x0009A9B0, fix_quick_turn),
+    HOOK_ENTER(0x0009C8A0, fix_quick_turn),
 };
 
 const Disc disc_usa = {

@@ -271,6 +271,31 @@ its movement by the time a frame took: 746 instructions read it from
 Above 50 or 60 frames a second the game would therefore run too fast.
 Whether Havok takes the same time or steps on its own is not known.
 
+## Harry
+
+What he does is one of 100 states. Their table starts at 0x00453D60 on the American disc,
+48 bytes each: number, name, animation, and at +0x10 the function that runs in every frame.
+
+| State | Every frame | Europe, USA | What |
+|---|---|---|---|
+| 0x08 `walkrun` | 0x0009DA20 | 0x0009D9C0 | walking and running; 0x0009AA10 (0x0009A9B0) does the work |
+| 0x0C `quickturn` | | | never used, its function is empty |
+| 0x24 `idleturn` | 0x0009C900 | 0x0009C8A0 | turns on the spot before he starts walking |
+
+| In his object | What |
+|---|---|
+| +0x330, +0x334 | velocity |
+| +0x33C, +0x340 | the direction he faces, and the one he shall face, in radians |
+| +0x344 | speed |
+| +0x3DC | state, 16 bits |
+| +0x440, +0x44C | the camera's directions to its side and backwards, x and y |
+| +0xB80, +0xB84 | the stick, forwards and sideways |
+
+He does not turn at once, because two values follow the stick with a delay: the direction
+with 12 a second (0x00084710, Europe and USA 0x000846B0) and the velocity with 4 a second.
+From full speed he slides on for about a quarter of a second. `_quickTurnScale` is read from
+his values but used nowhere.
+
 ## Scripts
 
 The levels run on scripts (3,584 of them in `scripts.arc`). 953 functions
