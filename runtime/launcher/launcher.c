@@ -1,0 +1,693 @@
+#include "launcher.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <SDL3/SDL.h>
+
+#include "../disc.h"
+#include "../library_host.h"
+#include "../settings.h"
+#include "../version.h"
+#include "texts.h"
+#include "ui.h"
+
+#define DISCORD "https://discord.gg/wuhdSvaYra"
+
+typedef enum { PAGE_WELCOME, PAGE_MAIN, PAGE_PREPARE, PAGE_ERROR } Page;
+
+static const char *const texts[2][T_COUNT] = {
+#define ENGLISH(id, english, german) english,
+#define GERMAN(id, english, german) german,
+    { LAUNCHER_TEXTS(ENGLISH) },
+    { LAUNCHER_TEXTS(GERMAN) },
+};
+static const LauncherText disc_names[3] = { T_GERMANY, T_EUROPE, T_USA };
+
+static Page page;
+static int german;
+static char home_dir[1024], user_dir[1024], tools[1100], python[1100];
+static bool installed[3];
+static int chosen = -1;
+static struct {
+    LauncherText text;
+    int code;
+    const char *log;
+} failure;
+
+/* A program of ours that runs in the background, and the log its output goes to. */
+typedef struct {
+    SDL_Process *process;
+    SDL_IOStream *output;
+    FILE *log;
+    char line[2048];
+    size_t length;
+} Child;
+
+static Child preparing, game;
+static struct {
+    LauncherText step;
+    float done;
+    int seconds;
+    int disc;
+    char error[32];
+    bool finished, cancelled;
+} progress;
+
+/* The dialog may answer on a thread of its own. */
+static SDL_Mutex *answer_lock;
+static char answer[2048];
+static bool answered;
+
+static const char *tr(LauncherText text)
+{
+    return texts[german][text];
+}
+
+static const char *path_in(const char *folder, const char *name)
+{
+    static char path[1200];
+
+    SDL_snprintf(path, sizeof path, "%s/%s", folder, name);
+    return path;
+}
+
+static bool exists(const char *path)
+{
+    return SDL_GetPathInfo(path, NULL);
+}
+
+static void choose_language(void)
+{
+    SDL_Locale **locales;
+
+    german = setting(SETTING_LANGUAGE) == 2;
+    if (setting(SETTING_LANGUAGE))
+        return;
+    locales = SDL_GetPreferredLocales(NULL);
+    german = locales && locales[0] && !strcmp(locales[0]->language, "de");
+    SDL_free(locales);
+}
+
+static const char *library_of(int disc_index)
+{
+    static char path[1200];
+
+    SDL_snprintf(path, sizeof path, "%s/gen/%s/game" LIBRARY_SUFFIX, home_dir, discs[disc_index]->name);
+    return path;
+}
+
+static const char *folder_of(int disc_index)
+{
+    static char path[1200];
+
+    SDL_snprintf(path, sizeof path, "%s/orig/%s", home_dir, discs[disc_index]->name);
+    return path;
+}
+
+static void find_discs(void)
+{
+    const int last = setting(SETTING_DISC) - 1;
+
+    chosen = -1;
+    for (int i = 0; i < 3; i++) {
+        installed[i] = exists(library_of(i)) && exists(path_in(folder_of(i), "default.xbe"));
+        if (installed[i] && (chosen < 0 || i == last))
+            chosen = i;
+    }
+    page = chosen < 0 ? PAGE_WELCOME : PAGE_MAIN;
+}
+
+/* The package has the translator beside the program, a checkout above the build folder. */
+static void find_tools(void)
+{
+    const char *base = SDL_GetBasePath();
+    const char *places[] = { "", "../Resources/", "../../../" };
+
+    tools[0] = 0;
+    for (size_t i = 0; base && i < SDL_arraysize(places); i++) {
+        char path[1100];
+
+        SDL_snprintf(path, sizeof path, "%s%stools/prepare.py", base, places[i]);
+        if (!exists(path))
+            continue;
+        SDL_strlcpy(tools, path, sizeof tools);
+#ifdef _WIN32
+        SDL_snprintf(python, sizeof python, "%s%spython/python.exe", base, places[i]);
+        if (!exists(python))
+            SDL_strlcpy(python, "python", sizeof python);
+#else
+        SDL_snprintf(python, sizeof python, "%s%spython/bin/python3", base, places[i]);
+        if (!exists(python))
+            SDL_snprintf(python, sizeof python, "%s%s.venv/bin/python", base, places[i]);
+        if (!exists(python))
+            SDL_strlcpy(python, "python3", sizeof python);
+#endif
+        return;
+    }
+}
+
+static void fail(LauncherText text, int code, const char *log)
+{
+    failure.text = text;
+    failure.code = code;
+    failure.log = log;
+    page = PAGE_ERROR;
+}
+
+static bool start(Child *child, const char *const *arguments, const char *log_name, bool hidden)
+{
+    SDL_PropertiesID properties = SDL_CreateProperties();
+
+#ifdef _WIN32
+    /* Python is a console program and would open a window. Its exit code is lost with this. */
+    SDL_SetBooleanProperty(properties, SDL_PROP_PROCESS_CREATE_BACKGROUND_BOOLEAN, hidden);
+#else
+    (void)hidden;
+#endif
+    SDL_SetPointerProperty(properties, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, (void *)arguments);
+    SDL_SetNumberProperty(properties, SDL_PROP_PROCESS_CREATE_STDIN_NUMBER, SDL_PROCESS_STDIO_APP);
+    SDL_SetNumberProperty(properties, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_APP);
+    SDL_SetBooleanProperty(properties, SDL_PROP_PROCESS_CREATE_STDERR_TO_STDOUT_BOOLEAN, true);
+    memset(child, 0, sizeof *child);
+    child->process = SDL_CreateProcessWithProperties(properties);
+    SDL_DestroyProperties(properties);
+    child->log = fopen(path_in(user_dir, log_name), "w");
+    if (!child->process) {
+        if (child->log) {
+            fprintf(child->log, "Cannot start %s: %s\n", arguments[0], SDL_GetError());
+            fclose(child->log);
+            child->log = NULL;
+        }
+        return false;
+    }
+    child->output = SDL_GetProcessOutput(child->process);
+    return true;
+}
+
+static void read_output(Child *child, void (*take)(const char *line))
+{
+    char part[4096];
+    size_t size;
+
+    while (child->output && (size = SDL_ReadIO(child->output, part, sizeof part)) > 0) {
+        if (child->log)
+            fwrite(part, 1, size, child->log);
+        for (size_t i = 0; i < size; i++) {
+            if (part[i] == '\n' || part[i] == '\r') {
+                child->line[child->length] = 0;
+                if (take && child->length)
+                    take(child->line);
+                child->length = 0;
+            } else if (child->length + 1 < sizeof child->line) {
+                child->line[child->length++] = part[i];
+            }
+        }
+    }
+    if (child->log)
+        fflush(child->log);
+}
+
+/* True once, when the program has ended. */
+static bool ended(Child *child, void (*take)(const char *line), int *code)
+{
+    if (!child->process)
+        return false;
+    read_output(child, take);
+    if (!SDL_WaitProcess(child->process, false, code))
+        return false;
+    read_output(child, take);
+    SDL_DestroyProcess(child->process);
+    if (child->log)
+        fclose(child->log);
+    memset(child, 0, sizeof *child);
+    return true;
+}
+
+static int disc_index(const char *name)
+{
+    for (int i = 0; i < 3; i++)
+        if (!strcmp(discs[i]->name, name))
+            return i;
+    return -1;
+}
+
+static LauncherText step_text(const char *step)
+{
+    if (!strcmp(step, "read"))
+        return T_READ;
+    if (!strcmp(step, "unpack"))
+        return T_UNPACK;
+    if (!strcmp(step, "recomp") || !strcmp(step, "arrange"))
+        return T_TRANSLATE;
+    return strcmp(step, "compile") ? T_ANALYSE : T_COMPILE;
+}
+
+/* A line of tools/prepare.py. */
+static void take_progress(const char *line)
+{
+    char word[32];
+    float done;
+    int seconds;
+
+    if (sscanf(line, "@progress %f %d", &done, &seconds) == 2) {
+        progress.done = SDL_max(progress.done, done);
+        progress.seconds = seconds;
+    } else if (sscanf(line, "@step %31s", word) == 1) {
+        progress.step = step_text(word);
+    } else if (sscanf(line, "@disc %31s", word) == 1) {
+        progress.disc = disc_index(word);
+    } else if (sscanf(line, "@error %31s", word) == 1) {
+        SDL_strlcpy(progress.error, word, sizeof progress.error);
+    } else if (!strncmp(line, "@done ", 6)) {
+        progress.finished = true;
+    }
+}
+
+/* From a disc image, or once more for a disc that is there when `image` is NULL. */
+static void prepare(const char *image, int disc)
+{
+    const char *arguments[8] = { python, tools };
+    int count = 2;
+
+    memset(&progress, 0, sizeof progress);
+    progress.disc = disc;
+    progress.seconds = -1;
+    progress.step = image ? T_READ : T_ANALYSE;
+    if (image) {
+        arguments[count++] = image;
+    } else {
+        arguments[count++] = "--again";
+        arguments[count++] = discs[disc]->name;
+    }
+    arguments[count++] = "--home";
+    arguments[count++] = home_dir;
+    arguments[count++] = "--watch";
+    if (!tools[0] || !start(&preparing, arguments, "prepare.log", true)) {
+        fail(T_NO_TOOLS, 0, NULL);
+        return;
+    }
+    page = PAGE_PREPARE;
+}
+
+static void play(void)
+{
+    char program[1100], folder[1200], library[1200];
+#ifdef _WIN32
+    const char *suffix = ".exe";
+#else
+    const char *suffix = "";
+#endif
+    const char *arguments[] = { program, "--game", folder, "--library", library, "--user-dir", user_dir, NULL };
+
+    SDL_snprintf(program, sizeof program, "%sthe-found-expedition%s", SDL_GetBasePath(), suffix);
+    SDL_strlcpy(folder, folder_of(chosen), sizeof folder);
+    SDL_strlcpy(library, library_of(chosen), sizeof library);
+    setting_change(SETTING_DISC, chosen + 1);
+    if (start(&game, arguments, "game.log", false))
+        SDL_HideWindow(ui_window());
+    else
+        fail(T_GAME_FAILED, -1, "game.log");
+}
+
+static void follow_children(void)
+{
+    int code;
+
+    if (ended(&preparing, take_progress, &code)) {
+        if (progress.cancelled)
+            find_discs();
+        else if (!strcmp(progress.error, "not-a-disc"))
+            fail(T_NOT_A_DISC, 0, NULL);
+        else if (!strcmp(progress.error, "unknown-disc"))
+            fail(T_UNKNOWN_DISC, 0, NULL);
+        else if (!strcmp(progress.error, "no-space"))
+            fail(T_NO_SPACE, 0, NULL);
+        else if (!progress.finished)
+            fail(T_PREPARE_FAILED, 0, "prepare.log");
+        else {
+            setting_change(SETTING_DISC, progress.disc + 1);
+            find_discs();
+        }
+    }
+    if (ended(&game, NULL, &code)) {
+        /* F11 and the notebook in the game change the same settings. */
+        settings_load(user_dir);
+        if (!SDL_getenv("FE_HIDE_WINDOW")) {
+            SDL_ShowWindow(ui_window());
+            SDL_RaiseWindow(ui_window());
+        }
+        if (code == EXIT_LIBRARY)
+            prepare(NULL, chosen);
+        else if (code)
+            fail(T_GAME_FAILED, code, "game.log");
+    }
+}
+
+static void SDLCALL take_answer(void *data, const char *const *files, int filter)
+{
+    (void)data;
+    (void)filter;
+    if (!files || !files[0])
+        return;
+    SDL_LockMutex(answer_lock);
+    SDL_strlcpy(answer, files[0], sizeof answer);
+    answered = true;
+    SDL_UnlockMutex(answer_lock);
+}
+
+static char script_answer[2048];
+
+static void ask_for_image(void)
+{
+    /* SDL reads them until the dialog answers. */
+    static SDL_DialogFileFilter filters[2];
+    const char *const given[] = { script_answer, NULL };
+
+    if (script_answer[0]) {
+        take_answer(NULL, given, 0);
+        return;
+    }
+    filters[0] = (SDL_DialogFileFilter){ tr(T_IMAGES), "iso;xiso" };
+    filters[1] = (SDL_DialogFileFilter){ tr(T_ALL_FILES), "*" };
+    SDL_ShowOpenFileDialog(take_answer, NULL, ui_window(), filters, 2, NULL, false);
+}
+
+static void follow_dialog(void)
+{
+    char image[sizeof answer];
+    bool ready;
+
+    SDL_LockMutex(answer_lock);
+    ready = answered;
+    answered = false;
+    SDL_strlcpy(image, answer, sizeof image);
+    SDL_UnlockMutex(answer_lock);
+    if (ready && !preparing.process)
+        prepare(image, -1);
+}
+
+static void open_folder(const char *path)
+{
+    char url[1300];
+
+    SDL_CreateDirectory(path);
+    SDL_snprintf(url, sizeof url, "file:///%s", path[0] == '/' ? path + 1 : path);
+    if (!SDL_OpenURL(url))
+        fprintf(stderr, "Cannot open %s: %s\n", path, SDL_GetError());
+}
+
+/* The map on the left page. The red part of the route is how far the player is: nothing
+ * before the first disc, a part while it is prepared, all the way to the cross after. */
+static void draw_map(float done)
+{
+    static const UiPoint coast[] = {
+        { 108, 318 }, { 150, 268 }, { 214, 256 }, { 262, 274 }, { 322, 250 }, { 386, 272 }, { 420, 326 },
+        { 402, 382 }, { 418, 434 }, { 372, 482 }, { 304, 476 }, { 250, 502 }, { 186, 484 }, { 128, 470 },
+        { 104, 420 }, { 122, 372 }, { 108, 318 }
+    };
+    static const UiPoint route[] = {
+        { 140, 446 }, { 178, 420 }, { 170, 372 }, { 214, 340 }, { 268, 366 }, { 298, 418 }, { 350, 404 }, { 366, 338 }
+    };
+    static const UiPoint peaks[][3] = {
+        { { 206, 316 }, { 226, 280 }, { 248, 316 } }, { { 236, 300 }, { 252, 274 }, { 276, 314 } },
+        { { 268, 322 }, { 290, 288 }, { 314, 324 } }
+    };
+    static const UiPoint palms[] = { { 152, 330 }, { 226, 440 }, { 252, 452 }, { 384, 440 }, { 138, 404 } };
+    static const UiPoint waves[] = { { 96, 516 }, { 330, 520 }, { 392, 240 }, { 92, 252 } };
+    const UiPoint at = ui_curve_at(route, SDL_arraysize(route), done);
+
+    ui_curve(coast, SDL_arraysize(coast), 2.4f, INK, false, 1);
+    for (size_t i = 0; i < SDL_arraysize(peaks); i++) {
+        const UiPoint *p = peaks[i];
+
+        ui_line(p[0].x, p[0].y, p[1].x, p[1].y, 2, INK);
+        ui_line(p[1].x, p[1].y, p[2].x, p[2].y, 2, INK);
+        for (int k = 1; k < 4; k++)
+            ui_line(p[1].x + 5.0f * k, p[1].y + 8.0f * k, p[1].x + 1.5f * k, p[1].y + 11.0f * k, 1, INK_PENCIL);
+    }
+    for (size_t i = 0; i < SDL_arraysize(palms); i++) {
+        const float x = palms[i].x, y = palms[i].y;
+
+        ui_curve((UiPoint[]){ { x, y }, { x + 2, y - 12 }, { x + 6, y - 24 } }, 3, 2, INK, false, 1);
+        for (int k = -2; k <= 2; k++)
+            ui_curve((UiPoint[]){ { x + 6, y - 24 }, { x + 6 + 6.0f * k, y - 31 + 1.5f * abs(k) },
+                                  { x + 6 + 10.0f * k, y - 22 - 4.0f * (2 - abs(k)) } }, 3, 1.6f, INK, false, 1);
+    }
+    for (size_t i = 0; i < SDL_arraysize(waves); i++) {
+        const float x = waves[i].x, y = waves[i].y;
+
+        ui_curve((UiPoint[]){ { x, y }, { x + 8, y - 5 }, { x + 16, y }, { x + 24, y - 5 }, { x + 32, y } }, 5,
+                 1.3f, INK_PENCIL, false, 1);
+    }
+    ui_curve(route, SDL_arraysize(route), 2.2f, INK_PENCIL, true, 1);
+    ui_curve(route, SDL_arraysize(route), 3.6f, INK_RED, true, done);
+    ui_cross(366, 326, 9, 3.6f, INK_RED);
+    if (done > 0 && done < 1)
+        ui_ring(at.x, at.y, 7, 7, 2.4f, INK_RED);
+}
+
+static void draw_left_page(float done)
+{
+    char build[160];
+
+    ui_text(FONT_TITLE, LEFT_X, PAGE_TOP - 14, INK, "The Found");
+    ui_text(FONT_TITLE, LEFT_X, PAGE_TOP + 40, INK, "Expedition");
+    ui_line(LEFT_X, PAGE_TOP + 104, LEFT_X + 238, PAGE_TOP + 101, 2.4f, INK);
+    draw_map(done);
+    version_short_line(build, sizeof build);
+    ui_text(FONT_SMALL, LEFT_X, PAGE_BOTTOM - 8, INK_PENCIL, build);
+}
+
+static void draw_welcome(bool *quit)
+{
+    float y = PAGE_TOP - 8;
+
+    draw_left_page(0);
+    ui_text(FONT_HEAD, RIGHT_X, y, INK, tr(T_WELCOME));
+    y += 58;
+    y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, tr(T_WELCOME_TEXT)) + 14;
+    y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK_PENCIL, tr(T_WELCOME_TIME)) + 26;
+    if (ui_entry(FONT_HEAD, RIGHT_X, y, tr(T_CHOOSE)))
+        ask_for_image();
+    ui_line(RIGHT_X - 2, y + 45, RIGHT_X + ui_text_width(FONT_HEAD, tr(T_CHOOSE)) + 4, y + 44, 2.6f, INK_RED);
+    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 46, tr(T_LANGUAGE))) {
+        setting_change(SETTING_LANGUAGE, german ? 1 : 2);
+        choose_language();
+    }
+    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_QUIT)) || ui_key(SDLK_ESCAPE))
+        *quit = true;
+}
+
+static void draw_main(bool *quit)
+{
+    float y = PAGE_TOP - 8;
+
+    draw_left_page(1);
+    ui_text(FONT_HEAD, RIGHT_X, y, INK, tr(T_DISCS));
+    y += 52;
+    for (int i = 0; i < 3; i++)
+        if (installed[i]) {
+            if (ui_choice(RIGHT_X, y, tr(disc_names[i]), i == chosen)) {
+                chosen = i;
+                setting_change(SETTING_DISC, i + 1);
+            }
+            y += 38;
+        }
+    if (!(installed[0] && installed[1] && installed[2]) && ui_entry(FONT_TEXT, RIGHT_X + 32, y + 2, tr(T_ADD)))
+        ask_for_image();
+
+    if (ui_entry(FONT_PLAY, RIGHT_X, 282, tr(T_PLAY)) || ui_key(SDLK_RETURN))
+        play();
+
+    y = 382;
+    if (ui_entry(FONT_TEXT, RIGHT_X, y, tr(setting(SETTING_FULLSCREEN) ? T_FULLSCREEN : T_WINDOW)))
+        setting_change(SETTING_FULLSCREEN, !setting(SETTING_FULLSCREEN));
+    if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_SAVES)))
+        open_folder(path_in(user_dir, "UDATA"));
+    if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_DISCORD)) && !SDL_OpenURL(DISCORD))
+        fprintf(stderr, "Cannot open %s: %s\n", DISCORD, SDL_GetError());
+    if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_LANGUAGE))) {
+        setting_change(SETTING_LANGUAGE, german ? 1 : 2);
+        choose_language();
+    }
+    if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_QUIT)) || ui_key(SDLK_ESCAPE))
+        *quit = true;
+}
+
+static void draw_prepare(void)
+{
+    float y = PAGE_TOP - 8;
+    char left[96] = "";
+
+    draw_left_page(progress.done);
+    ui_text(FONT_HEAD, RIGHT_X, y, INK, tr(T_PREPARING));
+    y += 52;
+    if (progress.disc >= 0)
+        ui_text(FONT_ENTRY, RIGHT_X, y, INK, tr(disc_names[progress.disc]));
+    y += 62;
+    ui_text(FONT_ENTRY, RIGHT_X, y, INK_RED, tr(progress.step));
+    y += 40;
+    if (progress.seconds >= 90)
+        SDL_snprintf(left, sizeof left, tr(T_MINUTES), (progress.seconds + 30) / 60);
+    else if (progress.seconds >= 0)
+        SDL_strlcpy(left, tr(progress.seconds >= 45 ? T_MINUTE : T_SECONDS), sizeof left);
+    ui_text(FONT_TEXT, RIGHT_X, y, INK, left);
+    y += 62;
+    ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK_PENCIL, tr(T_ONCE));
+    ui_disabled(progress.cancelled);
+    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_CANCEL)) || (ui_key(SDLK_ESCAPE) && !progress.cancelled)) {
+        progress.cancelled = true;
+        /* It ends by itself, with all it started. */
+        if (preparing.process)
+            SDL_CloseIO(SDL_GetProcessInput(preparing.process));
+    }
+    ui_disabled(false);
+}
+
+static void draw_error(void)
+{
+    char text[512];
+    float y = PAGE_TOP - 8;
+
+    draw_left_page(chosen < 0 ? 0.0f : 1.0f);
+    ui_text(FONT_HEAD, RIGHT_X, y, INK, tr(T_FAILED));
+    y += 58;
+    SDL_snprintf(text, sizeof text, tr(failure.text), failure.code);
+    y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, text) + 26;
+    if (failure.text == T_NOT_A_DISC || failure.text == T_UNKNOWN_DISC) {
+        if (ui_entry(FONT_ENTRY, RIGHT_X, y, tr(T_CHOOSE)))
+            ask_for_image();
+    } else if (failure.log && ui_entry(FONT_ENTRY, RIGHT_X, y, tr(T_OPEN_LOG))) {
+        char url[1300];
+        const char *log = path_in(user_dir, failure.log);
+
+        SDL_snprintf(url, sizeof url, "file:///%s", log[0] == '/' ? log + 1 : log);
+        SDL_OpenURL(url);
+    }
+    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_BACK)) || ui_key(SDLK_ESCAPE))
+        find_discs();
+}
+
+static void draw(bool *quit)
+{
+    static Page before = PAGE_WELCOME;
+
+    if (page != before)
+        ui_new_page();
+    before = page;
+    ui_begin();
+    switch (page) {
+    case PAGE_WELCOME: draw_welcome(quit); break;
+    case PAGE_MAIN: draw_main(quit); break;
+    case PAGE_PREPARE: draw_prepare(); break;
+    case PAGE_ERROR: draw_error(); break;
+    }
+}
+
+/* For tests, FE_LAUNCHER_SCRIPT names a file with one step a line: "wait 500", "click 560 310",
+ * "key Tab", "shot page.bmp", "answer disc.iso" for the next dialog, "until main", "quit". */
+static struct {
+    char *text, *next;
+    Uint64 ready;
+} script;
+
+static void load_script(void)
+{
+    const char *path = SDL_getenv("FE_LAUNCHER_SCRIPT");
+
+    if (path && !(script.text = script.next = SDL_LoadFile(path, NULL)))
+        fprintf(stderr, "Cannot read %s: %s\n", path, SDL_GetError());
+}
+
+static bool run_script(bool *quit)
+{
+    static const char *const pages[] = { "welcome", "main", "prepare", "error" };
+    const char *now = game.process ? "game" : pages[page];
+    char line[2100], word[32] = "", rest[2048] = "";
+    size_t length;
+
+    if (!script.next || !*script.next || SDL_GetTicks() < script.ready)
+        return false;
+    length = strcspn(script.next, "\r\n");
+    SDL_snprintf(line, sizeof line, "%.*s", (int)length, script.next);
+    sscanf(line, "%31s %2047[^\n]", word, rest);
+    if (!strcmp(word, "until") && strcmp(rest, now))
+        return false;
+    script.next += length + strspn(script.next + length, "\r\n");
+    if (!strcmp(word, "wait"))
+        script.ready = SDL_GetTicks() + (Uint64)atoi(rest);
+    else if (!strcmp(word, "shot"))
+        ui_shot(rest);
+    else if (!strcmp(word, "answer"))
+        SDL_strlcpy(script_answer, rest, sizeof script_answer);
+    else if (!strcmp(word, "quit"))
+        *quit = true;
+    else if (!strcmp(word, "key")) {
+        SDL_Event event = { .type = SDL_EVENT_KEY_DOWN };
+
+        event.key.key = SDL_GetKeyFromName(rest);
+        ui_event(&event);
+    } else if (!strcmp(word, "click")) {
+        float x = 0, y = 0;
+
+        sscanf(rest, "%f %f", &x, &y);
+        ui_click(x, y);
+    }
+    printf("script: %s, on page %s\n", line, now);
+    fflush(stdout);
+    return true;
+}
+
+int launcher_run(const char *home, const char *user)
+{
+    bool quit = false, again = true;
+
+    SDL_strlcpy(home_dir, home, sizeof home_dir);
+    SDL_strlcpy(user_dir, user, sizeof user_dir);
+    settings_load(user_dir);
+    SDL_CreateDirectory(home_dir);
+    answer_lock = SDL_CreateMutex();
+    if (!ui_open("The Found Expedition")) {
+        fprintf(stderr, "Cannot open the launcher: %s\n", SDL_GetError());
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "The Found Expedition", SDL_GetError(), NULL);
+        return 1;
+    }
+    choose_language();
+    find_tools();
+    find_discs();
+    load_script();
+
+    while (!quit) {
+        const bool busy = preparing.process || game.process || script.next;
+        SDL_Event event;
+
+        if (SDL_WaitEventTimeout(&event, again ? 0 : busy ? 60 : 500)) {
+            do {
+                if ((event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
+                    && !game.process)
+                    quit = true;
+                ui_event(&event);
+            } while (SDL_PollEvent(&event));
+        }
+        follow_dialog();
+        follow_children();
+        again = run_script(&quit);
+        if (game.process)
+            continue;
+        draw(&quit);
+        again |= ui_end();
+    }
+
+    if (preparing.process)
+        SDL_CloseIO(SDL_GetProcessInput(preparing.process));
+    for (int i = 0; i < 100 && preparing.process; i++) {
+        int code;
+
+        ended(&preparing, NULL, &code);
+        SDL_Delay(50);
+    }
+    ui_close();
+    return 0;
+}

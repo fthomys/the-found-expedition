@@ -13,6 +13,8 @@ typedef enum {
     SETTING_ANTI_ALIASING,      /* samples a pixel */
     SETTING_ANISOTROPY,
     SETTING_QUICK_START,        /* no legal notice, logos and film before the title */
+    SETTING_LANGUAGE,           /* of the launcher. 0: the system's, 1: English, 2: German */
+    SETTING_DISC,               /* played last. 0: none yet, then as in discs[] */
     SETTINGS
 } SettingId;
 

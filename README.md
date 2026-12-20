@@ -40,7 +40,8 @@ make run
 ```
 
 Several versions can lie side by side in `orig/`; `make run GAME=usa`
-picks one.
+picks one. `make launcher` opens the launcher instead, which takes a disc image
+from anywhere and does the rest by itself.
 
 ## Documentation
 

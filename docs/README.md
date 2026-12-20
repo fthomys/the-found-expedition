@@ -2,6 +2,7 @@
 
 | Page | For |
 |---|---|
+| [launcher.md](launcher.md) | The window that comes first: its pages, preparing a disc, testing it |
 | [architecture.md](architecture.md) | How translator, runtime and toolkit fit together |
 | [development.md](development.md) | Setup, building, running, finding out why it stopped |
 | [coverage.md](coverage.md) | How much of the game is translated, and what is not |

@@ -88,6 +88,8 @@ def write_licenses(folder, build):
         "SDL3.txt": dependency(build, "sdl3") / "LICENSE.txt",
         "glslang.txt": dependency(build, "glslang") / "LICENSE.txt",
         "SPIRV-Cross.txt": dependency(build, "spirv_cross") / "LICENSE",
+        "Patrick-Hand.txt": ROOT / "third_party" / "fonts" / "hand-OFL.txt",
+        "IM-Fell-English.txt": ROOT / "third_party" / "fonts" / "title-OFL.txt",
     }
     if system() != "windows":
         copies["OpenSSL.txt"] = openssl_license()

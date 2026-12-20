@@ -2,8 +2,9 @@
 #define FOUND_EXPEDITION_OPTIONS_H
 
 typedef struct {
-    char game_dir[1024];
+    char game_dir[1024];        /* empty: open the launcher */
     char library[1024];
+    char home_dir[1024];
     char user_dir[1024];
     char gpu[16];
     int software;

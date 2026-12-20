@@ -29,10 +29,10 @@ from pathlib import Path
 
 # Seconds on the computer it was measured on, only to share out the bar; how fast this
 # one is shows after the first steps.
-USUAL = {"read": 1, "unpack": 10, "parse": 1, "disasm": 158, "func_id": 6, "abi": 5, "recomp": 96,
-         "arrange": 8, "compile": 100}
-# The unpacked disc, the translation and the compiled code, with some air.
-SPACE_NEEDED = 4 << 30
+USUAL = {"read": 3, "unpack": 2, "parse": 1, "disasm": 163, "func_id": 6, "abi": 4, "recomp": 99,
+         "arrange": 4, "compile": 40}
+# The unpacked disc, the translation and the compiled code take 1.5 GB.
+SPACE_NEEDED = 2 << 30
 
 
 def say(kind, *words):
@@ -157,6 +157,9 @@ def prepare(args, progress):
     import recompile
 
     version = args.again or unpack(args.image, progress)
+    if args.again:
+        # Asked for because it does not work: not even a library that looks up to date stays.
+        library.library_path(version).unlink(missing_ok=True)
     recompile.recompile(version, None, progress)
     counts = [0, 1]
     progress.begin("compile", lambda: counts[0] / counts[1])

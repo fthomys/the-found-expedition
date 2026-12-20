@@ -7,15 +7,8 @@
 #include <SDL3/SDL_filesystem.h>
 
 #include "disc.h"
+#include "library_host.h"
 #include "settings.h"
-
-#if defined(_WIN32)
-#define LIBRARY_SUFFIX ".dll"
-#elif defined(__APPLE__)
-#define LIBRARY_SUFFIX ".dylib"
-#else
-#define LIBRARY_SUFFIX ".so"
-#endif
 
 static void set_default(const char *name, const char *value)
 {
@@ -65,7 +58,9 @@ static void use_default_user_dir(Options *o)
 static void usage(const char *program)
 {
     printf("Usage: %s [options]\n\n"
-           "  --game DIR       unpacked disc, the folder with default.xbe; the first in orig/ when left out\n"
+           "Without --game the launcher opens.\n\n"
+           "  --home DIR       the launcher's discs and translated code (the folder of --user-dir)\n"
+           "  --game DIR       unpacked disc, the folder with default.xbe\n"
            "  --library FILE   the translated code of that disc (gen/<version>/game" LIBRARY_SUFFIX ")\n"
            "  --user-dir DIR   saved games and cache\n"
            "  --headless       no window\n"
@@ -168,6 +163,9 @@ int options_parse(Options *o, int argc, char **argv)
         } else if (value && !strcmp(arg, "--game")) {
             snprintf(o->game_dir, sizeof o->game_dir, "%s", value);
             i++;
+        } else if (value && !strcmp(arg, "--home")) {
+            snprintf(o->home_dir, sizeof o->home_dir, "%s", value);
+            i++;
         } else if (value && !strcmp(arg, "--library")) {
             snprintf(o->library, sizeof o->library, "%s", value);
             i++;
@@ -195,6 +193,11 @@ int options_parse(Options *o, int argc, char **argv)
     }
     if (!o->user_dir[0])
         use_default_user_dir(o);
-    apply_runtime_defaults(o);
+    if (!o->home_dir[0])
+        snprintf(o->home_dir, sizeof o->home_dir, "%s", o->user_dir);
+    /* The game gets these from the launcher's environment otherwise, where they would
+     * look like the player's own. */
+    if (o->game_dir[0])
+        apply_runtime_defaults(o);
     return -1;
 }

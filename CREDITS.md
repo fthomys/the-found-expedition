@@ -14,6 +14,9 @@ player brings their own disc.
 | [glslang](https://github.com/KhronosGroup/glslang) 16.7.0 by the Khronos Group and contributors: compiles shaders while the game runs | downloaded by the build | BSD 3-clause and others, see its `LICENSE.txt` |
 | [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross) 1.4.370 by the Khronos Group and contributors: translates shaders for Direct3D 12 and Metal | downloaded by the build | Apache-2.0 |
 | [Capstone](https://www.capstone-engine.org/), the disassembler of the translator | Python package, not part of the repository | BSD 3-clause |
+| [stb_truetype](https://github.com/nothings/stb) 1.28 by Sean Barrett and contributors: draws the launcher's writing | `third_party/stb/` | public domain or MIT |
+| [Patrick Hand](https://fonts.google.com/specimen/Patrick+Hand) by Patrick Wagesreiter: the launcher's handwriting | `third_party/fonts/hand.ttf` | OFL 1.1 |
+| [IM Fell English](https://fonts.google.com/specimen/IM+Fell+English) by Igino Marini: the launcher's title | `third_party/fonts/title.ttf` | OFL 1.1 |
 
 OpenSSL (Apache-2.0) is linked on Linux and macOS and built into the packages there.
 The Linux AppImage carries the AppImage runtime (MIT); the Windows installer is made
@@ -21,5 +24,5 @@ with Inno Setup.
 
 ## Our own
 
-Everything outside `xboxrecomp/` is licensed GPL-3.0-or-later
+Everything outside `xboxrecomp/` and `third_party/` is licensed GPL-3.0-or-later
 ([LICENSE](LICENSE)).

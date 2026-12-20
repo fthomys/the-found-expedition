@@ -29,7 +29,8 @@ def main():
     problems = [f"{name}: looks like a game file" for name in listed if GAME_FILE.search(name)]
     for name in listed:
         path = ROOT / name
-        if not path.is_file() or name == "LICENSE":
+        # Other people's files stay as they are.
+        if not path.is_file() or name == "LICENSE" or name.startswith("third_party/"):
             continue
         try:
             text = path.read_text(encoding="utf-8")

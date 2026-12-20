@@ -36,6 +36,7 @@ the menu and loads levels; the
 ```
 make                      # translate every disc in orig/ and build
 make GAME=usa             # one version
+make launcher             # only the program, and open its launcher on this checkout
 make JOBS=6               # fewer compilers at once, when memory runs short
 make PRESET=abi-check     # checks stack and registers at every guest call, slow
 make translate            # only the C code, in gen/
@@ -71,8 +72,7 @@ launcher. With `--home DIR` the disc and the code go into another folder:
 python tools/prepare.py "path/to/disc.iso" --home build/runs/home
 ```
 
-The program is the same with and without a disc; started without one, it says so in a
-window. The CI (`.github/workflows/build.yml`) builds it with `build.py --program` on
+The program is the same with and without a disc. The CI (`.github/workflows/build.yml`) builds it with `build.py --program` on
 Linux, Windows and macOS with every push and every night, starts it with `--help`, and
 packs it with `tools/package.py`:
 
@@ -93,9 +93,12 @@ ever goes there.
 make run GAME=germany ARGS="--window-size 3 --anti-aliasing 8"
 ```
 
+Without `--game` the program opens its [launcher](launcher.md).
+
 | Option | Meaning |
 |---|---|
-| `--game DIR` | the unpacked disc, the folder with `default.xbe`; default the first in `orig/` |
+| `--home DIR` | where the launcher keeps discs and translated code; default the folder of `--user-dir` |
+| `--game DIR` | the unpacked disc, the folder with `default.xbe` |
 | `--library FILE` | the translated code of that disc; default `gen/<version>/game.dll` (`.so`, `.dylib`) |
 | `--user-dir DIR` | saved games and cache; default `%LOCALAPPDATA%\The Found Expedition`, `~/Library/Application Support/The Found Expedition` or `~/.local/share/the-found-expedition` |
 | `--headless` | no window |

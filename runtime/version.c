@@ -43,6 +43,11 @@ void version_credit_lines(const char *renderer, char *first, char *second, size_
                  hour, minute);
 }
 
+void version_short_line(char *out, size_t size)
+{
+    SDL_snprintf(out, size, "%s, %s %s", FE_SHOWN, SDL_GetPlatform(), ARCH);
+}
+
 void version_build_line(const char *renderer, char *out, size_t size)
 {
     const char *shown = renderer_name(renderer);

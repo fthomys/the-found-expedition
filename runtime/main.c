@@ -12,6 +12,7 @@
 #include "crash.h"
 #include "disc.h"
 #include "gpu/gpu.h"
+#include "launcher/launcher.h"
 #include "library_host.h"
 #include "ohci.h"
 #include "options.h"
@@ -61,31 +62,15 @@ static int open_disc(const char *folder)
 
     snprintf(path, sizeof path, "%s/default.xbe", folder);
     xbe = read_file(path, &xbe_size);
-    if (!xbe)
+    if (!xbe) {
+        fprintf(stderr, "Cannot read %s.\n", path);
         return 0;
+    }
     sha256_hex(xbe, xbe_size, digest);
     disc = disc_by_sha256(digest);
     if (!disc)
         fprintf(stderr, "%s is of no disc this program knows (sha256 %s).\n", path, digest);
     return disc != NULL;
-}
-
-static int find_disc(void)
-{
-    if (options.game_dir[0]) {
-        if (open_disc(options.game_dir))
-            return 1;
-        if (!xbe)
-            fprintf(stderr, "Cannot read default.xbe in %s.\n", options.game_dir);
-        return 0;
-    }
-    for (int i = 0; i < 3; i++) {
-        snprintf(options.game_dir, sizeof options.game_dir, "orig/%s", discs[i]->name);
-        if (open_disc(options.game_dir))
-            return 1;
-    }
-    options.game_dir[0] = 0;
-    return 0;
 }
 
 static int boot(void)
@@ -99,7 +84,7 @@ static int boot(void)
     }
     g_xbox_mem_offset = xbox_GetMemoryOffset();
     if (!library_start())
-        return 1;
+        return EXIT_LIBRARY;
 
     g_apu_state = mcpx_apu_init_standalone((uint8_t *)xbox_GetMemoryBase());
     if (!g_apu_state)
@@ -144,35 +129,37 @@ static int start_gpu(void)
     return 0;
 }
 
-/* What a package says until the launcher translates the player's disc: started from
- * its icon, a line on the terminal would never be seen. */
-static int without_game(void)
+#ifdef _WIN32
+/* The program has no console of its own, or its window would open behind the launcher.
+ * Started from a terminal it writes there, as long as nobody redirects it. */
+static void use_terminal(void)
 {
-    char build[160], text[640];
+    const HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
 
-    version_build_line(NULL, build, sizeof build);
-    SDL_snprintf(text, sizeof text,
-                 "This early build holds no game.\n\n"
-                 "The launcher that translates your own disc of Pitfall: The Lost Expedition "
-                 "on this computer is still being built. Until then the game runs only from "
-                 "a build of the source code:\nhttps://github.com/fthomys/the-found-expedition"
-                 "\n\n%s", build);
-    fprintf(stderr, "%s\n", text);
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, version_project, text, NULL);
-    return 0;
+    if ((output && output != INVALID_HANDLE_VALUE) || !AttachConsole(ATTACH_PARENT_PROCESS))
+        return;
+    freopen("CONOUT$", "w", stdout);
+    freopen("CONOUT$", "w", stderr);
 }
+#endif
 
 int main(int argc, char **argv)
 {
-    int status = options_parse(&options, argc, argv);
+    int status;
 
+#ifdef _WIN32
+    use_terminal();
+#endif
+    status = options_parse(&options, argc, argv);
     if (status >= 0)
         return status;
-    if (!find_disc())
-        return options.game_dir[0] ? 1 : without_game();
+    if (!options.game_dir[0])
+        return launcher_run(options.home_dir, options.user_dir);
+    if (!open_disc(options.game_dir))
+        return 1;
     options_use_disc(&options);
     if (!library_load(options.library))
-        return 1;
+        return EXIT_LIBRARY;
     setvbuf(stdout, NULL, _IONBF, 0);
     setvbuf(stderr, NULL, _IONBF, 0);
     crash_handler_install();

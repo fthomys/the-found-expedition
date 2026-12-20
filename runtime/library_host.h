@@ -3,6 +3,17 @@
 
 #include <stdint.h>
 
+#if defined(_WIN32)
+#define LIBRARY_SUFFIX ".dll"
+#elif defined(__APPLE__)
+#define LIBRARY_SUFFIX ".dylib"
+#else
+#define LIBRARY_SUFFIX ".so"
+#endif
+
+/* The program ends with this when the library has to be made again. The launcher does so. */
+#define EXIT_LIBRARY 3
+
 /* The program's side of game_library.h. Both return 0 and say why when it fails. */
 int library_load(const char *path);
 /* Once the guest's memory is mapped: hands over our functions and sets the hooks. */

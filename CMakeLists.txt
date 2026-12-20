@@ -72,6 +72,8 @@ set(RUNTIME_SOURCES
     runtime/gpu/vertex_shader.c
     runtime/gpu/vertices.c
     runtime/gpu/wide.c
+    runtime/launcher/launcher.c
+    runtime/launcher/ui.c
 )
 if(NOT WIN32)
     list(APPEND RUNTIME_SOURCES runtime/sound_device.c)
@@ -100,12 +102,23 @@ foreach(version germany europe usa)
 endforeach()
 file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/generated/disc_constants.h" CONTENT "${constants}" @ONLY)
 
+# The launcher's fonts, built in: it has to draw before anything else is there.
+set(fonts "")
+foreach(font hand title)
+    set(file "${CMAKE_CURRENT_SOURCE_DIR}/third_party/fonts/${font}.ttf")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${file}")
+    file(READ "${file}" bytes HEX)
+    string(REGEX REPLACE "(..)" "0x\\1," bytes "${bytes}")
+    string(APPEND fonts "static const unsigned char font_${font}[] = {${bytes}};\n")
+endforeach()
+file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/generated/fonts.h" CONTENT "${fonts}" @ONLY)
+
 # The program holds nothing of the game: it loads a library with the translated code
 # of the player's disc (tools/library.py).
 set(target the-found-expedition)
 add_executable(${target} ${RUNTIME_SOURCES})
 target_include_directories(${target} PRIVATE runtime "${TOOLKIT_DIR}/templates/runtime" ${TOOLKIT_DIR}/include
-    "${CMAKE_BINARY_DIR}/generated")
+    third_party/stb "${CMAKE_BINARY_DIR}/generated")
 add_dependencies(${target} version_info)
 target_link_libraries(${target} PRIVATE xboxrecomp SDL3::SDL3 glslang SPIRV
     glslang-default-resource-limits spirv-cross-c)
@@ -118,5 +131,7 @@ if(MSVC)
     target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
     # /DEBUG: the crash report names functions from the pdb.
     # The stack: guest calls nest host calls, and 1 MB is not enough.
-    target_link_options(${target} PRIVATE /DEBUG /OPT:REF /STACK:67108864)
+    # The subsystem: started with a double click, no console opens (use_terminal in main.c).
+    target_link_options(${target} PRIVATE /DEBUG /OPT:REF /STACK:67108864
+        /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
 endif()

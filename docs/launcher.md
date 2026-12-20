@@ -1,0 +1,84 @@
+# Launcher
+
+Started without `--game`, the program opens its launcher. It takes the
+image of the player's disc, has it prepared on their computer, and starts
+the game. It comes first at every start.
+
+| In the program | Made on the player's computer |
+|---|---|
+| the launcher, its fonts, the runtime | `orig/<version>/`, the unpacked disc |
+| nothing of the game | `gen/<version>/`, the translated code and the game library |
+
+Both folders are in the user folder, next to the saved games, unless
+`--home DIR` names another place. The disc image is not needed any more
+afterwards.
+
+## Pages
+
+The window is an open notebook of 960x620 design pixels, scaled to the
+display. Everything in it is drawn by `runtime/launcher/ui.c`: the paper and
+the desk from noise, lines and rings as strokes of a pen, the writing in two
+fonts that are built in. Nothing comes from the game.
+
+| Page | What it holds |
+|---|---|
+| Welcome | what is needed, and choosing the disc image. Shown while no disc is ready |
+| Discs | the prepared discs with a cross at the chosen one, adding another, Play, window or whole screen, the folder of the saved games, Discord, the language |
+| Preparing | the step, the time left, Cancel |
+| Error | what went wrong in plain words, and the log where it helps |
+
+The map on the left page shows the way to the treasure. Its red part is the
+progress while a disc is prepared.
+
+An entry is chosen with the mouse, or with Tab or the arrow keys and Enter;
+the keyboard draws a ring around it. Escape goes back or quits. Enter starts
+the game on the page with the discs.
+
+The texts are in `runtime/launcher/texts.h`, English and German side by
+side. The window starts in the language of the system; a choice is kept as
+`launcher-language` in `settings.ini`.
+
+## Preparing a disc
+
+The launcher runs `tools/prepare.py` with `--watch` and reads the lines it
+prints ([development.md](development.md#building)). It finds the script beside
+the program, in a Mac app's `Resources`, or in the checkout the program was
+built in.
+
+- Cancel and closing the window close the script's input, and it ends with
+  everything it started. What it had finished is kept, so that the next time
+  goes on from there.
+- A disc counts as ready when its library and its `default.xbe` are there.
+  Both get their names only once they are complete.
+- When the game ends with code 3, its library does not fit the program any
+  more, such as after an update. The launcher then makes it again by itself.
+
+## Starting the game
+
+The game is the same program in a process of its own, with `--game`,
+`--library` and `--user-dir`. The launcher hides while it runs and comes back
+afterwards. A crash cannot take the launcher along, and the page then offers
+the log. `prepare.log` and `game.log` in the user folder hold what the last
+run printed.
+
+## Testing it
+
+`FE_LAUNCHER_SCRIPT` names a file with one step a line:
+
+```
+answer D:/discs/usa.iso
+click 600 330
+until main
+shot build/runs/main.bmp
+quit
+```
+
+| Step | Does |
+|---|---|
+| `wait 500` | waits that many milliseconds |
+| `until main` | waits for a page: `welcome`, `main`, `prepare`, `error`, or `game` while it runs |
+| `click X Y` | a click at design pixels |
+| `key Tab` | a key, by SDL's name for it |
+| `answer FILE` | what the next file dialog answers |
+| `shot FILE` | saves the next frame as a BMP |
+| `quit` | closes the window |

@@ -4,6 +4,8 @@
 #   make             unpack the discs in orig/, translate them to C and build
 #   make run         build and start the game, GAME=usa picks the version and
 #                    ARGS="--window-size 3" passes options on
+#   make launcher    build only the program and open its launcher, with the discs
+#                    that are translated here already
 #   make test        a run without a window for every version, with a report
 #   make translate   only unpack and translate, into gen/
 #   make report      the numbers for docs/coverage.md
@@ -43,7 +45,7 @@ PLAY := $(or $(GAME),$(firstword $(VERSIONS)))
 # The recipes also run in cmd.exe, which has no rm
 REMOVE = $(PYTHON) -c "import shutil, sys; [shutil.rmtree(d, ignore_errors=True) for d in sys.argv[1:]]"
 
-.PHONY: all deps translate run test report check clean clean-gen help
+.PHONY: all deps translate run launcher test report check clean clean-gen help
 
 all: translate
 	$(BOX) $(PYTHON) tools/build.py --preset $(PRESET) $(if $(JOBS),-j $(JOBS)) $(GAME)
@@ -56,6 +58,10 @@ translate:
 
 run: all
 	$(BOX) "build/$(PRESET)/bin/the-found-expedition$(EXE)" --game orig/$(PLAY) $(ARGS)
+
+launcher:
+	$(BOX) $(PYTHON) tools/build.py --program --preset $(PRESET) $(if $(JOBS),-j $(JOBS))
+	$(BOX) "build/$(PRESET)/bin/the-found-expedition$(EXE)" --home . $(ARGS)
 
 test: all
 	$(BOX) $(PYTHON) tools/run.py --preset $(PRESET) --seconds $(SECONDS) $(or $(GAME),$(VERSIONS)) $(ARGS)

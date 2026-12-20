@@ -68,15 +68,17 @@ The first early build, with a plain square as its icon:
       code as a program, ready to run. An update then brings only the program, and
       a new hook compiles two files. Not tried on Linux and macOS yet
 - [ ] A compiler and the translator in the package, so players install nothing else
-- [ ] A launcher that takes the player's disc image, recognises the
-      version and translates it on their machine. It comes first at every start
+- [x] A launcher that takes the player's disc image, recognises the
+      version and translates it on their machine, five and a half minutes on a fast PC. It comes first at every start
       and looks like Harry's notebook, drawn by us: nothing of the game is in the
       download
-- [ ] Choosing between several installed versions. That is the choice of language
+- [x] Choosing between several installed versions. That is the choice of language
       too: each disc has only one
-- [ ] The launcher itself in English and German
-- [ ] A window or the whole screen, the folder of the saved games and the Discord
+- [x] The launcher itself in English and German
+- [x] A window or the whole screen, the folder of the saved games and the Discord
       server in the launcher
+- [ ] A faster translation: it is four and a half minutes of the first start, most of
+      it on one core
 - [ ] The launcher says when there is a newer version and fetches it
 
 Right after it:
