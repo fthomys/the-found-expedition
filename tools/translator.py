@@ -12,6 +12,7 @@ the check needs no game either: it compiles a library of a few lines.
 
 import argparse
 import hashlib
+import json
 import os
 import platform
 import shutil
@@ -23,7 +24,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-from toolkit import PATCHES, STATE, prepare
+from toolkit import PATCHES, STATE, prepare, translator_program
 
 ROOT = Path(__file__).resolve().parent.parent
 DOWNLOADS = ROOT / "build" / "downloads"
@@ -56,6 +57,12 @@ NOT_NEEDED = {"test", "tests", "idlelib", "tkinter", "turtledemo", "ensurepip", 
 
 # Libraries beside clang that neither it nor the linker uses.
 NOT_OF_CLANG = ("liblldb", "libclang.", "libLTO", "libRemarks", "libomp")
+# push ebp; mov ebp, esp; pop ebp; ret, for recomp: a program with nothing else in it.
+SMALL_CODE = bytes.fromhex("558bec5dc3")
+SMALL_PROGRAM = {
+    "base_address": "0x00010000", "image_size": 0x2000, "entry_point": "0x00011000", "kernel_imports": [],
+    "sections": [{"name": ".text", "virtual_addr": "0x00011000", "virtual_size": len(SMALL_CODE),
+                  "raw_addr": "0x00001000", "raw_size": len(SMALL_CODE), "executable": True}]}
 # A library as tools/recompile.py makes one, with the mathematics and a register in it.
 CHECK = {
     "library_info.h": '#define LIBRARY_XBE_SHA256 "check"\n',
@@ -149,8 +156,10 @@ def copy_clang(source, target):
         shutil.copy2(path, target / "LICENSE.txt")
 
 
-def build(folder, python=None, clang=None):
+def build(folder, python=None, clang=None, recomp=None):
     """Make the folder, which must not be there yet."""
+    if not (recomp := recomp or translator_program()):
+        raise SystemExit("recomp is not built: python tools/build.py --program")
     if not (python and clang):
         if system() not in FETCHED:
             raise SystemExit(f"No Python and clang are known for {' '.join(system())}.")
@@ -168,6 +177,8 @@ def build(folder, python=None, clang=None):
     shutil.copytree(ROOT / "runtime" / "library", folder / "runtime" / "library")
     for path in [ROOT / "runtime" / "game_library.h", *(ROOT / "runtime").glob("manual_*.c")]:
         shutil.copy2(path, folder / "runtime" / path.name)
+    (folder / "bin").mkdir()
+    shutil.copy2(recomp, folder / "bin" / recomp.name)
     (folder / "tools").mkdir()
     for name in SCRIPTS:
         shutil.copy2(ROOT / "tools" / name, folder / "tools" / name)
@@ -179,6 +190,17 @@ def build(folder, python=None, clang=None):
                     "unchecked-hash", folder / "python", folder / "tools", folder / "build"], check=True)
 
 
+def check_recomp(recomp, home):
+    (home / "small.xbe").write_bytes(b"XBEH".ljust(0x1000, b"\0") + SMALL_CODE)
+    (home / "small.json").write_text(json.dumps(SMALL_PROGRAM), encoding="utf-8")
+    subprocess.run([recomp, "disasm", home / "small.xbe", "--analysis-json", home / "small.json", "-o", home],
+                   check=True, stdout=subprocess.DEVNULL)
+    found = [(f["start"], f["end"]) for f in json.loads((home / "functions.json").read_text(encoding="utf-8"))]
+    if found != [("0x00011000", "0x00011005")]:
+        raise SystemExit(f"{recomp} finds {found} in a program with one function.")
+    print("recomp finds the function")
+
+
 def check(folder, program):
     """Use what is in the folder as the launcher does, as far as that goes without a game."""
     python = [python_in(folder / "python"), "-X", "utf8", "-B", "-s"]
@@ -186,6 +208,7 @@ def check(folder, program):
         subprocess.run([*python, "-m", f"tools.{module}", "--help"], cwd=folder / "build" / "toolkit", check=True,
                        stdout=subprocess.DEVNULL)
     with tempfile.TemporaryDirectory(prefix="Prüfung ") as home:
+        check_recomp(next((folder / "bin").iterdir()), Path(home))
         source = Path(home) / "gen" / "check" / "src"
         source.mkdir(parents=True)
         for name, text in CHECK.items():

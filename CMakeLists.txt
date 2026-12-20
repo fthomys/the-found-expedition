@@ -158,3 +158,16 @@ if(MSVC)
     target_link_options(${target} PRIVATE /DEBUG /OPT:REF /STACK:67108864
         /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
 endif()
+
+# The translator: takes over from the Python toolkit stage by stage.
+add_executable(recomp recomp/main.c recomp/decode.c recomp/disasm.c recomp/functions.c recomp/image.c recomp/util.c)
+target_link_libraries(recomp PRIVATE capstone)
+if(WIN32)
+    target_sources(recomp PRIVATE packaging/windows/the-found-expedition.manifest)
+endif()
+if(MSVC)
+    target_compile_options(recomp PRIVATE /W4)
+    target_compile_definitions(recomp PRIVATE _CRT_SECURE_NO_WARNINGS)
+else()
+    target_compile_options(recomp PRIVATE -Wall -Wextra)
+endif()

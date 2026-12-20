@@ -119,7 +119,7 @@ def stage(folder, build, version, python, clang):
     program = built_program(build)
     shutil.copy2(program, folder / program.name)
     (folder / "README.txt").write_text(filled("README.txt", VERSION=version), encoding="utf-8")
-    translator.build(folder / "translator", python, clang)
+    translator.build(folder / "translator", python, clang, translator.translator_program(build))
     write_licenses(folder / "licenses", build, folder / "translator")
     translator.check(folder / "translator", folder / program.name)
 

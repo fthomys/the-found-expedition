@@ -85,13 +85,13 @@ builds it with `build.py --program` with every push and every night, starts it w
 | macOS arm64 | the app in a DMG and a zip for macOS 11 or newer, signed only ad hoc. `dmgbuild` makes the DMG; the CI keeps a picture of it as Finder shows it, the artifact `look of the disk image` |
 
 Beside the program lies the folder `translator` with everything that prepares a disc,
-so that a player installs nothing. `tools/translator.py` puts it together: our tools, the
-patched toolkit, a Python with `capstone`, and clang with lld. Python comes from
+so that a player installs nothing. `tools/translator.py` puts it together: our tools,
+`recomp`, the patched toolkit, a Python with `capstone`, and clang with lld. Python comes from
 python-build-standalone and clang from llvm-mingw, both by address and checksum in that
 file; a new version of them is a change there. Nothing is written into the folder later.
 
-There is no disc on the CI. Instead `translator.py --check` starts the toolkit's programs
-with the packed Python, compiles a library of a few lines with the packed clang, and has
+There is no disc on the CI. Instead `translator.py --check` has `recomp` take a program of
+five bytes apart, starts the toolkit's programs with the packed Python, compiles a library of a few lines with the packed clang, and has
 the packed program run it (`--test-library`). To try a package here without downloads:
 
 ```
@@ -197,6 +197,10 @@ such as opening the notebook. It can also read and change the game's memory:
 python tools/walk.py usa a05 shot press:start shot press:down shot
 python tools/walk.py usa a05 peek:46D180:5D58 poke:411464:3FE38E39 wait:2 shot
 ```
+
+`tools/compare_stages.py` runs our translator (`recomp/`) and the toolkit's stage it
+replaces on every disc and compares their files, which have to be the same. It belongs
+to every change in `recomp/` and to every update of the toolkit.
 
 `tools/discord_test.py` checks what the game tells Discord, on all versions at once. It
 stands in for the Discord app on a pipe that `FE_DISCORD` names, so nobody's profile

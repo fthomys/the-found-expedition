@@ -29,6 +29,13 @@ def packed():
     return not SOURCE.is_dir()
 
 
+def translator_program(build=ROOT / "build" / "release"):
+    """Our own translator (recomp/), None where it is not built."""
+    name = "recomp.exe" if sys.platform == "win32" else "recomp"
+    program = (ROOT if packed() else build) / "bin" / name
+    return program if program.exists() else None
+
+
 def commit():
     if packed():
         return (TOOLKIT / STATE).read_text(encoding="utf-8").splitlines()[0]

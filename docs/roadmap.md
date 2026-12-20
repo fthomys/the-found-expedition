@@ -94,7 +94,8 @@ The first early build:
 - [ ] A faster translation: it is four and a half minutes of the first start, most of
       it on one core. The translator becomes a program in C, stage by stage, each one
       checked against the Python toolkit: the same output for all three discs. Players
-      still install nothing extra
+      still install nothing extra. Done: the disassembly, 3.5 seconds instead of 158.
+      Next: writing the C code, about 95 seconds
 - [ ] The launcher says when there is a newer version and fetches it
 
 Right after it:

@@ -19,6 +19,8 @@ set(SPIRV_CROSS_ENABLE_CPP OFF CACHE INTERNAL "")
 set(SPIRV_CROSS_ENABLE_REFLECT OFF CACHE INTERNAL "")
 set(SPIRV_CROSS_ENABLE_UTIL OFF CACHE INTERNAL "")
 set(SPIRV_CROSS_SKIP_INSTALL ON CACHE INTERNAL "")
+set(CAPSTONE_ARCHITECTURE_DEFAULT OFF CACHE INTERNAL "")
+set(CAPSTONE_X86_SUPPORT ON CACHE INTERNAL "")
 
 FetchContent_Declare(SDL3
     URL https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz
@@ -32,7 +34,12 @@ FetchContent_Declare(spirv_cross
     URL https://github.com/KhronosGroup/SPIRV-Cross/archive/refs/tags/vulkan-sdk-1.4.370.0.tar.gz
     URL_HASH SHA256=b18cbcbc564ba21853e2d77956de949157cf70cf50928a7f97a5287e70494093
     EXCLUDE_FROM_ALL SYSTEM)
-if(NOT EXISTS "${FETCHCONTENT_BASE_DIR}/spirv_cross-src")
-    message(STATUS "Downloading SDL3, glslang and SPIRV-Cross, 23 MB")
+# Decodes x86 for recomp/. The same version as in tools/translator.py: both have to read alike.
+FetchContent_Declare(capstone
+    URL https://github.com/capstone-engine/capstone/archive/refs/tags/5.0.7.tar.gz
+    URL_HASH SHA256=6427a724726d161d1e05fb49fff8cd0064f67836c04ffca3c11d6d859e719caa
+    EXCLUDE_FROM_ALL SYSTEM)
+if(NOT EXISTS "${FETCHCONTENT_BASE_DIR}/capstone-src")
+    message(STATUS "Downloading SDL3, glslang, SPIRV-Cross and Capstone, 30 MB")
 endif()
-FetchContent_MakeAvailable(SDL3 glslang spirv_cross)
+FetchContent_MakeAvailable(SDL3 glslang spirv_cross capstone)

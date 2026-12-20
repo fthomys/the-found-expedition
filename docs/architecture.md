@@ -5,7 +5,7 @@ player's machine and compiles it into a library, which a native program loads.
 
 ```
 orig/*.iso -> tools/recompile.py -> gen/<version>/src/*.c -> tools/library.py -> gen/<version>/game.dll
-                (toolkit's tools)                             (clang)              |
+                (recomp/, toolkit's tools)                    (clang)              |
 runtime/, toolkit's src/, SDL3 ------> CMake --------------> the-found-expedition <+
 ```
 
@@ -14,6 +14,7 @@ runtime/, toolkit's src/, SDL3 ------> CMake --------------> the-found-expeditio
 | Folder | What |
 |---|---|
 | `config/` | one file per disc: sha256 of its `default.xbe`, entry point, and addresses the analysis needs to be told (`*.seeds.json`) |
+| `recomp/` | our own translator in C, which takes over from the toolkit's stage by stage ([below](#translating)) |
 | `runtime/` | the program around the game: start, options, window, crash report, overrides |
 | `runtime/gpu/` | the renderer |
 | `runtime/library/` | what a game library has instead of a C library |
@@ -28,17 +29,24 @@ runtime/, toolkit's src/, SDL3 ------> CMake --------------> the-found-expeditio
 ## Translating
 
 `tools/recompile.py` unpacks each disc image into `orig/<version>/`,
-recognises the version by its hash and runs the toolkit's stages for all
-versions side by side:
+recognises the version by its hash and runs these stages for all versions side by
+side:
 
-| Stage | Result in `gen/<version>/analysis/` |
-|---|---|
-| parse | sections, libraries and kernel imports of the XBE |
-| disasm | functions, jump targets and references, from every code section |
-| func_id | which functions are library code or virtual methods |
-| abi | calling convention and parameters of every function |
-| recomp | the C code |
-| arrange | `tools/arrange_code.py` sorts it into `gen/<version>/src/`: one file for every 16 KiB of the program, with declarations of its own, so that a small change compiles only the files it touches. Our hooks go in here |
+| Stage | Made by | Result in `gen/<version>/analysis/` |
+|---|---|---|
+| parse | toolkit | sections, libraries and kernel imports of the XBE |
+| disasm | `recomp/` | functions, jump targets and references, from every code section |
+| func_id | toolkit | which functions are library code or virtual methods |
+| abi | toolkit | calling convention and parameters of every function |
+| recomp | toolkit | the C code |
+| arrange | `tools/arrange_code.py` | sorted into `gen/<version>/src/`: one file for every 16 KiB of the program, with declarations of its own, so that a small change compiles only the files it touches. Our hooks go in here |
+
+`recomp/` is a program of its own with Capstone built in. It reads and writes the
+files of the toolkit's stage it replaces and has to write the same to the last byte,
+which `tools/compare_stages.py` checks. Where it is not built, the toolkit does the
+work. It is fast because it decodes every instruction once and keeps it by its address
+(`decode.c`); `functions.c` has the passes of the toolkit's `functions.py` in the same
+order.
 
 A stage runs again only when its inputs changed: the seeds, the toolkit's
 commit, a patch to its tools, or the list of hooks for the last stage

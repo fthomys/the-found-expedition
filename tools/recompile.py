@@ -25,7 +25,7 @@ from pathlib import Path
 
 from arrange_code import arrange, read_hooks
 from progress import Board
-from toolkit import HOME, PATCHES, commit, prepare
+from toolkit import HOME, PATCHES, commit, packed, prepare, translator_program
 
 ROOT = Path(__file__).resolve().parent.parent
 ORIG = HOME / "orig"
@@ -66,21 +66,41 @@ def identify(xbe, configs):
     raise UnknownDisc(f"{xbe}: unknown default.xbe (sha256 {digest}).\nSupported: {known}")
 
 
-def toolkit(args, log):
-    """Run one toolkit module from inside its patched copy, where its package lives."""
+def run_stage(command, shown, log, **kwargs):
     with open(log, "a", encoding="utf-8", errors="replace") as out:
-        out.write(f"$ python -m {' '.join(map(str, args))}\n")
+        out.write(f"$ {' '.join(map(str, shown))}\n")
         out.flush()
-        # As this one was started: a player's copy ignores other packages and writes nothing.
-        flags = [flag for flag, on in (("-Xutf8", sys.flags.utf8_mode), ("-B", sys.dont_write_bytecode),
-                                       ("-s", sys.flags.no_user_site)) if on]
-        # Unbuffered, because the live lines read this log.
-        result = subprocess.run([sys.executable, *flags, "-m", *map(str, args)], cwd=prepare(),
-                                env={**os.environ, "PYTHONUNBUFFERED": "1"},
-                                stdout=out, stderr=subprocess.STDOUT)
+        result = subprocess.run([str(part) for part in command], stdout=out, stderr=subprocess.STDOUT, **kwargs)
     if result.returncode:
         tail = Path(log).read_text(encoding="utf-8", errors="replace").splitlines()[-15:]
-        raise RuntimeError(f"{args[0]} failed, see {log}\n" + "\n".join(tail))
+        raise RuntimeError(f"{shown[0]} failed, see {log}\n" + "\n".join(tail))
+
+
+def toolkit(args, log):
+    """Run one toolkit module from inside its patched copy, where its package lives."""
+    # As this one was started: a player's copy ignores other packages and writes nothing.
+    flags = [flag for flag, on in (("-Xutf8", sys.flags.utf8_mode), ("-B", sys.dont_write_bytecode),
+                                   ("-s", sys.flags.no_user_site)) if on]
+    # Unbuffered, because the live lines read this log.
+    run_stage([sys.executable, *flags, "-m", *args], args, log, cwd=prepare(),
+              env={**os.environ, "PYTHONUNBUFFERED": "1"})
+
+
+def disasm_arguments(version, work, out):
+    """The same for the toolkit's module and for our program."""
+    seeds = [arg for path in seed_files(version) for arg in ("--seed-functions", path)]
+    return [ORIG / version / "default.xbe", "--analysis-json", work / "default_analysis.json", "-o", out, *seeds]
+
+
+def own_disasm(version, work, out, log):
+    """The first stage that recomp/ took over. Both write the same (tools/compare_stages.py)."""
+    (out / "asm").mkdir(parents=True, exist_ok=True)
+    # With it the toolkit would take our files for its own, whatever the seeds were.
+    (out / ".disasm_cache.json").unlink(missing_ok=True)
+    # 140 MB to read in, which only our tools for development do.
+    listing = [] if packed() else ["--listing"]
+    command = [translator_program(), "disasm", *disasm_arguments(version, work, out), *listing]
+    run_stage(command, ["recomp", *command[1:]], log)
 
 
 def recognise(iso, configs):
@@ -144,11 +164,9 @@ def recompile(version, first_stage, board):
     analysis = work / "default_analysis.json"
     disasm, func_id, abi = work / "disasm", work / "func_id", work / "abi"
 
-    seeds = [arg for path in seed_files(version) for arg in ("--seed-functions", path)]
-
     commands = {
         "parse": ["tools.xbe_parser", xbe, "--json", analysis],
-        "disasm": ["tools.disasm", xbe, "--analysis-json", analysis, "-o", disasm, "-v", *seeds],
+        "disasm": ["tools.disasm", *disasm_arguments(version, work, disasm), "-v"],
         "func_id": ["tools.func_id", xbe, "--functions", disasm / "functions.json",
                     "--strings", disasm / "strings.json", "--xrefs", disasm / "xrefs.json",
                     "-o", func_id, "-v"],
@@ -179,6 +197,8 @@ def recompile(version, first_stage, board):
             shutil.rmtree(work / "code", ignore_errors=True)
         if stage == "arrange":
             arrange(work / "code", out / "src", version)
+        elif stage == "disasm" and translator_program():
+            own_disasm(version, work, disasm, log)
         else:
             toolkit(commands[stage], log)
         done[stage] = keys[stage]
