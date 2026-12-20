@@ -8,6 +8,8 @@ only blur.
     launcher-<size>.png, game-<size>.png    built into the program for its windows
     launcher.ico                            the program in Windows, and the installer
     launcher.icns                           the Mac app
+    discord-notebook.png, discord-compass.png    for the application at Discord, which takes
+                                            them under the names notebook and compass
 
 Needs Pillow and numpy; only for changing the icons, the build reads the files.
 """
@@ -188,6 +190,8 @@ def main():
             write_ico(ASSETS / "launcher.ico", pictures)
             large = [draw(size) for size in (512, 1024)]
             large[-1].save(ASSETS / "launcher.icns", append_images=[*pictures, *large[:-1]])
+    for name, draw in (("notebook", launcher), ("compass", game)):
+        draw(512).save(ASSETS / f"discord-{name}.png", optimize=True)
     for path in sorted(ASSETS.iterdir()):
         print(f"{path.name:20} {path.stat().st_size:8}")
 
