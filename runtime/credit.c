@@ -49,14 +49,14 @@ static void call(uint32_t function, uint32_t object, int count, const uint32_t *
 /* UTF-16 in guest memory, which the game reads only while it draws. */
 static int write_texts(void)
 {
-    char build[LONGEST];
-    const char *lines[LINES] = { version_project, build };
+    char first[LONGEST], second[LONGEST];
+    const char *lines[LINES] = { first, second };
     const uint32_t memory = xbox_HeapAlloc(LINES * 2 * LONGEST + 8, 16);
 
     if (!memory)
         return 0;
-    version_build_line(gpu_device() ? SDL_GetGPUDeviceDriver(gpu_device()) : NULL, build,
-                       sizeof build);
+    version_credit_lines(gpu_device() ? SDL_GetGPUDeviceDriver(gpu_device()) : NULL, first, second,
+                         LONGEST);
     for (int i = 0; i < LINES; i++) {
         const size_t length = SDL_min(strlen(lines[i]), (size_t)LONGEST - 1);
 
