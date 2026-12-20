@@ -366,6 +366,12 @@ static void list_batch(const Nv2aRawBatch *batch, const uint32_t *reg)
             (uint32_t)hash_bytes(batch->program[batch->program_start], 16ull * length, 0),
             REG(SET_DEPTH_TEST_ENABLE), REG(SET_DEPTH_MASK), REG(SET_DEPTH_FUNC),
             REG(SET_BLEND_ENABLE), REG(SET_SURFACE_CLIP_HORIZONTAL), REG(SET_SURFACE_CLIP_VERTICAL));
+    fprintf(batch_list, "  alpha %u %X %02X blend %X %X %X %08X mask %08X stencil %u %X %02X %02X %X %X %X %02X\n",
+            REG(SET_ALPHA_TEST_ENABLE), REG(SET_ALPHA_FUNC), REG(SET_ALPHA_REF), REG(SET_BLEND_FUNC_SFACTOR),
+            REG(SET_BLEND_FUNC_DFACTOR), REG(SET_BLEND_EQUATION), REG(SET_BLEND_COLOR), REG(SET_COLOR_MASK),
+            REG(SET_STENCIL_TEST_ENABLE), REG(SET_STENCIL_FUNC), REG(SET_STENCIL_FUNC_REF),
+            REG(SET_STENCIL_FUNC_MASK), REG(SET_STENCIL_OP_FAIL), REG(SET_STENCIL_OP_ZFAIL),
+            REG(SET_STENCIL_OP_ZPASS), REG(SET_STENCIL_MASK));
     for (int i = 0; i < 2; i++)
         if (pixel_stage_samples(REG(SET_SHADER_STAGE_PROGRAM), i)) {
             Texture texture;
