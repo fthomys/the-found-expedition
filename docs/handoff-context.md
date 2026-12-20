@@ -56,6 +56,9 @@ Not in git, and so not on the other machine:
 | `be2755f` | the game starts after its disc was prepared again |
 | `113992c` | `FE_SLOW_FRAMES` and `tools/slow_frames.py` |
 | `ae6d80f` | the README, shorter, with the details in `docs/` |
+| `122e5ae`, `b891b6c`, `39eeafe` | when each frame comes (`FE_FRAME_TIMES`), the stutters, the frame rate in the log |
+| `04afaf3`, `c931a28` | Harry turns round at once, the three pages of settings |
+| `7f5ebb4` | `tools/levels.py` waits until there is a Harry: jumping to a level while the game changed it by itself crashed one visit in a hundred, with older builds as well |
 
 ## Decided by the owner
 
@@ -66,15 +69,11 @@ Not in git, and so not on the other machine:
 - Harry turning round faster is a fix with a switch, off until a player wants it.
 - The settings have three pages, the same in the launcher and in the notebook: Picture,
   Improvements for the fixes, and General.
-- Shaders made ahead of time are wanted, if they help.
+- The display is a window, borderless or full screen. Borderless is what full screen was
+  before, so a setting of 1 stays as it looked.
+- A release gets its section in `CHANGELOG.md` first, then the push, then the tag.
 - Texts for players are plain: no reassuring extra sentences, no stock phrases.
 - Macs with Intel processors come later.
-
-## Shaders
-
-Here a new shader takes about 3 ms and a new pipeline 0.1 ms, because the driver knows them
-from earlier runs. On a computer that runs the game for the first time that can be much
-more. That needs a measurement with the driver's cache emptied.
 
 ## The fix for turning round
 
