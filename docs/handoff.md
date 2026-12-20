@@ -1,8 +1,9 @@
 # Handoff
 
 Where the work stands on 2026-12-20 and how to go on. The whole list is in the
-[roadmap](roadmap.md), the rules are in [CONTRIBUTING.md](../CONTRIBUTING.md). When
-this page is out of date, replace it.
+[roadmap](roadmap.md), the rules are in [CONTRIBUTING.md](../CONTRIBUTING.md), and what
+one needs to know on another machine is in [handoff-context.md](handoff-context.md).
+When this page is out of date, replace it.
 
 ## Seen working
 
