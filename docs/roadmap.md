@@ -99,7 +99,7 @@ The first early build:
 - [ ] The rest in C too: reading and unpacking the disc, sorting the code, and what
       `tools/prepare.py` does around it. Then no package needs Python, which is 51 MB
 - [x] The launcher says when there is a newer version and fetches it, from the channel
-      the player chose: finished versions, nightly builds, or never
+      the player chose: stable, nightly or off
 
 Right after it:
 

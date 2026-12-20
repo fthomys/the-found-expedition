@@ -67,21 +67,21 @@
       "Dein Discord-Profil zeigt das Level und wie viel du geschafft hast.") \
     X(T_UPDATES, "Updates", "Updates") \
     X(T_UPDATES_HINT, \
-      "Asks GitHub at every start. Nightly gets each change at once.", \
-      "Fragt bei jedem Start auf GitHub nach. Nightly bekommt jede Änderung sofort.") \
-    X(T_FINISHED, "Finished only", "Nur fertige") \
+      "Checks GitHub at every start. Nightly gets every change right away.", \
+      "Sucht bei jedem Start auf GitHub. Nightly bekommt jede Änderung sofort.") \
+    X(T_STABLE, "Stable", "Stabil") \
     X(T_NIGHTLY, "Nightly", "Nightly") \
     X(T_NEW_VERSION, "New version", "Neue Version") \
     X(T_GET_UPDATE, "Get the new version", "Neue Version holen") \
-    X(T_LOADING, "Fetching it", "Wird geholt") \
-    X(T_INSTALLING, "Putting it in place", "Wird eingebaut") \
+    X(T_LOADING, "Downloading", "Wird heruntergeladen") \
+    X(T_INSTALLING, "Installing", "Wird installiert") \
     X(T_MEGABYTES, "%d of %d MB", "%d von %d MB") \
     X(T_STARTS_AGAIN, \
-      "After that The Found Expedition starts again by itself. Your discs and saved games stay.", \
-      "Danach startet The Found Expedition von selbst neu. Deine Discs und Spielstände bleiben.") \
+      "The Found Expedition restarts afterwards. Discs and saved games are kept.", \
+      "Danach startet The Found Expedition neu. Discs und Spielstände bleiben erhalten.") \
     X(T_NOT_UPDATED, \
-      "The new version did not arrive. The one you have still works.", \
-      "Die neue Version ist nicht angekommen. Deine jetzige geht weiter.") \
+      "The update failed. Your current version is unchanged.", \
+      "Das Update ist fehlgeschlagen. Deine jetzige Version ist unverändert.") \
     X(T_OFF, "Off", "Aus") \
     X(T_ON, "On", "An") \
     X(T_LANGUAGE_CAPTION, "Language", "Sprache") \
@@ -111,11 +111,11 @@
       "There is no saved game of Pitfall: The Lost Expedition in this file, or it is damaged.", \
       "In dieser Datei ist kein Spielstand von Pitfall: The Lost Expedition, oder sie ist beschädigt.") \
     X(T_SAVE_FAILED, \
-      "The saved game could not be written. Nothing was lost: the place is as it was.", \
-      "Der Spielstand ließ sich nicht schreiben. Es ist nichts verloren: Der Platz ist, wie er war.") \
+      "The saved game could not be written. The place is unchanged.", \
+      "Der Spielstand ließ sich nicht schreiben. Der Platz ist unverändert.") \
     X(T_DISCORD, "Join Discord", "Zum Discord") \
     X(T_PREPARING, "Preparing", "Vorbereitung") \
-    X(T_READ, "Looking at the disc", "Disc ansehen") \
+    X(T_READ, "Reading the disc", "Disc lesen") \
     X(T_UNPACK, "Copying the disc", "Disc kopieren") \
     X(T_ANALYSE, "Finding the game's code", "Code des Spiels finden") \
     X(T_TRANSLATE, "Translating it", "Code übersetzen") \
@@ -124,15 +124,13 @@
     X(T_MINUTE, "about a minute left", "noch etwa eine Minute") \
     X(T_SECONDS, "less than a minute left", "noch weniger als eine Minute") \
     X(T_ONCE, \
-      "This happens once for each disc. You can go on using the computer: a quarter of its " \
-      "processor stays free.", \
-      "Das passiert nur einmal pro Disc. Du kannst den Computer weiter benutzen: Ein Viertel " \
-      "des Prozessors bleibt frei.") \
+      "Needed once for each disc. A quarter of the processor stays free for other programs.", \
+      "Nur einmal pro Disc nötig. Ein Viertel des Prozessors bleibt für andere Programme frei.") \
     X(T_AFTER_UPDATE, \
-      "The program is newer than your prepared disc, so the disc is prepared again. Your saved games " \
-      "and settings stay as they are.", \
-      "Das Programm ist neuer als deine vorbereitete Disc, deshalb wird sie neu vorbereitet. Deine " \
-      "Spielstände und Einstellungen bleiben, wie sie sind.") \
+      "The program is newer than the prepared disc, so the disc has to be prepared again. Saved games " \
+      "and settings are kept.", \
+      "Das Programm ist neuer als die vorbereitete Disc, deshalb muss sie neu vorbereitet werden. " \
+      "Spielstände und Einstellungen bleiben erhalten.") \
     X(T_CANCEL, "Cancel", "Abbrechen") \
     X(T_FAILED, "That did not work", "Das hat nicht geklappt") \
     X(T_NO_FILE, \

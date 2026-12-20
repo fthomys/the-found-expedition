@@ -109,7 +109,7 @@ package: `tools/package.py` puts a `version.txt` beside the program. The setting
 | Channel | Release on GitHub |
 |---|---|
 | Nightly | the pre-release `nightly`, made anew with every push to `main`. Where a nightly starts |
-| Finished only | the latest release. Where a tag `v*` without a hyphen starts |
+| Stable | the latest release. Where a tag `v*` without a hyphen starts |
 | Off | nothing is asked |
 
 The notes of each release end with a line the CI writes,

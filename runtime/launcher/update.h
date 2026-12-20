@@ -7,7 +7,7 @@
 
 /* The values of SETTING_UPDATES. Without a choice the channel is the one the package
  * came from. */
-typedef enum { UPDATES_AS_PACKAGE, UPDATES_OFF, UPDATES_FINISHED, UPDATES_NIGHTLY } UpdateChannel;
+typedef enum { UPDATES_AS_PACKAGE, UPDATES_OFF, UPDATES_STABLE, UPDATES_NIGHTLY } UpdateChannel;
 
 typedef enum {
     UPDATE_NONE, UPDATE_LOOKING, UPDATE_OFFERED, UPDATE_LOADING, UPDATE_INSTALLING,

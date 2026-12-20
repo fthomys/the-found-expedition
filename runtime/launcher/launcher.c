@@ -751,8 +751,8 @@ static void graphics_option(void)
 
 static void updates_option(void)
 {
-    static const int channels[] = { UPDATES_OFF, UPDATES_FINISHED, UPDATES_NIGHTLY };
-    static const LauncherText names[] = { T_OFF, T_FINISHED, T_NIGHTLY };
+    static const int channels[] = { UPDATES_OFF, UPDATES_STABLE, UPDATES_NIGHTLY };
+    static const LauncherText names[] = { T_OFF, T_STABLE, T_NIGHTLY };
     const int at = update_channel() - UPDATES_OFF;
     const int step = option(T_UPDATES, T_UPDATES_HINT, tr(names[at]));
 

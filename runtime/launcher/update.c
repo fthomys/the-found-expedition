@@ -76,8 +76,8 @@ static const char *package_version(void)
     return found;
 }
 
-/* A tag with a hyphen, such as v0.2.0-rc1, is not a finished version. */
-static bool is_finished(const char *name)
+/* A tag with a hyphen, such as v0.2.0-rc1, is not a stable version. */
+static bool is_stable(const char *name)
 {
     return name[0] == 'v' && !strchr(name, '-');
 }
@@ -97,7 +97,7 @@ UpdateChannel update_channel(void)
         return UPDATES_OFF;
     if (chosen != UPDATES_AS_PACKAGE)
         return (UpdateChannel)chosen;
-    return is_finished(package_version()) ? UPDATES_FINISHED : UPDATES_NIGHTLY;
+    return is_stable(package_version()) ? UPDATES_STABLE : UPDATES_NIGHTLY;
 }
 
 #if !defined(_WIN32) && !defined(__APPLE__)
@@ -382,7 +382,7 @@ static bool read_release(const char *release)
         assets = json_end(assets);
         assets = assets ? blanks(assets) : NULL;
     }
-    log_line("update", "%s offers %s (%s), this is %s", channel == UPDATES_NIGHTLY ? "nightly" : "finished", version,
+    log_line("update", "%s offers %s (%s), this is %s", channel == UPDATES_NIGHTLY ? "nightly" : "stable", version,
              commit, version_revision());
     SDL_SetAtomicInt(&state, address[0] && when > version_committed() ? UPDATE_OFFERED : UPDATE_NONE);
     return true;
