@@ -119,6 +119,8 @@ void texture_read(Texture *texture, const uint32_t *reg, int stage)
         texture->levels = format >> 16 & 0xF;
         texture->width = 1u << (format >> 20 & 0xF);
         texture->height = 1u << (format >> 24 & 0xF);
+        if ((format >> 4 & 0xF) == 3)
+            texture->depth = 1u << (format >> 28 & 0xF);
     }
     if (texture->format == TEXTURE_FORMAT_P8) {
         uint32_t palette = REG(SET_TEXTURE_PALETTE + at);
@@ -190,13 +192,19 @@ static uint32_t read_texel(uint32_t format, const uint8_t *data, uint32_t index,
     }
 }
 
-/* The bits of a swizzled index that come from x and from y. */
-static void swizzle_masks(uint32_t width, uint32_t height, uint32_t *x, uint32_t *y)
+static uint32_t depth_of(const Texture *texture)
+{
+    return texture->depth ? texture->depth : 1;
+}
+
+/* The bits of a swizzled index that come from x, y and z, taken in turn. */
+static void swizzle_masks(uint32_t width, uint32_t height, uint32_t depth, uint32_t *x, uint32_t *y,
+                          uint32_t *z)
 {
     uint32_t bit = 1;
 
-    *x = *y = 0;
-    for (uint32_t size = 1; size < width || size < height; size <<= 1) {
+    *x = *y = *z = 0;
+    for (uint32_t size = 1; size < width || size < height || size < depth; size <<= 1) {
         if (size < width) {
             *x |= bit;
             bit <<= 1;
@@ -205,11 +213,15 @@ static void swizzle_masks(uint32_t width, uint32_t height, uint32_t *x, uint32_t
             *y |= bit;
             bit <<= 1;
         }
+        if (size < depth) {
+            *z |= bit;
+            bit <<= 1;
+        }
     }
 }
 
 static void decode(const Texture *texture, const uint8_t *data, uint32_t width, uint32_t height,
-                   const uint32_t *palette, uint32_t *out)
+                   uint32_t depth, const uint32_t *palette, uint32_t *out)
 {
     const Format *format = format_of(texture->format);
 
@@ -219,24 +231,29 @@ static void decode(const Texture *texture, const uint8_t *data, uint32_t width, 
                 *out++ = read_texel(format->twin, data, x, NULL, 0);
         return;
     }
-    uint32_t x_mask, y_mask, y_bits = 0;
+    uint32_t x_mask, y_mask, z_mask, z_bits = 0;
 
-    swizzle_masks(width, height, &x_mask, &y_mask);
-    for (uint32_t y = 0; y < height; y++) {
-        uint32_t x_bits = 0;
+    swizzle_masks(width, height, depth, &x_mask, &y_mask, &z_mask);
+    for (uint32_t z = 0; z < depth; z++) {
+        uint32_t y_bits = 0;
 
-        for (uint32_t x = 0; x < width; x++) {
-            *out++ = read_texel(format->twin, data, x_bits | y_bits, palette,
-                                texture->palette_colors - 1);
-            x_bits = (x_bits - x_mask) & x_mask;
+        for (uint32_t y = 0; y < height; y++) {
+            uint32_t x_bits = 0;
+
+            for (uint32_t x = 0; x < width; x++) {
+                *out++ = read_texel(format->twin, data, x_bits | y_bits | z_bits, palette,
+                                    texture->palette_colors - 1);
+                x_bits = (x_bits - x_mask) & x_mask;
+            }
+            y_bits = (y_bits - y_mask) & y_mask;
         }
-        y_bits = (y_bits - y_mask) & y_mask;
+        z_bits = (z_bits - z_mask) & z_mask;
     }
 }
 
 void texture_decode(const Texture *texture, const uint8_t *data, uint32_t *out)
 {
-    decode(texture, data, texture->width, texture->height, NULL, out);
+    decode(texture, data, texture->width, texture->height, 1, NULL, out);
 }
 
 /* Uploading --------------------------------------------------------------- */
@@ -256,7 +273,7 @@ static uint32_t level_bytes(const Texture *texture, uint32_t level)
         return texture->pitch * height;
     if (format->layout == LAYOUT_BLOCKS)
         return (width + 3) / 4 * ((height + 3) / 4) * format->bytes;
-    return width * height * format->bytes;
+    return width * height * level_size(depth_of(texture), level) * format->bytes;
 }
 
 static uint32_t face_bytes(const Texture *texture)
@@ -280,12 +297,13 @@ static void upload_all(const Entry *entry, const uint8_t *data, const uint32_t *
         for (uint32_t level = 0; level < texture->levels; level++) {
             uint32_t width = level_size(texture->width, level);
             uint32_t height = level_size(texture->height, level);
+            uint32_t depth = level_size(depth_of(texture), level);
             uint32_t size = level_bytes(texture, level);
             const SDL_GPUTextureRegion region = {
                 .texture = entry->picture, .mip_level = level, .layer = face,
-                .w = width, .h = height, .d = 1
+                .w = width, .h = height, .d = depth
             };
-            void *room = commands_upload(&region, blocks ? size : width * height * 4,
+            void *room = commands_upload(&region, blocks ? size : width * height * depth * 4,
                                          blocks ? (width + 3) & ~3u : width);
 
             if (!room)
@@ -293,7 +311,7 @@ static void upload_all(const Entry *entry, const uint8_t *data, const uint32_t *
             if (blocks)
                 memcpy(room, at, size);
             else
-                decode(texture, at, width, height, palette, room);
+                decode(texture, at, width, height, depth, palette, room);
             at += size;
         }
     }
@@ -310,11 +328,12 @@ static void upload(const Entry *entry, const uint8_t *data, const uint32_t *pale
 static SDL_GPUTexture *create_picture(const Texture *texture)
 {
     SDL_GPUTextureCreateInfo info = {
-        .type = texture->cube ? SDL_GPU_TEXTURETYPE_CUBE : SDL_GPU_TEXTURETYPE_2D,
+        .type = texture->cube ? SDL_GPU_TEXTURETYPE_CUBE
+              : depth_of(texture) > 1 ? SDL_GPU_TEXTURETYPE_3D : SDL_GPU_TEXTURETYPE_2D,
         .format = SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM,
         .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER,
         .width = texture->width, .height = texture->height,
-        .layer_count_or_depth = texture->cube ? 6 : 1,
+        .layer_count_or_depth = texture->cube ? 6 : depth_of(texture),
         .num_levels = texture->levels
     };
     SDL_GPUTexture *picture;
@@ -366,6 +385,11 @@ static int usable(const Texture *texture)
             fprintf(stderr, "[GPU] texture format 0x%02X is not supported\n", texture->format);
         return 0;
     }
+    if (depth_of(texture) > 1 && (texture->cube || format_of(texture->format)->layout != LAYOUT_SWIZZLED)) {
+        if (!told[texture->format & 0xFF]++)
+            fprintf(stderr, "[GPU] a 3D texture in format 0x%02X is not supported\n", texture->format);
+        return 0;
+    }
     return texture->width && texture->height && texture->levels
            && (!texture_is_linear(texture->format) || texture->pitch);
 }
@@ -382,6 +406,8 @@ SDL_GPUTexture *texture_picture(const Texture *wanted)
     if (!usable(&texture))
         return NULL;
     largest = texture.width > texture.height ? texture.width : texture.height;
+    if (depth_of(&texture) > largest)
+        largest = depth_of(&texture);
     while (texture.levels > 1 && !(largest >> (texture.levels - 1)))
         texture.levels--;
     entry = find_entry(&texture);

@@ -19,6 +19,7 @@ When this page is out of date, replace it.
 | The game on a Discord profile | `tools/discord_test.py` with a stand-in for the app |
 | Even frames on Windows, RTX 4080 at 60 Hz | `tools/slow_frames.py usa --window --limit 18`: Vulkan 3599 of 3599 frames one blank apart, Direct3D 12 3595, with one new shader of 47 ms |
 | "Found Expedition" in the options, between HUD and Controls | pictures on all three discs, from the main menu and the pause menu |
+| The torch lights a dark cave, with Vulkan | the owner in `c09`; its light is a 3D texture ([game-notes.md](game-notes.md#harry)). Not seen with Direct3D 12 or Metal |
 | Log levels, also changed while the game runs | a start through the launcher with `FE_LAUNCHER_SCRIPT`, the level changed by `set:log-level` |
 
 ## Not tested
@@ -42,7 +43,6 @@ Only what needs hands and eyes is left:
 | an update leaves the shortcut on the desktop in its place | the first update from a build with this change to a newer one |
 | Harry turns round at once | by playing, above all at the edge of a cliff |
 | sharp icons in the task bar | by looking, at 100 % and 150 % scaling |
-| the torch lights nothing in a dark cave | reported on Discord, with Vulkan, and F10 does not change it: so it is the plain renderer, not an improvement. Recorded in `c09` with the owner taking the torch out and putting it away ([game-notes.md](game-notes.md#harry)): the pieces it should light are drawn, but nearly black. Most likely an instruction of that vertex program comes out wrong in `vertex_shader.c`, one that works out the distance to the torch in c10 and its fading. Next: its program from `shaders.bin`, taken apart, against what the GLSL makes of it. A run without a player never lit the torch; a player has to take it out |
 | `[ICALL] target 0x00000000` in `a05` | once, in a visit of `tools/levels.py usa` with `--play 4`; fine when visited again. `050BF177` ("0-Characters", a test room of the developers that play never reaches) stops at 0 fps after the same message every time |
 
 The release itself is the skill `release` ([development.md](development.md)).

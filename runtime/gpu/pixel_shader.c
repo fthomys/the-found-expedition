@@ -195,6 +195,9 @@ static void write_texture(Text *out, const PixelState *state, int i)
     case STAGE_CUBE_MAP:
         if (state->texture[i].kind == TEXTURE_CUBE) {
             text_add(out, "    vec4 t%d = texture(texture%d, coord%d.xyz);\n", i, i, i);
+        } else if (state->texture[i].kind == TEXTURE_VOLUME) {
+            text_add(out, "    vec3 uv%d = coord%d.xyz / (coord%d.w != 0.0 ? coord%d.w : 1.0);\n", i, i, i, i);
+            text_add(out, "    vec4 t%d = texture(texture%d, uv%d);\n", i, i, i);
         } else {
             text_add(out, "    vec2 uv%d = coord%d.xy / (coord%d.w != 0.0 ? coord%d.w : 1.0)"
                           " * texture_scale[%d].xy;\n", i, i, i, i, i);
@@ -202,10 +205,10 @@ static void write_texture(Text *out, const PixelState *state, int i)
         }
         if (state->texture[i].opaque)
             text_add(out, "    t%d.a = 1.0;\n", i);
-        for (int axis = 0; axis < 2; axis++)
+        for (int axis = 0; axis < (state->texture[i].kind == TEXTURE_VOLUME ? 3 : 2); axis++)
             if (state->texture[i].border & 1 << axis)
                 text_add(out, "    if (uv%d.%c < 0.0 || uv%d.%c > 1.0) t%d = border_color[%d];\n",
-                         i, "xy"[axis], i, "xy"[axis], i, i);
+                         i, "xyz"[axis], i, "xyz"[axis], i, i);
         if (state->texture[i].alpha_kill)
             text_add(out, "    if (t%d.a == 0.0) discard;\n", i);
         break;
@@ -248,7 +251,9 @@ void pixel_shader_write(Text *out, const PixelState *state)
     for (int i = 0; i < 4; i++)
         if (pixel_stage_samples(state->stage_program, i))
             text_add(out, "layout(set = 2, binding = %d) uniform %s texture%d;\n", samplers++,
-                     state->texture[i].kind == TEXTURE_CUBE ? "samplerCube" : "sampler2D", i);
+                     state->texture[i].kind == TEXTURE_CUBE     ? "samplerCube"
+                     : state->texture[i].kind == TEXTURE_VOLUME ? "sampler3D"
+                                                                : "sampler2D", i);
     text_add(out, "void main() {\n"
                   "    vec4 zero = vec4(0.0), c0, c1, sum, product, r1 = vec4(0.0);\n"
                   "    vec4 v0 = color0, v1 = color1, fog = vec4(fog_color.rgb, fog_amount);\n");

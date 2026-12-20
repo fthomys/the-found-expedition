@@ -8,6 +8,7 @@ typedef struct {
     uint32_t address;           /* guest address of the first texel */
     uint32_t format;            /* the colour code, TEXTURE_FORMAT_* */
     uint32_t width, height, levels;
+    uint32_t depth;             /* layers of a 3D texture; 0 and 1 are a flat one */
     uint32_t pitch;             /* bytes per row, linear formats only */
     uint32_t palette, palette_colors;
     int cube;

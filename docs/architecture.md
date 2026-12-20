@@ -210,7 +210,7 @@ executor's thread:
 | `shader_compiler.c` | GLSL to SPIR-V with glslang, while the game runs |
 | `shader_cross.c` | SPIR-V to HLSL for Direct3D 12 and to Metal's language, with SPIRV-Cross |
 | `vertices.c` | the game's vertex formats and primitives as one stream and a list |
-| `textures.c` | swizzled, palette and compressed textures; uploads them again when a hash says the game changed them |
+| `textures.c` | swizzled, palette, compressed and 3D textures; uploads them again when a hash says the game changed them |
 | `surfaces.c` | what the game draws into; lives on the card and can be larger than the game's picture |
 | `pipelines.c` | blending, depth, stencil and culling as pipelines |
 | `known_shaders.c` | keeps every shader and pipeline, and makes them [ahead of the game](#shaders-ahead-of-the-game) |

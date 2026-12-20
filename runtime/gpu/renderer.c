@@ -237,7 +237,7 @@ static uint32_t read_textures(const uint32_t *reg, const Surface *target, PixelS
             continue;
         texture_read(&texture, reg, i);
         uniforms->texture_scale[i][0] = uniforms->texture_scale[i][1] = 1.0f;
-        surface = texture.cube ? NULL : surface_behind(&texture);
+        surface = texture.cube || texture.depth > 1 ? NULL : surface_behind(&texture);
         if (!i && !surface)
             *first = texture;
         if (surface) {
@@ -253,14 +253,16 @@ static uint32_t read_textures(const uint32_t *reg, const Surface *target, PixelS
             uniforms->texture_scale[i][0] = 1.0f / (float)texture.width;
             uniforms->texture_scale[i][1] = 1.0f / (float)texture.height;
         }
-        state->texture[i].kind = picture && texture.cube ? TEXTURE_CUBE : TEXTURE_PLAIN;
+        state->texture[i].kind = !picture ? TEXTURE_PLAIN
+                               : texture.cube ? TEXTURE_CUBE : texture.depth > 1 ? TEXTURE_VOLUME : TEXTURE_PLAIN;
         state->texture[i].opaque = (uint8_t)texture_is_opaque(texture.format);
         state->texture[i].alpha_kill = REG(SET_TEXTURE_CONTROL0 + at) >> 2 & 1;
         if (REG(SET_TEXTURE_FORMAT + at) & 8) {
             uint32_t address = REG(SET_TEXTURE_ADDRESS + at);
 
             state->texture[i].border = (uint8_t)(((address & 0xF) == 4 ? BORDER_U : 0)
-                                                 | ((address >> 8 & 0xF) == 4 ? BORDER_V : 0));
+                                                 | ((address >> 8 & 0xF) == 4 ? BORDER_V : 0)
+                                                 | ((address >> 16 & 0xF) == 4 ? BORDER_W : 0));
             unpack_color(REG(SET_TEXTURE_BORDER_COLOR + at), uniforms->border_color[i]);
         }
         bindings[count].texture = picture ? picture : blank();

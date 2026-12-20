@@ -32,8 +32,8 @@ uint32_t vertex_program_inputs(const uint32_t (*program)[4], uint32_t start);
 int vertex_program_reads(const uint32_t (*program)[4], uint32_t start, uint32_t constant);
 void vertex_shader_write(Text *out, const uint32_t (*program)[4], uint32_t start, int flat);
 
-enum { TEXTURE_PLAIN, TEXTURE_CUBE };
-enum { BORDER_U = 1, BORDER_V = 2 };
+enum { TEXTURE_PLAIN, TEXTURE_CUBE, TEXTURE_VOLUME };
+enum { BORDER_U = 1, BORDER_V = 2, BORDER_W = 4 };
 
 /* What a pixel shader depends on. Compared with memcmp: unused parts stay 0. */
 typedef struct {
@@ -43,10 +43,10 @@ typedef struct {
     uint32_t flat;
     uint32_t every_sample;      /* runs for each sample: holes in textures get smooth edges */
     struct {
-        uint8_t kind;           /* TEXTURE_PLAIN or TEXTURE_CUBE */
+        uint8_t kind;           /* TEXTURE_PLAIN, TEXTURE_CUBE or TEXTURE_VOLUME */
         uint8_t opaque;         /* alpha reads 1 */
         uint8_t alpha_kill;
-        uint8_t border;         /* BORDER_U and BORDER_V */
+        uint8_t border;         /* BORDER_U, BORDER_V and BORDER_W */
     } texture[4];
 } PixelState;
 

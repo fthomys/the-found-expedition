@@ -316,10 +316,12 @@ His things are named in `InventoryItemNames` of the data set `ui`: `canteen`, `e
 
 A dark cave is dark because the game leaves out what the torch does not reach. With the
 torch burning in `c09` (Crystal Cavern) a frame has 37 more draws: the pieces of cave around
-Harry, drawn with a vertex program that is used for nothing else, without blending and
-without a texture for the light. Their constant c10 was (3.14, -5.65, -1.17, 0.0333), c3
-(0.1, 0.1, 0.1) and c4 (0.45, 0.45, 0.45). `HarryQueueInventoryItem` with `emptyhands` puts
-the torch away, with `torch` takes it out again.
+Harry, drawn again with a vertex program that is used for nothing else. Its light is a 3D
+texture of 16x16x16 in L8 on texture stage 3 (format word 0x44410039, stage program
+0x00010001), whose coordinates the program makes from the world position:
+`oT3 = (p * c10.w - c10.xyz) * 0.5 + 0.5`. c10 was (3.14, -5.65, -1.17, 0.0333), so the
+texture covers 30 units each way around the torch. `HarryQueueInventoryItem` with
+`emptyhands` puts the torch away, with `torch` takes it out again.
 
 ## Scripts
 
