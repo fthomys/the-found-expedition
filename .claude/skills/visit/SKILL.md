@@ -1,0 +1,62 @@
+---
+name: visit
+description: Opens the game in a window at a level for the owner to look at something there, gives Harry things such as the torch or TNT, heals him, sends him to another level and keeps frames of draws. Use when the owner asks to be taken somewhere in the game or to be given something, in English or German, such as "bring mich zu a55", "port mich in die Höhle", "gib mir die Fackel", "gib mir TNT", "heil mich", "take me to c09", "open the game at", "give me the torch".
+---
+
+# Visit
+
+The game opens in a window on the owner's screen. Tests never do that; this is the
+exception, and only because the owner asked for it.
+
+## 1. Which level
+
+```
+python tools/level_info.py germany                        # name and title of every level
+python tools/level_info.py germany --with scorpion bats   # by what its data names
+python tools/level_info.py germany a63 --words            # instances, effectors, breakables
+```
+
+Take the disc the owner plays: `disc` in their `settings.ini` is 1 for Germany, 2 for
+Europe, 3 for the USA. A title such as "0-Characters" is a test room of the developers.
+Offer two or three candidates when the owner only describes the place.
+
+## 2. Open it
+
+Start it in the background, it waits until the window is closed:
+
+```
+python tools/visit.py germany c09 --give torch --record
+```
+
+When it prints `ready`, tell the owner where they are and what is in Harry's inventory.
+`--record` keeps each second's draws in `build/runs/visit/batches.txt` and is cheap; leave
+it on when a fault is the reason for the visit.
+
+## 3. While it runs
+
+```
+python tools/call.py germany CALL ...
+python tools/call.py germany --keep NAME     # when the owner writes "jetzt"
+```
+
+| What | Call |
+|---|---|
+| a thing into the inventory | `HarryAddInventoryItem:torch`; also `canteen`, `gasmask`, `grenade`, `pickaxe`, `raft`, `shield`, `sling`, `tnt` |
+| into his hand, or put away | `HarryQueueInventoryItem:torch`, `HarryQueueInventoryItem:emptyhands` |
+| full health | `GetHarryMaxHealth`, then `SetHarryCurHealth:` with that number |
+| another level | `LoadLevel:c09`, then wait for its `[LEVEL]` line in `build/runs/visit/run.log` |
+| damage an instance | `DamageInstance:StClair01:100`, names from `level_info.py LEVEL --words` |
+
+More functions: `python tools/script_functions.py germany Harry`.
+
+## Limits
+
+- Harry cannot be put at a place inside a level yet: where the game keeps his position is
+  not in `docs/game-notes.md`. `MoveHarryToStartInstance` only reaches start instances,
+  and most levels have just `EIPlayerStart`. Say so rather than guess an address.
+- A torch given without a player is held but not lit; the owner takes it out.
+- The program is in use while the game runs, so a build fails to link. Ask the owner to
+  close the window first.
+- The game ends when the owner closes it. Do not stop it for them.
+- Saved games go to `build/runs/visit-user`. The owner's `settings.ini` is copied there and
+  only read.

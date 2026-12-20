@@ -296,6 +296,10 @@ To look at a place in the game, or to find a fault there:
 | `tools/first_start.py` | what shaders new to the driver cost, and making them all ahead |
 | `tools/log_test.py` | the log levels, through the launcher |
 
+For Claude Code, `.claude/skills/` holds the ways through: `visit` takes someone to a place
+in the game, `render-bug` finds a graphics fault, `measure` measures stutters and shaders,
+and `release` makes a release.
+
 ## When it stops
 
 | The log says | Meaning | What to do |
