@@ -97,23 +97,26 @@ static const struct {
     int command, link_kind;
     const char *link;
     struct { float x, y, height; } at[GAME_PAGES];      /* no height: not on this page */
+    /* The cursor goes through the items in their order: after this one of the
+     * game's, or at the end. */
+    const char *after[GAME_PAGES];
 } entries[] = {
     { PREFIX "open", { "THE FOUND EXPEDITION", "THE FOUND EXPEDITION" },
-      COMMAND_OPEN, LINK_TO_PAGE, PAGE_OURS, { { 0.647f, 0.535f, 11.0f }, { 0.72f, 0.485f, 11.0f } } },
+      COMMAND_OPEN, LINK_TO_PAGE, PAGE_OURS, { { 0.255f, 0.50f, 13.0f }, { 0.72f, 0.485f, 11.0f } },
+      { "front.main.load" } },
     { PREFIX "exit", { "EXIT GAME", "SPIEL BEENDEN" },
-      COMMAND_ASK, LINK_TO_DIALOG, DIALOG_EXIT, { { 0.25f, 0.862f, 15.0f } } },
+      COMMAND_ASK, LINK_TO_DIALOG, DIALOG_EXIT, { { 0.72f, 0.598f, 14.0f } } },
 };
 enum { ENTRIES = sizeof entries / sizeof entries[0] };
 
-/* The credits move up a little for the line below them. */
+/* Our entries take their look from the credits. */
 #define CREDITS "front.credits"
-#define CREDITS_Y 0.475f
 
 /* Where our records are in the game's memory. */
 static struct {
     uint32_t memory, used;
     uint32_t types;             /* what they were made from */
-    uint32_t game_page[GAME_PAGES], entry[GAME_PAGES][ENTRIES], credits;
+    uint32_t game_page[GAME_PAGES], entry[GAME_PAGES][ENTRIES];
     uint32_t start, page[PAGES], link[PAGES];
     uint32_t exit_dialog;
     uint32_t choice[CHOICES];
@@ -272,29 +275,43 @@ static uint32_t write_link(uint32_t like, float y, const char *caption, int comm
     return record;
 }
 
-/* One of the game's pages with our entries at its end. */
+static void write_entry(int page, int i, uint32_t like, uint32_t item)
+{
+    const uint32_t record = write_link(like, entries[i].at[page].y, entries[i].caption[language()],
+                                       entries[i].command, entries[i].link_kind, entries[i].link);
+
+    MEMF(record + TEXT_X) = entries[i].at[page].x;
+    MEMF(record + TEXT_HEIGHT) = entries[i].at[page].height;
+    ours.entry[page][i] = record;
+    write_item(item, ITEM_TEXT, entries[i].name);
+}
+
+/* One of the game's pages with our entries among its own. */
 static void write_game_page(int page, uint32_t theirs, uint32_t like)
 {
     const uint32_t before = MEM32(theirs + PAGE_ITEMS), count = MEM32(before - 4);
     uint32_t items, used = count;
+    int written[ENTRIES] = { 0 };
 
     for (int i = 0; i < ENTRIES; i++)
         used += entries[i].at[page].height > 0;
     items = write_list(used, ITEM_SIZE);
-    memcpy((void *)XBOX_PTR(items), (const void *)XBOX_PTR(before), count * ITEM_SIZE);
-    used = count;
-    for (int i = 0; i < ENTRIES; i++) {
-        uint32_t record;
+    used = 0;
+    for (uint32_t j = 0; j < count; j++) {
+        const uint32_t theirs_item = before + j * ITEM_SIZE;
 
-        if (entries[i].at[page].height <= 0)
-            continue;
-        record = write_link(like, entries[i].at[page].y, entries[i].caption[language()],
-                            entries[i].command, entries[i].link_kind, entries[i].link);
-        MEMF(record + TEXT_X) = entries[i].at[page].x;
-        MEMF(record + TEXT_HEIGHT) = entries[i].at[page].height;
-        ours.entry[page][i] = record;
-        write_item(items + used++ * ITEM_SIZE, ITEM_TEXT, entries[i].name);
+        memcpy((void *)XBOX_PTR(items + used++ * ITEM_SIZE), (const void *)XBOX_PTR(theirs_item),
+               ITEM_SIZE);
+        for (int i = 0; i < ENTRIES; i++)
+            if (entries[i].at[page].height > 0 && entries[i].after[page]
+                && same(MEM32(theirs_item + 4), entries[i].after[page])) {
+                write_entry(page, i, like, items + used++ * ITEM_SIZE);
+                written[i] = 1;
+            }
     }
+    for (int i = 0; i < ENTRIES; i++)
+        if (entries[i].at[page].height > 0 && !written[i])
+            write_entry(page, i, like, items + used++ * ITEM_SIZE);
     ours.game_page[page] = copy_of(theirs, PAGE_SIZE);
     MEM32(ours.game_page[page] + PAGE_ITEMS) = items;
 }
@@ -365,8 +382,6 @@ static void write_pages(uint32_t types)
 
     for (int i = 0; i < GAME_PAGES; i++)
         write_game_page(i, theirs[i], credits);
-    ours.credits = copy_of(credits, TEXT_SIZE);
-    MEMF(ours.credits + TEXT_Y) = CREDITS_Y;
     ours.exit_dialog = write_question(quit);
 
     paper = MEM32(empty + PAGE_PICTURE);
@@ -459,7 +474,7 @@ static uint32_t find_text(uint32_t name)
     for (int i = 0; i < PAGES; i++)
         if (same(name, pages[i].name))
             return ours.link[i];
-    return same(name, CREDITS) ? ours.credits : 0;
+    return 0;
 }
 
 /* 0 for what is not ours. */
