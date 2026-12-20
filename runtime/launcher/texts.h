@@ -78,6 +78,10 @@
       "Sucht bei jedem Start auf GitHub. Nightly bekommt jede Änderung sofort.") \
     X(T_STABLE, "Stable", "Stabil") \
     X(T_NIGHTLY, "Nightly", "Nightly") \
+    X(T_LOG_LEVEL, "Log level", "Loglevel") \
+    X(T_LOG_LEVEL_HINT, \
+      "How much goes into the log. Trace writes everything, Error only crashes and faults.", \
+      "Wie viel ins Log kommt. Trace schreibt alles, Error nur Abstürze und Fehler.") \
     X(T_NEW_VERSION, "New version", "Neue Version") \
     X(T_GET_UPDATE, "Get the new version", "Neue Version holen") \
     X(T_LOADING, "Downloading", "Wird heruntergeladen") \

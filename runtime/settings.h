@@ -19,6 +19,7 @@ typedef enum {
     SETTING_GRAPHICS,           /* 0: what suits the system, 1: Vulkan, 2: Direct3D 12 */
     SETTING_DISCORD,            /* the game on the player's Discord profile */
     SETTING_UPDATES,            /* UpdateChannel in launcher/update.h */
+    SETTING_LOG_LEVEL,          /* LogLevel in log.h: what the launcher's log keeps */
     SETTINGS
 } SettingId;
 

@@ -1,10 +1,14 @@
 #include "log.h"
 
+#include <ctype.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include <string.h>
 
 #include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_time.h>
+
+#include "settings.h"
 
 static char path[1200];
 static FILE *file;
@@ -26,13 +30,16 @@ const char *log_path(void)
     return path;
 }
 
-void log_line(const char *who, const char *format, ...)
+void log_line(LogLevel level, const char *who, const char *format, ...)
 {
+    static const char *const names[] = { "", "trace", "debug", "info ", "warn ", "error", "info " };
     char text[4096];
     SDL_DateTime at = { 0 };
     SDL_Time now = 0;
     va_list arguments;
 
+    if ((int)level < setting(SETTING_LOG_LEVEL))
+        return;
     va_start(arguments, format);
     vsnprintf(text, sizeof text, format, arguments);
     va_end(arguments);
@@ -41,7 +48,57 @@ void log_line(const char *who, const char *format, ...)
     fprintf(stderr, "[%s] %s\n", who, text);
     if (!file)
         return;
-    fprintf(file, "%02d:%02d:%02d.%03d [%s] %s\n", at.hour, at.minute, at.second, at.nanosecond / 1000000, who, text);
+    fprintf(file, "%02d:%02d:%02d.%03d %s [%s] %s\n", at.hour, at.minute, at.second, at.nanosecond / 1000000,
+            names[level], who, text);
     /* The last line before a crash is the one that counts. */
     fflush(file);
+}
+
+/* The toolkit prints without levels. The first text found in a line decides, so what is
+ * broken comes before the tags that are mostly noise. */
+static const struct { const char *text; LogLevel level; } rules[] = {
+    /* Known and harmless: the game turns interrupts off and on (docs/coverage.md). */
+    { "`cli`", LOG_DEBUG }, { "`sti`", LOG_DEBUG },
+
+    { "[CRASH]", LOG_ERROR }, { "[ICALL]", LOG_ERROR }, { "[STUB]", LOG_ERROR }, { "[UNIMPL]", LOG_ERROR },
+    { "[ABI]", LOG_ERROR }, { "[WATCHDOG]", LOG_ERROR }, { "KeBugCheck", LOG_ERROR },
+    { "not found in dispatch", LOG_ERROR }, { "not in dispatch", LOG_ERROR }, { "no bridge for", LOG_ERROR },
+    { "Traceback", LOG_ERROR }, { "@error", LOG_ERROR },
+
+    /* The game looks for files that are not there, so a failure here means nothing. */
+    { "[FILE]", LOG_DEBUG }, { "[PATH]", LOG_TRACE }, { "[READ]", LOG_TRACE },
+    /* Summaries that count what failed. */
+    { "[GPU] batches:", LOG_DEBUG }, { "[GPU]   of the rest", LOG_DEBUG },
+
+    { "failed", LOG_WARN }, { "Failed", LOG_WARN }, { "FAILED", LOG_WARN }, { "annot ", LOG_WARN },
+    { "refused", LOG_WARN }, { "REFUSED", LOG_WARN }, { "not supported", LOG_WARN }, { "unavailable", LOG_WARN },
+    { "out of memory", LOG_WARN }, { "exhausted", LOG_WARN }, { "underrun", LOG_WARN }, { "decode fail", LOG_WARN },
+    { "WARNING", LOG_WARN }, { "no usable", LOG_WARN },
+
+    { "[GPU] draw #", LOG_TRACE }, { "[GPU] clear", LOG_TRACE }, { "PCRTC_START", LOG_TRACE },
+    { "[KERNEL]", LOG_TRACE }, { "[BRIDGE]", LOG_TRACE }, { "[CS]", LOG_TRACE }, { "[HEAP]", LOG_TRACE },
+    { "[CONTIG]", LOG_TRACE }, { "[OHCI0]", LOG_TRACE }, { "PAD:", LOG_TRACE },
+
+    { "[GPU] drawing with", LOG_INFO }, { "made ahead", LOG_INFO },
+    { "[GPU]", LOG_DEBUG }, { "[NV2A]", LOG_DEBUG }, { "[PB]", LOG_DEBUG }, { "[APU]", LOG_DEBUG },
+    { "[XA2]", LOG_DEBUG }, { "[AV]", LOG_DEBUG }, { "[XBE]", LOG_DEBUG }, { "[PORT]", LOG_DEBUG },
+    { "xbox_MemoryLayoutInit", LOG_DEBUG },
+};
+
+static LogLevel level_of(const char *line, LogLevel before)
+{
+    const char *text = line + strspn(line, " ");
+
+    for (size_t i = 0; i < sizeof rules / sizeof *rules; i++)
+        if (strstr(line, rules[i].text))
+            return rules[i].level;
+    /* An indented line goes on with the one above, unless it has a tag nobody knows yet. */
+    return before && text != line && !(text[0] == '[' && isalpha((unsigned char)text[1])) ? before : LOG_INFO;
+}
+
+void log_printed(LogSource *source, const char *who, const char *line)
+{
+    source->last = level_of(line, source->last);
+    source->fault |= strstr(line, "[CRASH]") || strstr(line, "Traceback") || strstr(line, "@error");
+    log_line(source->fault ? LOG_ERROR : source->last, who, "%s", line);
 }

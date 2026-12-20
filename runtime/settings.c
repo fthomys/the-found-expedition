@@ -32,6 +32,7 @@ static Setting settings[SETTINGS] = {
     [SETTING_GRAPHICS] = { "graphics", 0, 2, 0, 0, { 0 } },
     [SETTING_DISCORD] = { "discord", 0, 1, 1, 1, { 1 } },
     [SETTING_UPDATES] = { "updates", 0, 3, 0, 0, { 0 } },
+    [SETTING_LOG_LEVEL] = { "log-level", 1, 5, 3, 3, { 3 } },
 };
 
 static char path[1200];
@@ -102,6 +103,9 @@ void setting_change(SettingId id, int value)
     if (path[0])
         save();
     SDL_UnlockMutex(lock);
+    /* The launcher keeps the log and learns of a change in the game from this line. */
+    if (id == SETTING_LOG_LEVEL)
+        fprintf(stderr, "[SETTINGS] %s = %d\n", settings[id].name, value);
 }
 
 void settings_load(const char *folder)

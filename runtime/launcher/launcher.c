@@ -50,6 +50,7 @@ typedef struct {
     SDL_Process *process;
     SDL_IOStream *output;
     const char *name;
+    LogSource log;
     char line[2048];
     size_t length;
 } Child;
@@ -141,13 +142,13 @@ static void find_tools(void)
     const char *places[] = { "translator/", "../Resources/translator/", "../../../" };
 
     tools[0] = 0;
-    log_line("launcher", "program folder %s", base ? base : "unknown");
+    log_line(LOG_DEBUG, "launcher", "program folder %s", base ? base : "unknown");
     for (size_t i = 0; base && i < SDL_arraysize(places); i++) {
         char path[1100];
 
         SDL_snprintf(path, sizeof path, "%s%stools/prepare.py", base, places[i]);
         if (!exists(path)) {
-            log_line("launcher", "no translator at %s", path);
+            log_line(LOG_DEBUG, "launcher", "no translator at %s", path);
             continue;
         }
         SDL_strlcpy(tools, path, sizeof tools);
@@ -164,7 +165,7 @@ static void find_tools(void)
         if (!exists(python))
             SDL_strlcpy(python, "python3", sizeof python);
 #endif
-        log_line("launcher", "translator %s, Python %s%s", tools, python, bundled ? "" : " (of the system)");
+        log_line(LOG_INFO, "launcher", "translator %s, Python %s%s", tools, python, bundled ? "" : " (of the system)");
         return;
     }
 }
@@ -177,7 +178,7 @@ static void fail(LauncherText text, int code, const char *detail)
     failure.code = code;
     SDL_strlcpy(failure.detail, detail ? detail : "", sizeof failure.detail);
     SDL_snprintf(shown, sizeof shown, texts[0][text], code);
-    log_line("launcher", "error page: %s %s", shown, failure.detail);
+    log_line(LOG_ERROR, "launcher", "error page: %s %s", shown, failure.detail);
     page = PAGE_ERROR;
 }
 
@@ -191,7 +192,7 @@ static bool start(Child *child, const char *const *arguments, const char *name, 
         SDL_strlcat(command, arguments[i], sizeof command);
         SDL_strlcat(command, "\"", sizeof command);
     }
-    log_line("launcher", "start %s", command);
+    log_line(LOG_INFO, "launcher", "start %s", command);
 
 #ifdef _WIN32
     /* Python is a console program and would open a window. Its exit code is lost with this. */
@@ -208,7 +209,7 @@ static bool start(Child *child, const char *const *arguments, const char *name, 
     SDL_DestroyProperties(properties);
     child->name = name;
     if (!child->process) {
-        log_line("launcher", "cannot start %s: %s", arguments[0], SDL_GetError());
+        log_line(LOG_ERROR, "launcher", "cannot start %s: %s", arguments[0], SDL_GetError());
         return false;
     }
     child->output = SDL_GetProcessOutput(child->process);
@@ -225,7 +226,7 @@ static void read_output(Child *child, void (*take)(const char *line))
             if (part[i] == '\n' || part[i] == '\r') {
                 child->line[child->length] = 0;
                 if (child->length && strncmp(child->line, "@progress ", 10))
-                    log_line(child->name, "%s", child->line);
+                    log_printed(&child->log, child->name, child->line);
                 if (take && child->length)
                     take(child->line);
                 child->length = 0;
@@ -245,7 +246,7 @@ static bool ended(Child *child, void (*take)(const char *line), int *code)
     if (!SDL_WaitProcess(child->process, false, code))
         return false;
     read_output(child, take);
-    log_line("launcher", "%s ended with %d", child->name, *code);
+    log_line(*code ? LOG_WARN : LOG_INFO, "launcher", "%s ended with %d", child->name, *code);
     SDL_DestroyProcess(child->process);
     memset(child, 0, sizeof *child);
     return true;
@@ -291,6 +292,13 @@ static void take_progress(const char *line)
     } else if (!strncmp(line, "@done ", 6)) {
         progress.finished = true;
     }
+}
+
+/* A line of the game, whose notebook changes the same settings. */
+static void take_game(const char *line)
+{
+    if (strstr(line, "[SETTINGS] log-level = "))
+        settings_load(user_dir);
 }
 
 /* From a disc image, or once more for a disc that is there when `image` is NULL. */
@@ -388,7 +396,7 @@ static void follow_children(void)
                 play();
         }
     }
-    if (ended(&game, NULL, &code)) {
+    if (ended(&game, take_game, &code)) {
         /* F11 and the notebook in the game change the same settings. */
         settings_load(user_dir);
         if (!SDL_getenv("FE_HIDE_WINDOW")) {
@@ -494,7 +502,7 @@ static void follow_dialog(void)
 static void open_page(const char *url)
 {
     if (!SDL_OpenURL(url))
-        log_line("launcher", "cannot open %s: %s", url, SDL_GetError());
+        log_line(LOG_WARN, "launcher", "cannot open %s: %s", url, SDL_GetError());
 }
 
 static void open_folder(const char *path)
@@ -504,7 +512,7 @@ static void open_folder(const char *path)
     SDL_CreateDirectory(path);
     SDL_snprintf(url, sizeof url, "file:///%s", path[0] == '/' ? path + 1 : path);
     if (!SDL_OpenURL(url))
-        log_line("launcher", "cannot open %s: %s", path, SDL_GetError());
+        log_line(LOG_WARN, "launcher", "cannot open %s: %s", path, SDL_GetError());
 }
 
 static void open_log(void)
@@ -514,7 +522,7 @@ static void open_log(void)
 
     SDL_snprintf(url, sizeof url, "file:///%s", path[0] == '/' ? path + 1 : path);
     if (!SDL_OpenURL(url))
-        log_line("launcher", "cannot open %s: %s", path, SDL_GetError());
+        log_line(LOG_WARN, "launcher", "cannot open %s: %s", path, SDL_GetError());
 }
 
 /* The map on the left page. The red part of the route is how far the player is: nothing
@@ -816,6 +824,9 @@ static void fixes_options(void)
 
 static void general_options(void)
 {
+    static const int levels[] = { LOG_TRACE, LOG_DEBUG, LOG_INFO, LOG_WARN, LOG_ERROR };
+    static const char *const level_names[] = { NULL, "Trace", "Debug", "Info", "Warn", "Error" };
+
     list(T_START, T_START_HINT, SETTING_QUICK_START, switched, 2,
          tr(setting(SETTING_QUICK_START) ? T_QUICK : T_AS_IN_2004));
     list(T_DISCORD_PROFILE, T_DISCORD_HINT, SETTING_DISCORD, switched, 2,
@@ -826,6 +837,8 @@ static void general_options(void)
         setting_change(SETTING_LANGUAGE, german ? 1 : 2);
         choose_language();
     }
+    list(T_LOG_LEVEL, T_LOG_LEVEL_HINT, SETTING_LOG_LEVEL, levels, SDL_arraysize(levels),
+         level_names[setting(SETTING_LOG_LEVEL)]);
     if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 46, tr(T_OPEN_LOG)))
         open_log();
 }
@@ -1119,13 +1132,13 @@ static void log_facts(void)
     char build[160];
 
     version_build_line(NULL, build, sizeof build);
-    log_line("launcher", "%s, %s", version_project, build);
-    log_line("launcher", "%s, %d logical cores, %d MB memory, SDL %d.%d.%d", SDL_GetPlatform(),
+    log_line(LOG_ALWAYS, "launcher", "%s, %s", version_project, build);
+    log_line(LOG_ALWAYS, "launcher", "%s, %d logical cores, %d MB memory, SDL %d.%d.%d", SDL_GetPlatform(),
              SDL_GetNumLogicalCPUCores(), SDL_GetSystemRAM(), SDL_VERSIONNUM_MAJOR(sdl), SDL_VERSIONNUM_MINOR(sdl),
              SDL_VERSIONNUM_MICRO(sdl));
-    log_line("launcher", "user folder %s", user_dir);
+    log_line(LOG_INFO, "launcher", "user folder %s", user_dir);
     if (strcmp(home_dir, user_dir))
-        log_line("launcher", "discs in %s", home_dir);
+        log_line(LOG_INFO, "launcher", "discs in %s", home_dir);
 }
 
 static void log_discs(void)
@@ -1133,7 +1146,7 @@ static void log_discs(void)
     for (int i = 0; i < 3; i++) {
         const bool unpacked = exists(path_in(folder_of(i), "default.xbe")), built = exists(library_of(i));
 
-        log_line("launcher", "%s: %s, %s", discs[i]->name, unpacked ? "unpacked" : "not unpacked",
+        log_line(LOG_INFO, "launcher", "%s: %s, %s", discs[i]->name, unpacked ? "unpacked" : "not unpacked",
                  built ? "translated" : "not translated");
     }
 }
@@ -1150,7 +1163,7 @@ int launcher_run(const char *home, const char *user)
     log_facts();
     answer_lock = SDL_CreateMutex();
     if (!ui_open("The Found Expedition")) {
-        log_line("launcher", "cannot open the window: %s", SDL_GetError());
+        log_line(LOG_ERROR, "launcher", "cannot open the window: %s", SDL_GetError());
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "The Found Expedition", SDL_GetError(), NULL);
         return 1;
     }

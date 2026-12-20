@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "disc.h"
+#include "log.h"
 #include "recomp_types.h"
 #include "settings.h"
 #include "window.h"
@@ -90,6 +91,9 @@ static const Choice choices[] = {
       { { "Window", "Borderless", "Full Screen" }, { "Fenster", "Randlos", "Vollbild" } } },
     { PAGE_OF_GENERAL, PREFIX "quick-start", SETTING_QUICK_START, { "Start", "Start" }, 2, { 0, 1 },
       { { "As in 2004", "Quick" }, { "Wie 2004", "Schnell" } } },
+    { PAGE_OF_GENERAL, PREFIX "log-level", SETTING_LOG_LEVEL, { "Log Level", "Loglevel" }, 5,
+      { LOG_TRACE, LOG_DEBUG, LOG_INFO, LOG_WARN, LOG_ERROR },
+      { { "Trace", "Debug", "Info", "Warn", "Error" }, { "Trace", "Debug", "Info", "Warn", "Error" } } },
     { PAGE_OF_FIXES, PREFIX "quick-turn", SETTING_QUICK_TURN, { "Turning Round", "Umdrehen" }, 2, { 0, 1 },
       { { "As in 2004", "At Once" }, { "Wie 2004", "Sofort" } } },
 };

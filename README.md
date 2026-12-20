@@ -69,7 +69,8 @@ The `.zip` for Windows and the `.tar.gz` for Linux run from any folder.
 Choose **Open the log** in the launcher's settings and send that file with a few
 words on what happened, as an
 [issue](https://github.com/fthomys/the-found-expedition/issues/new) or on
-[Discord](https://discord.gg/8hA4rgVzBG). Never attach files of the game.
+[Discord](https://discord.gg/8hA4rgVzBG). If it happens again and again, set **Log level**
+to Trace before the next try. Never attach files of the game.
 
 Where your saved games, settings and logs are:
 [docs/launcher.md](docs/launcher.md#where-everything-is)

@@ -32,12 +32,12 @@ static Sint64 size;
 static void fail(const char *why, const char *detail)
 {
     if (SDL_GetAtomicInt(&cancelled)) {
-        log_line("update", "cancelled");
+        log_line(LOG_INFO, "update", "cancelled");
         SDL_SetAtomicInt(&state, UPDATE_CANCELLED);
         return;
     }
     SDL_snprintf(error, sizeof error, "%s%s%s", why, detail && *detail ? ": " : "", detail ? detail : "");
-    log_line("update", "%s", error);
+    log_line(LOG_WARN, "update", "%s", error);
     SDL_SetAtomicInt(&state, UPDATE_FAILED);
 }
 
@@ -382,7 +382,7 @@ static bool read_release(const char *release)
         assets = json_end(assets);
         assets = assets ? blanks(assets) : NULL;
     }
-    log_line("update", "%s offers %s (%s), this is %s", channel == UPDATES_NIGHTLY ? "nightly" : "stable", version,
+    log_line(LOG_INFO, "update", "%s offers %s (%s), this is %s", channel == UPDATES_NIGHTLY ? "nightly" : "stable", version,
              commit, version_revision());
     SDL_SetAtomicInt(&state, address[0] && when > version_committed() ? UPDATE_OFFERED : UPDATE_NONE);
     return true;
@@ -572,7 +572,7 @@ static int SDLCALL load_and_install(void *unused)
         return 0;
     }
     SDL_SetAtomicInt(&state, UPDATE_INSTALLING);
-    log_line("update", "putting %s in place", version);
+    log_line(LOG_INFO, "update", "putting %s in place", version);
     if (install())
         SDL_SetAtomicInt(&state, UPDATE_RESTART);
     return 0;
@@ -637,7 +637,7 @@ void update_start(const char *home_dir, const char *user_dir)
         return;
     if (!update_possible()) {
         if (!SDL_OpenURL(page))
-            log_line("update", "cannot open %s: %s", page, SDL_GetError());
+            log_line(LOG_WARN, "update", "cannot open %s: %s", page, SDL_GetError());
         return;
     }
 #if !defined(_WIN32) && !defined(__APPLE__)

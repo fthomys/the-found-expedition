@@ -46,7 +46,7 @@ fonts that are built in. Nothing comes from the game.
 | Settings | leads to the three pages below. There the left page explains the row that is pointed at |
 | Picture | from "As in 2004" to "Best" and what is behind it, a window, borderless or full screen, the size of the window, Vulkan or DirectX 12 where both work |
 | Improvements | fixes to how the game plays, each with a row of its own, such as Harry turning round at once |
-| General | the quick start, the game on one's Discord profile, the [updates](#updates) in a package, the language, the log |
+| General | the quick start, the game on one's Discord profile, the [updates](#updates) in a package, the language, the [log](#the-log) and its level |
 | Preparing | the step, the time left, Cancel |
 | Error | what went wrong in plain words, the exact reason, and the log |
 
@@ -108,13 +108,29 @@ the log.
 ## The log
 
 `the-found-expedition.log` in the user folder, and the one of the start before
-as `the-found-expedition-previous.log`. Every line has the time and who wrote it:
+as `the-found-expedition-previous.log`. Every line has the time, its level and who wrote it:
 
 | Who | What |
 |---|---|
 | `launcher` | the build, the system, the folders, where it looked for the translator, which discs are ready, what it started and how that ended, every error page |
 | `prepare` | which Python and compiler, the free space, each step and how long it took, the whole text of an error |
-| `game` | all the game prints |
+| `game` | what the game prints |
+| `update` | what GitHub offers, and how an update went |
+
+"Log level" on the page General, here and in the notebook, says what is kept. A change counts
+at once, also while the game runs:
+
+| Level | What it adds |
+|---|---|
+| Error | crashes, missing code, error pages. The version and the system are always there |
+| Warn | what did not work while the game went on |
+| Info, the default | the folders and discs, what was started, controllers, the graphics card |
+| Debug | how the console was set up, the files the game opens, the GPU's summary every ten seconds |
+| Trace | every call of the kernel and every draw list, 60 lines a second and more |
+
+The toolkit prints without levels. `runtime/log.c` has a table of texts that decides, and a
+line nobody knows counts as Info. After a crash everything is kept. Without the launcher
+the game prints all of it to the terminal, whatever the level.
 
 "Open the log" is on the settings page and on every error page, which also says
 in small writing what exactly went wrong. The translator's own output is in

@@ -67,7 +67,7 @@ the order.
 - [x] Packages for Windows, Linux and macOS, made by the CI: a pre-release `nightly`
       with every push and every night, a release with every tag `v*`
 - [x] One log for the launcher, the preparing and the game, offered where something
-      goes wrong
+      goes wrong, with five levels to choose from
 
 The first early build:
 

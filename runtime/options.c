@@ -83,7 +83,9 @@ static void usage(const char *program)
            "  --anisotropy N   textures stay sharp at an angle, 2 to 16, 1 is off\n"
            "  --quick-start N  0 for the legal notice, the logos and the film of 2004 first\n"
            "  --quick-turn N   1 and Harry turns round at once\n"
-           "  --graphics N     0 for the best there is, 1 for Vulkan, 2 for DirectX 12\n",
+           "  --graphics N     0 for the best there is, 1 for Vulkan, 2 for DirectX 12\n"
+           "  --log-level N    what the launcher's log keeps: 1 trace, 2 debug, 3 info, 4 warn,\n"
+           "                   5 error\n",
            program);
 }
 
