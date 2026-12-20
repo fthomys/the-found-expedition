@@ -413,8 +413,9 @@ nothing:
 | 126, 152 | new game, credits |
 | 153, 154 | `main.emu_1` and `main.emu_2`, Pitfall and Pitfall II |
 
-The options are `PauseOptions`, `PauseOptionsControls`, `PauseOptionsVideo` and,
-with a type of its own, `PauseOptionsAudio`. A slider's or a choice's value is in
+The options are `PauseOptions`, which the main menu and the pause menu both open,
+`PauseOptionsControls`, `PauseOptionsVideo` and, with a type of its own,
+`PauseOptionsAudio`. A slider's or a choice's value is in
 a list of the game under the name of its record, with the kind as a digit before it
 and `SliderValue` or `AdjustableValue` behind it, such as
 `4video.hidehudAdjustableValue`. The same list holds progress (`a01ELevelVisited`).

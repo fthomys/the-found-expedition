@@ -144,7 +144,7 @@ Right after it:
       mouse later
 - [x] Settings in one place, kept for the next start, that take effect while the
       game runs. The first start has the good picture, not the Xbox's
-- [x] "Found Expedition" as an entry of its own in the main menu and the pause
+- [x] "Found Expedition" as an entry of its own in the options and the pause
       menu, drawn by the game in Harry's notebook, with the pages "Picture" (As in
       2004, Good, Best or Custom, and what is behind them), "Improvements" and "General"
 - [x] "Exit Game" in the main menu, which ends the program after a question
