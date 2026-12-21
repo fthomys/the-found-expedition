@@ -29,6 +29,8 @@ PACKAGING = ROOT / "packaging"
 NAME = "the-found-expedition"
 TITLE = "The Found Expedition"
 SOURCE = "https://github.com/fthomys/the-found-expedition"
+# How RecompLauncher sets the game up and starts it; it looks at the top of each package.
+MANIFEST = "recomplauncher.json"
 # The height Finder counts as part of a window, above the picture.
 TITLE_BAR = 28
 
@@ -119,6 +121,7 @@ def stage(folder, build, version, clang):
     (folder / "README.txt").write_text(filled("README.txt", VERSION=version), encoding="utf-8")
     # The launcher looks for updates where this is, on the channel it names.
     (folder / "version.txt").write_text(version + "\n", encoding="utf-8")
+    shutil.copyfile(ROOT / MANIFEST, folder / MANIFEST)
     translator.build(folder / "translator", clang, translator.translator_program(build))
     write_licenses(folder / "licenses", build, folder / "translator")
     translator.check(folder / "translator", folder / program.name)
@@ -137,6 +140,7 @@ def pack_linux(dist, folder, base, version):
         return
     appdir = dist / "AppDir"
     shutil.copytree(folder, appdir / "usr" / "bin", symlinks=True)
+    (appdir / "usr" / "bin" / MANIFEST).rename(appdir / MANIFEST)
     run_script = appdir / "AppRun"
     run_script.write_text('#!/bin/sh\nhere="$(dirname "$(readlink -f "$0")")"\n'
                           f'exec "$here/usr/bin/{NAME}" "$@"\n', encoding="utf-8")
@@ -160,6 +164,9 @@ def pack_macos(dist, folder, base, version):
     (contents / "MacOS").mkdir(parents=True)
     resources = contents / "Resources"
     for item in folder.iterdir():
+        if item.name == MANIFEST:
+            shutil.copyfile(item, app.parent / MANIFEST)
+            continue
         target = contents / "MacOS" if item.name.startswith(NAME) else resources
         target.mkdir(exist_ok=True)
         if item.is_dir():
@@ -175,7 +182,7 @@ def pack_macos(dist, folder, base, version):
     run("codesign", "--force", "--deep", "--sign", "-", app)
 
     disk_image(dist / f"{base}.dmg", app)
-    run("ditto", "-c", "-k", "--norsrc", "--noextattr", "--keepParent", app, dist / f"{base}.zip")
+    run("ditto", "-c", "-k", "--norsrc", "--noextattr", app.parent, dist / f"{base}.zip")
     shutil.rmtree(app.parent)
 
 
