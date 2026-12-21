@@ -80,7 +80,6 @@ Titelbild funktionieren also weiter.
 | Einstellung | Auswahl | Was sie tut |
 |---|---|---|
 | Kleidung | wie 2004, Nicole, Ureinwohner, Retro-Harry | Harry sieht aus wie Nicole, wie ein Ureinwohner oder wie der Harry von 1982. Gilt ab dem nächsten Level, das lädt |
-| Schwerkraft | wie 2004, gering, keine | Gegenstände, nicht Harry, fallen langsam oder schweben |
 | Spieltempo | wie 2004, langsam, sehr langsam, schnell | das ganze Spiel läuft langsamer oder schneller |
 | Feldflasche | wie 2004, unerschöpflich | die Feldflasche wird nie leer |
 | Hyperschlag | wie 2004, an | schaltet den Hyperschlag-Cheat des Spiels ein |

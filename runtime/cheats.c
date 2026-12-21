@@ -16,7 +16,6 @@ static const struct {
     int flags[4][2];
 } switches[] = {
     { SETTING_CHEAT_OUTFIT, { { NONE, NONE }, { NICOLE, NONE }, { NATIVE, NONE }, { RETRO_HARRY, NONE } } },
-    { SETTING_CHEAT_GRAVITY, { { NONE, NONE }, { LOW_GRAVITY, NONE }, { NO_GRAVITY, NONE } } },
     { SETTING_CHEAT_SPEED, { { NONE, NONE }, { SLOW, NONE }, { VERY_SLOW, NONE }, { FAST, NONE } } },
     { SETTING_CHEAT_CANTEEN, { { NONE, NONE }, { BOTTOMLESS_CANTEEN, NONE } } },
     { SETTING_CHEAT_HYPERPUNCH, { { NONE, NONE }, { HYPERPUNCH, NONE } } },

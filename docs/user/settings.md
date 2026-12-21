@@ -79,7 +79,6 @@ title screen still work.
 | Setting | Choices | What it does |
 |---|---|---|
 | Outfit | as in 2004, Nicole, Native, Retro Harry | Harry looks like Nicole, like a native, or like the Harry of 1982. Counts from the next level that loads |
-| Gravity | as in 2004, low, none | objects, not Harry, fall slowly or float |
 | Game speed | as in 2004, slow, very slow, fast | the whole game runs slower or faster |
 | Canteen | as in 2004, bottomless | the canteen never runs dry |
 | Hyperpunch | as in 2004, on | turns on the game's hyperpunch cheat |

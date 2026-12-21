@@ -34,7 +34,6 @@ typedef enum {
     SETTING_FALL_DAMAGE,        /* 0 as in 2004, 1 less, 2 none */
     SETTING_CAMERA_DISTANCE,
     SETTING_CHEAT_OUTFIT,       /* the game's cheats, 0 leaves each to the game */
-    SETTING_CHEAT_GRAVITY,
     SETTING_CHEAT_SPEED,
     SETTING_CHEAT_CANTEEN,
     SETTING_CHEAT_HYPERPUNCH,

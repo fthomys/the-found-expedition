@@ -180,7 +180,7 @@ well, which then counts for this run only:
 | `--run-speed N`, `--jump-height N`, `--camera-distance N` | 0 | 1 and 2 scale the developers' values for running, jumping and the camera's distance |
 | `--fall-damage N` | 0 | 1 less, 2 none |
 | `--cheat-outfit N` | 0 | the game's cheats: 1 Nicole, 2 native, 3 Harry of 1982 |
-| `--cheat-gravity N`, `--cheat-speed N` | 0 | gravity 1 low, 2 none; game speed 1 slow, 2 very slow, 3 fast |
+| `--cheat-speed N` | 0 | game speed 1 slow, 2 very slow, 3 fast |
 | `--cheat-canteen N`, `--cheat-hyperpunch N`, `--cheat-stink-bombs N`, `--cheat-atari N` | 0 | 1 turns the cheat on; Atari: Pitfall! and Pitfall II in the main menu |
 | `--show-frame-rate N` | 0 | 1 shows at the top left of the game the frames a second with the mean and the longest frame time, the picture, and what the renderer did in the last second; F3 switches |
 | `--log-level N` | 3 | what the [launcher's log](launcher.md#the-log) keeps: 1 trace, 2 debug, 3 info, 4 warn, 5 error |

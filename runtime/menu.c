@@ -133,8 +133,6 @@ static const Choice choices[] = {
       { 0, 1, 2 }, { { "As in 2004", "Farther", "Much Farther" }, { "Wie 2004", "Weiter weg", "Viel weiter weg" } } },
     { PAGE_OF_CHEATS, PREFIX "cheat-outfit", SETTING_CHEAT_OUTFIT, { "Outfit", "Kleidung" }, 4, { 0, 1, 2, 3 },
       { { "As in 2004", "Nicole", "Native", "Retro Harry" }, { "Wie 2004", "Nicole", "Ureinwohner", "Retro-Harry" } } },
-    { PAGE_OF_CHEATS, PREFIX "cheat-gravity", SETTING_CHEAT_GRAVITY, { "Gravity", "Schwerkraft" }, 3,
-      { 0, 1, 2 }, { { "As in 2004", "Low", "None" }, { "Wie 2004", "Gering", "Keine" } } },
     { PAGE_OF_CHEATS, PREFIX "cheat-speed", SETTING_CHEAT_SPEED, { "Game Speed", "Spieltempo" }, 4,
       { 0, 1, 2, 3 }, { { "As in 2004", "Slow", "Very Slow", "Fast" }, { "Wie 2004", "Langsam", "Sehr langsam", "Schnell" } } },
     { PAGE_OF_CHEATS, PREFIX "cheat-canteen", SETTING_CHEAT_CANTEEN, { "Canteen", "Feldflasche" }, 2, { 0, 1 },
