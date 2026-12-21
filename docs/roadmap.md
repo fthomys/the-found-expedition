@@ -135,7 +135,8 @@ Right after it:
 - [ ] Sharp shadows: the shadow texture, 64x64, drawn larger than the rest
 - [x] Full detail in the distance, "Distant Detail" on the page "Picture"; "Good"
       takes "More", "Best" "Most". Measured in `a05` on the US disc as more draws
-- [ ] Settings explained for players, `docs/user/settings.md` and `settings.de.md`
+- [x] Settings explained for players, `docs/user/settings.md` and `settings.de.md`, and
+      texture packs in `docs/user/texture-packs.md` and `texture-packs.de.md`
 - [x] Effects on the picture before the display: sharpening, bloom, stronger colours,
       on a page "Effects"; "Good" sharpens, "Best" adds bloom. Seen in `a05` on the US
       disc. The cost of the passes is not measured yet

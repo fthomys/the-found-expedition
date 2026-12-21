@@ -1,0 +1,66 @@
+# Texture packs
+
+[Deutsch](texture-packs.de.md)
+
+A texture pack is a folder of pictures that the game draws in place of its own
+textures, at any size up to 4096 pixels. The Found Expedition comes without packs. You
+make your own from the game's textures.
+
+## Where they go
+
+Packs live in the user folder:
+
+| System | User folder |
+|---|---|
+| Windows | `%LOCALAPPDATA%\The Found Expedition` |
+| Linux | `~/.local/share/the-found-expedition` |
+| macOS | `~/Library/Application Support/The Found Expedition` |
+
+Each pack is a folder in `Texture packs`, with a PNG file for each texture it changes:
+
+```
+Texture packs/
+    My pack/
+        a_kg_vistaa.png
+        jungle/
+            a_jj_rock.png
+```
+
+The file name is the texture's name. The game reads the packs when it starts, so a new
+picture shows after a restart. "Texture packs" on the page "Picture" turns them off, and
+so does the picture of 2004 (F10).
+
+## Making a pack
+
+1. Turn on "Save textures" on the page "General" and play through the places you want
+   to change. Every texture the game shows lands once in the folder
+   `Textures of the game`, named as the pack needs it and with the top of the picture
+   at the top.
+2. Change the pictures in any image editor, or make them larger with an upscaler on your
+   computer. Keep the file name and the shape: a picture of 128 by 64 can become 512 by
+   256, not 512 by 512.
+3. Put the changed pictures into a folder of your own in `Texture packs`. Folders inside
+   it are fine, four levels deep.
+4. Start the game.
+
+Transparent parts of a PNG stay transparent. The same names hold on the German, European
+and US disc, so a pack works with all three. The buttons that The Found Expedition makes
+for newer controllers can be changed too: `found_button_lb`, `found_button_rb`,
+`found_button_lt` and `found_button_rt`.
+
+## When two packs have the same picture
+
+Loose files directly in `Texture packs` come first, then the packs in the order of their
+folder names. The first picture with a name is the one drawn. To put a pack first, give
+its folder a name that sorts before the others, such as `1 My pack`.
+
+## Graphics memory
+
+A pack's pictures sit on the graphics card as they are, without compression. A picture
+of 2048 by 2048 takes about 22 MB there with its smaller levels, one of 4096 by 4096 about
+90 MB. A picture the game has not drawn for about 20 seconds leaves the card again.
+
+## Sharing
+
+The pictures in `Textures of the game` are the game's own, and so is a pack made from
+them, also when it is made larger. Keep them on your computer and do not pass them on.
