@@ -139,7 +139,9 @@ Right after it:
       texture packs in `docs/user/texture-packs.md` and `texture-packs.de.md`
 - [x] Effects on the picture before the display: sharpening, bloom, stronger colours,
       on a page "Effects"; "Good" sharpens, "Best" adds bloom. Seen in `a05` on the US
-      disc. The cost of the passes is not measured yet
+      disc. With strong bloom and the most detail as well, a frame at four times the
+      resolution is done 1.3 ms later after the blank (median, `tools/slow_frames.py`,
+      RTX 4080 with Vulkan); still a frame every blank
 - [ ] More effects: ambient occlusion and depth of field in scenes, which need the depth
       buffer without several samples a pixel, and colours per level
 - [x] Reverb that fits the place, on the page "Sound": heard in a recording of `c09`
