@@ -103,19 +103,24 @@ static WideChange display_change(const Nv2aRawBatch *batch)
     return (WideChange){ squeeze, x < -0.3f ? -edge : x > 0.3f ? edge : 0.0f };
 }
 
-WideChange wide_change(const Nv2aRawBatch *batch, int flat, const Texture *picture)
+int wide_is_display(const Nv2aRawBatch *batch)
 {
     /* Only the camera of the display has the shape of the 640x448 pixels. */
     const float display = 640.0f / 448.0f;
     const float (*c)[4] = batch->constants;
 
+    return c[FLAT][0] == 640.0f && c[PROJECTION][0] > 0.0f
+           && fabsf(c[PROJECTION + 1][1] / c[PROJECTION][0] - display) < 0.001f;
+}
+
+WideChange wide_change(const Nv2aRawBatch *batch, int flat, const Texture *picture)
+{
     /* Anything else goes into a texture, not onto the screen. */
-    if (squeeze == 1.0f || c[FLAT][0] != 640.0f)
+    if (squeeze == 1.0f || batch->constants[FLAT][0] != 640.0f)
         return none;
     if (flat)
         return flat_change(batch, picture);
-    if (c[PROJECTION][0] > 0.0f
-        && fabsf(c[PROJECTION + 1][1] / c[PROJECTION][0] - display) < 0.001f)
+    if (wide_is_display(batch))
         return display_change(batch);
     return none;
 }

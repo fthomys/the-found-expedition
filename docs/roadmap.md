@@ -135,8 +135,11 @@ Right after it:
 - [ ] Sharp shadows: the shadow texture, 64x64, drawn larger than the rest
 - [ ] Full detail in the distance: the models and textures for far away only when
       the player wants them
-- [ ] Effects on the picture before the display: ambient occlusion, bloom,
-      sharpening, colours per level, depth of field in scenes
+- [x] Effects on the picture before the display: sharpening, bloom, stronger colours,
+      on a page "Effects"; "Good" sharpens, "Best" adds bloom. Seen in `a05` on the US
+      disc. The cost of the passes is not measured yet
+- [ ] More effects: ambient occlusion and depth of field in scenes, which need the depth
+      buffer without several samples a pixel, and colours per level
 - [ ] Reverb that fits the place
 - [ ] The cheats as switches, and the developers' values for running and jumping
 - [ ] The ambush in the Native Jungle (`a50`) ends as it should, as in the Wii version

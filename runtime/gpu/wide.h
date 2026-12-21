@@ -14,6 +14,8 @@ typedef struct {
 
 /* Whether a vertex program takes positions on the screen. */
 int wide_is_flat(const uint32_t (*program)[4], uint32_t start);
+/* Whether a batch is drawn with the camera of the display (health and so on). */
+int wide_is_display(const Nv2aRawBatch *batch);
 
 /* The width of 4:3 content over the screen's, 1 for no change at all. */
 void wide_set_squeeze(float squeeze);

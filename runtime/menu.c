@@ -52,9 +52,10 @@ enum {
 enum { ENGLISH, GERMAN, LANGUAGES };
 enum { MOST_VALUES = 9 };
 
-enum { PAGE_OF_PICTURE, PAGE_OF_SOUND, PAGE_OF_FIXES, PAGE_OF_GENERAL, PAGES };
+enum { PAGE_OF_PICTURE, PAGE_OF_EFFECTS, PAGE_OF_SOUND, PAGE_OF_FIXES, PAGE_OF_GENERAL, PAGES };
 static const struct { const char *name, *caption[LANGUAGES]; } pages[PAGES] = {
     [PAGE_OF_PICTURE] = { PREFIX "page.picture", { "PICTURE", "BILD" } },
+    [PAGE_OF_EFFECTS] = { PREFIX "page.effects", { "EFFECTS", "EFFEKTE" } },
     [PAGE_OF_SOUND] = { PREFIX "page.sound", { "SOUND", "TON" } },
     [PAGE_OF_FIXES] = { PREFIX "page.fixes", { "IMPROVEMENTS", "VERBESSERUNGEN" } },
     [PAGE_OF_GENERAL] = { PREFIX "page.general", { "GENERAL", "ALLGEMEIN" } },
@@ -92,6 +93,12 @@ static const Choice choices[] = {
     { PAGE_OF_PICTURE, PREFIX "fullscreen", SETTING_FULLSCREEN, { "Display", "Anzeige" }, 3,
       { DISPLAY_WINDOW, DISPLAY_BORDERLESS, DISPLAY_FULLSCREEN },
       { { "Window", "Borderless", "Full Screen" }, { "Fenster", "Randlos", "Vollbild" } } },
+    { PAGE_OF_EFFECTS, PREFIX "sharpen", SETTING_SHARPEN, { "Sharpening", "Sch\xE4rfe" }, 3, { 0, 1, 2 },
+      { { "Off", "Light", "Strong" }, { "Aus", "Leicht", "Stark" } } },
+    { PAGE_OF_EFFECTS, PREFIX "bloom", SETTING_BLOOM, { "Bloom", "Leuchten" }, 3, { 0, 1, 2 },
+      { { "Off", "Soft", "Strong" }, { "Aus", "Sanft", "Stark" } } },
+    { PAGE_OF_EFFECTS, PREFIX "colors", SETTING_COLORS, { "Colors", "Farben" }, 3, { 0, 1, 2 },
+      { { "As in 2004", "Richer", "Vivid" }, { "Wie 2004", "Kr\xE4" "ftiger", "Lebhaft" } } },
     { PAGE_OF_SOUND, PREFIX "sound-mode", SETTING_SOUND_MODE, { "Sound Mode", "Tonmodus" }, 5,
       { SOUND_AUTOMATIC, SOUND_STEREO, SOUND_SURROUND, SOUND_PRO_LOGIC, SOUND_MONO },
       { { "Automatic", "Stereo", "Surround 5.1", "Pro Logic II", "Mono" },
@@ -445,7 +452,8 @@ static void choose(const Choice *choice, uint32_t value)
         picture_stage_change(choice->values[value]);
     } else {
         setting_change(choice->setting, choice->values[value]);
-        if (choice->page == PAGE_OF_PICTURE && choice->setting != SETTING_FULLSCREEN)
+        if ((choice->page == PAGE_OF_PICTURE || choice->page == PAGE_OF_EFFECTS)
+            && choice->setting != SETTING_FULLSCREEN)
             setting_change(SETTING_ORIGINAL_PICTURE, 0);
     }
     show_settings();

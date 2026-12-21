@@ -131,7 +131,7 @@ hook that is gone.
 | `game_text.c` | lines written by the game's own font code, in the light colour of its title screen, for the two below |
 | `credit.c` | the project's name and the build line under the title and the main menu |
 | `frame_rate.c` | lines at the top left while `show-frame-rate` is on: the frames a second with the mean and the longest frame time, the picture (interface, size, smooth edges, sharp textures, the game's and the screen's rate), and the renderer's draws, time, waiting and new shaders, pipelines and textures of the last second; only in frames that go to the screen ([game-notes.md](game-notes.md#drawing-a-frame)) |
-| `menu.c` | "Found Expedition" in the game's options: the pages Picture, Sound, Improvements and General in the notebook, which change our settings; "Exit Game"; the menus' ink, solid unless the picture is "As in 2004" |
+| `menu.c` | "Found Expedition" in the game's options: the pages Picture, Effects, Sound, Improvements and General in the notebook, which change our settings; "Exit Game"; the menus' ink, solid unless the picture is "As in 2004" |
 | `fixes.c` | fixes to how the game plays ([below](#fixes)) |
 | `widescreen.c` | answers the game's question for the shape of the screen, and keeps its cameras up to date when the window changes |
 | `gamepads.c` | controllers through SDL3, in place of the toolkit's XInput and SDL2; off without a window, so that tests do not follow someone else's controller. Tells `button_pictures.c` what the lowest face button of the one on port 1 is labelled |
@@ -233,6 +233,7 @@ executor's thread:
 | `shader_cross.c` | SPIR-V to HLSL for Direct3D 12 and to Metal's language, with SPIRV-Cross |
 | `vertices.c` | the game's vertex formats and primitives as one stream and a list |
 | `textures.c` | swizzled, palette, compressed and 3D textures; uploads them again when a hash says the game changed them |
+| `effects.c` | sharpening, bloom and stronger colours on the world, before the display is drawn over it ([below](#effects-on-the-picture)) |
 | `texture_packs.c` | the textures by name: writes them out, draws a pack's picture or another texture of the disc in their place ([below](#texture-packs)) |
 | `surfaces.c` | what the game draws into; lives on the card and can be larger than the game's picture |
 | `pipelines.c` | blending, depth, stencil and culling as pipelines |
@@ -269,6 +270,24 @@ memory. Anything the renderer cannot do is said once in the log as
 
 `--software` uses the toolkit's renderer on the CPU instead, which is slow
 and good for comparing pictures.
+
+### Effects on the picture
+
+`renderer.c` remembers the surface the world is drawn into with a depth test. At the
+first draw of the display (its camera has the shape of 640x448) or of anything flat
+after the world, such as a fade or the copy to the screen, `effects.c` runs once a
+frame over that surface:
+
+| Pass | Size | What |
+|---|---|---|
+| copy | full | the world so far, to read while its picture is written |
+| bright parts | a quarter each way | what is brighter than a level's threshold, four taps a pixel |
+| blur | a quarter | a Gaussian of nine taps, across, then down |
+| finish | full | sharpening that stays between the brightest and darkest of the four neighbours, so edges get no halo; saturation and contrast; the bloom added |
+
+`sharpen`, `bloom` and `colors` each have the levels 0 to 2; at 0 the passes are
+skipped. Ambient occlusion and depth of field need the depth buffer, which cannot be
+read while it has several samples a pixel.
 
 ### Texture packs
 

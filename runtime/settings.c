@@ -38,6 +38,9 @@ static Setting settings[SETTINGS] = {
     [SETTING_TEXTURE_PACKS] = { "texture-packs", 0, 1, 1, 1, { 1 } },
     [SETTING_WRITE_TEXTURES] = { "write-textures", 0, 1, 0, 0, { 0 } },
     [SETTING_BUTTON_PICTURES] = { "button-pictures", 0, 4, 0, 0, { 0 } },
+    [SETTING_SHARPEN] = { "sharpen", 0, 2, 1, 1, { 1 } },
+    [SETTING_BLOOM] = { "bloom", 0, 2, 0, 0, { 0 } },
+    [SETTING_COLORS] = { "colors", 0, 2, 0, 0, { 0 } },
 };
 
 static char path[1200];
@@ -154,8 +157,8 @@ void settings_load(const char *folder)
     fclose(file);
 }
 
-static const struct { int scale, anti_aliasing, anisotropy; } stages[] = {
-    [PICTURE_GOOD] = { 0, 4, 16 }, [PICTURE_BEST] = { 0, 8, 16 }
+static const struct { int scale, anti_aliasing, anisotropy, sharpen, bloom; } stages[] = {
+    [PICTURE_GOOD] = { 0, 4, 16, 1, 0 }, [PICTURE_BEST] = { 0, 8, 16, 1, 1 }
 };
 
 PictureStage picture_stage(void)
@@ -165,7 +168,8 @@ PictureStage picture_stage(void)
     for (int i = PICTURE_GOOD; i <= PICTURE_BEST; i++)
         if (setting(SETTING_RENDER_SCALE) == stages[i].scale
             && setting(SETTING_ANTI_ALIASING) == stages[i].anti_aliasing
-            && setting(SETTING_ANISOTROPY) == stages[i].anisotropy)
+            && setting(SETTING_ANISOTROPY) == stages[i].anisotropy
+            && setting(SETTING_SHARPEN) == stages[i].sharpen && setting(SETTING_BLOOM) == stages[i].bloom)
             return (PictureStage)i;
     return PICTURE_OWN;
 }
@@ -178,6 +182,8 @@ void picture_stage_change(PictureStage stage)
     setting_change(SETTING_RENDER_SCALE, stages[stage].scale);
     setting_change(SETTING_ANTI_ALIASING, stages[stage].anti_aliasing);
     setting_change(SETTING_ANISOTROPY, stages[stage].anisotropy);
+    setting_change(SETTING_SHARPEN, stages[stage].sharpen);
+    setting_change(SETTING_BLOOM, stages[stage].bloom);
 }
 
 const char *setting_graphics(void)

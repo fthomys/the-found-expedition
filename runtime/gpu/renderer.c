@@ -7,6 +7,7 @@
 #include <SDL3/SDL.h>
 
 #include "commands.h"
+#include "effects.h"
 #include "hash.h"
 #include "known_shaders.h"
 #include "nv2a.h"
@@ -395,6 +396,31 @@ static void list_batch(const Nv2aRawBatch *batch, const uint32_t *reg)
     }
 }
 
+/* The surface the world was drawn into this frame, and whether the effects ran on it. */
+static struct {
+    Surface *world;
+    int done;
+} effects_frame;
+
+/* The effects go onto the world at the first draw of the display or of anything
+ * flat after it, such as a fade or the copy to the screen. */
+static void use_effects(const Nv2aRawBatch *batch, Surface *color, int flat, uint32_t depth_test)
+{
+    enum { SMALLEST_WORLD = 320 };
+
+    if (!flat && !wide_is_display(batch)) {
+        if (depth_test && color->width >= SMALLEST_WORLD)
+            effects_frame.world = color;
+        return;
+    }
+    if (!effects_frame.world || effects_frame.done || !effects_on())
+        return;
+    effects_apply(effects_frame.world);
+    effects_frame.done = 1;
+    bound.pipeline = NULL;
+    bound.constants_sent = bound.vertex_sent = bound.pixel_sent = 0;
+}
+
 static void draw(const Nv2aRawBatch *batch)
 {
     const uint32_t *reg = nv2a_registers();
@@ -452,6 +478,7 @@ static void draw(const Nv2aRawBatch *batch)
      * buffers that are bound. */
     if (!state.pixel || !vertices_write(batch, vertex->inputs, &state, &range))
         return;
+    use_effects(batch, color, vertex->flat, state.depth_test);
     targets.color = surface_target(color, 1);
     targets.depth = depth ? surface_target(depth, 1) : NULL;
     pipeline = known_pipeline(&state);
@@ -825,6 +852,7 @@ static void change_picture(void)
     surfaces_change((uint32_t)wanted.scale, (uint32_t)wanted.samples);
     textures_set_anisotropy((uint32_t)wanted.anisotropy);
     texture_packs_set(wanted.texture_packs, wanted.write_textures);
+    effects_set(wanted.sharpen, wanted.bloom, wanted.colors);
     wide_set_squeeze(wanted.squeeze);
 }
 
@@ -858,6 +886,7 @@ static void present(uint32_t address, uint32_t pitch)
     }
     textures_next_frame();
     texture_packs_next_frame();
+    memset(&effects_frame, 0, sizeof effects_frame);
     surfaces_next_frame();
     change_picture();
     timing_moment(MOMENT_DRAWN, start);

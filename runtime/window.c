@@ -185,6 +185,9 @@ static void use_settings(void)
         shape = 0.0f;
     } else {
         picture.texture_packs = setting(SETTING_TEXTURE_PACKS);
+        picture.sharpen = setting(SETTING_SHARPEN);
+        picture.bloom = setting(SETTING_BLOOM);
+        picture.colors = setting(SETTING_COLORS);
         shape = picture_shape(width, height);
         area = picture_area(width, height, shape);
         if (!picture.scale)

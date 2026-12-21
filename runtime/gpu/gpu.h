@@ -30,6 +30,7 @@ typedef struct {
     float squeeze;              /* the width of what is made for 4:3 over the screen's */
     int texture_packs;          /* pictures of packs in place of the game's */
     int write_textures;         /* the game's textures as PNG files in the player's folder */
+    int sharpen, bloom, colors; /* effects on the world, each 0 (off) to 2 */
 } GpuPicture;
 
 void gpu_set_picture(const GpuPicture *picture);
