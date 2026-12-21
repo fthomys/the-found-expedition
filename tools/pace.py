@@ -1,10 +1,10 @@
 """Check that the game keeps its speed at higher frame rates.
 
-    python tools/pace.py germany                    as in 2004, then at 120 and 240 frames a second
+    python tools/pace.py germany                    as in 2004, then at 120, 240 and unlimited (1000)
     python tools/pace.py usa --hz 60 144 --level b01
 
-A program of its own runs the level as in 2004, then one for each rate with
-`frame-rate` on, which without a window takes the blank's rate as the screen's.
+A program of its own runs the level as in 2004, then one for each rate as its
+`frame-rate`.
 Harry jumps where he stands, then runs straight ahead. It prints the frames a second
 the game measured, the game's seconds per second, how fast Harry ran over his
 fastest 0.8 seconds and how high he jumped. Rates whose lines differ from the first one's show what
@@ -72,8 +72,7 @@ def fastest(path, window=0.8):
 def measure(version, level, hz, xbe):
     """hz None: as in 2004."""
     folder = ROOT / "build" / "runs" / f"pace-{version}-{hz or 2004}"
-    session = Session(version, folder, xbe, options=["--frame-rate", "1" if hz else "0"],
-                      env={"RECOMP_VBLANK_HZ": str(hz)} if hz else {}, shots=False)
+    session = Session(version, folder, xbe, options=["--frame-rate", str(hz or 0)], shots=False)
     try:
         if not session.begin_game() or not session.load(name_hash(level)):
             sys.exit(f"never reached {level}, see {folder}")
@@ -108,7 +107,7 @@ def measure(version, level, hz, xbe):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("version", nargs="?", choices=VERSIONS, help="the one played when left out")
-    parser.add_argument("--hz", type=int, nargs="+", default=[120, 240])
+    parser.add_argument("--hz", type=int, nargs="+", default=[120, 240, 1000])
     parser.add_argument("--level", default="a05")
     args = parser.parse_args()
     args.version = args.version or version_here()

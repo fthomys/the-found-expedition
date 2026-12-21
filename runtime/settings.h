@@ -40,7 +40,7 @@ typedef enum {
     SETTING_CHEAT_STINK_BOMBS,
     SETTING_CHEAT_ATARI,
     SETTING_DETAIL,             /* detail in the distance: 0 as in 2004, 1 more, 2 most */
-    SETTING_FRAME_RATE,         /* 0 the disc's 50 or 60 frames a second, 1 the screen's */
+    SETTING_FRAME_RATE,         /* frames a second: 0 the disc's 50 or 60, else 60 to FRAME_RATE_UNLIMITED */
     SETTING_VSYNC,              /* 1 a picture waits for the screen, 0 it is shown at once and may tear */
     SETTINGS
 } SettingId;
@@ -57,6 +57,9 @@ void settings_load(const char *folder);
 void setting_override(SettingId id, int value);
 /* For good. Values that are not allowed are ignored. */
 void setting_change(SettingId id, int value);
+
+/* The most the paced blank has: the kernel's timer gives one a millisecond. */
+enum { FRAME_RATE_UNLIMITED = 1000 };
 
 /* Borderless is a window as large as the screen, full screen has the screen for itself. */
 typedef enum { DISPLAY_WINDOW, DISPLAY_BORDERLESS, DISPLAY_FULLSCREEN } DisplayKind;

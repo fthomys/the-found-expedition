@@ -296,19 +296,26 @@ has no matching row in the mode table and `CreateDevice` fails.
 
 The game aims at 60 frames a second, 50 on the European discs, and scales
 its movement by the time a frame took: 746 instructions read it from
-0x00462190. The end of each frame (0x00277300) works it out.
+0x00462190. The end of each frame (0x00277300, Europe and USA 0x00279A00) works it
+out. Its timer runs on `KeTickCount`, so it measures whole milliseconds. It keeps
+the measurement at esp+0xC and in edi and passes it to the function below; after that
+it limits it by the shortest frame time, takes the mean, and writes 1 / time + 0.5
+to 0x00462194.
 
 | Germany | Europe, USA | Meaning |
 |---|---|---|
+| 0x00277190 | 0x00279890 | counts the pictures of the screen in a frame from the measured time, its one argument; ecx is the application object |
 | 0x00462190 | 0x00465488 | frame time in seconds, the mean of the last three measurements |
 | 0x004751E0 | 0x004786C0 | shortest frame time, 1/50 or 1/60, set at 0x00277A53 (0x0027A153) when the device starts; shorter ones count as this, and longer ones count as 15 times this at most |
 | 0x0046218C | pictures of the screen per frame, 1 to 15 |
 | application object +0x05 | not 0: every frame counts as a fixed time instead of the measured one |
 
 Above 50 or 60 frames a second the game runs too fast unless the shortest
-frame time is lowered with the rate. Lowered, its clock, Harry's running and
-his jump keep their speed up to 240 frames a second. Whether Havok takes the
-same time or steps on its own is not known.
+frame time is lowered. Set to each frame's own time, measured to the nanosecond,
+its clock, Harry's running and his jump keep their speed; checked up to 130
+frames a second, the most a run without a window reached. Whole milliseconds are
+too coarse for that: a frame of 4.2 ms measures 4 or 5, and one shorter than a
+millisecond often 0. Whether Havok takes the same time or steps on its own is not known.
 
 ## Harry
 

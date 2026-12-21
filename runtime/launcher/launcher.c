@@ -779,6 +779,17 @@ static void updates_option(void)
 
 static const int switched[] = { 0, 1 };
 
+static void frame_rate_option(void)
+{
+    static const int rates[] = { 0, 60, 120, 144, 240, FRAME_RATE_UNLIMITED };
+    const int rate = setting(SETTING_FRAME_RATE);
+    char text[16];
+
+    SDL_snprintf(text, sizeof text, "%d", rate);
+    list(T_FRAMES, T_FRAMES_HINT, SETTING_FRAME_RATE, rates, SDL_arraysize(rates),
+         !rate ? tr(T_ORIGINAL) : rate == FRAME_RATE_UNLIMITED ? tr(T_UNLIMITED) : text);
+}
+
 static void picture_options(void)
 {
     static const LauncherText stages[] = { T_ORIGINAL, T_GOOD, T_BEST, T_OWN };
@@ -807,7 +818,10 @@ static void picture_options(void)
 
     list(T_DISPLAY, T_DISPLAY_HINT, SETTING_FULLSCREEN, displays, SDL_arraysize(displays),
          tr(display_names[setting(SETTING_FULLSCREEN)]));
+    frame_rate_option();
     list(T_VSYNC, T_VSYNC_HINT, SETTING_VSYNC, switched, 2, tr(setting(SETTING_VSYNC) ? T_ON : T_OFF));
+    list(T_FRAME_RATE, T_FRAME_RATE_HINT, SETTING_SHOW_FRAME_RATE, switched, 2,
+         tr(setting(SETTING_SHOW_FRAME_RATE) ? T_ON : T_OFF));
     ui_disabled(setting(SETTING_FULLSCREEN));
     window_option();
     ui_disabled(false);
@@ -823,19 +837,13 @@ static void sound_options(void)
          tr(names[setting(SETTING_SOUND_MODE)]));
 }
 
-static void fixes_options(void)
+static void controls_options(void)
 {
-    const int chosen = setting(SETTING_DISC);
-    /* The disc's own rate, both while none has been played. */
-    const char *own = !chosen ? "50/60" : discs[chosen - 1]->refresh == 50 ? "50" : "60";
-
     list(T_TURNING, T_TURNING_HINT, SETTING_QUICK_TURN, switched, 2,
          tr(setting(SETTING_QUICK_TURN) ? T_AT_ONCE : T_ORIGINAL));
-    list(T_FRAMES, T_FRAMES_HINT, SETTING_FRAME_RATE, switched, 2,
-         setting(SETTING_FRAME_RATE) ? tr(T_SCREENS_RATE) : own);
 }
 
-static void general_options(void)
+static void system_options(void)
 {
     static const int levels[] = { LOG_TRACE, LOG_DEBUG, LOG_INFO, LOG_WARN, LOG_ERROR };
     static const char *const level_names[] = { NULL, "Trace", "Debug", "Info", "Warn", "Error" };
@@ -844,8 +852,6 @@ static void general_options(void)
          tr(setting(SETTING_QUICK_START) ? T_QUICK : T_FULL));
     list(T_DISCORD_PROFILE, T_DISCORD_HINT, SETTING_DISCORD, switched, 2,
          tr(setting(SETTING_DISCORD) ? T_ON : T_OFF));
-    list(T_FRAME_RATE, T_FRAME_RATE_HINT, SETTING_SHOW_FRAME_RATE, switched, 2,
-         tr(setting(SETTING_SHOW_FRAME_RATE) ? T_ON : T_OFF));
     if (update_packaged())
         updates_option();
     if (option(T_LANGUAGE_CAPTION, T_COUNT, tr(T_LANGUAGE_NAME))) {
@@ -859,7 +865,7 @@ static void general_options(void)
 /* The first one leads to the others. */
 static const struct { LauncherText name; void (*options)(void); } settings_pages[] = {
     { T_SETTINGS, NULL }, { T_PICTURE, picture_options }, { T_SOUND, sound_options },
-    { T_FIXES, fixes_options }, { T_GENERAL, general_options }
+    { T_CONTROLS, controls_options }, { T_SYSTEM, system_options }
 };
 
 static void draw_settings(void)

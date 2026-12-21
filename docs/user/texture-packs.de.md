@@ -28,12 +28,12 @@ Texture packs/
 ```
 
 Der Dateiname ist der Name der Textur. Das Spiel liest die Pakete beim Start, ein neues
-Bild erscheint also nach einem Neustart. "Texturpakete" auf der Seite "Bild" schaltet
+Bild erscheint also nach einem Neustart. "Texturpakete" auf der Seite "Grafik" schaltet
 sie aus, ebenso das Bild von 2004 (F10).
 
 ## Ein Paket machen
 
-1. Schalte auf der Seite "Allgemein" "Texturen speichern" ein und spiele die Orte durch,
+1. Schalte auf der Seite "System" "Texturen speichern" ein und spiele die Orte durch,
    die du ändern willst. Jede Textur, die das Spiel zeigt, landet einmal im Ordner
    `Textures of the game`, so benannt, wie das Paket sie braucht, und mit dem oberen
    Rand des Bildes oben.

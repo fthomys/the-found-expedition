@@ -53,7 +53,7 @@ static Setting settings[SETTINGS] = {
     [SETTING_CHEAT_STINK_BOMBS] = { "cheat-stink-bombs", 0, 1, 0, 0, { 0 } },
     [SETTING_CHEAT_ATARI] = { "cheat-atari", 0, 1, 0, 0, { 0 } },
     [SETTING_DETAIL] = { "detail", 0, 2, 1, 1, { 1 } },
-    [SETTING_FRAME_RATE] = { "frame-rate", 0, 1, 0, 0, { 0 } },
+    [SETTING_FRAME_RATE] = { "frame-rate", 0, FRAME_RATE_UNLIMITED, 0, 0, { 0 } },
     [SETTING_VSYNC] = { "vsync", 0, 1, 1, 1, { 1 } },
 };
 
@@ -71,6 +71,9 @@ int settings_find(const char *name)
 
 int setting_allows(SettingId id, int value)
 {
+    /* Older files hold 1 for the screen's rate, which no step means. */
+    if (id == SETTING_FRAME_RATE && value > 0 && value < 60)
+        return 0;
     return value >= settings[id].low && value <= settings[id].high;
 }
 

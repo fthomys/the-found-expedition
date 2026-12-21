@@ -27,12 +27,12 @@ Texture packs/
 ```
 
 The file name is the texture's name. The game reads the packs when it starts, so a new
-picture shows after a restart. "Texture packs" on the page "Picture" turns them off, and
+picture shows after a restart. "Texture packs" on the page "Graphics" turns them off, and
 so does the picture of 2004 (F10).
 
 ## Making a pack
 
-1. Turn on "Save textures" on the page "General" and play through the places you want
+1. Turn on "Save textures" on the page "System" and play through the places you want
    to change. Every texture the game shows lands once in the folder
    `Textures of the game`, named as the pack needs it and with the top of the picture
    at the top.

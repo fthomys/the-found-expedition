@@ -53,6 +53,12 @@ static void frame_ends(void)
     frame_pace_frame(&pace);
 }
 
+/* The end of a frame hands on the time it measured, to count the screen's pictures in it. */
+static void frame_measured(void)
+{
+    frame_pace_measured(&pace);
+}
+
 /* A camera works out its level-of-detail scale, after a new projection or by itself. */
 static void lod_scale(void)
 {
@@ -114,6 +120,7 @@ static const DiscHook hooks[] = {
     HOOK_ENTER(0x002C2990, tweaks_registered),
     HOOK_ENTER(0x0036E4D0, device_made),
     HOOK_ENTER(0x00279A00, frame_ends),
+    HOOK_ENTER(0x00279890, frame_measured),
     HOOK_REPLACE(0x002B1210, widescreen_answer),
     HOOK_ENTER(0x0029E5A0, widescreen_projection_set),
     HOOK_ENTER(0x0028C820, widescreen_projection_set),

@@ -30,8 +30,8 @@
     X(T_ADD, "Add a disc", "Disc hinzufügen") \
     X(T_PLAY, "Play", "Spielen") \
     X(T_SETTINGS, "Settings", "Einstellungen") \
-    X(T_FIXES, "Improvements", "Verbesserungen") \
-    X(T_GENERAL, "General", "Allgemein") \
+    X(T_CONTROLS, "Controls", "Steuerung") \
+    X(T_SYSTEM, "System", "System") \
     X(T_SOUND, "Sound", "Ton") \
     X(T_SOUND_MODE, "Sound mode", "Tonmodus") \
     X(T_SOUND_MODE_HINT, "Automatic gives surround 5.1 to a device with six channels or more and to headphones "\
@@ -62,7 +62,7 @@
     X(T_WIDESCREEN, "Widescreen", "Breitbild") \
     X(T_WIDESCREEN_HINT, "Shows more to the left and right instead of stretching.", \
       "Zeigt links und rechts mehr, statt zu verzerren.") \
-    X(T_DISPLAY, "Display", "Anzeige") \
+    X(T_DISPLAY, "Display mode", "Anzeigemodus") \
     X(T_DISPLAY_HINT, "Borderless is a window as large as the screen. F11 switches while playing.", \
       "Randlos ist ein Fenster, so groß wie der Bildschirm. Im Spiel schaltet F11 um.") \
     X(T_IN_WINDOW, "Window", "Fenster") \
@@ -70,7 +70,7 @@
     X(T_WHOLE_SCREEN, "Full screen", "Vollbild") \
     X(T_WINDOW_SIZE, "Window size", "Fenstergröße") \
     X(T_WINDOW_SIZE_HINT, "The window opens at this size.", "So groß geht das Fenster auf.") \
-    X(T_GRAPHICS, "Graphics", "Grafik") \
+    X(T_GRAPHICS, "Graphics API", "Grafik-API") \
     X(T_GRAPHICS_HINT, "Automatic takes Vulkan first. Change it if the picture has faults.", \
       "Automatisch nimmt zuerst Vulkan. Wechsle, wenn das Bild Fehler hat.") \
     X(T_AUTOMATIC, "Automatic", "Automatisch") \
@@ -82,9 +82,11 @@
     X(T_TURNING_HINT, "How fast Harry changes direction while running.", "Wie schnell Harry beim Laufen die Richtung wechselt.") \
     X(T_AT_ONCE, "At once", "Sofort") \
     X(T_FRAMES, "Frame rate", "Bildrate") \
-    X(T_FRAMES_HINT, "As many as the screen shows, in place of the 50 or 60 of 2004.", \
-      "So viele, wie der Bildschirm zeigt, statt der 50 oder 60 von 2004.") \
-    X(T_SCREENS_RATE, "Screen's rate", "Wie Bildschirm") \
+    X(T_FRAMES_HINT, "Frames a second in place of the 50 or 60 of 2004. Unlimited is as many as the computer " \
+      "manages, up to 1000.", \
+      "Bilder pro Sekunde statt der 50 oder 60 von 2004. Unbegrenzt sind so viele, wie der Rechner schafft, " \
+      "bis 1000.") \
+    X(T_UNLIMITED, "Unlimited", "Unbegrenzt") \
     X(T_VSYNC, "VSync", "VSync") \
     X(T_VSYNC_HINT, "On waits for the screen, so the picture never tears. Off shows each one at once.", \
       "An wartet auf den Bildschirm, damit das Bild nie reißt. Aus zeigt jedes sofort.") \

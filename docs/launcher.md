@@ -48,10 +48,10 @@ fonts that are built in. Nothing comes from the game.
 | Saved games | the four places with level, percent, playing time and date; importing one, the backups, the folder |
 | Which one | the saved games in a chosen file, or the backups. After that the places are shown to choose from, and what is there goes to the backups |
 | Settings | leads to the four pages below. There the left page explains the row that is pointed at |
-| Picture | from "Original" to "Best" and what is behind it, a window, borderless or full screen, the size of the window, Vulkan or DirectX 12 where both work |
+| Picture | from "Original" to "Best" and what is behind it, a window, borderless or full screen, the frame rate from Original to Unlimited, VSync, the frame rate at the top left of the game, the size of the window, Vulkan or DirectX 12 where both work |
 | Sound | the sound mode: automatic, stereo, surround 5.1, Pro Logic II or mono |
-| Improvements | fixes to how the game plays, each with a row of its own, such as Harry turning round at once |
-| General | the quick start, the game on one's Discord profile, the frame rate in the game, the [updates](#updates) in a package, the language, the level of the [log](#the-log) |
+| Controls | fixes to how Harry is steered, each with a row of its own, such as turning round at once |
+| System | the quick start, the game on one's Discord profile, the [updates](#updates) in a package, the language, the level of the [log](#the-log) |
 | Preparing | the step, the time left, Cancel |
 | Error | what went wrong in plain words, the exact reason, and the log |
 
@@ -124,7 +124,7 @@ as `the-found-expedition-previous.log`. Every line has the time, its level and w
 | `game` | what the game prints |
 | `update` | what GitHub offers, and how an update went |
 
-"Log level" on the page General, here and in the notebook, says what is kept. A change counts
+"Log level" on the page System, here and in the notebook, says what is kept. A change counts
 at once, also while the game runs:
 
 | Level | What it adds |

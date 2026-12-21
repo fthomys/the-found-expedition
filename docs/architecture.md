@@ -131,11 +131,11 @@ hook that is gone.
 | `game_text.c` | lines written by the game's own font code, in the light colour of its title screen, for the two below |
 | `credit.c` | the project's name and the build line under the title and the main menu |
 | `frame_rate.c` | lines at the top left while `show-frame-rate` is on: the frames a second with the mean and the longest frame time, the picture (interface, size, smooth edges, sharp textures, the game's and the screen's rate), and the renderer's draws, time, waiting and new shaders, pipelines and textures of the last second; only in frames that go to the screen ([game-notes.md](game-notes.md#drawing-a-frame)) |
-| `menu.c` | "Found Expedition" in the game's options: the pages Picture, Effects, Sound, Improvements, Cheats and General in the notebook, which change our settings, in parts of five rows and a row "More" where a page has more than six; "Exit Game"; the menus' ink, solid unless the picture is "Original" |
+| `menu.c` | "Found Expedition" first on the game's options page: the pages Picture (with Display, Graphics and Effects below it), Sound, Controls, Gameplay, Cheats and System in the notebook, which change our settings, in parts of five rows and a row "More" where a page has more than six; "Exit Game"; the menus' ink, solid unless the picture is "Original" |
 | `fixes.c` | fixes to how the game plays ([below](#fixes)) |
 | `tweaks.c` | notes each of the developers' values when the game registers it, and scales running, jumping, falling damage and the camera's distance as the settings say ([game-notes.md](game-notes.md#tuning-values)) |
 | `detail.c` | detail in the distance: makes a camera's level-of-detail scale smaller, after the game worked it out ([game-notes.md](game-notes.md#camera-and-shape-of-the-screen)) |
-| `frame_pace.c` | while `frame-rate` is on: the blank at the screen's rate (240 at most) through patch 0017, and the game's shortest frame time to match every frame ([game-notes.md](game-notes.md#frame-time)) |
+| `frame_pace.c` | at the rate `frame-rate` names, 60 to 1000: the blank at that rate through patch 0017, and each frame measured to the nanosecond in place of the game's whole milliseconds, with the shortest frame time set to it ([game-notes.md](game-notes.md#frame-time)) |
 | `cheats.c` | the game's cheats as settings on the page "Cheats": a setting at 0 leaves its byte to the game, so the codes on the title screen still work; any other sets its byte every frame, as the game clears them all ([game-notes.md](game-notes.md#cheats)) |
 | `widescreen.c` | answers the game's question for the shape of the screen, and keeps its cameras up to date when the window changes |
 | `gamepads.c` | controllers through SDL3, in place of the toolkit's XInput and SDL2; off without a window, so that tests do not follow someone else's controller. Tells `button_pictures.c` what the lowest face button of the one on port 1 is labelled |
@@ -180,8 +180,8 @@ addresses are in `manual_<version>.c`, what is known about the place is in
 |---|---|---|---|
 | Harry turns round at once while he walks or stands: from 60 degrees on, his direction and his velocity follow the stick without the delay of the original | `quick-turn` | 0x0009AA10, 0x0009C900 | 0x0009A9B0, 0x0009C8A0 |
 
-A new one also needs a row in `settings.c`, in `fixes_options()` of the launcher with its
-texts, and in `choices[]` of `menu.c` on the page Improvements. Its hook makes players
+A new one also needs a row in `settings.c`, in `controls_options()` of the launcher with its
+texts, and in `choices[]` of `menu.c` on the page Controls or Gameplay. Its hook makes players
 prepare their disc again once.
 
 ## Saved games

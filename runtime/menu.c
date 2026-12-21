@@ -52,14 +52,22 @@ enum {
 enum { ENGLISH, GERMAN, LANGUAGES };
 enum { MOST_VALUES = 9 };
 
-enum { PAGE_OF_PICTURE, PAGE_OF_EFFECTS, PAGE_OF_SOUND, PAGE_OF_FIXES, PAGE_OF_CHEATS, PAGE_OF_GENERAL, PAGES };
-static const struct { const char *name, *caption[LANGUAGES]; } pages[PAGES] = {
-    [PAGE_OF_PICTURE] = { PREFIX "page.picture", { "PICTURE", "BILD" } },
-    [PAGE_OF_EFFECTS] = { PREFIX "page.effects", { "EFFECTS", "EFFEKTE" } },
-    [PAGE_OF_SOUND] = { PREFIX "page.sound", { "SOUND", "TON" } },
-    [PAGE_OF_FIXES] = { PREFIX "page.fixes", { "IMPROVEMENTS", "VERBESSERUNGEN" } },
-    [PAGE_OF_CHEATS] = { PREFIX "page.cheats", { "CHEATS", "CHEATS" } },
-    [PAGE_OF_GENERAL] = { PREFIX "page.general", { "GENERAL", "ALLGEMEIN" } },
+enum {
+    PAGE_OF_PICTURE, PAGE_OF_DISPLAY, PAGE_OF_GRAPHICS, PAGE_OF_EFFECTS, PAGE_OF_SOUND, PAGE_OF_CONTROLS,
+    PAGE_OF_GAME, PAGE_OF_CHEATS, PAGE_OF_SYSTEM, PAGES
+};
+/* A page is reached from the one above it, or from ours that the options open. */
+enum { START = -1 };
+static const struct { const char *name, *caption[LANGUAGES]; int above; } pages[PAGES] = {
+    [PAGE_OF_PICTURE] = { PREFIX "page.picture", { "PICTURE", "BILD" }, START },
+    [PAGE_OF_DISPLAY] = { PREFIX "page.display", { "DISPLAY", "ANZEIGE" }, PAGE_OF_PICTURE },
+    [PAGE_OF_GRAPHICS] = { PREFIX "page.graphics", { "GRAPHICS", "GRAFIK" }, PAGE_OF_PICTURE },
+    [PAGE_OF_EFFECTS] = { PREFIX "page.effects", { "EFFECTS", "EFFEKTE" }, PAGE_OF_PICTURE },
+    [PAGE_OF_SOUND] = { PREFIX "page.sound", { "SOUND", "TON" }, START },
+    [PAGE_OF_CONTROLS] = { PREFIX "page.controls", { "CONTROLS", "STEUERUNG" }, START },
+    [PAGE_OF_GAME] = { PREFIX "page.game", { "GAMEPLAY", "SPIEL" }, START },
+    [PAGE_OF_CHEATS] = { PREFIX "page.cheats", { "CHEATS", "CHEATS" }, START },
+    [PAGE_OF_SYSTEM] = { PREFIX "page.system", { "SYSTEM", "SYSTEM" }, START },
 };
 
 typedef struct {
@@ -69,35 +77,41 @@ typedef struct {
     const char *caption[LANGUAGES];     /* Latin-1 */
     int count;
     int values[MOST_VALUES];
-    const char *labels[LANGUAGES][MOST_VALUES];        /* NULL: the disc's 50 or 60 */
+    const char *labels[LANGUAGES][MOST_VALUES];
 } Choice;
 
 static const Choice choices[] = {
-    { PAGE_OF_PICTURE, PREFIX "picture", SETTINGS, { "Picture", "Bild" }, 4,
+    { PAGE_OF_DISPLAY, PREFIX "fullscreen", SETTING_FULLSCREEN, { "Display Mode", "Anzeigemodus" }, 3,
+      { DISPLAY_WINDOW, DISPLAY_BORDERLESS, DISPLAY_FULLSCREEN },
+      { { "Window", "Borderless", "Full Screen" }, { "Fenster", "Randlos", "Vollbild" } } },
+    { PAGE_OF_DISPLAY, PREFIX "frame-rate", SETTING_FRAME_RATE, { "Frame Rate", "Bildrate" }, 6,
+      { 0, 60, 120, 144, 240, FRAME_RATE_UNLIMITED },
+      { { "Original", "60", "120", "144", "240", "Unlimited" },
+        { "Original", "60", "120", "144", "240", "Unbegrenzt" } } },
+    { PAGE_OF_DISPLAY, PREFIX "vsync", SETTING_VSYNC, { "VSync", "VSync" }, 2, { 0, 1 },
+      { { "Off", "On" }, { "Aus", "An" } } },
+    { PAGE_OF_DISPLAY, PREFIX "widescreen", SETTING_WIDESCREEN, { "Widescreen", "Breitbild" }, 2, { 0, 1 },
+      { { "Off", "On" }, { "Aus", "An" } } },
+    { PAGE_OF_DISPLAY, PREFIX "show-frame-rate", SETTING_SHOW_FRAME_RATE, { "Show Frame Rate", "Bildrate zeigen" }, 2,
+      { 0, 1 }, { { "Off", "On" }, { "Aus", "An" } } },
+    { PAGE_OF_GRAPHICS, PREFIX "picture", SETTINGS, { "Picture", "Bild" }, 4,
       { PICTURE_2004, PICTURE_GOOD, PICTURE_BEST, PICTURE_OWN },
       { { "Original", "Good", "Best", "Custom" },
         { "Original", "Sch\xF6n", "Maximal", "Eigenes" } } },
-    { PAGE_OF_PICTURE, PREFIX "render-scale", SETTING_RENDER_SCALE, { "Resolution", "Aufl\xF6sung" }, 8,
+    { PAGE_OF_GRAPHICS, PREFIX "render-scale", SETTING_RENDER_SCALE, { "Resolution", "Aufl\xF6sung" }, 8,
       { 0, 1, 2, 3, 4, 5, 6, 8 },
       { { "Screen", "480", "960", "1440", "1920", "2400", "2880", "3840" },
         { "Bildschirm", "480", "960", "1440", "1920", "2400", "2880", "3840" } } },
-    { PAGE_OF_PICTURE, PREFIX "anti-aliasing", SETTING_ANTI_ALIASING, { "Smooth Edges", "Glatte Kanten" }, 4,
+    { PAGE_OF_GRAPHICS, PREFIX "anti-aliasing", SETTING_ANTI_ALIASING, { "Smooth Edges", "Glatte Kanten" }, 4,
       { 1, 2, 4, 8 },
       { { "Off", "2x", "4x", "8x" }, { "Aus", "2x", "4x", "8x" } } },
-    { PAGE_OF_PICTURE, PREFIX "anisotropy", SETTING_ANISOTROPY, { "Sharp Textures", "Scharfe Texturen" }, 5,
+    { PAGE_OF_GRAPHICS, PREFIX "anisotropy", SETTING_ANISOTROPY, { "Sharp Textures", "Scharfe Texturen" }, 5,
       { 1, 2, 4, 8, 16 },
       { { "Off", "2x", "4x", "8x", "16x" }, { "Aus", "2x", "4x", "8x", "16x" } } },
-    { PAGE_OF_PICTURE, PREFIX "widescreen", SETTING_WIDESCREEN, { "Widescreen", "Breitbild" }, 2, { 0, 1 },
-      { { "Off", "On" }, { "Aus", "An" } } },
-    { PAGE_OF_PICTURE, PREFIX "texture-packs", SETTING_TEXTURE_PACKS, { "Texture Packs", "Texturpakete" }, 2,
-      { 0, 1 }, { { "Off", "On" }, { "Aus", "An" } } },
-    { PAGE_OF_PICTURE, PREFIX "detail", SETTING_DETAIL, { "Distant Detail", "Ferne Details" }, 3, { 0, 1, 2 },
+    { PAGE_OF_GRAPHICS, PREFIX "detail", SETTING_DETAIL, { "Distant Detail", "Ferne Details" }, 3, { 0, 1, 2 },
       { { "Normal", "More", "Most" }, { "Normal", "Mehr", "Maximal" } } },
-    { PAGE_OF_PICTURE, PREFIX "fullscreen", SETTING_FULLSCREEN, { "Display", "Anzeige" }, 3,
-      { DISPLAY_WINDOW, DISPLAY_BORDERLESS, DISPLAY_FULLSCREEN },
-      { { "Window", "Borderless", "Full Screen" }, { "Fenster", "Randlos", "Vollbild" } } },
-    { PAGE_OF_PICTURE, PREFIX "vsync", SETTING_VSYNC, { "VSync", "VSync" }, 2, { 0, 1 },
-      { { "Off", "On" }, { "Aus", "An" } } },
+    { PAGE_OF_GRAPHICS, PREFIX "texture-packs", SETTING_TEXTURE_PACKS, { "Texture Packs", "Texturpakete" }, 2,
+      { 0, 1 }, { { "Off", "On" }, { "Aus", "An" } } },
     { PAGE_OF_EFFECTS, PREFIX "sharpen", SETTING_SHARPEN, { "Sharpening", "Sch\xE4rfe" }, 3, { 0, 1, 2 },
       { { "Off", "Light", "Strong" }, { "Aus", "Leicht", "Stark" } } },
     { PAGE_OF_EFFECTS, PREFIX "bloom", SETTING_BLOOM, { "Bloom", "Bloom" }, 3, { 0, 1, 2 },
@@ -110,31 +124,20 @@ static const Choice choices[] = {
         { "Automatisch", "Stereo", "Surround 5.1", "Pro Logic II", "Mono" } } },
     { PAGE_OF_SOUND, PREFIX "reverb", SETTING_REVERB, { "Reverb", "Hall" }, 3, { 0, 1, 2 },
       { { "Off", "Of the Place", "Strong" }, { "Aus", "Wie der Ort", "Stark" } } },
-    { PAGE_OF_GENERAL, PREFIX "quick-start", SETTING_QUICK_START, { "Start", "Start" }, 2, { 0, 1 },
-      { { "Full", "Quick" }, { "Komplett", "Schnell" } } },
-    { PAGE_OF_GENERAL, PREFIX "show-frame-rate", SETTING_SHOW_FRAME_RATE, { "Show Frame Rate", "Bildrate zeigen" }, 2,
-      { 0, 1 }, { { "Off", "On" }, { "Aus", "An" } } },
-    { PAGE_OF_GENERAL, PREFIX "button-pictures", SETTING_BUTTON_PICTURES, { "Buttons", "Tasten" }, 4,
+    { PAGE_OF_CONTROLS, PREFIX "button-pictures", SETTING_BUTTON_PICTURES, { "Buttons", "Tasten" }, 4,
       { 0, 1, 2, 3 },
       { { "Controller", "Original", "Xbox", "PlayStation" },
         { "Controller", "Original", "Xbox", "PlayStation" } } },
-    { PAGE_OF_GENERAL, PREFIX "write-textures", SETTING_WRITE_TEXTURES, { "Save Textures", "Texturen speichern" },
-      2, { 0, 1 }, { { "Off", "On" }, { "Aus", "An" } } },
-    { PAGE_OF_GENERAL, PREFIX "log-level", SETTING_LOG_LEVEL, { "Log Level", "Loglevel" }, 5,
-      { LOG_TRACE, LOG_DEBUG, LOG_INFO, LOG_WARN, LOG_ERROR },
-      { { "Trace", "Debug", "Info", "Warn", "Error" }, { "Trace", "Debug", "Info", "Warn", "Error" } } },
-    { PAGE_OF_FIXES, PREFIX "quick-turn", SETTING_QUICK_TURN, { "Turning Round", "Umdrehen" }, 2, { 0, 1 },
+    { PAGE_OF_CONTROLS, PREFIX "quick-turn", SETTING_QUICK_TURN, { "Turning Round", "Umdrehen" }, 2, { 0, 1 },
       { { "Original", "At Once" }, { "Original", "Sofort" } } },
-    { PAGE_OF_FIXES, PREFIX "run-speed", SETTING_RUN_SPEED, { "Running", "Laufen" }, 3, { 0, 1, 2 },
+    { PAGE_OF_GAME, PREFIX "run-speed", SETTING_RUN_SPEED, { "Running", "Laufen" }, 3, { 0, 1, 2 },
       { { "Normal", "Faster", "Much Faster" }, { "Normal", "Schneller", "Viel schneller" } } },
-    { PAGE_OF_FIXES, PREFIX "jump-height", SETTING_JUMP_HEIGHT, { "Jumping", "Springen" }, 3, { 0, 1, 2 },
+    { PAGE_OF_GAME, PREFIX "jump-height", SETTING_JUMP_HEIGHT, { "Jumping", "Springen" }, 3, { 0, 1, 2 },
       { { "Normal", "Higher", "Much Higher" }, { "Normal", "H\xF6her", "Viel h\xF6her" } } },
-    { PAGE_OF_FIXES, PREFIX "fall-damage", SETTING_FALL_DAMAGE, { "Falling Damage", "Fallschaden" }, 3,
+    { PAGE_OF_GAME, PREFIX "fall-damage", SETTING_FALL_DAMAGE, { "Falling Damage", "Fallschaden" }, 3,
       { 0, 1, 2 }, { { "Normal", "Less", "None" }, { "Normal", "Weniger", "Keiner" } } },
-    { PAGE_OF_FIXES, PREFIX "camera-distance", SETTING_CAMERA_DISTANCE, { "Camera", "Kamera" }, 3,
+    { PAGE_OF_GAME, PREFIX "camera-distance", SETTING_CAMERA_DISTANCE, { "Camera", "Kamera" }, 3,
       { 0, 1, 2 }, { { "Normal", "Farther", "Much Farther" }, { "Normal", "Weiter weg", "Viel weiter weg" } } },
-    { PAGE_OF_FIXES, PREFIX "frame-rate", SETTING_FRAME_RATE, { "Frame Rate", "Bildrate" }, 2, { 0, 1 },
-      { { NULL, "Screen's Rate" }, { NULL, "Wie Bildschirm" } } },
     { PAGE_OF_CHEATS, PREFIX "cheat-outfit", SETTING_CHEAT_OUTFIT, { "Outfit", "Kleidung" }, 4, { 0, 1, 2, 3 },
       { { "Off", "Nicole", "Native", "Retro Harry" }, { "Aus", "Nicole", "Ureinwohner", "Retro-Harry" } } },
     { PAGE_OF_CHEATS, PREFIX "cheat-speed", SETTING_CHEAT_SPEED, { "Game Speed", "Spieltempo" }, 4,
@@ -147,6 +150,13 @@ static const Choice choices[] = {
       { 0, 1 }, { { "Off", "On" }, { "Aus", "An" } } },
     { PAGE_OF_CHEATS, PREFIX "cheat-atari", SETTING_CHEAT_ATARI, { "Atari Games", "Atari-Spiele" }, 2, { 0, 1 },
       { { "Off", "Unlocked" }, { "Aus", "Freigeschaltet" } } },
+    { PAGE_OF_SYSTEM, PREFIX "quick-start", SETTING_QUICK_START, { "Start", "Start" }, 2, { 0, 1 },
+      { { "Full", "Quick" }, { "Komplett", "Schnell" } } },
+    { PAGE_OF_SYSTEM, PREFIX "write-textures", SETTING_WRITE_TEXTURES, { "Save Textures", "Texturen speichern" },
+      2, { 0, 1 }, { { "Off", "On" }, { "Aus", "An" } } },
+    { PAGE_OF_SYSTEM, PREFIX "log-level", SETTING_LOG_LEVEL, { "Log Level", "Loglevel" }, 5,
+      { LOG_TRACE, LOG_DEBUG, LOG_INFO, LOG_WARN, LOG_ERROR },
+      { { "Trace", "Debug", "Info", "Warn", "Error" }, { "Trace", "Debug", "Info", "Warn", "Error" } } },
 };
 enum { CHOICES = sizeof choices / sizeof choices[0] };
 
@@ -160,14 +170,14 @@ static const struct {
     const char *link;
     struct { float x, y, height; } at[GAME_PAGES];      /* no height: not on this page */
     /* The cursor goes through the items in their order: after this one of the
-     * game's, or at the end. */
+     * game's, first for "", or at the end. */
     const char *after[GAME_PAGES];
 } entries[] = {
     { PREFIX "exit", { "EXIT GAME", "SPIEL BEENDEN" },
       COMMAND_ASK, LINK_TO_DIALOG, DIALOG_EXIT, { { 0.27f, 0.49f, 15.0f } }, { "front.main.load" } },
     { PREFIX "open", { "FOUND EXPEDITION", "FOUND EXPEDITION" },
-      COMMAND_OPEN, LINK_TO_PAGE, PAGE_OURS, { [PAGE_OPTIONS] = { 0.315f, 0.403f, 12.0f } },
-      { [PAGE_OPTIONS] = "video.hidehud" } },
+      COMMAND_OPEN, LINK_TO_PAGE, PAGE_OURS, { [PAGE_OPTIONS] = { 0.28f, 0.15f, 12.0f } },
+      { [PAGE_OPTIONS] = "" } },
 };
 enum { ENTRIES = sizeof entries / sizeof entries[0] };
 
@@ -318,8 +328,7 @@ static void write_choice(int i, float y, uint32_t like)
     const uint32_t list = write_list((uint32_t)choice->count, 4);
 
     for (int j = 0; j < choice->count; j++)
-        MEM32(list + 4 * j) = write_text(choice->labels[language()][j] ? choice->labels[language()][j]
-                                         : disc->refresh == 50 ? "50" : "60");
+        MEM32(list + 4 * j) = write_text(choice->labels[language()][j]);
     MEMF(record + CHOICE_X) = 0.21f;
     MEMF(record + CHOICE_Y) = y;
     MEMF(record + CHOICE_VALUE_X) = 0.49f;
@@ -355,6 +364,14 @@ static void write_entry(int page, int i, uint32_t like, uint32_t item)
     write_item(item, ITEM_TEXT, entries[i].name);
 }
 
+/* Whether entry i follows the game's item whose name is at `name`, 0: whether it comes first. */
+static int follows(int page, int i, uint32_t name)
+{
+    const char *after = entries[i].after[page];
+
+    return entries[i].at[page].height > 0 && after && (name ? same(name, after) : !*after);
+}
+
 /* One of the game's pages with our entries among its own. */
 static void write_game_page(int page, uint32_t theirs, uint32_t like)
 {
@@ -366,14 +383,18 @@ static void write_game_page(int page, uint32_t theirs, uint32_t like)
         used += entries[i].at[page].height > 0;
     items = write_list(used, ITEM_SIZE);
     used = 0;
+    for (int i = 0; i < ENTRIES; i++)
+        if (follows(page, i, 0)) {
+            write_entry(page, i, like, items + used++ * ITEM_SIZE);
+            written[i] = 1;
+        }
     for (uint32_t j = 0; j < count; j++) {
         const uint32_t theirs_item = before + j * ITEM_SIZE;
 
         memcpy((void *)XBOX_PTR(items + used++ * ITEM_SIZE), (const void *)XBOX_PTR(theirs_item),
                ITEM_SIZE);
         for (int i = 0; i < ENTRIES; i++)
-            if (entries[i].at[page].height > 0 && entries[i].after[page]
-                && same(MEM32(theirs_item + 4), entries[i].after[page])) {
+            if (follows(page, i, MEM32(theirs_item + 4))) {
                 write_entry(page, i, like, items + used++ * ITEM_SIZE);
                 written[i] = 1;
             }
@@ -429,6 +450,34 @@ static void write_choices(int page, uint32_t options, uint32_t paper, uint32_t l
     }
 }
 
+static int has_pages_below(int page)
+{
+    for (int i = 0; i < PAGES; i++)
+        if (pages[i].above == page)
+            return 1;
+    return 0;
+}
+
+/* The page that leads to those below `above`, one row each. */
+static uint32_t write_links(int above, uint32_t options, uint32_t paper, uint32_t text)
+{
+    int below[PAGES], count = 0;
+    uint32_t items;
+
+    for (int i = 0; i < PAGES; i++)
+        if (pages[i].above == above)
+            below[count++] = i;
+    items = write_list((uint32_t)count, ITEM_SIZE);
+    for (int k = 0; k < count; k++) {
+        const int i = below[k];
+
+        ours.link[i] = write_link(text, 0.3f + 0.09f * (float)k, pages[i].caption[language()],
+                                  COMMAND_OPEN, LINK_TO_PAGE, pages[i].name);
+        write_item(items + k * ITEM_SIZE, ITEM_TEXT, pages[i].name);
+    }
+    return write_page(options, paper, items);
+}
+
 static uint32_t write_question(uint32_t like)
 {
     static const char *const question[LANGUAGES] = { "Exit the game?", "Spiel beenden?" };
@@ -472,14 +521,12 @@ static void write_pages(uint32_t types)
     ours.exit_dialog = write_question(quit);
 
     paper = MEM32(empty + PAGE_PICTURE);
-    items = write_list(PAGES, ITEM_SIZE);
-    for (int i = 0; i < PAGES; i++) {
-        ours.link[i] = write_link(text, 0.3f + 0.09f * (float)i, pages[i].caption[language()],
-                                  COMMAND_OPEN, LINK_TO_PAGE, pages[i].name);
-        write_item(items + i * ITEM_SIZE, ITEM_TEXT, pages[i].name);
-        write_choices(i, options, paper, choice, text);
-    }
-    ours.start = write_page(options, paper, items);
+    for (int i = 0; i < PAGES; i++)
+        if (has_pages_below(i))
+            ours.page[i][0] = write_links(i, options, paper, text);
+        else
+            write_choices(i, options, paper, choice, text);
+    ours.start = write_links(START, options, paper, text);
 }
 
 /* Values ----------------------------------------------------------------- */
@@ -498,6 +545,18 @@ static void show_settings(void)
             MEM32(shown[i] + SHOWN_VALUE) = position(&choices[i]);
 }
 
+/* What the picture of 2004 leaves out, so that choosing it leaves that picture. */
+static int of_the_picture(SettingId id)
+{
+    switch (id) {
+    case SETTING_WIDESCREEN: case SETTING_RENDER_SCALE: case SETTING_ANTI_ALIASING: case SETTING_ANISOTROPY:
+    case SETTING_DETAIL: case SETTING_TEXTURE_PACKS: case SETTING_SHARPEN: case SETTING_BLOOM: case SETTING_COLORS:
+        return 1;
+    default:
+        return 0;
+    }
+}
+
 static void choose(const Choice *choice, uint32_t value)
 {
     if (value >= (uint32_t)choice->count || value == position(choice))
@@ -506,8 +565,7 @@ static void choose(const Choice *choice, uint32_t value)
         picture_stage_change(choice->values[value]);
     } else {
         setting_change(choice->setting, choice->values[value]);
-        if ((choice->page == PAGE_OF_PICTURE || choice->page == PAGE_OF_EFFECTS)
-            && choice->setting != SETTING_FULLSCREEN)
+        if (of_the_picture(choice->setting))
             setting_change(SETTING_ORIGINAL_PICTURE, 0);
     }
     show_settings();

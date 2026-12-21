@@ -122,8 +122,9 @@ Right after it:
 - [ ] Wider than 16:9 (21:9, 32:9), which is there but has not been looked at
 - [ ] The display with everything it can show (items, amounts, bosses) on a wide
       screen; seen so far: the health and the canteen
-- [ ] 60 Hz on the European versions as in 2004; with the screen's rate they run at 60
-- [x] The frame rate of the screen, 240 at most, and VSync that can be switched off
+- [ ] 60 Hz on the European versions as in 2004; with the frame rate 60 they run at 60
+- [x] Frame rates of 60, 120, 144 and 240 and Unlimited (1000 at most) on the page
+      "Display", each frame counted as long as it took, and VSync that can be switched off
 - [x] The game's millisecond clock counts every millisecond, as on the console (patch
       0018). On the 15.6 ms steps of Windows the German disc ran 16 % too fast at 50 Hz
 - [ ] Havok's objects, films and scenes checked above 60 frames a second; so far
@@ -134,7 +135,7 @@ Right after it:
       compressed on the card. The PC version has no larger textures
       ([game-notes.md](game-notes.md#the-windows-version))
 - [ ] Sharp shadows: the shadow texture, 64x64, drawn larger than the rest
-- [x] Full detail in the distance, "Distant Detail" on the page "Picture"; "Good"
+- [x] Full detail in the distance, "Distant Detail" on the page "Graphics"; "Good"
       takes "More", "Best" "Most". Measured in `a05` on the US disc as more draws
 - [x] Settings explained for players, `docs/user/settings.md` and `settings.de.md`, and
       texture packs in `docs/user/texture-packs.md` and `texture-packs.de.md`
@@ -153,7 +154,7 @@ Right after it:
       says nothing, and the toolkit's ring monitor does not apply, as the music comes
       through DirectSound's segment lists. Next: `RECOMP_APU_TRACE` over several runs
 - [x] The cheats as switches on a page "Cheats", and the developers' values for running,
-      jumping, falling damage and the camera on "Improvements". Nicole seen in `a05`;
+      jumping, falling damage and the camera on "Gameplay". Nicole seen in `a05`;
       the values are written, how they play has not been seen yet
 - [ ] The ambush in the Native Jungle (`a50`) ends as it should, as in the Wii version
 - [x] Saved games as on a PC: one file per place with date, level and playing time
@@ -162,30 +163,30 @@ Right after it:
 - [ ] Importing with files from real consoles: a `save.dat` off an Xbox and a
       `.psu`. So far they came from our own runs, PCSX2 and a `.psu` made from a card
 - [x] A quick start, straight to the title screen: no legal notice, no logos, no
-      film before the title. The way of 2004 is a choice on the page "General"
+      film before the title. The way of 2004 is a choice on the page "System"
 - [x] The frame rate and the renderer's work at the top left in the game's font,
-      from the title screen on, switched on the page "General" and with F3
+      from the title screen on, switched on the page "Display" and with F3
 - [x] Button pictures that match the controller in use: LB, RB, LT and RT made from
       the disc's pictures, the PlayStation 2's for a PlayStation controller, A and B
-      changed round for a Nintendo one, and a choice on the page "General". Seen by
+      changed round for a Nintendo one, and a choice on the page "Controls". Seen by
       the owner in the game. Open: pictures for keyboard and mouse
 - [x] A page "Tools" in the launcher above the settings, for what a player can do that
       is not a setting: preparing a disc again, adding one, opening the folders and the
       log, looking for a new version (`tools/launcher_pictures.py` shows it)
 - [x] Settings in one place, kept for the next start, that take effect while the
       game runs. The first start has the good picture, not the Xbox's
-- [x] "Found Expedition" as an entry of its own in the game's options,
-      drawn by the game in Harry's notebook, with the pages "Picture" (As in
-      2004, Good, Best or Custom, and what is behind them), "Improvements" and "General"
+- [x] "Found Expedition" first on the game's options page, drawn by the game in
+      Harry's notebook, with the pages "Picture" (and below it "Display", "Graphics" and
+      "Effects"), "Sound", "Controls", "Gameplay", "Cheats" and "System"
 - [x] "Exit Game" in the main menu, which ends the program after a question
 - [x] Menu text in solid ink; "Original" keeps the game's lighter ink
-- [ ] More pages there: window and monitor, controls
+- [ ] More there: the monitor on "Display", keys and buttons of one's own on "Controls"
 - [x] F10 switches between the picture of 2004 and ours while playing
 - [ ] A photo mode: stop the game, move the camera, hide the display, save a
       picture at full size
 - [ ] An extras page: start Pitfall and Pitfall II, choose a level, full health
 - [ ] Go on with the last saved game right after the start
-- [x] Harry turns round at once, the first of the fixes on the page "Improvements"
+- [x] Harry turns round at once, the first of the fixes on the page "Controls"
 - [ ] More fixes to how the game plays, each with a switch of its own
 
 ## Open questions

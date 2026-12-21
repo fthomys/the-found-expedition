@@ -179,7 +179,7 @@ well, which then counts for this run only:
 | `--reverb N` | 1 | reverb on the sound effects in the shape of the place, 2 stronger; 0 as on the Xbox |
 | `--run-speed N`, `--jump-height N`, `--camera-distance N` | 0 | 1 and 2 scale the developers' values for running, jumping and the camera's distance |
 | `--fall-damage N` | 0 | 1 less, 2 none |
-| `--frame-rate N` | 0 | 1 runs the game at the screen's rate, 240 at most; without a window at `RECOMP_VBLANK_HZ`. `tools/pace.py` checks its speed |
+| `--frame-rate N` | 0 | frames a second: 0 the disc's 50 or 60, else 60 to 1000, where 1000 is Unlimited. `tools/pace.py` checks the game's speed at each |
 | `--vsync N` | 1 | 0 shows each picture at once, which can tear |
 | `--cheat-outfit N` | 0 | the game's cheats: 1 Nicole, 2 native, 3 Harry of 1982 |
 | `--cheat-speed N` | 0 | game speed 1 slow, 2 very slow, 3 fast |

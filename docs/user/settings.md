@@ -4,7 +4,10 @@
 
 You find the settings in two places. The launcher has them before the game starts. In
 the game they are in Harry's notebook: main menu or pause menu, then "Options", then
-"Found Expedition". A change counts at once and is kept for the next start.
+"Found Expedition" at the top. A change counts at once and is kept for the next start.
+
+In the notebook "Picture" opens three pages: Display, Graphics and Effects. The launcher
+has the rows of the first two together on its page "Picture".
 
 Three keys work while you play:
 
@@ -16,8 +19,8 @@ Three keys work while you play:
 
 ## Picture stages
 
-"Picture" sets several settings at once. Change one of them yourself and it says
-"Custom".
+"Picture" on the page Graphics sets several settings at once. Change one of them
+yourself and it says "Custom".
 
 | Stage | Resolution | Smooth edges | Sharp textures | Sharpening | Bloom | Distant detail |
 |---|---|---|---|---|---|---|
@@ -25,23 +28,31 @@ Three keys work while you play:
 | Good | as large as the window | 4x | 16x | light | off | more |
 | Best | as large as the window | 8x | 16x | light | soft | most |
 
-"Original" is the picture of the Xbox: no setting on this page changes it. The
-textures of packs stay away too.
+"Original" is the picture of the Xbox: the settings of Graphics and Effects and
+widescreen do not change it. The textures of packs stay away too.
 
-## Picture
+## Display
 
 | Setting | Choices | What it does |
 |---|---|---|
+| Display mode | window, borderless, full screen | borderless is a window as large as the screen |
+| Frame rate | original, 60, 120, 144, 240, unlimited | frames a second instead of the 50 or 60 of 2004. Unlimited is as many as your computer manages, up to 1000. Harry runs and jumps as fast as before, and the game's clock keeps its time. With VSync on, the screen shows no more pictures than its own rate |
+| VSync | on, off | on waits for the screen with each picture, so it never tears. Off shows each picture at once: less delay, but it can tear |
+| Widescreen | on, off | shows more to the left and right instead of stretching. The health display moves to the corners, films keep 4:3 |
+| Show frame rate | off, on | frames a second and the renderer's work at the top left of the game |
+| Window size | sizes of your screen | the size the window opens at. Only in the launcher |
+| Graphics API | automatic, Vulkan, DirectX 12 | automatic takes Vulkan first. Change it if the picture has faults. Only in the launcher, and only where both work, which is Windows |
+
+## Graphics
+
+| Setting | Choices | What it does |
+|---|---|---|
+| Picture | original, good, best, custom | the [stages](#picture-stages) above |
 | Resolution | Screen, 480 to 3840 lines | how many lines the picture has. Screen follows the size of the window |
 | Smooth edges | off, 2x, 4x, 8x | takes the steps out of edges, leaves and grass included. More costs more of the graphics card |
 | Sharp textures | off, 2x to 16x | keeps floors and walls sharp in the distance |
-| Widescreen | on, off | shows more to the left and right instead of stretching. The health display moves to the corners, films keep 4:3 |
-| Texture packs | on, off | draws pictures from your [texture packs](texture-packs.md) in place of the game's |
 | Distant detail | normal, more, most | the game swaps characters, plants and platforms for simpler models in the distance. More and most keep the detailed ones further away. On most, the level Mama-Oullo Tower draws a third more per frame |
-| Display | window, borderless, full screen | borderless is a window as large as the screen |
-| VSync | on, off | on waits for the screen with each picture, so it never tears. Off shows each picture at once: less delay, but it can tear |
-| Window size | sizes of your screen | the size the window opens at. Only in the launcher |
-| Graphics | automatic, Vulkan, DirectX 12 | automatic takes Vulkan first. Change it if the picture has faults. Only in the launcher, and only where both work, which is Windows |
+| Texture packs | on, off | draws pictures from your [texture packs](texture-packs.md) in place of the game's |
 
 ## Effects
 
@@ -61,16 +72,21 @@ The display, menus and texts stay as they are.
 | Sound mode | automatic, stereo, surround 5.1, Pro Logic II, mono | automatic gives surround 5.1 to devices with six channels or more and to headphones with spatial sound on in Windows, stereo to the rest. Pro Logic II fits surround into two channels for a receiver that unpacks it |
 | Reverb | off, of the place, strong | sound effects get the echo of the place Harry is in: short in the open jungle and villages, longer in temples, longest in caves, and in the open snow valleys an echo that comes later. The music stays as it is. On the Xbox the game had no reverb |
 
-## Improvements
+## Controls
 
 | Setting | Choices | What it does |
 |---|---|---|
+| Buttons | controller, original, Xbox, PlayStation | the buttons the hints show. Controller follows the one you play with: a PlayStation controller gets its own signs, an Xbox one LB, RB, LT and RT for the black, white, L and R of 2004, a Nintendo one A and B changed round. With the keyboard the game's own stay |
 | Turning round | original, at once | Harry turns round at once when you pull the stick back, without the curve of the original |
+
+## Gameplay
+
+| Setting | Choices | What it does |
+|---|---|---|
 | Running | normal, faster, much faster | Harry runs, sneaks, rolls and moves in the air 15 or 30 percent faster |
 | Jumping | normal, higher, much higher | Harry jumps 15 or 30 percent higher |
 | Falling damage | normal, less, none | the game's value for how long Harry may fall before it hurts: twice as long, or no limit |
 | Camera | normal, farther, much farther | the camera follows 20 or 40 percent further behind Harry |
-| Frame rate | 50 or 60, screen's rate | the game runs at the rate of your screen, 240 at most, instead of the 50 or 60 of 2004. Harry runs and jumps as fast as before |
 
 ## Cheats
 
@@ -87,13 +103,11 @@ title screen still work.
 | Stink bombs | off, on | Harry gets stink bombs |
 | Atari games | off, unlocked | Pitfall! and Pitfall II appear in the main menu |
 
-## General
+## System
 
 | Setting | Choices | What it does |
 |---|---|---|
 | Start | full, quick | quick goes straight to the title, without the legal notice, logos and film |
-| Show frame rate | off, on | frames a second and the renderer's work at the top left of the game |
-| Buttons | controller, original, Xbox, PlayStation | the buttons the hints show. Controller follows the one you play with: a PlayStation controller gets its own signs, an Xbox one LB, RB, LT and RT for the black, white, L and R of 2004, a Nintendo one A and B changed round. With the keyboard the game's own stay |
 | Save textures | off, on | writes every texture the game shows to the folder "Textures of the game", once each, to [make a pack](texture-packs.md) from |
 | Log level | trace to error | how much goes into the log. Trace writes everything, error only crashes and faults |
 | Discord Presence | off, on | your Discord profile shows the level and how much you have done. Only in the launcher |
