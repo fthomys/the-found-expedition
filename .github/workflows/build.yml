@@ -92,6 +92,12 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
+      # what the run before compiled the same comes from here: SDL3, glslang and the other
+      # libraries of cmake/Dependencies.cmake, and our files that did not change
+      - uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ${{ matrix.system }}
+          max-size: 500M
       # deps.py puts a newer CMake next to .venv's Python where the system's is too old
       - name: Packages
         run: |
@@ -99,6 +105,9 @@ jobs:
           py=python; [[ -x .venv/bin/python ]] && py=.venv/bin/python
           echo "PY=$py" >> "$GITHUB_ENV"
       - name: Build
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
         run: $PY tools/build.py --program ${{ matrix.settings }}
       - name: Test
         run: |

@@ -77,8 +77,9 @@ build/release/bin/recomp prepare "path/to/disc.iso" --home build/runs/home
 ## Packages
 
 The program is the same with and without a disc. The CI (`.github/workflows/build.yml`)
-builds it with `build.py --program` with every push, starts it with `--help`, checks
-the sound mixes with `sound-check`, and packs it with `tools/package.py`:
+builds it with `build.py --program` with every push, through ccache, which keeps per
+system what the run before compiled; starts it with `--help`, checks the sound mixes
+with `sound-check`, and packs it with `tools/package.py`:
 
 | System | Packages |
 |---|---|
