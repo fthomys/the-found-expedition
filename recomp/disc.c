@@ -1,0 +1,390 @@
+#include "recomp.h"
+#include "../runtime/sha256.h"
+
+#include <SDL3/SDL.h>
+#include <stdlib.h>
+#include <string.h>
+
+/* The file system of the game partition, XDVDFS. */
+enum { SECTOR = 2048, DESCRIPTOR = 32, ENTRY = 14, FOLDER = 0x10 };
+static const char MAGIC[] = "MICROSOFT*XBOX*MEDIA";
+/* A bare image, then dumps that keep the video partition in front of the game's. */
+static const uint64_t BASES[] = { 0, 0xFD90, 0x30600, 0x2080000, 0xFD90000, 0x18300000 };
+
+char disc_problem[1024];
+
+static void problem(const char *format, const char *a, const char *b)
+{
+    snprintf(disc_problem, sizeof disc_problem, format, a, b);
+}
+
+static uint32_t word(const uint8_t *at)
+{
+    return (uint32_t)at[0] | (uint32_t)at[1] << 8 | (uint32_t)at[2] << 16 | (uint32_t)at[3] << 24;
+}
+
+static size_t read_at(Disc *disc, uint64_t at, void *into, size_t size)
+{
+    return SDL_SeekIO(disc->file, (Sint64)(disc->base + at), SDL_IO_SEEK_SET) >= 0 ? SDL_ReadIO(disc->file, into, size) : 0;
+}
+
+bool disc_readable(const char *path)
+{
+    SDL_IOStream *file = SDL_IOFromFile(path, "rb");
+    uint8_t first;
+    const bool readable = file && SDL_ReadIO(file, &first, 1) == 1;
+
+    if (file)
+        SDL_CloseIO(file);
+    return readable;
+}
+
+Disc *disc_open(const char *path, DiscError *error)
+{
+    Disc *disc = must(calloc(1, sizeof *disc));
+    uint8_t descriptor[SECTOR];
+
+    *error = DISC_NO_FILE;
+    problem("cannot read %s%s", path, "");
+    if (!(disc->file = SDL_IOFromFile(path, "rb")) || !disc_readable(path)) {
+        disc_close(disc);
+        return NULL;
+    }
+    *error = DISC_NOT_A_DISC;
+    problem("%s is no Xbox disc: no %s at any known start of the game partition", path, MAGIC);
+    for (size_t i = 0; i < sizeof BASES / sizeof *BASES; i++) {
+        disc->base = BASES[i];
+        if (read_at(disc, DESCRIPTOR * SECTOR, descriptor, sizeof descriptor) == sizeof descriptor
+            && !memcmp(descriptor, MAGIC, sizeof MAGIC - 1)) {
+            disc->root_sector = word(descriptor + 0x14);
+            disc->root_size = word(descriptor + 0x18);
+            *error = DISC_OK;
+            disc_problem[0] = 0;
+            return disc;
+        }
+    }
+    disc_close(disc);
+    return NULL;
+}
+
+void disc_close(Disc *disc)
+{
+    if (disc && disc->file)
+        SDL_CloseIO(disc->file);
+    free(disc);
+}
+
+/* The entries are a tree, but they also lie one after another in each sector: read that
+ * way, a broken link in the tree cannot hide a file. */
+static DiscFile *folder_entries(Disc *disc, uint32_t sector, uint32_t size, size_t *count)
+{
+    uint8_t *data = must(malloc((size_t)size + 1));
+    const size_t length = read_at(disc, (uint64_t)sector * SECTOR, data, size);
+    DiscFile *entries = NULL;
+
+    *count = 0;
+    for (size_t start = 0; start < length; start += SECTOR) {
+        const size_t end = start + SECTOR < length ? start + SECTOR : length;
+
+        for (size_t at = start; at + ENTRY <= end;) {
+            const uint8_t *entry = data + at;
+            const unsigned name_length = entry[13];
+            bool ascii = true;
+
+            if ((entry[0] == 0xFF && entry[1] == 0xFF && entry[2] == 0xFF && entry[3] == 0xFF) || !name_length
+                || at + ENTRY + name_length > end)
+                break;
+            for (unsigned i = 0; i < name_length; i++)
+                ascii &= entry[ENTRY + i] < 0x80;
+            if (!ascii)
+                break;
+            entries = must(realloc(entries, (*count + 1) * sizeof *entries));
+            entries[*count].path = must(calloc(1, name_length + 1));
+            memcpy(entries[*count].path, entry + ENTRY, name_length);
+            entries[*count].sector = word(entry + 4);
+            entries[*count].size = word(entry + 8);
+            entries[(*count)++].folder = entry[12] & FOLDER;
+            at += (ENTRY + name_length + 3) & ~3u;
+        }
+    }
+    free(data);
+    return entries;
+}
+
+static bool same_name(const char *a, const char *b)
+{
+    for (; *a && *b; a++, b++) {
+        const char x = *a >= 'A' && *a <= 'Z' ? (char)(*a + 32) : *a, y = *b >= 'A' && *b <= 'Z' ? (char)(*b + 32) : *b;
+
+        if (x != y)
+            return false;
+    }
+    return *a == *b;
+}
+
+bool disc_find(Disc *disc, const char *name, DiscFile *found)
+{
+    size_t count;
+    DiscFile *entries = folder_entries(disc, disc->root_sector, disc->root_size, &count);
+    bool there = false;
+
+    for (size_t i = 0; i < count; i++) {
+        if (!there && same_name(entries[i].path, name)) {
+            *found = entries[i];
+            there = true;
+        } else {
+            free(entries[i].path);
+        }
+    }
+    free(entries);
+    return there;
+}
+
+static void walk(Disc *disc, const char *folder, uint32_t sector, uint32_t size, DiscFile **files, size_t *count)
+{
+    size_t entry_count;
+    DiscFile *entries = folder_entries(disc, sector, size, &entry_count);
+
+    for (size_t i = 0; i < entry_count; i++) {
+        char *path = folder[0] ? path_join(folder, entries[i].path) : text_copy(entries[i].path);
+
+        free(entries[i].path);
+        if (entries[i].folder) {
+            walk(disc, path, entries[i].sector, entries[i].size, files, count);
+            free(path);
+            continue;
+        }
+        *files = must(realloc(*files, (*count + 1) * sizeof **files));
+        (*files)[*count] = entries[i];
+        (*files)[(*count)++].path = path;
+    }
+    free(entries);
+}
+
+DiscFile *disc_files(Disc *disc, size_t *count)
+{
+    DiscFile *files = NULL;
+
+    *count = 0;
+    walk(disc, "", disc->root_sector, disc->root_size, &files, count);
+    return files;
+}
+
+uint8_t *disc_read(Disc *disc, const DiscFile *file)
+{
+    uint8_t *data = must(malloc((size_t)file->size + 1));
+
+    if (read_at(disc, (uint64_t)file->sector * SECTOR, data, file->size) != file->size) {
+        problem("the image ends inside %s%s", file->path, "");
+        free(data);
+        return NULL;
+    }
+    return data;
+}
+
+bool disc_extract(Disc *disc, const DiscFile *file, const char *target, DiscProgress progress, void *data)
+{
+    enum { PART = 1 << 20 };
+    static uint8_t buffer[PART];
+    char *folder = text_copy(target), *slash = strrchr(folder, '/');
+    SDL_IOStream *out;
+    bool done = true;
+
+    if (slash)
+        *slash = 0;
+    if (slash && !make_folders(folder)) {
+        problem("cannot make the folder %s%s", folder, "");
+        free(folder);
+        return false;
+    }
+    free(folder);
+    if (!(out = SDL_IOFromFile(target, "wb"))) {
+        problem("cannot write %s%s", target, "");
+        return false;
+    }
+    for (uint32_t left = file->size, at = 0; left && done; at += PART) {
+        const size_t size = left < PART ? left : PART;
+
+        if (read_at(disc, (uint64_t)file->sector * SECTOR + at, buffer, size) != size) {
+            problem("the image ends inside %s%s", file->path, "");
+            done = false;
+        } else if (SDL_WriteIO(out, buffer, size) != size) {
+            problem("cannot write %s%s", target, "");
+            done = false;
+        } else {
+            left -= (uint32_t)size;
+            if (progress)
+                progress(size, data);
+        }
+    }
+    if (!SDL_CloseIO(out) && done) {
+        problem("cannot write %s%s", target, "");
+        done = false;
+    }
+    return done;
+}
+
+/* The names come from the image: none may lead out of the folder it is unpacked to. */
+static bool safe_path(const char *path)
+{
+    const char *part = path;
+
+    for (const char *at = path;; at++) {
+        if (*at == '/' || !*at) {
+            const size_t length = (size_t)(at - part);
+
+            if (!length || (length == 1 && part[0] == '.') || (length == 2 && part[0] == '.' && part[1] == '.'))
+                return false;
+            if (!*at)
+                return true;
+            part = at + 1;
+        } else if (*at == '\\' || *at == ':') {
+            return false;
+        }
+    }
+}
+
+bool disc_unpack(Disc *disc, const char *folder, DiscProgress progress, void *data)
+{
+    size_t count, written = 0;
+    DiscFile *files = disc_files(disc, &count);
+    bool done = true;
+
+    for (size_t i = 0; i < count; i++) {
+        char *target = path_join(folder, files[i].path);
+
+        if (!safe_path(files[i].path))
+            printf("skipping unsafe disc path: %s\n", files[i].path);
+        else if (done && (done = disc_extract(disc, &files[i], target, progress, data)))
+            written++;
+        free(target);
+        free(files[i].path);
+    }
+    free(files);
+    if (done)
+        printf("extracted %zu files to %s\n", written, folder);
+    return done;
+}
+
+const char *disc_version(Disc *disc)
+{
+    static char version[64];
+    const char *root = recomp_root();
+    char *config_folder = path_join(root, "config"), **names, hash[65], supported[512] = "";
+    size_t count, length = 0;
+    DiscFile xbe;
+    uint8_t *data;
+
+    if (!disc_find(disc, "default.xbe", &xbe)) {
+        problem("no default.xbe on the disc%s%s", "", "");
+        free(config_folder);
+        return NULL;
+    }
+    data = disc_read(disc, &xbe);
+    free(xbe.path);
+    if (!data) {
+        free(config_folder);
+        return NULL;
+    }
+    sha256_hex(data, xbe.size, hash);
+    free(data);
+    names = folder_names(config_folder, &count);
+    version[0] = 0;
+    for (size_t i = 0; i < count && !version[0]; i++) {
+        char *path = path_join(config_folder, names[i]);
+        const char *end = strstr(names[i], ".json");
+        Json *config;
+
+        if (!end || end[5] || strstr(names[i], ".seeds.json")) {
+            free(path);
+            continue;
+        }
+        config = json_read(path);
+        if (json_text(config, "xbe_sha256") && !strcmp(json_text(config, "xbe_sha256"), hash))
+            snprintf(version, sizeof version, "%.*s", (int)(end - names[i]), names[i]);
+        else if (json_text(config, "title"))
+            length += (size_t)snprintf(supported + length, sizeof supported - length, "%s%s",
+                                       length ? ", " : "", json_text(config, "title"));
+        json_free(config);
+        free(path);
+        length = length < sizeof supported ? length : sizeof supported - 1;
+    }
+    free_names(names);
+    free(config_folder);
+    if (!version[0]) {
+        snprintf(disc_problem, sizeof disc_problem, "unknown default.xbe (sha256 %s). Supported: %s", hash, supported);
+        return NULL;
+    }
+    return version;
+}
+
+static void count_bytes(uint64_t bytes, void *data)
+{
+    *(uint64_t *)data += bytes;
+}
+
+int disc_main(int argc, char **argv)
+{
+    static const char usage[] = "recomp disc version IMAGE\nrecomp disc list IMAGE\n"
+                                "recomp disc get IMAGE NAME -o FILE\nrecomp disc unpack IMAGE -o FOLDER";
+    const char *out = NULL, *name = NULL;
+    DiscError error;
+    Disc *disc;
+    int code = 0;
+
+    if (argc < 2)
+        fail("%s", usage);
+    for (int i = 2; i < argc; i++) {
+        if (!strcmp(argv[i], "-o") && i + 1 < argc)
+            out = argv[++i];
+        else if (!name)
+            name = argv[i];
+        else
+            fail("recomp disc: what is %s?", argv[i]);
+    }
+    if (!(disc = disc_open(argv[1], &error))) {
+        fprintf(stderr, "%s\n", disc_problem);
+        return error == DISC_NO_FILE ? 2 : 3;
+    }
+    if (!strcmp(argv[0], "version")) {
+        const char *version = disc_version(disc);
+
+        if (version)
+            printf("%s\n", version);
+        else
+            fprintf(stderr, "%s\n", disc_problem);
+        code = version ? 0 : disc_readable(argv[1]) ? 4 : 2;
+    } else if (!strcmp(argv[0], "list")) {
+        size_t count;
+        uint64_t total = 0;
+        DiscFile *files = disc_files(disc, &count);
+
+        printf("partition base : 0x%08llX\n", (unsigned long long)disc->base);
+        for (size_t i = 0; i < count; i++) {
+            printf("  %10u  %s\n", files[i].size, files[i].path);
+            total += files[i].size;
+            free(files[i].path);
+        }
+        printf("  %10llu  total\n", (unsigned long long)total);
+        free(files);
+    } else if (!strcmp(argv[0], "get") && name && out) {
+        DiscFile file;
+        char *target = is_folder(out) ? path_join(out, name) : text_copy(out);
+        uint64_t bytes = 0;
+
+        if (!disc_find(disc, name, &file))
+            fail("not found in image: %s", name);
+        if (!disc_extract(disc, &file, target, count_bytes, &bytes))
+            fail("%s", disc_problem);
+        printf("%s -> %s (%llu bytes)\n", file.path, target, (unsigned long long)bytes);
+        free(file.path);
+        free(target);
+    } else if (!strcmp(argv[0], "unpack") && out && !name) {
+        if (!disc_unpack(disc, out, NULL, NULL))
+            fail("%s", disc_problem);
+    } else {
+        fail("%s", usage);
+    }
+    disc_close(disc);
+    return code;
+}
