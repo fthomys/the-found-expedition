@@ -159,7 +159,7 @@ toolkit answers at register level:
 | GPU (NV2A) | the pushbuffer executor, which reads the game's commands (`RECOMP_PB_EXEC`), and our renderer behind it; the 2D blitter, which shows the films, is our patch |
 | sound chip (APU) | xemu's voice processor (`RECOMP_AC97_READY`); the DSP stage after the mix bins is ours (`sound_mix.c`) |
 | controllers | an emulated USB host with one Xbox controller, fed by a gamepad or the keyboard (`RECOMP_USB`) |
-| screen timing | vertical blanks at 50 or 60 Hz, as the disc wants; the rate (`RECOMP_VBLANK_HZ`) is our patch, and patch 0017 lets the program change it while the game runs. The GPU waits behind every frame for the next blank (`RECOMP_FLIP_PACING`), also when the game has sent two at once (patches 0012 and 0013) |
+| screen timing | vertical blanks at 50 or 60 Hz, as the disc wants; the rate (`RECOMP_VBLANK_HZ`) is our patch, and patch 0017 lets the program change it while the game runs. The game times its frames on `KeTickCount`, which patch 0018 counts every millisecond, as the console does. The GPU waits behind every frame for the next blank (`RECOMP_FLIP_PACING`), also when the game has sent two at once (patches 0012 and 0013) |
 
 `options.c` sets these switches unless the environment already has them.
 All of them are described in

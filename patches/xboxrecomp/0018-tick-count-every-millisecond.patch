@@ -1,0 +1,37 @@
+Advance KeTickCount on the performance counter
+
+KeTickCount followed GetTickCount(), which Windows moves in steps of its
+system tick, 15.6 ms. The console counts it every millisecond. A title that
+times its frames with it measured 0, 15 or 16 ms for a frame of 20 ms, and as
+it counts a frame as no shorter than its shortest frame, it ran fast: one paced
+at 50 Hz by 16 %, and more at a higher rate. xbox_HostNowNs reads the
+performance counter, as the kernel's own millisecond clock does.
+
+--- a/src/kernel/kernel_bridge.c
++++ b/src/kernel/kernel_bridge.c
+@@ -227,7 +227,7 @@
+ 
+     /* KeTickCount (ordinal 156) - initialized to current tick count.
+      * A background thread in main.c updates this every ~1ms. */
+-    BRIDGE_MEM32(XBOX_KERNEL_DATA_BASE + KDATA_TICK_COUNT) = GetTickCount();
++    BRIDGE_MEM32(XBOX_KERNEL_DATA_BASE + KDATA_TICK_COUNT) = (uint32_t)(xbox_HostNowNs() / 1000000u);
+ 
+     /* LaunchDataPage (ordinal 164).
+      *
+--- a/src/kernel/xbox_memory_layout.c
++++ b/src/kernel/xbox_memory_layout.c
+@@ -1999,10 +1999,11 @@
+          * which silently breaks every timeout that polls it: Halo's DHCP setup
+          * waits on a tick deadline that never arrives and spins forever bringing
+          * up XNet. A live clock is also just the truth -- KeTickCount ticks on
+-         * hardware whether or not anyone is asleep. GetTickCount() shares the
+-         * millisecond unit, so the rate matches. */
++         * hardware whether or not anyone is asleep. It counts every millisecond
++         * there, while GetTickCount() moves in steps of the host's tick, 15.6 ms
++         * on Windows. */
+         *(volatile uint32_t *)((uintptr_t)(XBOX_KERNEL_DATA_BASE + KDATA_TICK_COUNT)
+-                               + g_memory_offset) = GetTickCount();
++                               + g_memory_offset) = (uint32_t)(xbox_HostNowNs() / 1000000u);
+ 
+         Sleep(0);  /* yield; the waiter is spinning on another core */
+     }

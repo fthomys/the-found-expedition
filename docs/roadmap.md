@@ -124,6 +124,8 @@ Right after it:
       screen; seen so far: the health and the canteen
 - [ ] 60 Hz on the European versions as in 2004; with the screen's rate they run at 60
 - [x] The frame rate of the screen, 240 at most, and VSync that can be switched off
+- [x] The game's millisecond clock counts every millisecond, as on the console (patch
+      0018). On the 15.6 ms steps of Windows the German disc ran 16 % too fast at 50 Hz
 - [ ] Havok's objects, films and scenes checked above 60 frames a second; so far
       Harry's running and jumping and the game's clock ([game-notes.md](game-notes.md#frame-time))
 - [x] A folder for texture packs, and the game's textures written out by name to make
