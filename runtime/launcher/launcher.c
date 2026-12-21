@@ -559,6 +559,10 @@ static void draw_map(float done)
         ui_ring(at.x, at.y, 7, 7, 2.4f, INK_RED);
 }
 
+/* A hint of the settings stands where the subtitle does; they say so for the next frame,
+ * as the left page is drawn before them. */
+static bool hint_on_left;
+
 static void draw_left_page(float done)
 {
     char build[160];
@@ -566,8 +570,11 @@ static void draw_left_page(float done)
     ui_text(FONT_TITLE, LEFT_X, PAGE_TOP - 14, INK, "The Found");
     ui_text(FONT_TITLE, LEFT_X, PAGE_TOP + 40, INK, "Expedition");
     ui_line(LEFT_X, PAGE_TOP + 104, LEFT_X + 238, PAGE_TOP + 101, 2.4f, INK);
-    ui_text(FONT_SMALL, LEFT_X, PAGE_TOP + 116, INK_PENCIL, tr(T_RECOMPILATION));
-    ui_text(FONT_SMALL, LEFT_X, PAGE_TOP + 136, INK_PENCIL, "Pitfall: The Lost Expedition (Xbox)");
+    if (!hint_on_left) {
+        ui_text(FONT_SMALL, LEFT_X, PAGE_TOP + 116, INK_PENCIL, tr(T_RECOMPILATION));
+        ui_text(FONT_SMALL, LEFT_X, PAGE_TOP + 136, INK_PENCIL, "Pitfall: The Lost Expedition (Xbox)");
+    }
+    hint_on_left = false;
     draw_map(done);
     version_short_line(build, sizeof build);
     ui_text(FONT_SMALL, LEFT_X, PAGE_BOTTOM - 8, INK_PENCIL, build);
@@ -863,6 +870,7 @@ static void draw_settings(void)
                 settings_page = i;
     if (hint != T_COUNT)
         ui_paragraph(FONT_SMALL, LEFT_X, PAGE_TOP + 114, PAGE_W, INK_PENCIL, tr(hint));
+    hint_on_left = hint != T_COUNT;
     if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_BACK)) || ui_key(SDLK_ESCAPE)) {
         if (shown)
             settings_page = 0;

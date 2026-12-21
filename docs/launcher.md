@@ -55,7 +55,8 @@ fonts that are built in. Nothing comes from the game.
 | Error | what went wrong in plain words, the exact reason, and the log |
 
 Under the title the left page says what the program is, a static recompilation of
-Pitfall: The Lost Expedition for the Xbox. The map below it shows the way to the treasure. Its red part is the
+Pitfall: The Lost Expedition for the Xbox; on the pages of the settings, what the setting
+pointed at does stands there instead. The map below it shows the way to the treasure. Its red part is the
 progress while a disc is prepared, and how far the newest saved game is on the
 pages about them.
 
