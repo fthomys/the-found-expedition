@@ -1151,7 +1151,11 @@ static void load_script(void)
 
 static bool run_script(bool *quit)
 {
-    static const char *const pages[] = { "welcome", "main", "prepare", "error", "settings", "saves", "pick", "update" };
+    static const char *const pages[] = {
+        [PAGE_WELCOME] = "welcome", [PAGE_MAIN] = "main", [PAGE_PREPARE] = "prepare", [PAGE_ERROR] = "error",
+        [PAGE_TOOLS] = "tools", [PAGE_SETTINGS] = "settings", [PAGE_SAVES] = "saves", [PAGE_PICK] = "pick",
+        [PAGE_UPDATE] = "update"
+    };
     const char *now = game.process ? "game" : pages[page];
     char line[2100], word[32] = "", rest[2048] = "";
     size_t length;
