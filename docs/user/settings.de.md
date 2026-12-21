@@ -70,6 +70,7 @@ Anzeige, Menüs und Texte bleiben, wie sie sind.
 | Springen | wie 2004, höher, viel höher | Harry springt 15 oder 30 Prozent höher |
 | Fallschaden | wie 2004, weniger, keiner | der Wert des Spiels, wie lange Harry fallen darf, bevor es wehtut: doppelt so lange oder ohne Grenze |
 | Kamera | wie 2004, weiter weg, viel weiter weg | die Kamera folgt 20 oder 40 Prozent weiter hinter Harry |
+| Bilder pro Sekunde | wie 2004, wie Bildschirm | das Spiel läuft mit der Rate deines Bildschirms, höchstens 240, statt mit den 50 oder 60 von 2004. Harry läuft und springt so schnell wie vorher |
 
 ## Cheats
 

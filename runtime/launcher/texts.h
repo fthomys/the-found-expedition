@@ -80,6 +80,10 @@
     X(T_TURNING, "Turning round", "Umdrehen") \
     X(T_TURNING_HINT, "How fast Harry changes direction while running.", "Wie schnell Harry beim Laufen die Richtung wechselt.") \
     X(T_AT_ONCE, "At once", "Sofort") \
+    X(T_FRAMES, "Frames a second", "Bilder pro Sekunde") \
+    X(T_FRAMES_HINT, "As many as the screen shows, in place of the 50 or 60 of 2004.", \
+      "So viele, wie der Bildschirm zeigt, statt der 50 oder 60 von 2004.") \
+    X(T_SCREENS_RATE, "Screen's rate", "Wie Bildschirm") \
     X(T_DISCORD_PROFILE, "Discord Presence", "Discord Presence") \
     X(T_DISCORD_HINT, "Your Discord profile shows the level and how much you have done.", \
       "Dein Discord-Profil zeigt das Level und wie viel du geschafft hast.") \

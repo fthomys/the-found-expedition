@@ -7,6 +7,7 @@
 #include <SDL3/SDL_timer.h>
 
 #include "disc.h"
+#include "frame_pace.h"
 #include "gpu/gpu.h"
 #include "gpu/timing.h"
 #include "gpu/wide.h"
@@ -56,7 +57,7 @@ static void write_details(void)
         snprintf(screen, sizeof screen, "  screen %.0f Hz", (double)window.refresh);
     snprintf(line, sizeof line, "%s  %dx%d  AA %s  AF %s  game %d Hz%s", api ? api : "no GPU", window.width,
              window.height, times(original ? 1 : setting(SETTING_ANTI_ALIASING), samples, sizeof samples),
-             times(original ? 1 : setting(SETTING_ANISOTROPY), anisotropy, sizeof anisotropy), disc->refresh,
+             times(original ? 1 : setting(SETTING_ANISOTROPY), anisotropy, sizeof anisotropy), frame_pace_rate(),
              screen);
     game_text_set(rate.text[1], LONGEST - 1, line);
     snprintf(line, sizeof line, "%u draws  renderer %.1f ms  waiting %.1f ms",

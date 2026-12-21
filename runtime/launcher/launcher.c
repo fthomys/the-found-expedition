@@ -826,6 +826,8 @@ static void fixes_options(void)
 {
     list(T_TURNING, T_TURNING_HINT, SETTING_QUICK_TURN, switched, 2,
          tr(setting(SETTING_QUICK_TURN) ? T_AT_ONCE : T_AS_IN_2004));
+    list(T_FRAMES, T_FRAMES_HINT, SETTING_FRAME_RATE, switched, 2,
+         tr(setting(SETTING_FRAME_RATE) ? T_SCREENS_RATE : T_AS_IN_2004));
 }
 
 static void general_options(void)

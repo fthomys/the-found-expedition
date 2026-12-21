@@ -69,6 +69,7 @@ The display, menus and texts stay as they are.
 | Jumping | as in 2004, higher, much higher | Harry jumps 15 or 30 percent higher |
 | Falling damage | as in 2004, less, none | the game's value for how long Harry may fall before it hurts: twice as long, or no limit |
 | Camera | as in 2004, farther, much farther | the camera follows 20 or 40 percent further behind Harry |
+| Frames a second | as in 2004, screen's rate | the game runs at the rate of your screen, 240 at most, instead of the 50 or 60 of 2004. Harry runs and jumps as fast as before |
 
 ## Cheats
 

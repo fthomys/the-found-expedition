@@ -40,6 +40,7 @@ typedef enum {
     SETTING_CHEAT_STINK_BOMBS,
     SETTING_CHEAT_ATARI,
     SETTING_DETAIL,             /* detail in the distance: 0 as in 2004, 1 more, 2 most */
+    SETTING_FRAME_RATE,         /* 0 the disc's 50 or 60 frames a second, 1 the screen's */
     SETTINGS
 } SettingId;
 

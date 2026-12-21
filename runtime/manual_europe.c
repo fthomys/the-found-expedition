@@ -6,6 +6,7 @@
 #include "disc.h"
 #include "disc_constants.h"
 #include "fixes.h"
+#include "frame_pace.h"
 #include "frame_rate.h"
 #include "gpu/timing.h"
 #include "library_host.h"
@@ -30,6 +31,8 @@ static const TextAddresses text = {
 
 static const CheatAddresses cheats = { .flags = 0x0046C350 };
 
+static const FramePaceAddresses pace = { .shortest_frame = 0x004786C0 };
+
 static const ActivityAddresses activity = { .level = 0x00480648, .progress = 0x0046099C, .percent = 0x000C04A0 };
 
 /* Direct3D calls this with its device right after it made the GPU semaphore. */
@@ -47,6 +50,7 @@ static void frame_ends(void)
     activity_frame(&activity);
     tweaks_frame();
     cheats_frame(&cheats);
+    frame_pace_frame(&pace);
 }
 
 /* A camera works out its level-of-detail scale, after a new projection or by itself. */

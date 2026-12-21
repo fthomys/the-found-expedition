@@ -53,6 +53,7 @@ static Setting settings[SETTINGS] = {
     [SETTING_CHEAT_STINK_BOMBS] = { "cheat-stink-bombs", 0, 1, 0, 0, { 0 } },
     [SETTING_CHEAT_ATARI] = { "cheat-atari", 0, 1, 0, 0, { 0 } },
     [SETTING_DETAIL] = { "detail", 0, 2, 1, 1, { 1 } },
+    [SETTING_FRAME_RATE] = { "frame-rate", 0, 1, 0, 0, { 0 } },
 };
 
 static char path[1200];

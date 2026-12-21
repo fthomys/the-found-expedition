@@ -1,0 +1,93 @@
+Let the project change the rate of the paced vertical blank while it runs
+
+RECOMP_VBLANK_HZ is read once, so a title runs at one rate until it ends. A
+project that lets the player raise the frame rate, or follows the screen the
+window is on, needs to change it at any time. xbox_SetVblankRate sets the rate
+from then on, and a new rate starts the schedule again from that moment.
+Without a call nothing changes.
+
+diff --color -ru a/src/kernel/kernel.h b/src/kernel/kernel.h
+--- a/src/kernel/kernel.h	2026-12-21 18:40:02
++++ b/src/kernel/kernel.h	2026-12-21 18:40:02
+@@ -1287,6 +1287,10 @@
+  * (port 0x80C0) reports. */
+ uint32_t xbox_VblankCount(void);
+ 
++/* The rate of the paced vertical blank from now on, in Hz, in place of
++ * RECOMP_VBLANK_HZ; 0 goes back to it. Any thread. */
++void xbox_SetVblankRate(unsigned hz);
++
+ /* cpuid for lifted code (kernel_hal.c): the Xbox's Pentium III. Also declared
+  * in templates/runtime/recomp_types.h for generated code. */
+ void xbox_Cpuid(uint32_t leaf, uint32_t subleaf, uint32_t out[4]);
+diff --color -ru a/src/kernel/kernel_bridge.c b/src/kernel/kernel_bridge.c
+--- a/src/kernel/kernel_bridge.c	2026-12-21 18:40:02
++++ b/src/kernel/kernel_bridge.c	2026-12-21 18:40:02
+@@ -3312,11 +3312,22 @@
+  * edge, 0 when vblanks are off. */
+ #define VBLANK_RESTART_NS 100000000ull
+ 
+-/* RECOMP_VBLANK_HZ: 50 for a title that runs in a PAL mode, 60 when unset. */
++static volatile LONG g_vblank_hz;
++
++void xbox_SetVblankRate(unsigned hz)
++{
++    InterlockedExchange(&g_vblank_hz, (LONG)hz);
++}
++
++/* RECOMP_VBLANK_HZ: 50 for a title that runs in a PAL mode, 60 when unset;
++ * xbox_SetVblankRate wins over it. */
+ static unsigned vblank_hz(void)
+ {
+     static unsigned hz;
++    const LONG set = g_vblank_hz;
+ 
++    if (set > 0)
++        return (unsigned)set;
+     if (!hz) {
+         const char *e = getenv("RECOMP_VBLANK_HZ");
+         int v = e ? atoi(e) : 0;
+@@ -3325,26 +3336,28 @@
+     return hz;
+ }
+ 
+-static uint64_t vblank_due(uint64_t t0_ns, uint64_t n)
++static uint64_t vblank_due(uint64_t t0_ns, uint64_t n, unsigned hz)
+ {
+-    return t0_ns + n * 1000000000ull / vblank_hz();
++    return t0_ns + n * 1000000000ull / hz;
+ }
+ 
+ static int kernel_vblank_tick_ns(uint64_t now_ns, uint64_t *next_due_ns)
+ {
+     static uint64_t t0_ns, count;
+-    static int started;
++    static unsigned rate;
++    const unsigned hz = vblank_hz();
+     uint64_t due;
+ 
+     *next_due_ns = 0;
+     if (kernel_vblank_mode() != XBOX_VBLANK_PACED)
+         return 0;
+-    if (!started) {
+-        started = 1;
++    /* A new rate starts a new schedule, so no vblank comes early or late. */
++    if (rate != hz) {
++        rate = hz;
+         t0_ns = now_ns;
+         count = 0;
+     }
+-    due = vblank_due(t0_ns, count);
++    due = vblank_due(t0_ns, count, hz);
+     if (now_ns < due) {
+         *next_due_ns = due;
+         return 0;
+@@ -3354,7 +3367,7 @@
+         count = 0;
+     }
+     count++;
+-    *next_due_ns = vblank_due(t0_ns, count);
++    *next_due_ns = vblank_due(t0_ns, count, hz);
+     kernel_vblank_count(kernel_clock_ms());
+     kernel_vblank_raise();
+     return 1;

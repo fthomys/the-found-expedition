@@ -122,11 +122,10 @@ Right after it:
 - [ ] Wider than 16:9 (21:9, 32:9), which is there but has not been looked at
 - [ ] The display with everything it can show (items, amounts, bosses) on a wide
       screen; seen so far: the health and the canteen
-- [ ] 60 Hz on the European versions
-- [ ] Unlocked frame rate, 120 and more on a PC that can do it. The game
-      already measures its frame time, but not below 1/60 of a second
-      ([game-notes.md](game-notes.md#frame-time)); that limit has to go,
-      and the physics have to be checked at higher rates
+- [ ] 60 Hz on the European versions as in 2004; with the screen's rate they run at 60
+- [x] The frame rate of the screen, 240 at most
+- [ ] Havok's objects, films and scenes checked above 60 frames a second; so far
+      Harry's running and jumping and the game's clock ([game-notes.md](game-notes.md#frame-time))
 - [x] A folder for texture packs, and the game's textures written out by name to make
       them from ([architecture.md](architecture.md#texture-packs)). Seen with a test pack
       in `a05` on the US disc. Open: a pack read again while the game runs, packs

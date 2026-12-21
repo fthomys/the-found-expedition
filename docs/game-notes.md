@@ -298,15 +298,17 @@ The game aims at 60 frames a second, 50 on the European discs, and scales
 its movement by the time a frame took: 746 instructions read it from
 0x00462190. The end of each frame (0x00277300) works it out.
 
-| Address | Meaning |
-|---|---|
-| 0x00462190 | frame time in seconds, the mean of the last measurements |
-| 0x004751E0 | shortest frame time, 1/50 or 1/60, set at 0x00277A53; shorter ones count as this, and longer ones count as 15 times this at most |
+| Germany | Europe, USA | Meaning |
+|---|---|---|
+| 0x00462190 | 0x00465488 | frame time in seconds, the mean of the last three measurements |
+| 0x004751E0 | 0x004786C0 | shortest frame time, 1/50 or 1/60, set at 0x00277A53 (0x0027A153) when the device starts; shorter ones count as this, and longer ones count as 15 times this at most |
 | 0x0046218C | pictures of the screen per frame, 1 to 15 |
 | application object +0x05 | not 0: every frame counts as a fixed time instead of the measured one |
 
-Above 50 or 60 frames a second the game would therefore run too fast.
-Whether Havok takes the same time or steps on its own is not known.
+Above 50 or 60 frames a second the game runs too fast unless the shortest
+frame time is lowered with the rate. Lowered, its clock, Harry's running and
+his jump keep their speed up to 240 frames a second. Whether Havok takes the
+same time or steps on its own is not known.
 
 ## Harry
 
@@ -321,6 +323,8 @@ What he does is one of 100 states. Their table starts at 0x00453D60 on the Ameri
 
 | In his object | What |
 |---|---|
+| +0x1D0 | where he stands, x, y and z |
+| +0x320 | where his body is, x, y and z; z (+0x328) rises when he jumps |
 | +0x330, +0x334 | velocity |
 | +0x33C, +0x340 | the direction he faces, and the one he shall face, in radians |
 | +0x344 | speed |
