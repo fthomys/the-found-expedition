@@ -35,6 +35,7 @@ in `orig/`. The pictures show the game's artwork: look at them, never commit the
 | `recomp/` | `compare_stages.py`: our translator and the toolkit's stages it replaces have to write the same files for every disc, and unpack every image alike. It belongs to every change in `recomp/` and every update of the toolkit |
 | Discord | `discord_test.py`: stands in for the Discord app, so nobody's profile changes |
 | the launcher | [its own page](../launcher/testing.md), `log_test.py` for the log levels, `update_test.py`, `remaster_test.py` |
+| `recomplauncher.json` | `recomplauncher_test.py`: sets a disc up and plays as RecompLauncher does ([recomplauncher.md](../launcher/recomplauncher.md)) |
 | packages and the installer | `install_compare.py`, `installer_test.py` ([packages.md](packages.md)) |
 
 | To find something in the game | Tool |

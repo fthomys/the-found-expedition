@@ -11,6 +11,9 @@ with `sound-check`, and packs it with `tools/package.py`:
 | Linux x86_64 and arm64 | AppImage and tar.gz, built on Ubuntu 22.04 for an old glibc |
 | macOS arm64 | the app in a DMG and a zip for macOS 11 or newer, signed only ad hoc. `dmgbuild` makes the DMG |
 
+At the top of the zips, the tar.gz and the AppImage lies `recomplauncher.json`
+([recomplauncher.md](../launcher/recomplauncher.md)).
+
 Beside the program lies the folder `translator` with everything that prepares a disc,
 so that a player installs nothing. `tools/translator.py` puts it together: `recomp`, the
 toolkit's headers the libraries are compiled with, `config/`, `runtime/library/`, the

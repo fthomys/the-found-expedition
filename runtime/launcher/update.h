@@ -17,6 +17,8 @@ typedef enum {
 
 /* A package of the CI. A program built from the source never looks for another. */
 bool update_packaged(void);
+/* Started by RecompLauncher, which fetches new versions itself. */
+bool update_by_recomplauncher(void);
 UpdateChannel update_channel(void);
 
 /* Removes what an update left behind. */

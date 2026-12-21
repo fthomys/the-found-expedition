@@ -86,6 +86,7 @@ struct SDL_IOStream;
 
 typedef struct {
     struct SDL_IOStream *file;
+    char *folder;               /* of an unpacked disc, NULL for an image */
     uint64_t base;              /* of the game partition */
     uint32_t root_sector, root_size;
 } Disc;
@@ -100,6 +101,8 @@ extern bool disc_unknown;
 bool disc_readable(const char *path);
 Disc *disc_open(const char *path, DiscError *error);
 void disc_close(Disc *disc);
+/* Of all its files together. */
+uint64_t disc_size(Disc *disc);
 bool disc_unpack(Disc *disc, const char *folder, DiscProgress progress, void *data);
 /* The name of the version in config/ whose default.xbe has this sha256, NULL if none has. */
 const char *version_by_hash(const char *hash);

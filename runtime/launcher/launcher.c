@@ -6,6 +6,10 @@
 
 #include <SDL3/SDL.h>
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 #include "../disc.h"
 #include "../gpu/gpu.h"
 #include "../gpu/texture_packs.h"
@@ -343,19 +347,25 @@ static const char *own_program(void)
     return path;
 }
 
-static void play(void)
+static bool start_game(const char *const *more, int count)
 {
-    const char *program = own_program();
     char folder[1200], library[1200];
-    const char *arguments[] = { program, "--game", folder, "--library", library, "--user-dir", user_dir, NULL };
+    const char *arguments[8 + 64] = { own_program(), "--game", folder, "--library", library, "--user-dir", user_dir };
 
     SDL_strlcpy(folder, folder_of(chosen), sizeof folder);
     SDL_strlcpy(library, library_of(chosen), sizeof library);
+    for (int i = 0; i < count && i < 64; i++)
+        arguments[7 + i] = more[i];
     setting_change(SETTING_DISC, chosen + 1);
-    if (start(&game, arguments, "game", false))
+    return start(&game, arguments, "game", false);
+}
+
+static void play(void)
+{
+    if (start_game(NULL, 0))
         SDL_HideWindow(ui_window());
     else
-        fail(T_GAME_FAILED, -1, program);
+        fail(T_GAME_FAILED, -1, own_program());
 }
 
 static void follow_children(void)
@@ -1176,6 +1186,8 @@ static void draw_tools(void)
         } else if (asked && update_state() == UPDATE_NONE) {
             ui_text(FONT_SMALL, RIGHT_X, y + 34, INK_PENCIL, tr(T_NEWEST));
         }
+    } else if (update_by_recomplauncher()) {
+        ui_text(FONT_SMALL, RIGHT_X, y + 58, INK_PENCIL, tr(T_KEPT_UP_TO_DATE));
     }
     if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_BACK)) || ui_key(SDLK_ESCAPE))
         page = PAGE_MAIN;
@@ -1467,16 +1479,138 @@ static void log_discs(void)
     }
 }
 
-int launcher_run(const char *home, const char *user)
+static void open_folders(const char *home, const char *user)
 {
-    bool quit = false, again = true;
-
     SDL_strlcpy(home_dir, home, sizeof home_dir);
     SDL_strlcpy(user_dir, user, sizeof user_dir);
     settings_load(user_dir);
     SDL_CreateDirectory(home_dir);
     log_open(user_dir);
     log_facts();
+}
+
+/* There only while a disc is ready: the build of ours that prepared it, and which disc. */
+static const char *ready_file(void)
+{
+    return path_in(user_dir, "prepared.txt");
+}
+
+static bool is_ready(const char *mark)
+{
+    char *text = SDL_LoadFile(ready_file(), NULL);
+    const bool same = text && !strcmp(text, mark);
+
+    SDL_free(text);
+    return same;
+}
+
+static void print_progress(float done, const char *what)
+{
+    printf("progress %.3f %s\n", done, what);
+    fflush(stdout);
+}
+
+/* The last line a player reads. A fault of the chosen file asks for another one. */
+static int refuse(LauncherText why, bool wrong_file, const char *detail)
+{
+    log_line(LOG_ERROR, "launcher", "%s %s", texts[0][why], detail ? detail : "");
+    printf("%s%s\n", wrong_file ? "wrong-input game " : "", texts[0][why]);
+    fflush(stdout);
+    return 1;
+}
+
+/* The unpacked disc that was prepared or played last, or any. */
+static int unpacked_disc(void)
+{
+    int found = -1;
+
+    for (int i = 0; i < 3; i++)
+        if (exists(path_in(folder_of(i), "default.xbe")) && (found < 0 || i == setting(SETTING_DISC) - 1))
+            found = i;
+    return found;
+}
+
+int launcher_prepare(const char *home, const char *user, const char *image)
+{
+    char mark[160];
+    LauncherText step = T_COUNT;
+    float done = -1;
+    int code;
+
+    open_folders(home, user);
+    find_tools();
+    if (!image[0]) {
+        const int disc = unpacked_disc();
+
+        if (disc < 0)
+            return refuse(T_NO_FILE, true, "no disc is prepared yet");
+        SDL_snprintf(mark, sizeof mark, "%s %s\n", version_revision(), discs[disc]->name);
+        if (exists(library_of(disc)) && is_ready(mark)) {
+            print_progress(1, "Already built");
+            return 0;
+        }
+        SDL_RemovePath(ready_file());
+        prepare(NULL, disc);
+    } else {
+        SDL_RemovePath(ready_file());
+        prepare(image, -1);
+    }
+    if (page == PAGE_ERROR)
+        return refuse(failure.text, false, failure.detail);
+    while (!ended(&preparing, take_progress, &code)) {
+        if (progress.step != step || progress.done >= done + 0.005f) {
+            step = progress.step;
+            done = progress.done;
+            print_progress(done, texts[0][step]);
+        }
+        SDL_Delay(50);
+    }
+    if (!strcmp(progress.error, "no-file"))
+        return refuse(T_NO_FILE, true, progress.detail);
+    if (!strcmp(progress.error, "not-a-disc"))
+        return refuse(T_NOT_A_DISC, true, progress.detail);
+    if (!strcmp(progress.error, "unknown-disc"))
+        return refuse(T_UNKNOWN_DISC, true, progress.detail);
+    if (!strcmp(progress.error, "no-space"))
+        return refuse(T_NO_SPACE, false, NULL);
+    if (!progress.finished || progress.disc < 0)
+        return refuse(T_PREPARE_FAILED, false, progress.detail);
+    setting_change(SETTING_DISC, progress.disc + 1);
+    SDL_CreateDirectory(path_in(user_dir, "Texture packs"));
+    SDL_snprintf(mark, sizeof mark, "%s %s\n", version_revision(), discs[progress.disc]->name);
+    if (!SDL_SaveFile(ready_file(), mark, strlen(mark)))
+        return refuse(T_PREPARE_FAILED, false, SDL_GetError());
+    print_progress(1, "Ready to play");
+    return 0;
+}
+
+int launcher_play(const char *home, const char *user, const char *const *more, int count)
+{
+    int code;
+
+    open_folders(home, user);
+    find_discs();
+    log_discs();
+    if (chosen < 0) {
+        log_line(LOG_ERROR, "launcher", "no disc is prepared in %s", home_dir);
+        return EXIT_NO_DISC;
+    }
+#ifdef _WIN32
+    /* Only a program somebody just started may come to the front, and that is this one. */
+    AllowSetForegroundWindow(ASFW_ANY);
+#endif
+    if (!start_game(more, count))
+        return 1;
+    while (!ended(&game, take_game, &code))
+        SDL_Delay(20);
+    return code;
+}
+
+int launcher_run(const char *home, const char *user)
+{
+    bool quit = false, again = true;
+
+    open_folders(home, user);
     answer_lock = SDL_CreateMutex();
     if (!ui_open("The Found Expedition")) {
         log_line(LOG_ERROR, "launcher", "cannot open the window: %s", SDL_GetError());

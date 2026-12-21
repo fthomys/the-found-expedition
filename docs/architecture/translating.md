@@ -1,8 +1,8 @@
 # Translating
 
-`recomp prepare` unpacks a disc image into `orig/<version>/`, recognises the version
-by its hash, runs these stages and compiles the library. `tools/recompile.py` has it
-do the stages for all versions side by side:
+`recomp prepare` unpacks a disc image into `orig/<version>/`, or copies a folder with an
+unpacked disc there, recognises the version by its hash, runs these stages and compiles the
+library. `tools/recompile.py` has it do the stages for all versions side by side:
 
 | Stage | Made by | Result in `gen/<version>/analysis/` |
 |---|---|---|

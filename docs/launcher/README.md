@@ -18,6 +18,7 @@ The disc image is not needed any more afterwards.
 | [log.md](log.md) | the log and its levels |
 | [updates.md](updates.md) | newer versions of the program |
 | [remaster.md](remaster.md) | the texture pack made from the player's disc |
+| [recomplauncher.md](recomplauncher.md) | setting up and playing from RecompLauncher, without our window |
 | [testing.md](testing.md) | driving the launcher from a script |
 
 | File in `runtime/launcher/` | Does |

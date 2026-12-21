@@ -274,6 +274,7 @@
     X(T_LOOK_FOR_UPDATE, "Look for a new version", "Nach neuer Version suchen") \
     X(T_LOOKING, "Looking on GitHub", "Suche auf GitHub") \
     X(T_NEWEST, "This is the newest version.", "Das ist die neueste Version.") \
+    X(T_KEPT_UP_TO_DATE, "RecompLauncher keeps this up to date.", "RecompLauncher hält das aktuell.") \
     X(T_UPDATES_ARE_OFF, "Updates are off on the page System.", "Updates sind auf der Seite System aus.") \
     X(T_BACK, "Back", "Zurück")
 

@@ -59,6 +59,9 @@ static void usage(const char *program)
 {
     printf("Usage: %s [options]\n\n"
            "Without --game the launcher opens.\n\n"
+           "  --prepare        prepare the disc image or unpacked disc of --game without a\n"
+           "                   window, or the last one again without --game\n"
+           "  --play           play the prepared disc without the launcher's window\n"
            "  --home DIR       the launcher's discs and translated code (the folder of --user-dir)\n"
            "  --game DIR       unpacked disc, the folder with default.xbe\n"
            "  --library FILE   the translated code of that disc (gen/<version>/game" LIBRARY_SUFFIX ")\n"
@@ -154,15 +157,53 @@ void options_use_software(void)
     set_default("RECOMP_WINDOW_SCALE", size);
 }
 
+/* --name=value becomes --name value. */
+static int split_arguments(int argc, char **argv, char **out, int room)
+{
+    int count = 0;
+
+    for (int i = 0; i < argc && count + 1 < room; i++) {
+        char *equals = i && !strncmp(argv[i], "--", 2) ? strchr(argv[i], '=') : NULL;
+
+        out[count++] = argv[i];
+        if (equals) {
+            *equals = 0;
+            out[count++] = equals + 1;
+        }
+    }
+    return count;
+}
+
+/* The folders are the launcher's to name; everything else is for the game. */
+static void pass_on(Options *o, char **from, int count)
+{
+    static const char *const ours[] = { "--play", "--prepare", "--game", "--library", "--home", "--user-dir" };
+
+    for (size_t i = 0; i < sizeof ours / sizeof *ours; i++)
+        if (!strcmp(from[0], ours[i]))
+            return;
+    for (int i = 0; i < count && o->passed_on_count < PASSED_ON; i++)
+        o->passed_on[o->passed_on_count++] = from[i];
+}
+
 int options_parse(Options *o, int argc, char **argv)
 {
+    static char *split[256];
+
     memset(o, 0, sizeof *o);
+    argc = split_arguments(argc, argv, split, sizeof split / sizeof *split);
+    argv = split;
 
     for (int i = 1; i < argc; i++) {
+        const int first = i;
         const char *arg = argv[i];
         const char *value = i + 1 < argc ? argv[i + 1] : NULL;
 
-        if (!strcmp(arg, "--headless")) {
+        if (!strcmp(arg, "--prepare")) {
+            o->prepare = 1;
+        } else if (!strcmp(arg, "--play")) {
+            o->play = 1;
+        } else if (!strcmp(arg, "--headless")) {
             o->headless = 1;
         } else if (!strcmp(arg, "--mute")) {
             o->mute = 1;
@@ -202,19 +243,23 @@ int options_parse(Options *o, int argc, char **argv)
             usage(argv[0]);
             return 2;
         }
+        pass_on(o, argv + first, i - first + 1);
     }
     /* An update starts the new version with the folders of the old one. */
     if (!o->user_dir[0] && getenv("FE_USER_DIR"))
         snprintf(o->user_dir, sizeof o->user_dir, "%s", getenv("FE_USER_DIR"));
     if (!o->home_dir[0] && getenv("FE_LAUNCHER_HOME"))
         snprintf(o->home_dir, sizeof o->home_dir, "%s", getenv("FE_LAUNCHER_HOME"));
+    /* RecompLauncher keeps all of a game in a folder of its own. */
+    if (!o->user_dir[0] && getenv("RECOMPLAUNCHER_DATA"))
+        snprintf(o->user_dir, sizeof o->user_dir, "%s", getenv("RECOMPLAUNCHER_DATA"));
     if (!o->user_dir[0])
         use_default_user_dir(o);
     if (!o->home_dir[0])
         snprintf(o->home_dir, sizeof o->home_dir, "%s", o->user_dir);
     /* The game gets these from the launcher's environment otherwise, where they would
      * look like the player's own. */
-    if (o->game_dir[0])
+    if (o->game_dir[0] && !o->prepare && !o->play)
         apply_runtime_defaults(o);
     return -1;
 }

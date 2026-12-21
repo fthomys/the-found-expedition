@@ -8,7 +8,7 @@ package: `tools/package.py` puts a `version.txt` beside the program. The setting
 |---|---|
 | Nightly | the pre-release `nightly`, made anew with every push to `main`. Where a nightly starts |
 | Stable | the latest release. Where a tag `v*` without a hyphen starts |
-| Off | nothing is asked |
+| Off | nothing is asked. So it is when [RecompLauncher](recomplauncher.md) started the program |
 
 The notes of each release end with a line the CI writes,
 `<!-- build sha=abc1234 time=1766248061 version=... -->`. Newer is what was committed

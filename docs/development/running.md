@@ -4,10 +4,12 @@
 make run GAME=germany ARGS="--window-size 3 --anti-aliasing 8"
 ```
 
-Without `--game` the program opens its [launcher](../launcher/README.md).
+Without `--game` the program opens its [launcher](../launcher/README.md). `--name=value` is
+the same as `--name value`.
 
 | Option | Meaning |
 |---|---|
+| `--prepare` | prepares the disc image or unpacked disc of `--game` without a window, `--play` plays it ([RecompLauncher](../launcher/recomplauncher.md)) |
 | `--home DIR` | where the launcher keeps discs and translated code; default the folder of `--user-dir` |
 | `--game DIR` | the unpacked disc, the folder with `default.xbe` |
 | `--library FILE` | the translated code of that disc; default `gen/<version>/game.dll` (`.so`, `.dylib`) |

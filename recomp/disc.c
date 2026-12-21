@@ -37,13 +37,13 @@ static size_t read_at(Disc *disc, uint64_t at, void *into, size_t size)
 
 bool disc_readable(const char *path)
 {
-    SDL_IOStream *file = SDL_IOFromFile(path, "rb");
+    SDL_IOStream *file = is_folder(path) ? NULL : SDL_IOFromFile(path, "rb");
     uint8_t first;
     const bool readable = file && SDL_ReadIO(file, &first, 1) == 1;
 
     if (file)
         SDL_CloseIO(file);
-    return readable;
+    return readable || is_folder(path);
 }
 
 Disc *disc_open(const char *path, DiscError *error)
@@ -51,6 +51,11 @@ Disc *disc_open(const char *path, DiscError *error)
     Disc *disc = must(calloc(1, sizeof *disc));
     uint8_t descriptor[SECTOR];
 
+    if (is_folder(path)) {
+        disc->folder = text_copy(path);
+        *error = DISC_OK;
+        return disc;
+    }
     *error = DISC_NO_FILE;
     problem("cannot read %s%s", path, "");
     if (!(disc->file = SDL_IOFromFile(path, "rb")) || !disc_readable(path)) {
@@ -78,7 +83,47 @@ void disc_close(Disc *disc)
 {
     if (disc && disc->file)
         SDL_CloseIO(disc->file);
+    if (disc)
+        free(disc->folder);
     free(disc);
+}
+
+/* Where a file begins in disc->file, which for an unpacked disc is that file. */
+static bool open_entry(Disc *disc, const DiscFile *file, uint64_t *start)
+{
+    char *path;
+
+    *start = (uint64_t)file->sector * SECTOR;
+    if (!disc->folder)
+        return true;
+    if (disc->file)
+        SDL_CloseIO(disc->file);
+    path = path_join(disc->folder, file->path);
+    disc->file = SDL_IOFromFile(path, "rb");
+    if (!disc->file)
+        problem("cannot read %s%s", path, "");
+    free(path);
+    return disc->file != NULL;
+}
+
+/* The same as folder_entries() for an unpacked disc; `inside` is empty at its top. */
+static DiscFile *unpacked_entries(Disc *disc, const char *inside, size_t *count)
+{
+    char *folder = inside[0] ? path_join(disc->folder, inside) : text_copy(disc->folder);
+    char **names = folder_names(folder, count);
+    DiscFile *entries = must(calloc(*count + 1, sizeof *entries));
+
+    for (size_t i = 0; i < *count; i++) {
+        char *path = path_join(folder, names[i]);
+
+        entries[i].path = text_copy(names[i]);
+        entries[i].folder = is_folder(path);
+        entries[i].size = entries[i].folder ? 0 : (uint32_t)file_length(path);
+        free(path);
+    }
+    free_names(names);
+    free(folder);
+    return entries;
 }
 
 /* The entries are a tree, but they also lie one after another in each sector: read that
@@ -133,7 +178,8 @@ static bool same_name(const char *a, const char *b)
 static bool disc_find(Disc *disc, const char *name, DiscFile *found)
 {
     size_t count;
-    DiscFile *entries = folder_entries(disc, disc->root_sector, disc->root_size, &count);
+    DiscFile *entries = disc->folder ? unpacked_entries(disc, "", &count)
+                                     : folder_entries(disc, disc->root_sector, disc->root_size, &count);
     bool there = false;
 
     for (size_t i = 0; i < count; i++) {
@@ -151,7 +197,8 @@ static bool disc_find(Disc *disc, const char *name, DiscFile *found)
 static void walk(Disc *disc, const char *folder, uint32_t sector, uint32_t size, DiscFile **files, size_t *count)
 {
     size_t entry_count;
-    DiscFile *entries = folder_entries(disc, sector, size, &entry_count);
+    DiscFile *entries = disc->folder ? unpacked_entries(disc, folder, &entry_count)
+                                     : folder_entries(disc, sector, size, &entry_count);
 
     for (size_t i = 0; i < entry_count; i++) {
         char *path = folder[0] ? path_join(folder, entries[i].path) : text_copy(entries[i].path);
@@ -181,8 +228,13 @@ static DiscFile *disc_files(Disc *disc, size_t *count)
 static uint8_t *disc_read(Disc *disc, const DiscFile *file)
 {
     uint8_t *data = must(malloc((size_t)file->size + 1));
+    uint64_t start;
 
-    if (read_at(disc, (uint64_t)file->sector * SECTOR, data, file->size) != file->size) {
+    if (!open_entry(disc, file, &start)) {
+        free(data);
+        return NULL;
+    }
+    if (read_at(disc, start, data, file->size) != file->size) {
         problem("the image ends inside %s%s", file->path, "");
         free(data);
         return NULL;
@@ -196,8 +248,13 @@ static bool disc_extract(Disc *disc, const DiscFile *file, const char *target, D
     static uint8_t buffer[PART];
     char *folder = text_copy(target), *slash = strrchr(folder, '/');
     SDL_IOStream *out;
+    uint64_t start;
     bool done = true;
 
+    if (!open_entry(disc, file, &start)) {
+        free(folder);
+        return false;
+    }
     if (slash)
         *slash = 0;
     if (slash && !make_folders(folder)) {
@@ -213,7 +270,7 @@ static bool disc_extract(Disc *disc, const DiscFile *file, const char *target, D
     for (uint32_t left = file->size, at = 0; left && done; at += PART) {
         const size_t size = left < PART ? left : PART;
 
-        if (read_at(disc, (uint64_t)file->sector * SECTOR + at, buffer, size) != size) {
+        if (read_at(disc, start + at, buffer, size) != size) {
             problem("the image ends inside %s%s", file->path, "");
             done = false;
         } else if (SDL_WriteIO(out, buffer, size) != size) {
@@ -250,6 +307,20 @@ static bool safe_path(const char *path)
             return false;
         }
     }
+}
+
+uint64_t disc_size(Disc *disc)
+{
+    size_t count;
+    DiscFile *files = disc_files(disc, &count);
+    uint64_t size = 0;
+
+    for (size_t i = 0; i < count; i++) {
+        size += files[i].size;
+        free(files[i].path);
+    }
+    free(files);
+    return size;
 }
 
 bool disc_unpack(Disc *disc, const char *folder, DiscProgress progress, void *data)

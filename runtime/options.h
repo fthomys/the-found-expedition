@@ -1,7 +1,12 @@
 #ifndef FOUND_EXPEDITION_OPTIONS_H
 #define FOUND_EXPEDITION_OPTIONS_H
 
+enum { PASSED_ON = 64 };
+
 typedef struct {
+    /* Without the launcher's window: get a disc image or an unpacked disc ready, or play
+     * the one that is. */
+    int prepare, play;
     char game_dir[1024];        /* empty: open the launcher */
     char library[1024];
     char test_library[1024];
@@ -13,6 +18,9 @@ typedef struct {
     int headless;
     int mute;
     int dump_threads;
+    /* What --play hands on to the game. */
+    const char *passed_on[PASSED_ON];
+    int passed_on_count;
 } Options;
 
 /* Settings named on the command line count for this run.

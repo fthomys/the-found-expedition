@@ -18,6 +18,10 @@ of its name, +0x44 its title as the player reads it, in the disc's language.
 Texts are in a second part of the file, at the offset in +0x1C, which is loaded
 behind the first one, whose size is at +0x08, at the next multiple of 8.
 
+21 of the 90 are test levels of the developers, titled `0-` and a first name, whose own names
+are not spelled out on the disc. Nothing in the game leads there. `0-jason` (050BF177) does
+not load: right after the call the game goes to address 0.
+
 ## Pages and items
 
 The menus are in `ui`. A page is a `UIDDMenuDef` (72 bytes): frame colours and

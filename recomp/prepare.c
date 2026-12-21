@@ -502,7 +502,7 @@ static const char *unpack(const char *home, const char *disc_image)
             snprintf(gigabytes, sizeof gigabytes, "%llu", (unsigned long long)(SPACE_NEEDED >> 30));
             stop_with("no-space", gigabytes);
         }
-        size = (uint64_t)file_length(disc_image);
+        size = disc_size(disc);
         remove_tree(partial);
         begin(UNPACK, true);
         if (!disc_unpack(disc, partial, count_bytes, &size))

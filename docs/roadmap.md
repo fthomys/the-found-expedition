@@ -38,7 +38,7 @@ the order.
 - [ ] First level without a stop
 - [x] Saving and loading, tried in the first level on every version
 - [x] Every level loads and runs on every version (`tools/levels.py`), twelve
-      seconds in each
+      seconds in each, except `0-jason`, a test level of the developers
 - [ ] The extras: Pitfall II and the credits run, the Atari games on the device
       inside level `a70` have not been seen yet
 - [ ] The whole game played through on every version
@@ -97,6 +97,9 @@ The first early build:
       disc only tried on Windows; Linux and macOS are checked by the CI without one
 - [x] The launcher says when there is a newer version and fetches it, from the channel
       the player chose: stable, nightly or off
+- [x] Setting up, settings, saved games and playing from RecompLauncher (`recomplauncher.json`).
+      Seen with a stand-in on Windows (`tools/recomplauncher_test.py`), not yet in
+      RecompLauncher itself
 - [x] The licence duties of the LGPL parts: every package has the licence's text, the
       notices and the address of its source ([CREDITS.md](../CREDITS.md))
 

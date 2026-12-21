@@ -80,10 +80,19 @@ static bool is_stable(const char *name)
     return name[0] == 'v' && !strchr(name, '-');
 }
 
+bool update_by_recomplauncher(void)
+{
+    const char *set = SDL_getenv("RECOMPLAUNCHER");
+
+    return set && !strcmp(set, "1");
+}
+
 bool update_packaged(void)
 {
     const char *name = package_version();
 
+    if (update_by_recomplauncher())
+        return false;
     return stand_in() || name[0] == 'v' || !strncmp(name, "nightly", 7);
 }
 
