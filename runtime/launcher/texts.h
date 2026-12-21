@@ -33,10 +33,10 @@
     X(T_GENERAL, "General", "Allgemein") \
     X(T_SOUND, "Sound", "Ton") \
     X(T_SOUND_MODE, "Sound mode", "Tonmodus") \
-    X(T_SOUND_MODE_HINT, "Automatic gives surround 5.1 to a device with six channels or more and stereo to the rest. "\
-      "A change counts at once.", \
-      "Automatisch gibt Geräten mit sechs oder mehr Kanälen Surround 5.1 und allen anderen Stereo. "\
-      "Ein Wechsel gilt sofort.") \
+    X(T_SOUND_MODE_HINT, "Automatic gives surround 5.1 to a device with six channels or more and to headphones "\
+      "with spatial sound on in Windows, stereo to the rest. A change counts at once.", \
+      "Automatisch gibt Geräten mit sechs oder mehr Kanälen und Kopfhörern mit Raumklang in Windows "\
+      "Surround 5.1, allen anderen Stereo. Ein Wechsel gilt sofort.") \
     X(T_STEREO, "Stereo", "Stereo") \
     X(T_SURROUND, "Surround 5.1", "Surround 5.1") \
     X(T_MONO, "Mono", "Mono") \

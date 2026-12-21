@@ -84,7 +84,8 @@ static void usage(const char *program)
            "  --quick-start N  0 for the legal notice, the logos and the film of 2004 first\n"
            "  --quick-turn N   1 and Harry turns round at once\n"
            "  --sound-mode N   1 stereo, 2 surround 5.1, 3 mono; 0 gives surround to a device\n"
-           "                   with six channels or more\n"
+           "                   with six channels or more and to headphones with Windows'\n"
+           "                   spatial sound\n"
            "  --graphics N     0 for the best there is, 1 for Vulkan, 2 for DirectX 12\n"
            "  --log-level N    what the launcher's log keeps: 1 trace, 2 debug, 3 info, 4 warn,\n"
            "                   5 error\n",

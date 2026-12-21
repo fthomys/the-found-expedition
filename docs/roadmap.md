@@ -35,9 +35,8 @@ the order.
       not been measured. Shaders could be kept and made before the game needs them
 - [x] Sound effects, streamed music and speech, by ear
 - [ ] Sound modes to choose: stereo, surround 5.1, Pro Logic II and mono. Stereo,
-      5.1 and mono are there, in the launcher and the notebook. Missing: Pro Logic II,
-      and Windows' spatial sound, without which headphones with Dolby Atmos or Windows
-      Sonic get stereo, as Windows opens them with two channels
+      5.1 and mono are there, in the launcher and the notebook, and 5.1 reaches
+      headphones through Windows' spatial sound. Missing: Pro Logic II
 - [ ] First level without a stop
 - [x] Saving and loading, tried in the first level on every version
 - [x] Every level loads and runs on every version (`tools/levels.py`), twelve

@@ -9,6 +9,7 @@
 #include "apu_xaudio2.h"
 #include "settings.h"
 #include "sound_mix.h"
+#include "sound_spatial.h"
 
 /* About a second of periods, how often the device's channels are looked at again. */
 enum { RATE = 48000, PERIOD = SOUND_PERIOD, LOOK_AGAIN = RATE / PERIOD };
@@ -21,6 +22,8 @@ static unsigned underruns, periods;
 static uint64_t handed_over;
 static Uint64 underrun_said;
 static int revision_seen = -1, device_seen;
+/* Windows' spatial sound is open, and surround goes there instead. */
+static int spatial, through_spatial;
 
 /* FE_SOUND_WAV: what the sound stage made, before any muting, for tests. */
 static FILE *wav;
@@ -89,7 +92,8 @@ static SoundLayout wanted(int device)
     case SOUND_STEREO:
         return LAYOUT_STEREO;
     case SOUND_SURROUND:
-        return LAYOUT_SURROUND;
+        /* SDL would mix it down for fewer speakers, at a third of the level. */
+        return device >= 6 ? LAYOUT_SURROUND : LAYOUT_STEREO;
     case SOUND_MONO:
         return LAYOUT_MONO;
     default:
@@ -97,29 +101,49 @@ static SoundLayout wanted(int device)
     }
 }
 
-/* Between two periods: the setting or the device may have changed. */
+/* Between two periods: the setting or the device may have changed. Spatial
+ * sound is looked for only when the setting changes, as opening it takes a while. */
 static void choose_layout(void)
 {
     static const char *const names[] = { "stereo", "surround 5.1", "mono" };
     SDL_AudioSpec spec = { SDL_AUDIO_S16, 2, RATE };
-    int device = 2;
+    const int changed = settings_revision() != revision_seen;
+    int device = 2, to_spatial;
     SoundLayout layout;
 
+    if (spatial && !spatial_alive()) {
+        spatial_close();
+        spatial = 0;
+    }
+    if (!spatial && changed)
+        spatial = spatial_open();
     if (SDL_GetAudioDeviceFormat(SDL_GetAudioStreamDevice(stream), &spec, NULL))
         device = spec.channels;
     revision_seen = settings_revision();
-    layout = wanted(device);
-    if (layout == sound_mix_layout() && device == device_seen && periods)
+    layout = wanted(spatial ? 6 : device);
+    to_spatial = spatial && layout == LAYOUT_SURROUND;
+    if (layout == sound_mix_layout() && to_spatial == through_spatial && device == device_seen && periods)
         return;
     device_seen = device;
+    if (to_spatial && !through_spatial) {
+        SDL_PauseAudioStreamDevice(stream);
+        SDL_ClearAudioStream(stream);
+        playing = 0;
+    } else if (!to_spatial && through_spatial) {
+        spatial_clear();
+    }
+    through_spatial = to_spatial;
     sound_mix_use(layout);
     channels = sound_mix_channels(layout);
     spec.format = SDL_AUDIO_S16;
-    spec.channels = channels;
+    spec.channels = through_spatial ? 2 : channels;
     spec.freq = RATE;
     if (!SDL_SetAudioStreamFormat(stream, &spec, NULL))
         fprintf(stderr, "[AUDIO] %s\n", SDL_GetError());
-    fprintf(stderr, "[AUDIO] %s for a device with %d channels\n", names[layout], device);
+    if (through_spatial)
+        fprintf(stderr, "[AUDIO] surround 5.1 through spatial sound\n");
+    else
+        fprintf(stderr, "[AUDIO] %s for a device with %d channels\n", names[layout], device);
 }
 
 int xa2_init(void)
@@ -175,6 +199,8 @@ void xa2_shutdown(void)
         fclose(wav);
         wav = NULL;
     }
+    spatial_close();
+    spatial = through_spatial = 0;
     SDL_DestroyAudioStream(stream);
     stream = NULL;
     SDL_QuitSubSystem(SDL_INIT_AUDIO);
@@ -211,12 +237,14 @@ int xa2_submit_samples(const int16_t *samples, int count)
     } else if (channels != 2) {
         return 0;
     }
-    if (!SDL_PutAudioStreamData(stream, data, count * frame_bytes())) {
+    if (through_spatial) {
+        spatial_put(data, count);
+    } else if (!SDL_PutAudioStreamData(stream, data, count * frame_bytes())) {
         fprintf(stderr, "[AUDIO] %s\n", SDL_GetError());
         return 0;
     }
     handed_over += (uint64_t)count;
-    if (!playing) {
+    if (!playing && !through_spatial) {
         xa2_pacing_marks(buffer_samples, buffer_count, PERIOD, &low, &high);
         if (SDL_GetAudioStreamQueued(stream) / frame_bytes() >= low) {
             playing = 1;
@@ -247,8 +275,8 @@ int xa2_queued_samples(void)
 
     if (!stream)
         return 0;
-    queued = SDL_GetAudioStreamQueued(stream) / frame_bytes();
-    if (queued > 0 || !playing) {
+    queued = through_spatial ? spatial_queued() : SDL_GetAudioStreamQueued(stream) / frame_bytes();
+    if (queued > 0 || (!playing && !through_spatial)) {
         dry = 0;
     } else if (!dry) {
         dry = 1;
@@ -278,6 +306,6 @@ uint64_t xa2_samples_played(void)
 
     if (!stream)
         return 0;
-    queued = (uint64_t)(SDL_GetAudioStreamQueued(stream) / frame_bytes());
+    queued = (uint64_t)(through_spatial ? spatial_queued() : SDL_GetAudioStreamQueued(stream) / frame_bytes());
     return handed_over > queued ? handed_over - queued : 0;
 }

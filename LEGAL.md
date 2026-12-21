@@ -20,9 +20,11 @@ to read a disc and takes no request for one.
 ## Not affiliated
 
 The Found Expedition is an independent project and is not affiliated with
-or endorsed by Activision, Edge of Reality or Microsoft. Pitfall and Xbox
-are trademarks of their owners, named here only to say which game the
-project runs.
+or endorsed by Activision, Edge of Reality, Microsoft or Dolby Laboratories.
+Pitfall and Xbox are trademarks of their owners, named here only to say which
+game the project runs. Dolby, Dolby Atmos and Pro Logic are trademarks of
+Dolby Laboratories, named only to say which sound systems the project works
+with.
 
 ## Rights holders
 

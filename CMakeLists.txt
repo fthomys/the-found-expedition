@@ -67,6 +67,7 @@ set(RUNTIME_SOURCES
     runtime/script.c
     runtime/sound_device.c
     runtime/sound_mix.c
+    runtime/sound_spatial.c
     runtime/startup.c
     runtime/threads.c
     runtime/version.c
@@ -155,7 +156,7 @@ set_target_properties(${target} PROPERTIES ENABLE_EXPORTS ON)
 if(WIN32)
     target_sources(${target} PRIVATE packaging/windows/the-found-expedition.rc
         packaging/windows/the-found-expedition.manifest)
-    target_link_libraries(${target} PRIVATE d3d11 d3dcompiler dxgi dxguid winmm dbghelp shell32)
+    target_link_libraries(${target} PRIVATE d3d11 d3dcompiler dxgi dxguid winmm dbghelp shell32 ole32)
 endif()
 if(MSVC)
     target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
