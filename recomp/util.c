@@ -6,7 +6,7 @@
 
 void (*fail_report)(const char *reason);
 
-void fail(const char *format, ...)
+_Noreturn void fail(const char *format, ...)
 {
     va_list arguments;
     char *reason;

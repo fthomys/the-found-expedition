@@ -17,7 +17,7 @@ static void leave_to_toolkit(const Code *code)
     fail("%08X: %s %s is something only the toolkit translates.", code->address, code->name->text, code->operands);
 }
 
-bool is_seh_helper(uint32_t address)
+static bool is_seh_helper(uint32_t address)
 {
     for (int i = 0; i < seh_prolog_count; i++)
         if (seh_prologs[i] == address)

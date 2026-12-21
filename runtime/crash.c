@@ -1,7 +1,6 @@
 #include "crash.h"
 
 #include <stdio.h>
-#include <stdlib.h>
 
 #include <xbox/xboxrecomp.h>
 
@@ -9,7 +8,7 @@ extern ptrdiff_t g_xbox_mem_offset;
 extern volatile uint32_t g_icall_trace[16];
 extern volatile uint32_t g_icall_trace_idx;
 
-void crash_print_guest_state(void)
+static void print_guest_state(void)
 {
     fprintf(stderr, "  eax=%08X ecx=%08X edx=%08X ebx=%08X esi=%08X edi=%08X esp=%08X\n",
             g_eax, g_ecx, g_edx, g_ebx, g_esi, g_edi, g_esp);
@@ -99,7 +98,7 @@ static LONG CALLBACK on_exception(PEXCEPTION_POINTERS info)
             record->ExceptionInformation[0] == 8 ? "call" : record->ExceptionInformation[0] ? "write" : "read",
             (unsigned long long)(fault - (uintptr_t)g_xbox_mem_offset), (void *)fault);
     print_host_stack(*info->ContextRecord);
-    crash_print_guest_state();
+    print_guest_state();
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
@@ -120,7 +119,7 @@ void crash_handler_install(void)
 
 void crash_print_calls(void)
 {
-    crash_print_guest_state();
+    print_guest_state();
 }
 
 static void on_signal(int signal_number, siginfo_t *info, void *context)
@@ -129,7 +128,7 @@ static void on_signal(int signal_number, siginfo_t *info, void *context)
         return;
     fprintf(stderr, "[CRASH] signal %d at guest address %08llX\n", signal_number,
             (unsigned long long)((uintptr_t)info->si_addr - (uintptr_t)g_xbox_mem_offset));
-    crash_print_guest_state();
+    print_guest_state();
     signal(signal_number, SIG_DFL);
 }
 

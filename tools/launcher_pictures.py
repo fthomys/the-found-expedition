@@ -14,7 +14,6 @@ import platform
 import shutil
 import subprocess
 import sys
-from pathlib import Path
 
 from run import ROOT, read_bmp, version_here, write_png
 from update_test import NAME, OLD, GitHub

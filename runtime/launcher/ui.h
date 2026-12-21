@@ -44,10 +44,8 @@ void ui_shot(const char *path);
 void ui_disabled(bool on);
 
 float ui_text_width(UiFont font, const char *text);
-float ui_line_height(UiFont font);
 /* x, y is the top left of the line. Returns its width. */
 float ui_text(UiFont font, float x, float y, UiInk ink, const char *text);
-void ui_text_centred(UiFont font, float x, float y, UiInk ink, const char *text);
 /* Wrapped at width w; returns the height. */
 float ui_paragraph(UiFont font, float x, float y, float w, UiInk ink, const char *text);
 

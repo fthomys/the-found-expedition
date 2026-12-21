@@ -230,7 +230,7 @@ static void write_analysis(FILE *out)
         fprintf(out, "  \"tls\": null\n}");
 }
 
-void xbe_analyse(const char *xbe, const char *target)
+static void xbe_analyse(const char *xbe, const char *target)
 {
     FILE *out;
     uint32_t headers;

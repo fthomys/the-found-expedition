@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+typedef enum { PLACE_NONE, PLACE_OPEN, PLACE_JUNGLE, PLACE_STONE, PLACE_CAVE, PLACE_VALLEY, PLACES } Place;
+
 /* After Schroeder and Moorer: eight damped comb filters side by side, then four allpasses in a row,
  * for each side. The right side's delays are longer, so that the two differ. Lengths at 48 kHz. */
 enum { COMBS = 8, ALLPASSES = 4, SPREAD = 25, LONGEST_COMB = 1760 + SPREAD, LONGEST_ALLPASS = 605 + SPREAD,
@@ -73,7 +75,7 @@ void sound_reverb_strength(int value)
     strength = value < 0 ? 0 : value > 2 ? 2 : value;
 }
 
-Place sound_reverb_place(uint32_t level)
+static Place place_of(uint32_t level)
 {
     for (size_t i = 0; i < sizeof levels / sizeof levels[0]; i++)
         if (levels[i].level == level)
@@ -83,7 +85,7 @@ Place sound_reverb_place(uint32_t level)
 
 void sound_reverb_level(uint32_t level)
 {
-    place = sound_reverb_place(level);
+    place = place_of(level);
 }
 
 static float side(Side *s, float in, int longer, float ring, float dull)

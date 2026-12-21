@@ -12,7 +12,7 @@
 /* util.c */
 
 /* Says why and ends the program. */
-void fail(const char *format, ...);
+_Noreturn void fail(const char *format, ...);
 /* Also told why, by recomp prepare for the launcher. */
 extern void (*fail_report)(const char *reason);
 void *must(void *memory);
@@ -90,12 +90,6 @@ typedef struct {
     uint32_t root_sector, root_size;
 } Disc;
 
-typedef struct {
-    char *path;                 /* with slashes, from the top of the disc */
-    uint32_t sector, size;
-    bool folder;
-} DiscFile;
-
 typedef enum { DISC_OK, DISC_NO_FILE, DISC_NOT_A_DISC } DiscError;
 typedef void (*DiscProgress)(uint64_t bytes, void *data);
 
@@ -106,11 +100,6 @@ extern bool disc_unknown;
 bool disc_readable(const char *path);
 Disc *disc_open(const char *path, DiscError *error);
 void disc_close(Disc *disc);
-/* In the top folder, whatever the case of its letters. */
-bool disc_find(Disc *disc, const char *name, DiscFile *found);
-DiscFile *disc_files(Disc *disc, size_t *count);
-uint8_t *disc_read(Disc *disc, const DiscFile *file);
-bool disc_extract(Disc *disc, const DiscFile *file, const char *target, DiscProgress progress, void *data);
 bool disc_unpack(Disc *disc, const char *folder, DiscProgress progress, void *data);
 /* The name of the version in config/ whose default.xbe has this sha256, NULL if none has. */
 const char *version_by_hash(const char *hash);
@@ -122,8 +111,6 @@ int disc_main(int argc, char **argv);
 /* NULL where the toolkit has no name. */
 extern const char *const kernel_names[];
 extern const size_t kernel_name_count;
-/* Writes the sections, libraries and kernel imports of the program as JSON. */
-void xbe_analyse(const char *xbe, const char *target);
 int parse_main(int argc, char **argv);
 
 /* arrange.c */
@@ -138,6 +125,8 @@ int arrange_main(int argc, char **argv);
 typedef void (*CompileProgress)(size_t done, size_t total, void *data);
 char *library_path(const char *home, const char *version);
 char *find_clang(void);
+/* Whether a file {"name": "key"} holds this key. `state` is its text, NULL when there is none. */
+bool stored_key(const char *state, const char *name, const char *key);
 /* Compiles what changed and links the library; how many files it compiled. */
 size_t compile_library(const char *home, const char *version, int jobs, const char *optimisation,
                        CompileProgress progress, void *data);

@@ -14,7 +14,6 @@ another program holds open gets a number added to its name.
 import struct
 import subprocess
 import sys
-from pathlib import Path
 
 from run import ROOT, take_version, write_png
 

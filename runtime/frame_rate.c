@@ -6,7 +6,6 @@
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_timer.h>
 
-#include "disc.h"
 #include "frame_pace.h"
 #include "gpu/gpu.h"
 #include "gpu/timing.h"

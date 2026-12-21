@@ -5,7 +5,7 @@
 #include "crash.h"
 
 /* Halts a console. The game's exit() and abort() end here. */
-void on_ke_bug_check(void)
+static void on_ke_bug_check(void)
 {
     fprintf(stderr, "[CRASH] the game stopped itself, code %08X\n", ARGUMENT(0));
     crash_print_calls();

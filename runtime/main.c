@@ -26,7 +26,6 @@
 #include "sound_mix.h"
 #include "threads.h"
 #include "version.h"
-#include "video/video_player.h"
 #include "window.h"
 
 extern ptrdiff_t g_xbox_mem_offset;

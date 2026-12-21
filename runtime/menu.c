@@ -534,7 +534,7 @@ static void write_pages(uint32_t types)
     const uint32_t credits = find_in(types, "UIDDTextIconDef", CREDITS);
     const uint32_t choice = find_in(types, "UIDDAdjustableIconDef", "video.hidehud");
     const uint32_t quit = find_in(types, "UIDDDialogMenuDef", "QuitGame");
-    uint32_t theirs[GAME_PAGES], items, paper;
+    uint32_t theirs[GAME_PAGES], paper;
     int complete = options && empty && text && credits && choice && quit;
 
     for (int i = 0; i < GAME_PAGES; i++)

@@ -101,9 +101,9 @@ char *find_clang(void)
         fail("No clang found. Add \"C++ Clang tools for Windows\" in the Visual Studio installer, or name the folder "
              "of another clang in FE_CLANG.");
     }
-#endif
+#else
     fail("No clang found. Install clang and lld, or name the folder of clang in FE_CLANG.");
-    return NULL;
+#endif
 }
 
 typedef struct {
@@ -230,9 +230,7 @@ static int largest_first(const void *a, const void *b)
     return (x < y) - (x > y);
 }
 
-/* objects/state.json, {"name": "key"}. A file that cannot be read counts as empty: every
- * object is made again. */
-static bool stored_key(const char *state, const char *name, const char *key)
+bool stored_key(const char *state, const char *name, const char *key)
 {
     char *quoted = text_format("\"%s\": \"", name);
     const char *at = state ? strstr(state, quoted) : NULL;

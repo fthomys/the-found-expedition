@@ -501,7 +501,7 @@ static void draw(const Nv2aRawBatch *batch)
         depth->drawn = 1;
 }
 
-enum { CLEAR_DEPTH = 1, CLEAR_STENCIL = 2, CLEAR_COLORS = 0xF0 };
+enum { CLEAR_DEPTH = 1, CLEAR_STENCIL = 2 };
 
 static void draw_batch(const Nv2aRawBatch *batch)
 {

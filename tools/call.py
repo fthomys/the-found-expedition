@@ -17,7 +17,6 @@ Instance names for DamageInstance are in tools/level_info.py --words.
 
 import argparse
 import re
-import shutil
 import sys
 import time
 

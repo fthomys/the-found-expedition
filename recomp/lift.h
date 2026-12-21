@@ -96,7 +96,6 @@ extern Current current;
 
 extern uint32_t seh_prologs[8], seh_epilog, setjmp_function, longjmp_function;
 extern int seh_prolog_count;
-bool is_seh_helper(uint32_t address);
 
 /* Of one call or jump: does it take the flags along, and does it bring some back? */
 bool publishes_flags(uint32_t address);

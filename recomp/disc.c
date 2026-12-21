@@ -5,6 +5,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+typedef struct {
+    char *path;                 /* with slashes, from the top of the disc */
+    uint32_t sector, size;
+    bool folder;
+} DiscFile;
+
 /* The file system of the game partition, XDVDFS. */
 enum { SECTOR = 2048, DESCRIPTOR = 32, ENTRY = 14, FOLDER = 0x10 };
 static const char MAGIC[] = "MICROSOFT*XBOX*MEDIA";
@@ -123,7 +129,8 @@ static bool same_name(const char *a, const char *b)
     return *a == *b;
 }
 
-bool disc_find(Disc *disc, const char *name, DiscFile *found)
+/* In the top folder, whatever the case of its letters. */
+static bool disc_find(Disc *disc, const char *name, DiscFile *found)
 {
     size_t count;
     DiscFile *entries = folder_entries(disc, disc->root_sector, disc->root_size, &count);
@@ -162,7 +169,7 @@ static void walk(Disc *disc, const char *folder, uint32_t sector, uint32_t size,
     free(entries);
 }
 
-DiscFile *disc_files(Disc *disc, size_t *count)
+static DiscFile *disc_files(Disc *disc, size_t *count)
 {
     DiscFile *files = NULL;
 
@@ -171,7 +178,7 @@ DiscFile *disc_files(Disc *disc, size_t *count)
     return files;
 }
 
-uint8_t *disc_read(Disc *disc, const DiscFile *file)
+static uint8_t *disc_read(Disc *disc, const DiscFile *file)
 {
     uint8_t *data = must(malloc((size_t)file->size + 1));
 
@@ -183,7 +190,7 @@ uint8_t *disc_read(Disc *disc, const DiscFile *file)
     return data;
 }
 
-bool disc_extract(Disc *disc, const DiscFile *file, const char *target, DiscProgress progress, void *data)
+static bool disc_extract(Disc *disc, const DiscFile *file, const char *target, DiscProgress progress, void *data)
 {
     enum { PART = 1 << 20 };
     static uint8_t buffer[PART];

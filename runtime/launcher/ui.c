@@ -569,7 +569,7 @@ float ui_text_width(UiFont font, const char *text)
     return write_run(&fonts[font], 0, 0, NULL, text, strlen(text)) / scale;
 }
 
-float ui_line_height(UiFont font)
+static float line_height(UiFont font)
 {
     return fonts[font].line / scale;
 }
@@ -585,14 +585,9 @@ float ui_text(UiFont font, float x, float y, UiInk ink, const char *text)
     return write_part(font, x, y, ink, text, strlen(text));
 }
 
-void ui_text_centred(UiFont font, float x, float y, UiInk ink, const char *text)
-{
-    ui_text(font, x - ui_text_width(font, text) / 2, y, ink, text);
-}
-
 float ui_paragraph(UiFont font, float x, float y, float w, UiInk ink, const char *text)
 {
-    const float line = ui_line_height(font), start = y;
+    const float line = line_height(font), start = y;
 
     while (*text) {
         size_t fits = 0, length = 0;
@@ -809,7 +804,7 @@ static bool entry(float x, float y, float w, float h, bool *pointed, bool *focus
 
 bool ui_entry(UiFont font, float x, float y, const char *label)
 {
-    const float w = ui_text_width(font, label), h = SDL_max(ui_line_height(font), 34.0f);
+    const float w = ui_text_width(font, label), h = SDL_max(line_height(font), 34.0f);
     bool pointed, focused;
     const bool chosen = entry(x - 10, y - 2, w + 20, h + 4, &pointed, &focused);
     const bool play = font == FONT_PLAY;
@@ -825,7 +820,7 @@ bool ui_entry(UiFont font, float x, float y, const char *label)
 int ui_option(float x, float y, float w, const char *caption, const char *value, bool *pointed)
 {
     const float h = 31, length = ui_text_width(FONT_TEXT, value), end = x + w - 18, start = end - length;
-    const float middle = y + ui_line_height(FONT_TEXT) / 2;
+    const float middle = y + line_height(FONT_TEXT) / 2;
     const UiInk faded = entries.disabled ? INK_FADED : INK;
     bool over, focused, chosen, clicked;
 
@@ -851,7 +846,7 @@ int ui_option(float x, float y, float w, const char *caption, const char *value,
 
 bool ui_choice(float x, float y, const char *label, bool chosen)
 {
-    const float w = ui_text_width(FONT_ENTRY, label), h = SDL_max(ui_line_height(FONT_ENTRY), 34.0f);
+    const float w = ui_text_width(FONT_ENTRY, label), h = SDL_max(line_height(FONT_ENTRY), 34.0f);
     bool pointed, focused;
     const bool picked = entry(x - 8, y - 2, w + 48, h + 4, &pointed, &focused);
 
@@ -954,7 +949,7 @@ float ui_note_width(const char *head, const char *line, const char *label)
 
 bool ui_note(float x, float y, float degrees, const char *head, const char *line, const char *label)
 {
-    const float big = ui_line_height(FONT_ENTRY), small = ui_line_height(FONT_SMALL);
+    const float big = line_height(FONT_ENTRY), small = line_height(FONT_SMALL);
     const float w = ui_note_width(head, line, label), h = 2 * NOTE_GAP + 2 * big + small + 6;
     const float label_y = y + h - NOTE_GAP - big, label_w = ui_text_width(FONT_ENTRY, label);
     const SDL_FColor shadow = { 0.08f, 0.05f, 0.02f, 0.3f }, paper = { 0.985f, 0.955f, 0.85f, 1 };

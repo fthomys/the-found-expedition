@@ -23,5 +23,4 @@ int main(int argc, char **argv)
     fail("recomp prepare IMAGE ...        all of it, as the launcher has it done\n"
          "recomp disc version|list|get|unpack IMAGE ...\nrecomp parse XBE ...\nrecomp disasm XBE ...\nrecomp lift XBE ...\n"
          "recomp arrange FROM TO VERSION\nrecomp compile VERSION ...");
-    return 1;
 }

@@ -23,8 +23,6 @@ void texture_packs_start(SDL_GPUDevice *device, const char *game_folder, const c
 enum { TEXTURE_PACKS_ALL = 1 };
 int texture_pack_key(const char *folder);
 void texture_packs_set(int pack, int write_out);
-/* Once the names are read. */
-int texture_packs_ready(void);
 
 /* The key of a texture: its first level as in memory. */
 uint64_t texture_key(const void *first_level, size_t bytes);

@@ -255,5 +255,4 @@ const char *recomp_root(void)
         free(folder);
     }
     fail("%s: no config folder beside it or in the checkout above it.", program_path());
-    return NULL;
 }

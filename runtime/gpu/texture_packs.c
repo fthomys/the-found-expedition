@@ -78,14 +78,14 @@ uint64_t texture_key(const void *first_level, size_t bytes)
     return hash_bytes(first_level, bytes, 0x5458464Cu) | 1;     /* never 0, a free slot */
 }
 
-int texture_packs_ready(void)
+static int names_ready(void)
 {
     return SDL_GetAtomicInt(&ready);
 }
 
 int texture_find(uint64_t key)
 {
-    if (!texture_packs_ready())
+    if (!names_ready())
         return TEXTURE_ASK_AGAIN;
     for (uint32_t i = 0; i < SLOTS; i++) {
         const uint32_t at = (uint32_t)(key + i) & (SLOTS - 1);

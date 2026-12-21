@@ -163,7 +163,7 @@ static bool writable_parent(const char *path)
 }
 #endif
 
-bool update_possible(void)
+static bool update_possible(void)
 {
 #ifdef _WIN32
     char path[1200];

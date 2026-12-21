@@ -304,16 +304,6 @@ static void stage_keys(const char *version, char *keys[STAGE_COUNT])
     free(name);
 }
 
-static bool stored(const char *state, const char *name, const char *key)
-{
-    char *quoted = text_format("\"%s\": \"", name);
-    const char *at = state ? strstr(state, quoted) : NULL;
-    const bool same = at && !strncmp(at + strlen(quoted), key, 64) && at[strlen(quoted) + 64] == '"';
-
-    free(quoted);
-    return same;
-}
-
 static void write_stamp(const char *path, char *const *keys, const bool *have)
 {
     FILE *file = fopen(path, "wb");
@@ -384,7 +374,7 @@ static void translate(const char *home, const char *version, int from)
     stage_keys(version, keys);
     stamp = is_file(stamp_path) ? (char *)read_whole(stamp_path, NULL) : NULL;
     for (int i = STAGE_COUNT - 1; i >= 0; i--)
-        if (!(have[i] = stored(stamp, STEPS[PARSE + i], keys[i])))
+        if (!(have[i] = stored_key(stamp, STEPS[PARSE + i], keys[i])))
             first = i;
     first = from >= 0 && from < first ? from : first;
     if (first < STAGE_COUNT) {

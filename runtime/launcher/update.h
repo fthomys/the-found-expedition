@@ -32,9 +32,8 @@ const char *update_error(void);
 /* From 0 to 1, and the megabytes of the download. */
 float update_progress(int *done, int *all);
 
-/* Whether this package can be replaced. If not, update_start() opens the release's page. */
-bool update_possible(void);
-/* The new version gets the folders of this one. */
+/* The new version gets the folders of this one. A package that cannot be replaced opens the
+ * release's page instead. */
 void update_start(const char *home_dir, const char *user_dir);
 void update_cancel(void);
 /* Before the program ends: stops what runs and tidies up. */

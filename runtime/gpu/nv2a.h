@@ -27,7 +27,6 @@ enum {
     SET_BLEND_ENABLE = 0x0304,
     SET_CULL_FACE_ENABLE = 0x0308,
     SET_DEPTH_TEST_ENABLE = 0x030C,
-    SET_POINT_SMOOTH_ENABLE = 0x031C,       /* what D3D calls point sprites */
     SET_STENCIL_TEST_ENABLE = 0x032C,
     SET_POLY_OFFSET_FILL_ENABLE = 0x0338,
     SET_ALPHA_FUNC = 0x033C,
@@ -54,7 +53,6 @@ enum {
     SET_FRONT_FACE = 0x03A0,
     SET_POINT_SIZE = 0x043C,                /* eighths of a pixel */
     SET_FOG_PARAMS = 0x09C0,
-    SET_FLAT_SHADE_OP = 0x09FC,             /* 1: the first vertex counts */
     SET_COMBINER_FACTOR0 = 0x0A60,
     SET_COMBINER_FACTOR1 = 0x0A80,
     SET_COMBINER_ALPHA_OCW = 0x0AA0,
@@ -81,8 +79,7 @@ enum {
     SET_COMBINER_COLOR_OCW = 0x1E40,
     SET_COMBINER_CONTROL = 0x1E60,
     SET_SHADER_STAGE_PROGRAM = 0x1E70,
-    SET_TRANSFORM_EXECUTION_MODE = 0x1E94,
-    SET_TRANSFORM_PROGRAM_CXT_WRITE_EN = 0x1E98
+    SET_TRANSFORM_EXECUTION_MODE = 0x1E94
 };
 
 #define REG(method) (reg[(method) / 4])

@@ -23,7 +23,6 @@ recomp_func_t imports_lookup(uint32_t va);
 
 void on_av_send_tv_encoder_option(void);
 void on_ex_query_non_volatile_setting(void);
-void on_ke_bug_check(void);
 void on_nt_create_file(void);
 void on_ps_create_system_thread_ex(void);
 void on_thread_start(void);
