@@ -63,6 +63,7 @@ set(RUNTIME_SOURCES
     runtime/menu.c
     runtime/saves.c
     runtime/script.c
+    runtime/sound_mix.c
     runtime/startup.c
     runtime/threads.c
     runtime/version.c

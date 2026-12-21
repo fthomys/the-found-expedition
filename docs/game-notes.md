@@ -508,6 +508,37 @@ copy of Microsoft's XMV library.
 `AudioStreams` of the index; `audiostr.xsb` (`SDBK`) is its sound bank.
 `dsstdfx.bin` is the standard effects image for the sound chip's DSP.
 
+The console's sound setting is `XC_AUDIO`, setting 9 of
+`ExQueryNonVolatileSetting`: in the low word 0 stereo, 1 mono, 2 surround;
+the bits 0x30000 allow the encoded outputs. The game never asks for it.
+DirectSound reads it once, when it starts. Told surround instead of stereo,
+it puts the sounds on the same mix bins.
+
+| Germany | Europe, USA | What |
+|---|---|---|
+| 0x0034C56E | 0x0034EC3E | XAPI's answer for the setting: mono with the RF adapter (3 in `HalBootSMCVideoMode`), no encoded output with the standard cable (6) |
+| 0x003D10A0 | 0x003D3C40 | DirectSound keeps the answer here |
+| 0x003BAB4D | 0x003BD6ED | refuses with 0x88780032 to switch the encoder on unless the setting has 0x30000 |
+| 0x003D0D9C | 0x003D393C | DirectSound's nine default mix bin sets, each a count and a pointer to pairs of bin and volume |
+
+The sets are 6, 8, 7, 9, 2, 10, 3; the same without 3; without 10 and 3;
+6, 8, 7, 9, 10; 6, 8, 7, 9; 0 to 5; 0, 1, 4, 5; and 0, 1 twice. Of the 32
+mix bins, these carry sound:
+
+| Bin | What | Why |
+|---|---|---|
+| 0, 1 | front left, front right | the six-speaker set is 0 to 5; the menus play their music here |
+| 2 | centre | in the six-speaker set, not in the four-speaker one |
+| 3 | low frequencies | in the six-speaker set, not in the four-speaker one |
+| 4, 5 | back left, back right | the four-speaker set is 0, 1, 4, 5 |
+| 6, 7 | front left, front right of positioned sounds | the music, a stereo stream, plays on them in a level |
+| 8, 9 | back left, back right of positioned sounds | paired with 6 and 7 in every positioned set |
+| 10 | a send to an effect of the sound chip | in the positioned sets only |
+
+The sound effects are mono. DirectSound spreads each over 2, 6, 7, 8 and 9
+by where it is; the game uses no voice below 64, so none of the chip's
+own 3D filters.
+
 ## Saved games
 
 All four places of the save page are in one file on the hard disk,

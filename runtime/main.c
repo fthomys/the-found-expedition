@@ -21,6 +21,7 @@
 #include "screenshots.h"
 #include "settings.h"
 #include "sha256.h"
+#include "sound_mix.h"
 #include "threads.h"
 #include "version.h"
 #include "video/video_player.h"
@@ -31,6 +32,7 @@ extern ptrdiff_t g_xbox_mem_offset;
 typedef struct MCPXAPUState MCPXAPUState;
 extern MCPXAPUState *mcpx_apu_init_standalone(uint8_t *ram);
 extern MCPXAPUState *g_apu_state;
+extern void mcpx_apu_set_mixdown(void (*mixdown)(const float [32][32], int, int16_t [32][2]));
 
 static Options options;
 /* default.xbe of the disc that is played. */
@@ -111,6 +113,7 @@ static int boot(void)
     if (!library_start())
         return EXIT_LIBRARY;
 
+    mcpx_apu_set_mixdown(sound_mix_frame);
     g_apu_state = mcpx_apu_init_standalone((uint8_t *)xbox_GetMemoryBase());
     if (!g_apu_state)
         fprintf(stderr, "[BOOT] no APU, the game will run without sound\n");

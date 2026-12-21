@@ -1,0 +1,63 @@
+Let the host do the last stage after the mix bins
+
+The encode processor is a stub that adds all 32 mix bins up, the even ones on
+the left and the odd ones on the right. What a bin means depends on the title:
+in one, bin 2 is the centre, which then plays on the left alone. A host that
+knows its title's bins, or wants more than two channels, can now take over;
+without it nothing changes.
+
+diff --git a/src/apu/apu.h b/src/apu/apu.h
+index a5dbff8..5200fe6 100644
+--- a/src/apu/apu.h
++++ b/src/apu/apu.h
+@@ -39,6 +39,12 @@ void mcpx_apu_play_test_tone(MCPXAPUState *d);
+  * it (say, while its window is in the background). */
+ void mcpx_apu_set_device_muted(int on);
+ 
++/* The last stage, after the 32 mix bins, done by the host: called for every
++ * 32-sample frame with its place in the 256-sample period (0 to 7), it fills
++ * in the stereo that goes to the device. Unset, the bins are added up. */
++typedef void (*MCPXAPUMixdown)(const float bins[32][32], int part, int16_t stereo[32][2]);
++void mcpx_apu_set_mixdown(MCPXAPUMixdown mixdown);
++
+ /* ============================================================
+  * Software mixer - DirectSound buffer bridge
+  *
+diff --git a/src/apu/apu_dsp.c b/src/apu/apu_dsp.c
+index bd36f2a..07dbbb9 100644
+--- a/src/apu/apu_dsp.c
++++ b/src/apu/apu_dsp.c
+@@ -22,6 +22,7 @@
+  * version 2 of the License, or (at your option) any later version.
+  */
+ 
++#include "apu.h"
+ #include "apu_state.h"
+ #include "fpconv.h"
+ 
+@@ -229,6 +230,13 @@ void mcpx_apu_update_dsp_preference(MCPXAPUState *d)
+     (void)d;
+ }
+ 
++static MCPXAPUMixdown s_mixdown;
++
++void mcpx_apu_set_mixdown(MCPXAPUMixdown mixdown)
++{
++    s_mixdown = mixdown;
++}
++
+ void mcpx_apu_dsp_frame(MCPXAPUState *d,
+                          float mixbins[NUM_MIXBINS][NUM_SAMPLES_PER_FRAME])
+ {
+@@ -248,7 +256,10 @@ void mcpx_apu_dsp_frame(MCPXAPUState *d,
+ 
+     int off = (d->ep_frame_div % 8) * NUM_SAMPLES_PER_FRAME;
+ 
+-    if (d->monitor.point != MCPX_APU_DEBUG_MON_VP) {
++    if (d->monitor.point != MCPX_APU_DEBUG_MON_VP && s_mixdown) {
++        s_mixdown((const float (*)[NUM_SAMPLES_PER_FRAME])mixbins, d->ep_frame_div % 8,
++                  &d->monitor.frame_buf[off]);
++    } else if (d->monitor.point != MCPX_APU_DEBUG_MON_VP) {
+         for (int i = 0; i < NUM_SAMPLES_PER_FRAME; i++) {
+             /* Bins 2..31 used to be computed and then dropped on the floor.
+              * On hardware the GP and EP mix the submixes down; here they are

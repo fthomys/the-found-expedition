@@ -34,8 +34,9 @@ the order.
 - [ ] The first run of all on a computer, when the driver has none of our pipelines yet, has
       not been measured. Shaders could be kept and made before the game needs them
 - [x] Sound effects, streamed music and speech, by ear
-- [ ] The sound modes in the options: the console reports stereo. Whether Dolby
-      Pro Logic II, mono and Dolby Digital do anything has not been looked at
+- [ ] Sound modes to choose: stereo, surround 5.1, Pro Logic II and mono. DirectSound
+      puts the sounds on the same mix bins whatever the console reports, and the stage
+      after them is ours (`runtime/sound_mix.c`). So far it makes stereo
 - [ ] First level without a stop
 - [x] Saving and loading, tried in the first level on every version
 - [x] Every level loads and runs on every version (`tools/levels.py`), twelve
