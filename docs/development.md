@@ -87,17 +87,19 @@ builds it with `build.py --program` with every push and every night, starts it w
 | macOS arm64 | the app in a DMG and a zip for macOS 11 or newer, signed only ad hoc. `dmgbuild` makes the DMG; the CI keeps a picture of it as Finder shows it, the artifact `look of the disk image` |
 
 Beside the program lies the folder `translator` with everything that prepares a disc,
-so that a player installs nothing. `tools/translator.py` puts it together: our tools,
-`recomp`, the patched toolkit, a Python with `capstone`, and clang with lld. Python comes from
-python-build-standalone and clang from llvm-mingw, both by address and checksum in that
-file; a new version of them is a change there. Nothing is written into the folder later.
+so that a player installs nothing. `tools/translator.py` puts it together: `recomp`, the
+toolkit's headers the libraries are compiled with, `config/`, `runtime/library/`, the
+hooks in `runtime/manual_*.c`, and clang with lld from llvm-mingw, by address and
+checksum in that file; a new version of it is a change there. Nothing is written into
+the folder later.
 
 There is no disc on the CI. Instead `translator.py --check` has `recomp` take a program of
-five bytes apart and translate it, starts the toolkit's programs with the packed Python, compiles a library of a few lines with the packed clang, and has
-the packed program run it (`--test-library`). To try a package here without downloads:
+five bytes apart and translate it, compiles a library of a few lines with
+`recomp compile` and the packed clang, and has the packed program run it
+(`--test-library`). To try a package here without a download:
 
 ```
-python tools/package.py test --python C:/Python314 --clang DIR --out build/package
+python tools/package.py test --clang DIR --out build/package
 ```
 
 Every push to `main` and every night replace the pre-release `nightly`; a tag `v*`

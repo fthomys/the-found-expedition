@@ -24,33 +24,15 @@ STATE = ".state"
 HOME = Path(os.environ.get("FE_HOME") or ROOT)
 
 
-def packed():
-    """Whether this is a player's copy (tools/translator.py), which has the patched toolkit only."""
-    return not SOURCE.is_dir()
-
-
 def translator_program(build=None):
     """Our own translator (recomp/), from build/release or another preset; None where it is not built."""
     name = "recomp.exe" if sys.platform == "win32" else "recomp"
-    if packed():
-        found = [ROOT / "bin" / name]
-    else:
-        found = [build / "bin" / name] if build else [ROOT / "build" / "release" / "bin" / name,
-                                                       *sorted((ROOT / "build").glob(f"*/bin/{name}"))]
+    found = [build / "bin" / name] if build else [ROOT / "build" / "release" / "bin" / name,
+                                                   *sorted((ROOT / "build").glob(f"*/bin/{name}"))]
     return next((program for program in found if program.exists()), None)
 
 
-def translator_key():
-    """Changes with the sources of recomp. A player's copy has it from tools/translator.py."""
-    if packed():
-        return (ROOT / "recomp.key").read_text(encoding="utf-8")
-    sources = sorted((ROOT / "recomp").glob("*.[ch]"))
-    return hashlib.sha256("".join(p.read_text(encoding="utf-8") for p in sources).encode()).hexdigest()
-
-
 def commit():
-    if packed():
-        return (TOOLKIT / STATE).read_text(encoding="utf-8").splitlines()[0]
     return subprocess.run(["git", "rev-parse", "HEAD"], cwd=SOURCE, capture_output=True,
                           text=True, check=True).stdout.strip()
 
@@ -78,8 +60,6 @@ def synchronise(new, old):
 
 def prepare():
     """Bring the copy up to date and return its folder."""
-    if packed():
-        return TOOLKIT
     patches = sorted(PATCHES.glob("*.patch"))
     state = "\n".join([commit(), *(hashlib.sha256(p.read_bytes()).hexdigest() for p in patches)])
     stamp = TOOLKIT / STATE

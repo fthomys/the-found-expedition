@@ -2,14 +2,14 @@
 
     python tools/package.py nightly-20261220-abc1234       build/release into dist/
     python tools/package.py v0.1.0 --preset release
-    python tools/package.py test --python DIR --clang DIR  with these instead of downloads
+    python tools/package.py test --clang DIR               with this clang instead of a download
 
 Windows: a folder and a zip; the CI makes the installer from the folder with Inno
 Setup (packaging/windows/installer.iss). Linux: a tar.gz, and an AppImage when
 APPIMAGETOOL names appimagetool. macOS: an app, in a DMG and in a zip; needs the
 Python package dmgbuild.
 
-The translator with its Python and clang goes in as well (tools/translator.py), so that
+The translator with its clang goes in as well (tools/translator.py), so that
 the launcher can prepare a disc. Nothing of the game does: the program holds none, and
 the libraries with the translated code stay in gen/.
 """
@@ -114,7 +114,7 @@ def built_program(build):
     return path
 
 
-def stage(folder, build, version, python, clang):
+def stage(folder, build, version, clang):
     """The program, the translator, the README and the licenses in one folder."""
     folder.mkdir(parents=True)
     program = built_program(build)
@@ -122,7 +122,7 @@ def stage(folder, build, version, python, clang):
     (folder / "README.txt").write_text(filled("README.txt", VERSION=version), encoding="utf-8")
     # The launcher looks for updates where this is, on the channel it names.
     (folder / "version.txt").write_text(version + "\n", encoding="utf-8")
-    translator.build(folder / "translator", python, clang, translator.translator_program(build))
+    translator.build(folder / "translator", clang, translator.translator_program(build))
     write_licenses(folder / "licenses", build, folder / "translator")
     translator.check(folder / "translator", folder / program.name)
 
@@ -209,7 +209,6 @@ def main():
     parser.add_argument("version")
     parser.add_argument("--preset", default="release")
     parser.add_argument("--out", default=str(ROOT / "dist"))
-    parser.add_argument("--python", type=Path, help="for tools/translator.py")
     parser.add_argument("--clang", type=Path, help="for tools/translator.py")
     args = parser.parse_args()
 
@@ -218,7 +217,7 @@ def main():
     base = f"{NAME}-{args.version}-{system()}-{arch()}"
     folder = dist / NAME
     shutil.rmtree(folder, ignore_errors=True)
-    stage(folder, build, args.version, args.python, args.clang)
+    stage(folder, build, args.version, args.clang)
     if system() == "windows":
         pack_windows(dist, folder, base)
     elif system() == "linux":
