@@ -68,13 +68,13 @@ side. The window starts in the language of the system; a choice is kept as
 
 ## Preparing a disc
 
-The launcher runs `tools/prepare.py` with `--watch` and reads the lines it
-prints ([development.md](development.md#building)). It finds the script in the
-folder `translator` beside the program or in a Mac app's `Resources`, with a
-Python and a compiler of its own ([development.md](development.md#packages)), or
-in the checkout the program was built in.
+The launcher runs `recomp prepare` with `--watch` and reads the lines it prints
+([architecture.md](architecture.md#translating)). It finds `recomp` in the folder
+`translator/bin` beside the program or in a Mac app's `Resources`, with a compiler of
+its own ([development.md](development.md#packages)), or beside the program in the
+checkout it was built in.
 
-- Cancel and closing the window close the script's input, and it ends with
+- Cancel and closing the window close its input, and it ends with
   everything it started. What it had finished is kept, so that the next time
   goes on from there.
 - A disc counts as ready when its library and its `default.xbe` are there.
@@ -114,7 +114,7 @@ as `the-found-expedition-previous.log`. Every line has the time, its level and w
 | Who | What |
 |---|---|
 | `launcher` | the build, the system, the folders, where it looked for the translator, which discs are ready, what it started and how that ended, every error page |
-| `prepare` | which Python and compiler, the free space, each step and how long it took, the whole text of an error |
+| `prepare` | which translator and compiler, the free space, each step and how long it took, the whole text of an error |
 | `game` | what the game prints |
 | `update` | what GitHub offers, and how an update went |
 

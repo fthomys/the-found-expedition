@@ -7,7 +7,7 @@
 #   make launcher    build only the program and open its launcher, with the discs
 #                    that are translated here already
 #   make test        a run without a window for every version, with a report
-#   make translate   only unpack and translate, into gen/
+#   make translate   build the translator, unpack and translate, into gen/
 #   make report      the numbers for docs/coverage.md
 #   make check       links, dashes and tracked files
 #   make clean       remove build/, make clean-gen removes gen/ with the libraries
@@ -54,6 +54,7 @@ deps:
 	$(if $(filter Windows_NT,$(OS)),$(PYTHON),python3) tools/deps.py
 
 translate:
+	$(BOX) $(PYTHON) tools/build.py --program --preset $(PRESET) $(if $(JOBS),-j $(JOBS))
 	@$(BOX) $(PYTHON) tools/recompile.py $(if $(ISO),--iso "$(ISO)") $(GAME)
 
 run: all

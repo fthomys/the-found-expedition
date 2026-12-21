@@ -20,7 +20,7 @@ SOURCE = ROOT / "xboxrecomp"
 PATCHES = ROOT / "patches" / "xboxrecomp"
 TOOLKIT = ROOT / "build" / "toolkit"
 STATE = ".state"
-# Where orig/ and gen/ are: here, or in the folder of a player (tools/prepare.py).
+# Where orig/ and gen/ are: here, or in the folder FE_HOME names.
 HOME = Path(os.environ.get("FE_HOME") or ROOT)
 
 
@@ -29,11 +29,15 @@ def packed():
     return not SOURCE.is_dir()
 
 
-def translator_program(build=ROOT / "build" / "release"):
-    """Our own translator (recomp/), None where it is not built."""
+def translator_program(build=None):
+    """Our own translator (recomp/), from build/release or another preset; None where it is not built."""
     name = "recomp.exe" if sys.platform == "win32" else "recomp"
-    program = (ROOT if packed() else build) / "bin" / name
-    return program if program.exists() else None
+    if packed():
+        found = [ROOT / "bin" / name]
+    else:
+        found = [build / "bin" / name] if build else [ROOT / "build" / "release" / "bin" / name,
+                                                       *sorted((ROOT / "build").glob(f"*/bin/{name}"))]
+    return next((program for program in found if program.exists()), None)
 
 
 def translator_key():

@@ -12,6 +12,7 @@ static const char MAGIC[] = "MICROSOFT*XBOX*MEDIA";
 static const uint64_t BASES[] = { 0, 0xFD90, 0x30600, 0x2080000, 0xFD90000, 0x18300000 };
 
 char disc_problem[1024];
+bool disc_unknown;
 
 static void problem(const char *format, const char *a, const char *b)
 {
@@ -266,28 +267,12 @@ bool disc_unpack(Disc *disc, const char *folder, DiscProgress progress, void *da
     return done;
 }
 
-const char *disc_version(Disc *disc)
+const char *version_by_hash(const char *hash)
 {
     static char version[64];
-    const char *root = recomp_root();
-    char *config_folder = path_join(root, "config"), **names, hash[65], supported[512] = "";
+    char *config_folder = path_join(recomp_root(), "config"), **names, supported[512] = "";
     size_t count, length = 0;
-    DiscFile xbe;
-    uint8_t *data;
 
-    if (!disc_find(disc, "default.xbe", &xbe)) {
-        problem("no default.xbe on the disc%s%s", "", "");
-        free(config_folder);
-        return NULL;
-    }
-    data = disc_read(disc, &xbe);
-    free(xbe.path);
-    if (!data) {
-        free(config_folder);
-        return NULL;
-    }
-    sha256_hex(data, xbe.size, hash);
-    free(data);
     names = folder_names(config_folder, &count);
     version[0] = 0;
     for (size_t i = 0; i < count && !version[0]; i++) {
@@ -311,11 +296,31 @@ const char *disc_version(Disc *disc)
     }
     free_names(names);
     free(config_folder);
+    disc_unknown = !version[0];
     if (!version[0]) {
         snprintf(disc_problem, sizeof disc_problem, "unknown default.xbe (sha256 %s). Supported: %s", hash, supported);
         return NULL;
     }
     return version;
+}
+
+const char *disc_version(Disc *disc)
+{
+    char hash[65];
+    DiscFile xbe;
+    uint8_t *data;
+
+    if (!disc_find(disc, "default.xbe", &xbe)) {
+        problem("no default.xbe on the disc%s%s", "", "");
+        return NULL;
+    }
+    data = disc_read(disc, &xbe);
+    free(xbe.path);
+    if (!data)
+        return NULL;
+    sha256_hex(data, xbe.size, hash);
+    free(data);
+    return version_by_hash(hash);
 }
 
 static void count_bytes(uint64_t bytes, void *data)

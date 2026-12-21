@@ -160,9 +160,9 @@ static int by_text(const void *a, const void *b)
     return strcmp(*(char *const *)a, *(char *const *)b);
 }
 
-/* What every object depends on, as tools/library.py hashed it, so that the objects of a
- * player's library stay good: the compiler, the flags and the headers. The folders are
- * left out, which can be others at each start of an AppImage. */
+/* What every object depends on: the compiler, the flags and the headers. The folders are
+ * left out, which can be others at each start of an AppImage. Any change to what goes in
+ * here, or its order, compiles every player's library again. */
 static void shared_digest(const char *clang, const char *optimisation, const char *source, uint8_t digest[32])
 {
     const char *version_arguments[] = { clang, "--version", NULL };

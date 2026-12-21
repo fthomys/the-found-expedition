@@ -18,8 +18,10 @@ int main(int argc, char **argv)
         return arrange_main(argc - 2, argv + 2);
     if (argc > 2 && !strcmp(argv[1], "compile"))
         return compile_main(argc - 2, argv + 2);
-    fail("recomp disc version|list|get|unpack IMAGE ...\nrecomp parse XBE ...\nrecomp disasm XBE ...\nrecomp lift XBE ...\n"
-         "recomp arrange FROM TO VERSION\nrecomp compile VERSION ...\n"
-         "Each takes a step of tools/recompile.py over from the Python toolkit.");
+    if (argc > 2 && !strcmp(argv[1], "prepare"))
+        return prepare_main(argc - 2, argv + 2);
+    fail("recomp prepare IMAGE ...        all of it, as the launcher has it done\n"
+         "recomp disc version|list|get|unpack IMAGE ...\nrecomp parse XBE ...\nrecomp disasm XBE ...\nrecomp lift XBE ...\n"
+         "recomp arrange FROM TO VERSION\nrecomp compile VERSION ...");
     return 1;
 }

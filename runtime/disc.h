@@ -5,7 +5,7 @@
 
 #include "game_library.h"
 
-/* Runs at the start of a game function, or in its place. tools/arrange_code.py reads
+/* Runs at the start of a game function, or in its place. recomp arrange reads
  * these lines too: one hook a line, with all eight digits of the address. */
 typedef struct DiscHook {
     uint32_t address;

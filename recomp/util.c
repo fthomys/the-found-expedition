@@ -4,15 +4,26 @@
 #include <stdlib.h>
 #include <string.h>
 
+void (*fail_report)(const char *reason);
+
 void fail(const char *format, ...)
 {
     va_list arguments;
+    char *reason;
+    int length;
 
     fflush(stdout);
     va_start(arguments, format);
-    vfprintf(stderr, format, arguments);
+    length = vsnprintf(NULL, 0, format, arguments);
     va_end(arguments);
-    fputc('\n', stderr);
+    reason = malloc((size_t)(length > 0 ? length : 0) + 1);
+    va_start(arguments, format);
+    if (reason)
+        vsnprintf(reason, (size_t)length + 1, format, arguments);
+    va_end(arguments);
+    fprintf(stderr, "%s\n", reason ? reason : format);
+    if (fail_report)
+        fail_report(reason ? reason : format);
     exit(1);
 }
 

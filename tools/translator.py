@@ -29,7 +29,7 @@ from toolkit import PATCHES, STATE, prepare, translator_key, translator_program
 ROOT = Path(__file__).resolve().parent.parent
 DOWNLOADS = ROOT / "build" / "downloads"
 CAPSTONE = "capstone==5.0.7"
-SCRIPTS = ("prepare.py", "toolkit.py", "recompile.py", "arrange_code.py", "library.py", "progress.py")
+SCRIPTS = ("toolkit.py", "recompile.py", "progress.py")
 
 PYTHON = "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18+20261215-"
 CLANG = "https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/llvm-mingw-20261215-ucrt-"
@@ -219,8 +219,8 @@ def check(folder, program):
         source.mkdir(parents=True)
         for name, text in CHECK.items():
             (source / name).write_text(text, encoding="utf-8")
-        subprocess.run([*python, folder / "tools" / "library.py", "check"], check=True,
-                       env={**os.environ, "FE_HOME": home, "FE_CLANG": ""})
+        subprocess.run([next((folder / "bin").iterdir()), "compile", "check", "--home", home], check=True,
+                       env={**os.environ, "FE_CLANG": ""})
         library = next(path for path in source.parent.glob("game.*") if path.suffix in (".dll", ".so", ".dylib"))
         done = subprocess.run([program, "--test-library", library], capture_output=True, text=True)
         print(done.stdout + done.stderr, end="")

@@ -141,7 +141,7 @@ endforeach()
 file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/generated/icons.h" CONTENT "${icons}" @ONLY)
 
 # The program holds nothing of the game: it loads a library with the translated code
-# of the player's disc (tools/library.py).
+# of the player's disc (recomp compile).
 set(target the-found-expedition)
 add_executable(${target} ${RUNTIME_SOURCES})
 target_include_directories(${target} PRIVATE runtime "${TOOLKIT_DIR}/templates/runtime" ${TOOLKIT_DIR}/include
@@ -165,10 +165,16 @@ if(MSVC)
         /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
 endif()
 
-# The translator: takes over from the Python toolkit stage by stage.
-add_executable(recomp recomp/main.c recomp/arrange.c recomp/code.c recomp/compile.c recomp/decode.c recomp/disasm.c recomp/disc.c recomp/functions.c
-    recomp/image.c recomp/kernel_names.c recomp/lift.c recomp/system.c recomp/translate.c recomp/util.c recomp/xbe.c
-    runtime/sha256.c)
+# The translator, which prepares a disc. Its key is the sha256 of its sources: a disc
+# translated by another one is translated again (cmake/RecompKey.cmake).
+file(GLOB RECOMP_SOURCES CONFIGURE_DEPENDS recomp/*.c recomp/*.h)
+set(RECOMP_KEY_HEADER "${CMAKE_BINARY_DIR}/recomp_key/recomp_key.h")
+add_custom_command(OUTPUT ${RECOMP_KEY_HEADER}
+    COMMAND ${CMAKE_COMMAND} -DFOLDER=${CMAKE_SOURCE_DIR}/recomp -DOUT=${RECOMP_KEY_HEADER}
+        -P ${CMAKE_SOURCE_DIR}/cmake/RecompKey.cmake
+    DEPENDS ${RECOMP_SOURCES} ${CMAKE_SOURCE_DIR}/cmake/RecompKey.cmake)
+add_executable(recomp ${RECOMP_SOURCES} runtime/sha256.c ${RECOMP_KEY_HEADER})
+target_include_directories(recomp PRIVATE "${CMAKE_BINARY_DIR}/recomp_key")
 target_link_libraries(recomp PRIVATE capstone SDL3::SDL3)
 if(WIN32)
     target_sources(recomp PRIVATE packaging/windows/the-found-expedition.manifest)

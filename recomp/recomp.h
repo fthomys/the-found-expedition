@@ -13,6 +13,8 @@
 
 /* Says why and ends the program. */
 void fail(const char *format, ...);
+/* Also told why, by recomp prepare for the launcher. */
+extern void (*fail_report)(const char *reason);
 void *must(void *memory);
 
 typedef struct {
@@ -100,6 +102,8 @@ typedef void (*DiscProgress)(uint64_t bytes, void *data);
 
 /* Why the last call failed, for the launcher's page. */
 extern char disc_problem[1024];
+/* The last disc had a default.xbe of no version in config/. */
+extern bool disc_unknown;
 bool disc_readable(const char *path);
 Disc *disc_open(const char *path, DiscError *error);
 void disc_close(Disc *disc);
@@ -109,7 +113,8 @@ DiscFile *disc_files(Disc *disc, size_t *count);
 uint8_t *disc_read(Disc *disc, const DiscFile *file);
 bool disc_extract(Disc *disc, const DiscFile *file, const char *target, DiscProgress progress, void *data);
 bool disc_unpack(Disc *disc, const char *folder, DiscProgress progress, void *data);
-/* The name of the version in config/ that has this default.xbe, NULL if none has. */
+/* The name of the version in config/ whose default.xbe has this sha256, NULL if none has. */
+const char *version_by_hash(const char *hash);
 const char *disc_version(Disc *disc);
 int disc_main(int argc, char **argv);
 
@@ -125,6 +130,8 @@ int parse_main(int argc, char **argv);
 /* arrange.c --------------------------------------------------------------- */
 
 void arrange(const char *source, const char *target, const char *version);
+/* Every hook of the version, which the sorted code depends on. */
+char *hook_summary(const char *version);
 int arrange_main(int argc, char **argv);
 
 /* compile.c --------------------------------------------------------------- */
@@ -136,6 +143,10 @@ char *find_clang(void);
 size_t compile_library(const char *home, const char *version, int jobs, const char *optimisation,
                        CompileProgress progress, void *data);
 int compile_main(int argc, char **argv);
+
+/* prepare.c --------------------------------------------------------------- */
+
+int prepare_main(int argc, char **argv);
 
 /* image.c ----------------------------------------------------------------- */
 

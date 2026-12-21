@@ -40,7 +40,7 @@ make GAME=usa             # one version
 make launcher             # only the program, and open its launcher on this checkout
 make JOBS=6               # fewer compilers at once, when memory runs short
 make PRESET=abi-check     # checks stack and registers at every guest call, slow
-make translate            # only the C code, in gen/
+make translate            # the translator, then only the C code, in gen/
 make report               # the numbers for coverage.md
 make check                # dashes, dead links, files of the game
 make clean                # build/, and clean-gen for gen/
@@ -50,13 +50,14 @@ The first build downloads SDL3, glslang and SPIRV-Cross
 (`cmake/Dependencies.cmake`).
 
 While it translates, each version has a line with the step, the time and what
-the toolkit is doing; from the second time on it also says how long the step
+recomp is doing; from the second time on it also says how long the step
 took last time. The full log is `gen/<version>/recompile.log`.
 
 `make` calls `tools/recompile.py` and `tools/build.py`, which work without
-it as well. `build.py` finds Visual Studio by itself, so any shell will do. It
+it as well; `recompile.py` needs `recomp`, which `build.py --program` builds. `build.py`
+finds Visual Studio by itself, so any shell will do. It
 makes the program, `build/<preset>/bin/the-found-expedition`, with the system's
-compiler, and through `tools/library.py` a library with the code of each disc,
+compiler, and with `recomp compile` a library with the code of each disc,
 `gen/<version>/game.dll` (`.so`, `.dylib`), with clang. Three quarters of the cores
 are used unless `JOBS` says otherwise.
 
@@ -65,11 +66,12 @@ seconds. After a new hook in `runtime/manual_<version>.c` only the sorting runs 
 14 seconds, and the file with the hooked function is compiled. A change elsewhere in
 `runtime/` takes seconds.
 
-`tools/prepare.py` does all of it for one disc image and prints how far it is, for the
-launcher. With `--home DIR` the disc and the code go into another folder:
+`recomp prepare` does all of it for one disc image and prints how far it is, for the
+launcher ([architecture.md](architecture.md#translating)). With `--home DIR` the disc
+and the code go into another folder:
 
 ```
-python tools/prepare.py "path/to/disc.iso" --home build/runs/home
+build/release/bin/recomp prepare "path/to/disc.iso" --home build/runs/home
 ```
 
 ## Packages

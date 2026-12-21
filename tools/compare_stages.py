@@ -19,10 +19,15 @@ import tempfile
 import time
 from pathlib import Path
 
-import recompile
-from toolkit import ROOT, commit, translator_program
+import os
+import subprocess
+
+from recompile import CONFIG, GEN, ORIG, load_configs
+from toolkit import PATCHES, ROOT, commit, prepare, translator_program
 
 OUT = ROOT / "build" / "compare"
+# As recomp prepare (recomp/prepare.c) gives them.
+LIFTING = ["--split", "250", "--game-name", "Pitfall: The Lost Expedition"]
 # Copied from the toolkit's templates, or only of use to the toolkit itself.
 NOT_COMPARED = {"recomp_types.h", ".disasm_cache.json"}
 
@@ -41,18 +46,83 @@ def files_in(folder):
             if path.is_file() and path.name not in NOT_COMPARED}
 
 
+def run_stage(command, log, **kwargs):
+    with open(log, "a", encoding="utf-8", errors="replace") as out:
+        out.write(f"$ {' '.join(map(str, command))}\n")
+        out.flush()
+        result = subprocess.run([str(part) for part in command], stdout=out, stderr=subprocess.STDOUT, **kwargs)
+    if result.returncode:
+        tail = Path(log).read_text(encoding="utf-8", errors="replace").splitlines()[-15:]
+        raise RuntimeError(f"{command[0]} failed, see {log}\n" + "\n".join(tail))
+
+
+def toolkit(args, log):
+    """One toolkit module, run from inside its patched copy, where its package lives."""
+    run_stage([sys.executable, "-m", *args], log, cwd=prepare(), env={**os.environ, "PYTHONUNBUFFERED": "1"})
+
+
+def seed_files(version):
+    return [path for name in ("common.seeds.json", f"{version}.seeds.json") if (path := CONFIG / name).exists()]
+
+
+def toolkit_key(version):
+    """What the toolkit's files depend on: its commit, the patches to its tools, the seeds."""
+    seeds = "".join(path.read_text(encoding="utf-8") for path in seed_files(version))
+    fixes = "".join(text for path in sorted(PATCHES.glob("*.patch"))
+                    if "+++ b/tools/" in (text := path.read_text(encoding="utf-8")))
+    return hashlib.sha256((commit() + version + seeds + fixes).encode()).hexdigest()
+
+
+def parse(version, work, out, log, ours):
+    out.mkdir(parents=True, exist_ok=True)
+    xbe, target = ORIG / version / "default.xbe", out / "default_analysis.json"
+    if ours:
+        run_stage([translator_program(), "parse", xbe, "--json", target], log)
+    else:
+        toolkit(["tools.xbe_parser", xbe, "--json", target], log)
+
+
+def disasm(version, work, out, log, ours):
+    seeds = [arg for path in seed_files(version) for arg in ("--seed-functions", path)]
+    arguments = [ORIG / version / "default.xbe", "--analysis-json", work / "default_analysis.json", "-o", out, *seeds]
+    if ours:
+        (out / "asm").mkdir(parents=True, exist_ok=True)
+        run_stage([translator_program(), "disasm", *arguments, "--listing"], log)
+    else:
+        toolkit(["tools.disasm", *arguments, "-v"], log)
+
+
+def lift(version, work, out, log, ours):
+    xbe, found = ORIG / version / "default.xbe", work / "disasm"
+    if ours:
+        out.mkdir(parents=True, exist_ok=True)
+        run_stage([translator_program(), "lift", xbe, "--analysis-json", work / "default_analysis.json",
+                   "--functions", found / "functions.json", "--gen-dir", out, *LIFTING], log)
+        return
+    # The toolkit asks two more of its stages first, whose findings only go into comments.
+    func_id, abi = work / "func_id", work / "abi"
+    toolkit(["tools.func_id", xbe, "--functions", found / "functions.json", "--strings", found / "strings.json",
+             "--xrefs", found / "xrefs.json", "-o", func_id, "-v"], log)
+    toolkit(["tools.abi_analysis", xbe, "--disasm-dir", found, "--func-id-dir", func_id, "--output-dir", abi, "-v"], log)
+    toolkit(["tools.recomp", xbe, "--all", "--gen-dir", out, "--output-dir", out.parent / "recomp",
+             "--disasm-dir", found, "--func-id-dir", func_id, "--abi-dir", abi, *LIFTING], log)
+
+
+STAGES = {"parse": parse, "disasm": disasm, "recomp": lift}
+
+
 def compare(version, stage):
-    work, out = recompile.GEN / version / "analysis", OUT / version / stage
+    work, out = GEN / version / "analysis", OUT / version / stage
     theirs, ours, stamp = out / "toolkit", out / "recomp", out / "stamp.txt"
-    key = recompile.stage_keys(version)[stage]
+    key = toolkit_key(version)
     if not stamp.exists() or stamp.read_text(encoding="utf-8") != key:
         shutil.rmtree(out, ignore_errors=True)
         out.mkdir(parents=True)
-        recompile.TOOLKITS[stage](version, work, theirs, out / "toolkit.log")
+        STAGES[stage](version, work, theirs, out / "toolkit.log", ours=False)
         stamp.write_text(key, encoding="utf-8")
     shutil.rmtree(ours, ignore_errors=True)
     began = time.monotonic()
-    recompile.OWN[stage](version, work, ours, out / "recomp.log")
+    STAGES[stage](version, work, ours, out / "recomp.log", ours=True)
     report = [f"{version}, {stage}: {time.monotonic() - began:.1f} s"]
     names = files_in(theirs)
     if names != files_in(ours):
@@ -88,13 +158,12 @@ def compare_disc(image):
         shutil.rmtree(out, ignore_errors=True)
         out.mkdir(parents=True)
         with tempfile.TemporaryDirectory(dir=out) as folder:
-            recompile.toolkit(["tools.xiso", "unpack", image, "-o", folder], out / "toolkit.log")
+            toolkit(["tools.xiso", "unpack", image, "-o", folder], out / "toolkit.log")
             sums.write_text(json.dumps(checksums(Path(folder)), indent=1), encoding="utf-8")
         stamp.write_text(key, encoding="utf-8")
     began = time.monotonic()
     with tempfile.TemporaryDirectory(dir=out) as folder:
-        recompile.run_stage([translator_program(), "disc", "unpack", image, "-o", folder],
-                            ["recomp", "disc", "unpack", image, "-o", folder], out / "recomp.log")
+        run_stage([translator_program(), "disc", "unpack", image, "-o", folder], out / "recomp.log")
         ours = checksums(Path(folder))
     theirs = json.loads(sums.read_text(encoding="utf-8"))
     report = [f"{image.name}, unpacking: {time.monotonic() - began:.1f} s"]
@@ -108,11 +177,11 @@ def compare_disc(image):
 
 
 def main():
-    versions = sys.argv[1:] or [v for v in recompile.load_configs() if (recompile.GEN / v / "stamp.json").exists()]
+    versions = sys.argv[1:] or [v for v in load_configs() if (GEN / v / "stamp.json").exists()]
     if not versions or not translator_program():
         raise SystemExit("Translate a disc and build the program first.")
-    jobs = [lambda image=image: compare_disc(image) for image in sorted(recompile.ORIG.glob("*.iso"))]
-    jobs += [lambda job=(version, stage): compare(*job) for stage in recompile.OWN for version in versions]
+    jobs = [lambda image=image: compare_disc(image) for image in sorted(ORIG.glob("*.iso"))]
+    jobs += [lambda job=(version, stage): compare(*job) for stage in STAGES for version in versions]
     with concurrent.futures.ThreadPoolExecutor(6) as pool:
         results = list(pool.map(lambda job: job(), jobs))
     print("\n".join(report for _, report in results))

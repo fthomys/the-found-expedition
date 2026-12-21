@@ -234,7 +234,7 @@ static Buffer hook_table(const Hook *hooks, size_t count)
 {
     Buffer text = { 0 }, rows = { 0 };
 
-    add_text(&text, "/* Our hooks, made by tools/arrange_code.py. Until the program fills them, the game\n"
+    add_text(&text, "/* Our hooks, made by recomp arrange. Until the program fills them, the game\n"
                     " * runs as it is. */\n#include \"game_library.h\"\n\nstatic void nothing(void) {}\n\n");
     for (size_t i = 0; i < count; i++) {
         char original[64];
@@ -377,6 +377,19 @@ static bool chunk_name(const char *name)
         if (name[i] < '0' || name[i] > '9')
             return false;
     return true;
+}
+
+char *hook_summary(const char *version)
+{
+    size_t count;
+    Hook *hooks = read_hooks(version, &count);
+    Buffer text = { 0 };
+
+    add_text(&text, "");
+    for (size_t i = 0; i < count; i++)
+        add_format(&text, "%s%08X %s", i ? ", " : "", hooks[i].address, hooks[i].replaces ? "replaces" : "enters");
+    free(hooks);
+    return text.text;
 }
 
 void arrange(const char *source, const char *target, const char *version)

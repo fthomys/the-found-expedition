@@ -33,9 +33,7 @@ static const LauncherText disc_names[3] = { T_GERMANY, T_EUROPE, T_USA };
 static Page page;
 static int settings_page;       /* of settings_pages[] */
 static int german;
-static char home_dir[1024], user_dir[1024], tools[1100], python[1100];
-/* Python came with the program. */
-static bool bundled;
+static char home_dir[1024], user_dir[1024], translator[1100];
 static bool installed[3];
 static int chosen = -1;
 static struct {
@@ -135,37 +133,29 @@ static void find_discs(void)
     page = chosen < 0 ? PAGE_WELCOME : PAGE_MAIN;
 }
 
-/* The package has the translator beside the program, a checkout above the build folder. */
+/* The package has the translator in a folder beside the program, a checkout beside it. */
 static void find_tools(void)
 {
     const char *base = SDL_GetBasePath();
-    const char *places[] = { "translator/", "../Resources/translator/", "../../../" };
+    const char *places[] = { "translator/bin/", "../Resources/translator/bin/", "" };
+#ifdef _WIN32
+    const char *name = "recomp.exe";
+#else
+    const char *name = "recomp";
+#endif
 
-    tools[0] = 0;
+    translator[0] = 0;
     log_line(LOG_INFO, "launcher", "program folder %s", base ? base : "unknown");
     for (size_t i = 0; base && i < SDL_arraysize(places); i++) {
         char path[1100];
 
-        SDL_snprintf(path, sizeof path, "%s%stools/prepare.py", base, places[i]);
+        SDL_snprintf(path, sizeof path, "%s%s%s", base, places[i], name);
         if (!exists(path)) {
             log_line(LOG_DEBUG, "launcher", "no translator at %s", path);
             continue;
         }
-        SDL_strlcpy(tools, path, sizeof tools);
-#ifdef _WIN32
-        SDL_snprintf(python, sizeof python, "%s%spython/python.exe", base, places[i]);
-        bundled = exists(python);
-        if (!bundled)
-            SDL_strlcpy(python, "python", sizeof python);
-#else
-        SDL_snprintf(python, sizeof python, "%s%spython/bin/python3", base, places[i]);
-        bundled = exists(python);
-        if (!bundled)
-            SDL_snprintf(python, sizeof python, "%s%s.venv/bin/python", base, places[i]);
-        if (!exists(python))
-            SDL_strlcpy(python, "python3", sizeof python);
-#endif
-        log_line(LOG_INFO, "launcher", "translator %s, Python %s%s", tools, python, bundled ? "" : " (of the system)");
+        SDL_strlcpy(translator, path, sizeof translator);
+        log_line(LOG_INFO, "launcher", "translator %s", translator);
         return;
     }
 }
@@ -195,7 +185,7 @@ static bool start(Child *child, const char *const *arguments, const char *name, 
     log_line(LOG_INFO, "launcher", "start %s", command);
 
 #ifdef _WIN32
-    /* Python is a console program and would open a window. Its exit code is lost with this. */
+    /* The translator is a console program and would open a window. Its exit code is lost with this. */
     SDL_SetBooleanProperty(properties, SDL_PROP_PROCESS_CREATE_BACKGROUND_BOOLEAN, hidden);
 #else
     (void)hidden;
@@ -271,7 +261,7 @@ static LauncherText step_text(const char *step)
     return strcmp(step, "compile") ? T_ANALYSE : T_COMPILE;
 }
 
-/* A line of tools/prepare.py. */
+/* A line of recomp prepare. */
 static void take_progress(const char *line)
 {
     char word[32];
@@ -304,15 +294,9 @@ static void take_game(const char *line)
 /* From a disc image, or once more for a disc that is there when `image` is NULL. */
 static void prepare(const char *image, int disc)
 {
-    const char *arguments[12] = { python, "-X", "utf8" };
-    int count = 3;
+    const char *arguments[12] = { translator, "prepare" };
+    int count = 2;
 
-    if (bundled) {
-        /* It writes nothing beside the program and takes no packages of the player's Python. */
-        arguments[count++] = "-B";
-        arguments[count++] = "-s";
-    }
-    arguments[count++] = tools;
     memset(&progress, 0, sizeof progress);
     progress.disc = disc;
     progress.seconds = -1;
@@ -327,10 +311,10 @@ static void prepare(const char *image, int disc)
     arguments[count++] = "--home";
     arguments[count++] = home_dir;
     arguments[count++] = "--watch";
-    if (!tools[0] || !start(&preparing, arguments, "prepare", true)) {
+    if (!translator[0] || !start(&preparing, arguments, "prepare", true)) {
         char missing[1200];
 
-        SDL_snprintf(missing, sizeof missing, tr(T_MISSING), tools[0] ? python : "translator/tools/prepare.py");
+        SDL_snprintf(missing, sizeof missing, tr(T_MISSING), translator[0] ? translator : "translator/bin/recomp");
         fail(T_NO_TOOLS, 0, missing);
         return;
     }

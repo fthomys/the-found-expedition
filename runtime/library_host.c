@@ -54,7 +54,7 @@ int library_load(const char *path)
     if (object)
         open_library = (GameLibraryOpen)SDL_LoadFunction(object, GAME_LIBRARY_OPEN);
     if (!open_library)
-        fprintf(stderr, "Cannot load %s: %s\nMake it with tools/library.py %s.\n", path,
+        fprintf(stderr, "Cannot load %s: %s\nMake it with recomp compile %s.\n", path,
                 SDL_GetError(), disc->name);
     return open_library != NULL;
 }
@@ -76,7 +76,7 @@ static int set_hooks(void)
 
         if (!hook || (int)hook->replaces != ours->replaces) {
             fprintf(stderr, "[BOOT] the game library has no hook at %08X: run tools/recompile.py "
-                            "and tools/library.py again\n", ours->address);
+                            "and recomp compile again\n", ours->address);
             return 0;
         }
         *hook->function = ours->function;
