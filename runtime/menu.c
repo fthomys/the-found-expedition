@@ -145,12 +145,18 @@ enum { ENTRIES = sizeof entries / sizeof entries[0] };
 /* Our entries take their look from the credits. */
 #define CREDITS "front.credits"
 
+/* A page of the notebook has room for six rows above the game's "Default Values".
+ * A longer one is shown in parts of five, each with a row to the next part. */
+enum { ROWS = 6, PARTS = 3, PART_NAME = 48 };
+static const char *const next_part[LANGUAGES] = { "More", "Weiter" };
+static char part_names[PAGES][PARTS][PART_NAME], next_names[PAGES][PARTS][PART_NAME];
+
 /* Where our records are in the game's memory. */
 static struct {
     uint32_t memory, used;
     uint32_t types;             /* what they were made from */
     uint32_t game_page[GAME_PAGES], entry[GAME_PAGES][ENTRIES];
-    uint32_t start, page[PAGES], link[PAGES];
+    uint32_t start, page[PAGES][PARTS], link[PAGES], next[PAGES][PARTS];
     uint32_t exit_dialog;
     uint32_t choice[CHOICES];
     int open;                   /* the game's page that was looked up last */
@@ -358,21 +364,39 @@ static uint32_t write_page(uint32_t like, uint32_t picture, uint32_t items)
     return page;
 }
 
-static void write_choices(int page, uint32_t options, uint32_t paper, uint32_t like)
+static void write_choices(int page, uint32_t options, uint32_t paper, uint32_t like, uint32_t text)
 {
-    uint32_t items, count = 0, used = 0;
+    int mine[CHOICES], count = 0, each, parts;
 
     for (int i = 0; i < CHOICES; i++)
-        count += choices[i].page == page;
-    items = write_list(count + 1, ITEM_SIZE);
-    for (int i = 0; i < CHOICES; i++) {
-        if (choices[i].page != page)
-            continue;
-        write_choice(i, 0.24f + 0.085f * (float)used, like);
-        write_item(items + used++ * ITEM_SIZE, ITEM_CHOICE, choices[i].name);
+        if (choices[i].page == page)
+            mine[count++] = i;
+    each = count > ROWS ? ROWS - 1 : ROWS;
+    parts = count ? (count + each - 1) / each : 1;
+    if (parts > PARTS) {
+        fprintf(stderr, "[MENU] page %s has more rows than %d parts hold\n", pages[page].name, PARTS);
+        parts = PARTS;
     }
-    write_item(items + used * ITEM_SIZE, ITEM_TEXT, "options.default");
-    ours.page[page] = write_page(options, paper, items);
+    for (int part = 0; part < parts; part++) {
+        const int first = part * each, last = first + each < count ? first + each : count;
+        const int more = part + 1 < parts;
+        const uint32_t items = write_list((uint32_t)(last - first + more + 1), ITEM_SIZE);
+        uint32_t used = 0;
+
+        for (int k = first; k < last; k++) {
+            write_choice(mine[k], 0.24f + 0.085f * (float)used, like);
+            write_item(items + used++ * ITEM_SIZE, ITEM_CHOICE, choices[mine[k]].name);
+        }
+        if (more) {
+            snprintf(part_names[page][part + 1], PART_NAME, "%s.%d", pages[page].name, part + 2);
+            snprintf(next_names[page][part], PART_NAME, "%s.next%d", pages[page].name, part + 2);
+            ours.next[page][part] = write_link(text, 0.24f + 0.085f * (float)used, next_part[language()],
+                                               COMMAND_OPEN, LINK_TO_PAGE, part_names[page][part + 1]);
+            write_item(items + used++ * ITEM_SIZE, ITEM_TEXT, next_names[page][part]);
+        }
+        write_item(items + used * ITEM_SIZE, ITEM_TEXT, "options.default");
+        ours.page[page][part] = write_page(options, paper, items);
+    }
 }
 
 static uint32_t write_question(uint32_t like)
@@ -423,7 +447,7 @@ static void write_pages(uint32_t types)
         ours.link[i] = write_link(text, 0.3f + 0.09f * (float)i, pages[i].caption[language()],
                                   COMMAND_OPEN, LINK_TO_PAGE, pages[i].name);
         write_item(items + i * ITEM_SIZE, ITEM_TEXT, pages[i].name);
-        write_choices(i, options, paper, choice);
+        write_choices(i, options, paper, choice, text);
     }
     ours.start = write_page(options, paper, items);
 }
@@ -468,9 +492,13 @@ static uint32_t find_page(uint32_t name)
             ours.open = i;
             return ours.game_page[i];
         }
-    for (int i = 0; i < PAGES; i++)
+    for (int i = 0; i < PAGES; i++) {
         if (same(name, pages[i].name))
-            return ours.page[i];
+            return ours.page[i][0];
+        for (int part = 1; part < PARTS; part++)
+            if (ours.page[i][part] && same(name, part_names[i][part]))
+                return ours.page[i][part];
+    }
     return same(name, PAGE_OURS) ? ours.start : 0;
 }
 
@@ -479,9 +507,13 @@ static uint32_t find_text(uint32_t name)
     for (int i = 0; i < ENTRIES; i++)
         if (same(name, entries[i].name))
             return ours.entry[ours.open][i];
-    for (int i = 0; i < PAGES; i++)
+    for (int i = 0; i < PAGES; i++) {
         if (same(name, pages[i].name))
             return ours.link[i];
+        for (int part = 0; part + 1 < PARTS; part++)
+            if (ours.next[i][part] && same(name, next_names[i][part]))
+                return ours.next[i][part];
+    }
     return 0;
 }
 
