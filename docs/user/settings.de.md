@@ -40,6 +40,7 @@ Texturpakete bleiben dann weg.
 | Texturpakete | an, aus | zeichnet Bilder aus deinen [Texturpaketen](texture-packs.de.md) anstelle der Texturen des Spiels |
 | Ferne Details | wie 2004, mehr, maximal | das Spiel tauscht Figuren, Pflanzen und Plattformen in der Ferne gegen einfachere Modelle. Mehr und maximal halten die genauen länger. Auf maximal zeichnet das Level Mama-Oullo-Turm ein Drittel mehr pro Bild |
 | Anzeige | Fenster, randlos, Vollbild | randlos ist ein Fenster, so groß wie der Bildschirm |
+| VSync | an, aus | an wartet bei jedem Bild auf den Bildschirm, damit es nie reißt. Aus zeigt jedes Bild sofort: weniger Verzögerung, aber es kann reißen |
 | Fenstergröße | Größen deines Bildschirms | so groß geht das Fenster auf. Nur im Launcher |
 | Grafik | automatisch, Vulkan, DirectX 12 | automatisch nimmt zuerst Vulkan. Wechsle, wenn das Bild Fehler hat. Nur im Launcher, und nur wo beides läuft, also unter Windows |
 

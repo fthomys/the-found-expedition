@@ -39,6 +39,7 @@ textures of packs stay away too.
 | Texture packs | on, off | draws pictures from your [texture packs](texture-packs.md) in place of the game's |
 | Distant detail | as in 2004, more, most | the game swaps characters, plants and platforms for simpler models in the distance. More and most keep the detailed ones further away. On most, the level Mama-Oullo Tower draws a third more per frame |
 | Display | window, borderless, full screen | borderless is a window as large as the screen |
+| VSync | on, off | on waits for the screen with each picture, so it never tears. Off shows each picture at once: less delay, but it can tear |
 | Window size | sizes of your screen | the size the window opens at. Only in the launcher |
 | Graphics | automatic, Vulkan, DirectX 12 | automatic takes Vulkan first. Change it if the picture has faults. Only in the launcher, and only where both work, which is Windows |
 

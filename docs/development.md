@@ -180,6 +180,7 @@ well, which then counts for this run only:
 | `--run-speed N`, `--jump-height N`, `--camera-distance N` | 0 | 1 and 2 scale the developers' values for running, jumping and the camera's distance |
 | `--fall-damage N` | 0 | 1 less, 2 none |
 | `--frame-rate N` | 0 | 1 runs the game at the screen's rate, 240 at most; without a window at `RECOMP_VBLANK_HZ`. `tools/pace.py` checks its speed |
+| `--vsync N` | 1 | 0 shows each picture at once, which can tear |
 | `--cheat-outfit N` | 0 | the game's cheats: 1 Nicole, 2 native, 3 Harry of 1982 |
 | `--cheat-speed N` | 0 | game speed 1 slow, 2 very slow, 3 fast |
 | `--cheat-canteen N`, `--cheat-hyperpunch N`, `--cheat-stink-bombs N`, `--cheat-atari N` | 0 | 1 turns the cheat on; Atari: Pitfall! and Pitfall II in the main menu |

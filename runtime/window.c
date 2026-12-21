@@ -154,6 +154,28 @@ static void start_size(int *width, int *height)
     *width = wide ? *height * 16 / 9 : *height * 4 / 3;
 }
 
+/* Off takes the mode without waiting that the system has, immediate before mailbox. */
+static void use_vsync(void)
+{
+    static int applied = -1;
+    const int vsync = setting(SETTING_VSYNC);
+    SDL_GPUPresentMode mode = SDL_GPU_PRESENTMODE_VSYNC;
+
+    if (!window || vsync == applied)
+        return;
+    applied = vsync;
+    if (!vsync) {
+        if (SDL_WindowSupportsGPUPresentMode(gpu_device(), window, SDL_GPU_PRESENTMODE_IMMEDIATE))
+            mode = SDL_GPU_PRESENTMODE_IMMEDIATE;
+        else if (SDL_WindowSupportsGPUPresentMode(gpu_device(), window, SDL_GPU_PRESENTMODE_MAILBOX))
+            mode = SDL_GPU_PRESENTMODE_MAILBOX;
+        else
+            fprintf(stderr, "[WINDOW] VSync stays on: the system shows pictures only with it\n");
+    }
+    if (!SDL_SetGPUSwapchainParameters(gpu_device(), window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, mode))
+        fprintf(stderr, "[WINDOW] %s\n", SDL_GetError());
+}
+
 /* Hands changed settings to the renderer, and the size of the window. */
 static void use_settings(void)
 {
@@ -175,8 +197,10 @@ static void use_settings(void)
     }
     if (settings_revision() == revision && width == last_width && height == last_height)
         return;
-    if (window && settings_revision() != revision)
+    if (window && settings_revision() != revision) {
         use_display((DisplayKind)setting(SETTING_FULLSCREEN));
+        use_vsync();
+    }
     revision = settings_revision();
     last_width = width;
     last_height = height;

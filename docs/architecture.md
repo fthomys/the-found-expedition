@@ -126,7 +126,7 @@ hook that is gone.
 | `imports.c` | the kernel functions we answer instead of the toolkit |
 | `files.c` | lets other programs read a file the game opened for itself alone |
 | `d3d.c` | tells the GPU where to report its progress |
-| `window.c` | the window and its keyboard (F3 the frame rate, F10 the picture of 2004, F11 the full screen); shows the renderer's pictures |
+| `window.c` | the window and its keyboard (F3 the frame rate, F10 the picture of 2004, F11 the full screen); shows the renderer's pictures, with VSync or, when `vsync` is off, without waiting where the system can |
 | `startup.c` | the quick start, past the legal notice, the logos and the film before the title |
 | `game_text.c` | lines written by the game's own font code, in the light colour of its title screen, for the two below |
 | `credit.c` | the project's name and the build line under the title and the main menu |

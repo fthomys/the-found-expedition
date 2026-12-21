@@ -807,6 +807,7 @@ static void picture_options(void)
 
     list(T_DISPLAY, T_DISPLAY_HINT, SETTING_FULLSCREEN, displays, SDL_arraysize(displays),
          tr(display_names[setting(SETTING_FULLSCREEN)]));
+    list(T_VSYNC, T_VSYNC_HINT, SETTING_VSYNC, switched, 2, tr(setting(SETTING_VSYNC) ? T_ON : T_OFF));
     ui_disabled(setting(SETTING_FULLSCREEN));
     window_option();
     ui_disabled(false);

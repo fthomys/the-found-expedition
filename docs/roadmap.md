@@ -123,7 +123,7 @@ Right after it:
 - [ ] The display with everything it can show (items, amounts, bosses) on a wide
       screen; seen so far: the health and the canteen
 - [ ] 60 Hz on the European versions as in 2004; with the screen's rate they run at 60
-- [x] The frame rate of the screen, 240 at most
+- [x] The frame rate of the screen, 240 at most, and VSync that can be switched off
 - [ ] Havok's objects, films and scenes checked above 60 frames a second; so far
       Harry's running and jumping and the game's clock ([game-notes.md](game-notes.md#frame-time))
 - [x] A folder for texture packs, and the game's textures written out by name to make

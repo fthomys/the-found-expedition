@@ -96,6 +96,8 @@ static const Choice choices[] = {
     { PAGE_OF_PICTURE, PREFIX "fullscreen", SETTING_FULLSCREEN, { "Display", "Anzeige" }, 3,
       { DISPLAY_WINDOW, DISPLAY_BORDERLESS, DISPLAY_FULLSCREEN },
       { { "Window", "Borderless", "Full Screen" }, { "Fenster", "Randlos", "Vollbild" } } },
+    { PAGE_OF_PICTURE, PREFIX "vsync", SETTING_VSYNC, { "VSync", "VSync" }, 2, { 0, 1 },
+      { { "Off", "On" }, { "Aus", "An" } } },
     { PAGE_OF_EFFECTS, PREFIX "sharpen", SETTING_SHARPEN, { "Sharpening", "Sch\xE4rfe" }, 3, { 0, 1, 2 },
       { { "Off", "Light", "Strong" }, { "Aus", "Leicht", "Stark" } } },
     { PAGE_OF_EFFECTS, PREFIX "bloom", SETTING_BLOOM, { "Bloom", "Bloom" }, 3, { 0, 1, 2 },
