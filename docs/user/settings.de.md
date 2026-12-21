@@ -16,7 +16,7 @@ Drei Tasten wirken beim Spielen:
 |---|---|
 | F10 | schaltet zwischen dem Bild von 2004 und deinem um |
 | F11 oder Alt+Enter | schaltet zwischen Fenster und Vollbild um |
-| F3 | zeigt oben links die Bildrate |
+| F3 | zeigt oben links die Bildrate, unter Windows auch, wie viel Speicher der Grafikkarte das Spiel belegt |
 
 ## Bildstufen
 

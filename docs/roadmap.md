@@ -165,7 +165,8 @@ Right after it:
 - [x] A quick start, straight to the title screen: no legal notice, no logos, no
       film before the title. The way of 2004 is a choice on the page "System"
 - [x] The frame rate and the renderer's work at the top left in the game's font,
-      from the title screen on, switched on the page "Display" and with F3
+      from the title screen on, switched on the page "Display" and with F3; on Windows
+      with the memory it has on the graphics card
 - [x] Button pictures that match the controller in use: LB, RB, LT and RT made from
       the disc's pictures, the PlayStation 2's for a PlayStation controller, A and B
       changed round for a Nintendo one, and a choice on the page "Controls". Seen by

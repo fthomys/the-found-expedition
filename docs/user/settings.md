@@ -15,7 +15,7 @@ Three keys work while you play:
 |---|---|
 | F10 | switches between the picture of 2004 and yours |
 | F11 or Alt+Enter | switches between the window and full screen |
-| F3 | shows the frame rate at the top left |
+| F3 | shows the frame rate at the top left, and on Windows how much of the graphics card's memory the game uses |
 
 ## Picture stages
 

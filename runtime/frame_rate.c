@@ -10,6 +10,7 @@
 #include "frame_pace.h"
 #include "gpu/gpu.h"
 #include "gpu/timing.h"
+#include "gpu/video_memory.h"
 #include "gpu/wide.h"
 #include "recomp_types.h"
 #include "settings.h"
@@ -47,7 +48,8 @@ static void write_details(void)
 {
     const int original = setting(SETTING_ORIGINAL_PICTURE);
     const char *api = gpu_device() ? version_renderer_name(SDL_GetGPUDeviceDriver(gpu_device())) : NULL;
-    char line[LONGEST], samples[8], anisotropy[8], screen[24] = "";
+    const uint64_t memory = video_memory_used();
+    char line[LONGEST], samples[8], anisotropy[8], screen[24] = "", card[24] = "";
     TimingSecond renderer;
     WindowNumbers window;
 
@@ -55,15 +57,17 @@ static void write_details(void)
     timing_last_second(&renderer);
     if (window.refresh > 0)
         snprintf(screen, sizeof screen, "  screen %.0f Hz", (double)window.refresh);
+    if (memory)
+        snprintf(card, sizeof card, "  VRAM %u MB", (unsigned)(memory >> 20));
     snprintf(line, sizeof line, "%s  %dx%d  AA %s  AF %s  game %d Hz%s", api ? api : "no GPU", window.width,
              window.height, times(original ? 1 : setting(SETTING_ANTI_ALIASING), samples, sizeof samples),
              times(original ? 1 : setting(SETTING_ANISOTROPY), anisotropy, sizeof anisotropy), frame_pace_rate(),
              screen);
     game_text_set(rate.text[1], LONGEST - 1, line);
-    snprintf(line, sizeof line, "%u draws  renderer %.1f ms  waiting %.1f ms",
+    snprintf(line, sizeof line, "%u draws  renderer %.1f ms  waiting %.1f ms%s",
              renderer.frames ? renderer.count[TIME_DRAWING] / renderer.frames : 0,
              per_frame(renderer.spent[TIME_DRAWING], renderer.frames),
-             per_frame(renderer.spent[TIME_WAITING], renderer.frames));
+             per_frame(renderer.spent[TIME_WAITING], renderer.frames), card);
     game_text_set(rate.text[2], LONGEST - 1, line);
     snprintf(line, sizeof line, "new this second: %u shaders  %u pipelines  %u textures",
              renderer.count[TIME_SHADERS], renderer.count[TIME_PIPELINES], renderer.count[TIME_TEXTURES]);

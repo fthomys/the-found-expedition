@@ -95,6 +95,7 @@ set(RUNTIME_SOURCES
     runtime/gpu/timing.c
     runtime/gpu/vertex_shader.c
     runtime/gpu/vertices.c
+    runtime/gpu/video_memory.c
     runtime/gpu/wide.c
     runtime/launcher/launcher.c
     runtime/launcher/ui.c

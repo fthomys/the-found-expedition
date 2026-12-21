@@ -130,7 +130,7 @@ hook that is gone.
 | `startup.c` | the quick start, past the legal notice, the logos and the film before the title |
 | `game_text.c` | lines written by the game's own font code, in the light colour of its title screen, for the two below |
 | `credit.c` | the project's name and the build line under the title and the main menu |
-| `frame_rate.c` | lines at the top left while `show-frame-rate` is on: the frames a second with the mean and the longest frame time, the picture (interface, size, smooth edges, sharp textures, the game's and the screen's rate), and the renderer's draws, time, waiting and new shaders, pipelines and textures of the last second; only in frames that go to the screen ([game-notes.md](game-notes.md#drawing-a-frame)) |
+| `frame_rate.c` | lines at the top left while `show-frame-rate` is on: the frames a second with the mean and the longest frame time, the picture (interface, size, smooth edges, sharp textures, the game's and the screen's rate), and the renderer's draws, time, waiting, memory on the card and new shaders, pipelines and textures of the last second; only in frames that go to the screen ([game-notes.md](game-notes.md#drawing-a-frame)) |
 | `menu.c` | "Found Expedition" first on the game's options page, whose two choices move down to make room: the pages Picture (with Display, Graphics and Effects below it), Sound, Controls, Gameplay, Cheats and System in the notebook, which change our settings, in parts of five rows and a row "More" where a page has more than six; "Exit Game"; the menus' ink, solid unless the picture is "Original" |
 | `fixes.c` | fixes to how the game plays ([below](#fixes)) |
 | `tweaks.c` | notes each of the developers' values when the game registers it, and scales running, jumping, falling damage and the camera's distance as the settings say ([game-notes.md](game-notes.md#tuning-values)) |
@@ -239,6 +239,7 @@ executor's thread:
 | `vertices.c` | the game's vertex formats and primitives as one stream and a list |
 | `textures.c` | swizzled, palette, compressed and 3D textures; uploads them again when a hash says the game changed them |
 | `effects.c` | sharpening, bloom and stronger colours on the world, before the display is drawn over it ([below](#effects-on-the-picture)) |
+| `video_memory.c` | what the program has on the graphics card, from DXGI on Windows, whichever interface it draws with; elsewhere not known |
 | `texture_packs.c` | the textures by name: writes them out, draws a pack's picture or another texture of the disc in their place ([below](#texture-packs)) |
 | `surfaces.c` | what the game draws into; lives on the card and can be larger than the game's picture |
 | `pipelines.c` | blending, depth, stencil and culling as pipelines |
