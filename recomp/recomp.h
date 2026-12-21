@@ -49,62 +49,6 @@ const char *json_text(const Json *object, const char *name);
 /* A number, or a text such as "0x00011000". */
 uint32_t json_number(const Json *object, const char *name);
 
-/* Frees what json_read made. */
-void json_free(Json *json);
-
-/* system.c ---------------------------------------------------------------- */
-
-char *text_copy(const char *text);
-char *text_format(const char *format, ...);
-char *path_join(const char *folder, const char *name);
-bool is_folder(const char *path);
-bool is_file(const char *path);
-int64_t file_length(const char *path);
-bool make_folders(const char *path);
-/* Sorted and ended by NULL; NULL when there is no such folder. */
-char **folder_names(const char *path, size_t *count);
-void free_names(char **names);
-bool remove_tree(const char *path);
-bool rename_path(const char *from, const char *to);
-uint64_t free_space(const char *path);
-bool seek_to(FILE *file, uint64_t at);
-/* With slashes on every system. */
-const char *program_path(void);
-/* The folder with config/, runtime/ and the patched toolkit. */
-const char *recomp_root(void);
-
-/* disc.c ------------------------------------------------------------------ */
-
-typedef struct {
-    FILE *file;
-    uint64_t base;              /* of the game partition */
-    uint32_t root_sector, root_size;
-} Disc;
-
-typedef struct {
-    char *path;                 /* with slashes, from the top of the disc */
-    uint32_t sector, size;
-    bool folder;
-} DiscFile;
-
-typedef enum { DISC_OK, DISC_NO_FILE, DISC_NOT_A_DISC } DiscError;
-typedef void (*DiscProgress)(uint64_t bytes, void *data);
-
-/* Why the last call failed, for the launcher's page. */
-extern char disc_problem[1024];
-bool disc_readable(const char *path);
-Disc *disc_open(const char *path, DiscError *error);
-void disc_close(Disc *disc);
-/* In the top folder, whatever the case of its letters. */
-bool disc_find(Disc *disc, const char *name, DiscFile *found);
-DiscFile *disc_files(Disc *disc, size_t *count);
-uint8_t *disc_read(Disc *disc, const DiscFile *file);
-bool disc_extract(Disc *disc, const DiscFile *file, const char *target, DiscProgress progress, void *data);
-bool disc_unpack(Disc *disc, const char *folder, DiscProgress progress, void *data);
-/* The name of the version in config/ that has this default.xbe, NULL if none has. */
-const char *disc_version(Disc *disc);
-int disc_main(int argc, char **argv);
-
 /* image.c ----------------------------------------------------------------- */
 
 typedef struct {

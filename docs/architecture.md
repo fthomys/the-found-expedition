@@ -41,13 +41,12 @@ side:
 
 `recomp/` is a program of its own with Capstone built in. It reads and writes the
 files of the toolkit's stages it replaces and has to write the same to the last byte,
-which `tools/compare_stages.py` checks. Where it is not built the toolkit does the
-work, and also where `recomp disasm` or `recomp lift` end with an error. It is fast because it decodes every instruction once and
+which `tools/compare_stages.py` checks. Where it is not built, or ends with an error,
+the toolkit does the work. It is fast because it decodes every instruction once and
 keeps it by its address.
 
 | Command | Files | What they do |
 |---|---|---|
-| `recomp disc` | `disc.c`, `system.c` | recognises the version in a disc image by the sha256 of its `default.xbe` and unpacks the image, as the toolkit's `xiso` does |
 | `recomp disasm` | `decode.c`, `functions.c`, `disasm.c` | the instructions, the passes of the toolkit's `functions.py` in the same order, the files |
 | `recomp lift` | `code.c`, `lift.c`, `translate.c` | the operands, each instruction as lines of C, then whole functions: blocks, flags from block to block and from caller to callee, the files |
 
