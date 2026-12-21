@@ -23,7 +23,6 @@
 
 /* Names our application at Discord; public, it is in every message. */
 #define APPLICATION "1584218423049715714"
-#define SERVER "https://discord.gg/8hA4rgVzBG"
 #define ABOUT "Static recompilation of Pitfall: The Lost Expedition (Xbox, 2004)"
 
 enum { HANDSHAKE, FRAME, CLOSE, PING, PONG };
@@ -322,10 +321,8 @@ static bool send_activity(Pipe pipe, const char *details, const char *state)
                  "{\"cmd\":\"SET_ACTIVITY\",\"nonce\":\"%u\",\"args\":{\"pid\":%lu,\"activity\":{"
                  "\"timestamps\":{\"start\":%lld}%s,"
                  "\"assets\":{\"large_image\":\"notebook\",\"large_text\":\"" ABOUT "\","
-                 "\"small_image\":\"compass\",\"small_text\":\"%s\"},"
-                 "\"buttons\":[{\"label\":\"%s\",\"url\":\"" SERVER "\"}]}}}",
-                 ++number, process_id(), (long long)started, lines, picture,
-                 disc->german ? "Zum Discord-Server" : "Join the Discord server");
+                 "\"small_image\":\"compass\",\"small_text\":\"%s\"}}}}",
+                 ++number, process_id(), (long long)started, lines, picture);
     return send_message(pipe, FRAME, json);
 }
 

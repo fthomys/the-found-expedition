@@ -29,7 +29,7 @@ Added by the owner the same day: the CI has to be as complete as the one of the 
 Decided on 2026-12-20, how the packages look and Discord:
 
 - The Windows installer and the Mac disk image look like the launcher's notebook, all drawn by us. Installer: the red way on the map grows with the installation, a stamp ("Genehmigt", "Approved") at the end. Disk image: the app is dragged along the way onto the cross, where the Applications folder is, and a note says how to open an unsigned app.
-- Discord shows the game as "The Found Expedition": first line the level, second line the percent done, the time, the launcher's notebook as the large picture with "Static recompilation of Pitfall: The Lost Expedition (Xbox, 2004)", the compass as the small one with the version of the disc and the system, and a button to the server. The owner saw a preview of exactly this and wants it so. The application's ID is 1584218423049715714, which is public.
+- Discord shows the game as "The Found Expedition": first line the level, second line the percent done, the time, the launcher's notebook as the large picture with "Static recompilation of Pitfall: The Lost Expedition (Xbox, 2004)", and the compass as the small one with the version of the disc and the system. No button to the server: the owner had it taken out again on 2026-12-21. The application's ID is 1584218423049715714, which is public.
 
 Decided on 2026-12-20, updates: the launcher looks for them itself, with channels to choose from in the settings (stable, nightly, off). Without a choice it stays on the channel the package came from. At the bottom of its first page is a link to GitHub.
 

@@ -29,7 +29,7 @@ upscaler runs there and sends nothing.
 
 If the Discord app runs on your computer, the game tells it what your profile
 shows: the name of the game, the level, how much is done, since when you play,
-the version of your disc, your system, and a link to our server. It hands this to
+the version of your disc and your system. It hands this to
 the app on the same computer and to nobody else; what Discord does with it is up
 to Discord and your settings there. "Discord Presence" in the launcher's settings
 turns it off. Without the app nothing happens.
