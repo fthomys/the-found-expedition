@@ -566,6 +566,8 @@ static void draw_left_page(float done)
     ui_text(FONT_TITLE, LEFT_X, PAGE_TOP - 14, INK, "The Found");
     ui_text(FONT_TITLE, LEFT_X, PAGE_TOP + 40, INK, "Expedition");
     ui_line(LEFT_X, PAGE_TOP + 104, LEFT_X + 238, PAGE_TOP + 101, 2.4f, INK);
+    ui_text(FONT_SMALL, LEFT_X, PAGE_TOP + 116, INK_PENCIL, tr(T_RECOMPILATION));
+    ui_text(FONT_SMALL, LEFT_X, PAGE_TOP + 136, INK_PENCIL, "Pitfall: The Lost Expedition (Xbox)");
     draw_map(done);
     version_short_line(build, sizeof build);
     ui_text(FONT_SMALL, LEFT_X, PAGE_BOTTOM - 8, INK_PENCIL, build);

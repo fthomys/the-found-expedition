@@ -5,6 +5,7 @@
 #define LAUNCHER_TEXTS(X) \
     X(T_LANGUAGE, "Language: English", "Sprache: Deutsch") \
     X(T_WELCOME, "Before we set off", "Bevor es losgeht") \
+    X(T_RECOMPILATION, "Static recompilation of", "Statische Rekompilierung von") \
     X(T_WELCOME_TEXT, \
       "The Found Expedition plays Pitfall: The Lost Expedition from your own Xbox disc. " \
       "Choose the image of your disc, an .iso file. The German, the European and the US version work.", \

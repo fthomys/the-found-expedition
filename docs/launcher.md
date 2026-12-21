@@ -52,7 +52,8 @@ fonts that are built in. Nothing comes from the game.
 | Preparing | the step, the time left, Cancel |
 | Error | what went wrong in plain words, the exact reason, and the log |
 
-The map on the left page shows the way to the treasure. Its red part is the
+Under the title the left page says what the program is, a static recompilation of
+Pitfall: The Lost Expedition for the Xbox. The map below it shows the way to the treasure. Its red part is the
 progress while a disc is prepared, and how far the newest saved game is on the
 pages about them.
 
