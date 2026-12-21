@@ -136,6 +136,9 @@ Right after it:
       ([game-notes.md](game-notes.md#the-windows-version))
 - [x] One of several texture packs, all or none: F9 while playing with its name at the top,
       the notebook and the launcher. Seen in `a05` on the German disc
+- [x] A remaster from the player's own disc in the launcher, with a choice of models that are
+      downloaded, a test of the graphics card and the model before it, and going on after
+      Cancel ([launcher.md](launcher.md#the-remaster)). Tried on Windows with an RTX 4080 only
 - [ ] Sharp shadows: the shadow texture, 64x64, drawn larger than the rest
 - [x] Full detail in the distance, "Distant Detail" on the page "Graphics"; "Good"
       takes "More", "Best" "Most". Measured in `a05` on the US disc as more draws

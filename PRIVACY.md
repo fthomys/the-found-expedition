@@ -1,6 +1,6 @@
 # Privacy
 
-The Found Expedition collects nothing. The only thing it does online is look
+The Found Expedition collects nothing. By itself it goes online only to look
 for a newer version of itself, and that can be turned off. Building it downloads four libraries from GitHub the
 first time: SDL3, glslang, SPIRV-Cross and Capstone.
 
@@ -17,6 +17,13 @@ as with every visit to a web page, and the name of the program. Nothing about yo
 your computer or your discs is sent. A new version is downloaded only when you
 choose it. "Updates: Off" in the launcher's settings stops the question. A program
 you built yourself never asks.
+
+## Remaster
+
+"Remaster the textures" in the launcher downloads a program and a model from GitHub and
+Hugging Face with the same `curl`, once, when you press "Download and test". They see your
+internet address and the name of this program. Your textures stay on your computer: the
+upscaler runs there and sends nothing.
 
 ## Discord
 

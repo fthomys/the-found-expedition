@@ -12,9 +12,14 @@ owners' copyright. Keep it on your computer and never share it: `orig/`,
 `gen/` with the game libraries in it (`game.dll`, `game.so`,
 `game.dylib`), the textures the program writes to `Textures of the game/`
 and any pack made from them, and the pictures and logs of test runs in
-`build/`. The project ships no texture pack. The
-program itself holds nothing of the game. The project's license,
+`build/`. The project ships no texture pack. One that the
+launcher's remaster makes from your disc is as much the game's as the textures it
+is made from. The program itself holds nothing of the game. The project's license,
 GPL-3.0-or-later, covers only its own code.
+
+The remaster's upscaler and its models are not part of the program either. The player
+downloads them from where their authors offer them, under the authors' licenses
+([CREDITS.md](CREDITS.md)). The models are not for commercial use.
 
 Circumventing copy protection is not part of this project. It has no tool
 to read a disc and takes no request for one.

@@ -27,6 +27,7 @@ The disc image is not needed any more afterwards.
 | Settings of launcher and game | `settings.ini` |
 | What the graphics card has to prepare, remembered from earlier starts; can be deleted at any time | `shaders.bin` |
 | Log | [`the-found-expedition.log`](#the-log) |
+| The upscaler and its models, downloaded for the [remaster](#the-remaster); can be deleted at any time | `Upscaler/` |
 | The prepared discs | `orig/` and `gen/`, unless `--home DIR` names another place |
 
 `--user-dir DIR` names another user folder.
@@ -44,7 +45,9 @@ fonts that are built in. Nothing comes from the game.
 | Welcome | what is needed, and choosing the disc image. Shown while no disc is ready |
 | Discs | the prepared discs with their language and a cross at the chosen one: the one played last, else one in the launcher's language. Adding another, Play, the tools, the settings, the saved games, Discord. At the bottom of the left page, here and on Welcome, the way to GitHub. A newer version is a note taped in beside the entries under Play, and on Welcome under the title; the whole note installs it |
 | New version | how much of it has arrived, Cancel |
-| Tools | what is not a setting: preparing the chosen disc again, adding a disc, opening the user folder and the texture packs, writing out every texture of the chosen disc with how far it is under it, opening the game's textures written out and the log, and in a package looking for a new version; one on offer is a line under it that installs it |
+| Tools | what is not a setting: preparing the chosen disc again, adding a disc, the textures, opening the user folder and the log, and in a package looking for a new version; one on offer is a line under it that installs it |
+| Textures | the [remaster](#the-remaster), writing out every texture of the chosen disc with how far it is under it, opening the folders of the game's textures and of the texture packs |
+| Remaster the textures | the model, the download, the test, the work and what went wrong, each in place of the one before |
 | Saved games | the four places with level, percent, playing time and date; importing one, the backups, the folder |
 | Which one | the saved games in a chosen file, or the backups. After that the places are shown to choose from, and what is there goes to the backups |
 | Settings | leads to the four pages below. There the left page explains the row that is pointed at |
@@ -123,6 +126,8 @@ as `the-found-expedition-previous.log`. Every line has the time, its level and w
 | `prepare` | which translator and compiler, the free space, each step and how long it took, the whole text of an error |
 | `game` | what the game prints |
 | `update` | what GitHub offers, and how an update went |
+| `remaster` | what is downloaded, the graphics card, how the test went and how fast, how many textures were made, what went wrong |
+| `upscaler` | what Real-ESRGAN's program prints |
 
 "Log level" on the page System, here and in the notebook, says what is kept. A change counts
 at once, also while the game runs:
@@ -176,6 +181,38 @@ Discs are translated again only when that is needed ([above](#preparing-a-disc))
 `tools/update_test.py` goes the whole way with a stand-in for GitHub that
 `FE_UPDATE_URL` names. The CI runs it with the packages of every system before
 they are published.
+
+## The remaster
+
+"Remaster the textures" makes a texture pack from the chosen disc, four times as large, with
+an upscaler on the graphics card. Nothing of it comes with the program; the player downloads
+it here:
+
+| What | From | License |
+|---|---|---|
+| Real-ESRGAN's program `realesrgan-ncnn-vulkan` | its release v0.2.5.0 on GitHub, for Windows, Linux on x86-64 and macOS | MIT |
+| UltraSharp by Kim2091 | the author's page on Hugging Face | CC BY-NC-SA 4.0 |
+| HDCube 3 by Venomalia | the author's repository on GitHub | CC BY-NC-SA 4.0 |
+| Remacri by FoolhardyVEVO | Upscayl's repository on GitHub | CC BY-NC-SA 4.0 |
+
+Each address names one fixed version, and each file is checked against a sha256 in
+`runtime/launcher/remaster.c`. HDCube 3 exists only for PyTorch: `checkpoint.c` copies its
+numbers into the form the program reads, and does not look at the instructions in that file.
+
+| Step | What |
+|---|---|
+| Test | six pictures of our own go through the card. It has to answer within three minutes, and its pictures made small again must look like what went in, which a driver that computes wrong does not manage. The speed gives the time the work will take |
+| Before the upscaler (`upscale.c`) | a texture gets a margin, from its other side when its edges fit each other, else mirrored, so that no seam comes in; colour grows under what is transparent, or its black would come in as a dark edge |
+| After it | the margin goes, and the transparency comes back, made larger apart from the colours. Cut out stays cut out |
+| Without the upscaler | lightmaps, which have no detail to find, and textures of 16 pixels and less, in which it only invents; both are made larger smoothly |
+| Left out | fonts and the legal notices, whose writing it makes unreadable |
+
+The pack is `Texture packs/Remaster <model>`. A texture goes there when it is done, so after
+Cancel the next time goes on from there, and at the end the pack is switched on. An upscaler
+that ends early is started again for what is left, as long as that brings something.
+
+`tools/remaster_test.py` goes through all of it without showing a window: every model, no net,
+a wrong file and going on after Cancel. `FE_UPSCALER_URL` names a stand-in for the net.
 
 ## Testing it
 

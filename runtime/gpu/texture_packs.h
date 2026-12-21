@@ -49,6 +49,16 @@ int texture_add(const char *name, uint32_t width, uint32_t height, const uint32_
  * from. Free it. NULL when there is none. */
 uint32_t *texture_disc_pixels(int number, uint32_t *width, uint32_t *height);
 
+/* Each texture of the disc in `game_folder` once, with the name its file has in a pack, as
+ * 0xAARRGGBB with the rows from the top. `take` may change the pixels, and 0 from it ends
+ * the walk. `done` and `total` count the entries for another thread to show. How many it
+ * was given, -1 when the disc cannot be read. */
+typedef int (*TextureTake)(void *data, const char *file, uint32_t width, uint32_t height, uint32_t *pixels);
+int texture_packs_each(const char *game_folder, TextureTake take, void *data, SDL_AtomicInt *done,
+                       SDL_AtomicInt *total);
+/* Whole or not at all, also when the program ends meanwhile. */
+int texture_save_png(SDL_Surface *surface, const char *path);
+
 /* Every texture of the disc in `game_folder` as a PNG file where texture_write_out()
  * puts them, without the game; files that are there stay. `done` and `total` count
  * the entries for another thread to show. The number written, -1 when the disc

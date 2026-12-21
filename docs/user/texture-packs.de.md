@@ -40,9 +40,31 @@ zählt das nach dem Namen erste Paket, wenn mehrere dieselbe Textur ändern. Das
 Beim Umschalten auf ein Paket werden seine Bilder neu gelesen, ein geändertes Bild siehst
 du also ohne Neustart. Ein neuer Paketordner steht erst nach einem Neustart in der Liste.
 
-## Ein Paket machen
+## Eins vom Launcher machen lassen
 
-1. Wähle im Launcher unter Werkzeuge "Alle Texturen speichern": Jede Textur der Disc
+"Texturen remastern" im Launcher, unter Werkzeuge und dann Texturen, macht ein Paket mit
+allen Texturen deiner Disc in vierfacher Größe. Das übernimmt eine KI auf deiner Grafikkarte.
+
+1. Wähle ein Modell. Mit mehreren Paketen zeigt F9 beim Spielen den Unterschied.
+
+   | Modell | Wie es ist |
+   |---|---|
+   | UltraSharp | scharf und klar, erfindet wenig |
+   | HDCube 3 | für Texturen von GameCube-Spielen gemacht, nimmt das Muster der Kompression heraus |
+   | Remacri | am schärfsten, erfindet am meisten |
+
+2. "Herunterladen und testen" holt das Modell und das Programm Real-ESRGAN, 76 bis 108 MB,
+   und probiert beide auf deiner Grafikkarte aus. Danach steht da, ob sie funktionieren und
+   wie lange es dauern wird.
+3. "Starten". Du kannst jederzeit abbrechen, beim nächsten Mal geht es dort weiter.
+
+Du brauchst eine Grafikkarte mit Vulkan und 2 GB freien Platz. Auf einer RTX 4080 dauert ein
+Paket etwa fünf Minuten, auf kleinen Karten kann es eine Stunde und mehr sein. Die Autoren der
+Modelle erlauben jede Nutzung, die nicht kommerziell ist (CC BY-NC-SA 4.0).
+
+## Selbst ein Paket machen
+
+1. Wähle im Launcher unter Werkzeuge und dann Texturen "Alle Texturen speichern": Jede Textur der Disc
    landet im Ordner `Textures of the game`, so benannt, wie das Paket sie braucht, und
    mit dem oberen Rand des Bildes oben. Dateien, die schon da sind, bleiben. Oder schalte
    auf der Seite "System" "Texturen speichern" ein und spiele die Orte durch, die du

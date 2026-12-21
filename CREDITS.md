@@ -22,6 +22,18 @@ OpenSSL (Apache-2.0) is linked on Linux and macOS and built into the packages th
 The Linux AppImage carries the AppImage runtime (MIT); the Windows installer is made
 with Inno Setup.
 
+## What the launcher downloads for the remaster
+
+Nothing of this is in the program. Players who use "Remaster the textures" get it from these
+places:
+
+| What | License |
+|---|---|
+| [Real-ESRGAN-ncnn-vulkan](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan) by Xintao Wang and contributors, with [ncnn](https://github.com/Tencent/ncnn) by Tencent: runs the models | MIT, ncnn BSD 3-clause |
+| [UltraSharp](https://huggingface.co/Kim2091/UltraSharp) by Kim2091 | CC BY-NC-SA 4.0 |
+| [HDCube 3](https://github.com/Venomalia/HDcube) by Venomalia, made for GameCube and Wii textures | CC BY-NC-SA 4.0 |
+| [Remacri](https://openmodeldb.info/models/4x-Remacri) by FoolhardyVEVO, in the form [Upscayl](https://github.com/upscayl/upscayl) made of it | CC BY-NC-SA 4.0 |
+
 ## Our own
 
 Everything outside `xboxrecomp/` and `third_party/` is licensed GPL-3.0-or-later

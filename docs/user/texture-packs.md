@@ -39,9 +39,30 @@ and off. The name of the pack shows at the top. The same choice is in the notebo
 Switching to a pack reads its pictures again, so you see a changed picture without a
 restart. A new pack folder shows in the list after one.
 
-## Making a pack
+## Letting the launcher make one
 
-1. In the launcher, choose "Save all textures" under Tools: every texture of the disc
+"Remaster the textures" in the launcher, under Tools and then Textures, makes a pack with
+every texture of your disc four times as large. An AI does it on your graphics card.
+
+1. Choose a model. With several packs, F9 shows the difference while you play.
+
+   | Model | What it is like |
+   |---|---|
+   | UltraSharp | sharp and clear, invents little |
+   | HDCube 3 | made for the textures of GameCube games, takes the pattern of the compression out |
+   | Remacri | the sharpest, invents the most |
+
+2. "Download and test" fetches the model and the program Real-ESRGAN, 76 to 108 MB, and tries
+   both on your graphics card. It then says whether they work and how long it will take.
+3. "Start". You can cancel at any time; the next time goes on from there.
+
+You need a graphics card with Vulkan and 2 GB of free space. On an RTX 4080 a pack takes about
+five minutes, on small cards it can take an hour and more. The authors of the models allow
+their use for anything that is not commercial (CC BY-NC-SA 4.0).
+
+## Making a pack yourself
+
+1. In the launcher, choose "Save all textures" under Tools and then Textures: every texture of the disc
    lands in the folder `Textures of the game`, named as the pack needs it and with the
    top of the picture at the top. Files that are there already stay. Or turn on "Save
    textures" on the page "System" and play through the places you want to change:

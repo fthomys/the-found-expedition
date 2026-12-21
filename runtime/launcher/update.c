@@ -13,8 +13,8 @@
 
 #include "../log.h"
 #include "../settings.h"
-#include "../sha256.h"
 #include "../version.h"
+#include "system_tools.h"
 
 /* The notes of each release end with "<!-- build sha=abc1234 time=1766248061 version=v0.1.0 -->",
  * which the CI writes. Newer is what was committed later than this program's own commit. */
@@ -189,81 +189,30 @@ bool update_possible(void)
 
 /* Programs of the system --------------------------------------------------- */
 
-static SDL_Process *launch(const char *const *arguments, bool alone)
-{
-    const SDL_PropertiesID properties = SDL_CreateProperties();
-    SDL_Process *process;
-
-    SDL_SetPointerProperty(properties, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, (void *)arguments);
-#ifdef _WIN32
-    /* Without a console window. */
-    alone = true;
-#endif
-    /* Elsewhere nobody can wait for one that runs alone. */
-    SDL_SetBooleanProperty(properties, SDL_PROP_PROCESS_CREATE_BACKGROUND_BOOLEAN, alone);
-    process = SDL_CreateProcessWithProperties(properties);
-    SDL_DestroyProperties(properties);
-    return process;
-}
-
+/* Until it ends or the update is cancelled. */
 static bool run(const char *const *arguments)
 {
-    SDL_Process *process = launch(arguments, false);
-
-    if (!process)
-        return false;
-    while (!SDL_WaitProcess(process, false, NULL)) {
-        if (SDL_GetAtomicInt(&cancelled))
-            SDL_KillProcess(process, true);
-        SDL_Delay(30);
-    }
-    SDL_DestroyProcess(process);
-    return !SDL_GetAtomicInt(&cancelled);
+    return tool_run(arguments, &cancelled);
 }
 
 #ifndef __APPLE__
 static bool start_alone(const char *const *arguments)
 {
-    SDL_Process *process = launch(arguments, true);
+    SDL_Process *process = tool_launch(arguments, true);
 
     SDL_DestroyProcess(process);
     return process != NULL;
 }
 #endif
 
-/* Every system has curl, so the program needs no encryption of its own. It tells what went
- * wrong in a file, because on Windows one in the background has no exit code. */
 static bool fetch(const char *from, const char *to, const char *accept)
 {
-    const char *curl = "curl";
-    char header[96], said[1500], *text;
-    SDL_PathInfo info;
-#ifdef _WIN32
-    char path[300];
+    char why[400] = "";
+    const Fetched result = tool_fetch(from, to, accept, &cancelled, why, sizeof why);
 
-    SDL_snprintf(path, sizeof path, "%s\\System32\\curl.exe", SDL_getenv("SystemRoot") ? SDL_getenv("SystemRoot") : "");
-    if (exists(path))
-        curl = path;
-#endif
-    SDL_snprintf(header, sizeof header, "Accept: %s", accept);
-    SDL_snprintf(said, sizeof said, "%s.txt", to);
-    SDL_RemovePath(to);
-    if (!run((const char *const[]){ curl, "-fsSL", "--connect-timeout", "15", "--speed-time", "30", "--speed-limit", "1",
-                                    "-A", PROGRAM, "-H", header, "-o", to, "--stderr", said, from, NULL })) {
-        fail("The download did not start", SDL_GetError());
-        return false;
-    }
-    text = exists(said) ? SDL_LoadFile(said, NULL) : NULL;
-    SDL_RemovePath(said);
-    if (text)
-        text[strcspn(text, "\r\n")] = 0;
-    if ((text && *text) || !SDL_GetPathInfo(to, &info) || !info.size) {
-        fail("GitHub cannot be reached", text);
-        SDL_free(text);
-        return false;
-    }
-    SDL_free(text);
-    return true;
+    if (result != FETCHED)
+        fail(result == FETCH_FAILED ? "GitHub cannot be reached" : "The download did not start", why);
+    return result == FETCHED;
 }
 
 /* GitHub's answer, read where it stands ------------------------------------ */
@@ -410,27 +359,6 @@ static int SDLCALL look(void *unused)
 
 /* Putting it in place ------------------------------------------------------ */
 
-static void remove_tree(const char *path);
-
-static SDL_EnumerationResult SDLCALL remove_one(void *unused, const char *in, const char *name)
-{
-    char path[1600];
-
-    (void)unused;
-    SDL_snprintf(path, sizeof path, "%s%s", in, name);
-    remove_tree(path);
-    return SDL_ENUM_CONTINUE;
-}
-
-/* A link goes first as the link it is, so nothing behind it is touched. */
-static void remove_tree(const char *path)
-{
-    if (SDL_RemovePath(path))
-        return;
-    SDL_EnumerateDirectory(path, remove_one, NULL);
-    SDL_RemovePath(path);
-}
-
 void update_tidy(const char *user_dir)
 {
     SDL_snprintf(folder, sizeof folder, "%s/update/", user_dir);
@@ -555,18 +483,10 @@ static bool install(void)
 
 static int SDLCALL load_and_install(void *unused)
 {
-    char found[65] = "";
-    size_t length = 0;
-    void *data;
-
     (void)unused;
     if (!fetch(address, file, "application/octet-stream"))
         return 0;
-    data = SDL_LoadFile(file, &length);
-    if (data)
-        sha256_hex(data, length, found);
-    SDL_free(data);
-    if (strcmp(found, checksum)) {
+    if (!file_has_sha256(file, checksum)) {
         SDL_RemovePath(file);
         fail("The download is damaged", NULL);
         return 0;

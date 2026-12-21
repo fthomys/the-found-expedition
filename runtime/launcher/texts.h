@@ -192,13 +192,72 @@
     X(T_MISSING, "Missing: %s", "Es fehlt: %s") \
     X(T_OPEN_LOG, "Open the log", "Protokoll öffnen") \
     X(T_TOOLS, "Tools", "Werkzeuge") \
-    X(T_TOOLS_TEXT, "Prepare a disc again, save all textures of the disc, open the folders of The Found " \
-      "Expedition, look for a new version.", \
-      "Eine Disc neu vorbereiten, alle Texturen der Disc speichern, die Ordner von The Found Expedition " \
-      "öffnen, nach einer neuen Version suchen.") \
+    X(T_TOOLS_TEXT, "Prepare a disc again, make and open textures, open the user folder and the log, look for " \
+      "a new version.", \
+      "Eine Disc neu vorbereiten, Texturen machen und öffnen, den Benutzerordner und das Protokoll öffnen, " \
+      "nach einer neuen Version suchen.") \
     X(T_PREPARE_AGAIN, "Prepare the disc again", "Disc neu vorbereiten") \
     X(T_OPEN_USER_FOLDER, "Open the user folder", "Benutzerordner öffnen") \
     X(T_OPEN_PACKS, "Open the texture packs", "Texturpakete öffnen") \
+    X(T_TEXTURES_PAGE, "Textures", "Texturen") \
+    X(T_TEXTURES_TEXT, "Make a sharper texture pack from your disc, or save its textures and change them yourself.", \
+      "Aus deiner Disc ein schärferes Texturpaket machen, oder ihre Texturen speichern und selbst ändern.") \
+    X(T_REMASTER, "Remaster the textures", "Texturen remastern") \
+    X(T_REMASTER_TEXT, "Makes a texture pack from your disc, four times as large, with an AI on your graphics card.", \
+      "Macht aus deiner Disc ein Texturpaket, viermal so groß, mit einer KI auf deiner Grafikkarte.") \
+    X(T_MODEL, "Model", "Modell") \
+    X(T_MODEL_FROM, "%s by %s, %s: not for commercial use.", "%s von %s, %s: nicht für kommerzielle Zwecke.") \
+    X(T_ABOUT_ULTRASHARP, "Sharp and clear, invents little.", "Scharf und klar, erfindet wenig.") \
+    X(T_ABOUT_HDCUBE, "Made for the textures of GameCube games. Takes the pattern of the compression out.", \
+      "Für Texturen von GameCube-Spielen gemacht. Nimmt das Muster der Kompression heraus.") \
+    X(T_ABOUT_REMACRI, "The sharpest, invents the most.", "Am schärfsten, erfindet am meisten.") \
+    X(T_WILL_LOAD, "Downloads %d MB: the model, and Real-ESRGAN, which runs it.", \
+      "Lädt %d MB herunter: das Modell und Real-ESRGAN, das es ausführt.") \
+    X(T_ALL_LOADED, "Everything for it is downloaded.", "Alles dafür ist schon heruntergeladen.") \
+    X(T_LOAD_AND_TEST, "Download and test", "Herunterladen und testen") \
+    X(T_TEST, "Test", "Testen") \
+    X(T_UNPACKING, "Unpacking", "Wird entpackt") \
+    X(T_TESTING, "Testing card and model", "Karte und Modell im Test") \
+    X(T_CARD, "Graphics card", "Grafikkarte") \
+    X(T_WORKS, "works", "funktioniert") \
+    X(T_WORK_AHEAD, "%d textures, %s. Up to 2 GB of space are needed.", \
+      "%d Texturen, %s. Bis zu 2 GB Platz werden gebraucht.") \
+    X(T_ABOUT_MINUTES, "about %d minutes", "etwa %d Minuten") \
+    X(T_ABOUT_A_MINUTE, "about a minute", "etwa eine Minute") \
+    X(T_LONG, "This card is slow for it. You can stop at any time and go on later.", \
+      "Die Karte ist dafür langsam. Du kannst jederzeit abbrechen und später weitermachen.") \
+    X(T_START_IT, "Start", "Starten") \
+    X(T_REMASTERING, "Remastering", "Texturen werden remastert") \
+    X(T_TEXTURES_DONE, "%d of %d textures", "%d von %d Texturen") \
+    X(T_GOES_ON, "When you cancel, what is done stays, and the next time goes on from there.", \
+      "Wenn du abbrichst, bleibt das Fertige, und beim nächsten Mal geht es dort weiter.") \
+    X(T_PACK_READY, "The pack \"%s\" is ready and switched on. F9 switches packs while playing.", \
+      "Das Paket \"%s\" ist fertig und eingeschaltet. F9 schaltet Pakete beim Spielen um.") \
+    X(T_AGAIN, "Try again", "Noch einmal") \
+    X(T_NO_UPSCALER, "Real-ESRGAN has no program for this system.", \
+      "Real-ESRGAN hat kein Programm für dieses System.") \
+    X(T_NO_NET, "The download did not work.", "Das Herunterladen hat nicht geklappt.") \
+    X(T_BAD_FILE, "What was downloaded is not the file it should be. It was thrown away.", \
+      "Heruntergeladen wurde nicht die richtige Datei. Sie ist wieder gelöscht.") \
+    X(T_NOT_UNPACKED, "Real-ESRGAN could not be unpacked. On Linux, install unzip.", \
+      "Real-ESRGAN ließ sich nicht entpacken. Unter Linux hilft es, unzip zu installieren.") \
+    X(T_NO_CARD, "No graphics card with Vulkan was found. A new driver may help.", \
+      "Keine Grafikkarte mit Vulkan gefunden. Ein neuer Treiber kann helfen.") \
+    X(T_SOFTWARE_CARD, "Only the processor could do it here, and that would take days. A driver for the graphics " \
+      "card may be missing.", \
+      "Hier könnte es nur der Prozessor, und das würde Tage dauern. Vielleicht fehlt der Treiber der " \
+      "Grafikkarte.") \
+    X(T_TOO_SLOW, "The graphics card was not through with the test after three minutes. It is too slow for this.", \
+      "Die Grafikkarte war nach drei Minuten nicht mit dem Test fertig. Sie ist dafür zu langsam.") \
+    X(T_WRONG_PICTURE, "The graphics card runs the model, but its pictures come out wrong. A new driver or the " \
+      "other model may help.", \
+      "Die Grafikkarte führt das Modell aus, aber die Bilder kommen falsch heraus. Ein neuer Treiber oder das " \
+      "andere Modell kann helfen.") \
+    X(T_UPSCALER_ENDED, "Real-ESRGAN stopped before it was through.", \
+      "Real-ESRGAN hat aufgehört, bevor es fertig war.") \
+    X(T_DISC_UNREADABLE, "The textures of the disc cannot be read.", \
+      "Die Texturen der Disc lassen sich nicht lesen.") \
+    X(T_CANNOT_WRITE, "A file could not be written.", "Eine Datei ließ sich nicht schreiben.") \
     X(T_PACKS, "Texture packs", "Texturpakete") \
     X(T_PACKS_HINT, "Which folder in Texture packs replaces the game's textures. F9 switches while playing.", \
       "Welcher Ordner in Texture packs die Texturen des Spiels ersetzt. F9 schaltet beim Spielen um.") \

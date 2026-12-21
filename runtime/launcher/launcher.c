@@ -15,6 +15,7 @@
 #include "../saves.h"
 #include "../settings.h"
 #include "../version.h"
+#include "remaster.h"
 #include "texts.h"
 #include "ui.h"
 #include "update.h"
@@ -23,7 +24,8 @@
 #define GITHUB "https://github.com/fthomys/the-found-expedition"
 
 typedef enum {
-    PAGE_WELCOME, PAGE_MAIN, PAGE_PREPARE, PAGE_ERROR, PAGE_TOOLS, PAGE_SETTINGS, PAGE_SAVES, PAGE_PICK, PAGE_UPDATE
+    PAGE_WELCOME, PAGE_MAIN, PAGE_PREPARE, PAGE_ERROR, PAGE_TOOLS, PAGE_SETTINGS, PAGE_SAVES, PAGE_PICK, PAGE_UPDATE,
+    PAGE_TEXTURES, PAGE_REMASTER
 } Page;
 
 static const char *const texts[2][T_COUNT] = {
@@ -956,11 +958,184 @@ static float write_all_option(float y)
     return 22.0f;
 }
 
+static void draw_textures(void)
+{
+    const bool disc = chosen >= 0 && installed[chosen];
+    char folder[1100];
+    float y = PAGE_TOP + 62;
+
+    hint_on_left = true;
+    draw_left_page(1.0f);
+    ui_paragraph(FONT_SMALL, LEFT_X, PAGE_TOP + 114, PAGE_W, INK_PENCIL, tr(T_TEXTURES_TEXT));
+    ui_text(FONT_HEAD, RIGHT_X, PAGE_TOP - 8, INK, tr(T_TEXTURES_PAGE));
+    if (disc && ui_entry(FONT_ENTRY, RIGHT_X, y, tr(T_REMASTER)))
+        page = PAGE_REMASTER;
+    if (disc)
+        y += 46 + write_all_option(y + 46);
+    if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_OPEN_WRITTEN))) {
+        SDL_snprintf(folder, sizeof folder, "%s/Textures of the game", user_dir);
+        open_folder(folder);
+    }
+    if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_OPEN_PACKS))) {
+        SDL_snprintf(folder, sizeof folder, "%s/Texture packs", user_dir);
+        open_folder(folder);
+    }
+    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_BACK)) || ui_key(SDLK_ESCAPE))
+        page = PAGE_TOOLS;
+}
+
+static int remaster_model;
+
+static void time_left(char *text, size_t room, int seconds, LauncherText minutes, LauncherText minute)
+{
+    if (seconds >= 90)
+        SDL_snprintf(text, room, tr(minutes), (seconds + 30) / 60);
+    else
+        SDL_strlcpy(text, tr(minute), room);
+}
+
+static void draw_remaster_choice(float y)
+{
+    static const LauncherText about[] = {
+        [REMASTER_ULTRASHARP] = T_ABOUT_ULTRASHARP, [REMASTER_HDCUBE] = T_ABOUT_HDCUBE, [REMASTER_REMACRI] = T_ABOUT_REMACRI
+    };
+    const RemasterModel *model = &remaster_models[remaster_model];
+    const int missing = remaster_missing(remaster_model, user_dir);
+    const int step = ui_option(RIGHT_X, y, PAGE_W, tr(T_MODEL), model->name, &(bool){ false });
+    char text[200];
+
+    if (step)
+        remaster_model = (remaster_model + step + REMASTER_MODELS) % REMASTER_MODELS;
+    y += 42;
+    y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, tr(about[remaster_model])) + 14;
+    SDL_snprintf(text, sizeof text, tr(T_MODEL_FROM), model->name, model->author, model->license);
+    y += ui_paragraph(FONT_SMALL, RIGHT_X, y, PAGE_W, INK_PENCIL, text) + 12;
+    if (missing)
+        SDL_snprintf(text, sizeof text, tr(T_WILL_LOAD), missing);
+    y += ui_paragraph(FONT_SMALL, RIGHT_X, y, PAGE_W, INK_PENCIL, missing ? text : tr(T_ALL_LOADED)) + 30;
+    if (ui_entry(FONT_ENTRY, RIGHT_X, y, tr(missing ? T_LOAD_AND_TEST : T_TEST)))
+        remaster_test(remaster_model, user_dir, folder_of(chosen));
+}
+
+static void draw_remaster_ready(float y, const RemasterReport *report)
+{
+    char text[200], time[64];
+
+    SDL_snprintf(text, sizeof text, "%s: %s", report->card[0] ? report->card : tr(T_CARD), tr(T_WORKS));
+    y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, text) + 8;
+    SDL_snprintf(text, sizeof text, "%s: %s", remaster_models[remaster_model].name, tr(T_WORKS));
+    y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, text) + 26;
+    if (!report->all) {
+        SDL_snprintf(text, sizeof text, tr(T_PACK_READY), remaster_pack(remaster_model));
+        ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, text);
+        return;
+    }
+    time_left(time, sizeof time, report->seconds, T_ABOUT_MINUTES, T_ABOUT_A_MINUTE);
+    SDL_snprintf(text, sizeof text, tr(T_WORK_AHEAD), report->all, time);
+    y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK_PENCIL, text) + 12;
+    if (report->seconds > 45 * 60)
+        y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK_PENCIL, tr(T_LONG)) + 12;
+    if (ui_entry(FONT_ENTRY, RIGHT_X, y + 18, tr(T_START_IT)))
+        remaster_start();
+}
+
+static void draw_remaster_work(float y, RemasterState state, const RemasterReport *report)
+{
+    const LauncherText what = state == REMASTER_LOADING ? T_LOADING : state == REMASTER_UNPACKING ? T_UNPACKING
+                              : state == REMASTER_TESTING ? T_TESTING : T_REMASTERING;
+    char text[96];
+
+    ui_text(FONT_ENTRY, RIGHT_X, y, INK_RED, tr(what));
+    y += 44;
+    if (state == REMASTER_LOADING || state == REMASTER_WORKING) {
+        SDL_snprintf(text, sizeof text, tr(state == REMASTER_LOADING ? T_MEGABYTES : T_TEXTURES_DONE), report->done,
+                     report->all);
+        ui_text(FONT_TEXT, RIGHT_X, y, INK, text);
+        y += 32;
+    }
+    if (state != REMASTER_WORKING)
+        return;
+    if (report->seconds >= 0) {
+        time_left(text, sizeof text, report->seconds, T_MINUTES, report->seconds < 45 ? T_SECONDS : T_MINUTE);
+        ui_text(FONT_TEXT, RIGHT_X, y, INK, text);
+    }
+    ui_paragraph(FONT_TEXT, RIGHT_X, y + 62, PAGE_W, INK_PENCIL, tr(T_GOES_ON));
+}
+
+static void draw_remaster_problem(float y, const RemasterReport *report)
+{
+    static const LauncherText problems[] = {
+        [REMASTER_NO_SYSTEM] = T_NO_UPSCALER, [REMASTER_NO_NET] = T_NO_NET, [REMASTER_DAMAGED] = T_BAD_FILE,
+        [REMASTER_NOT_UNPACKED] = T_NOT_UNPACKED, [REMASTER_NO_SPACE] = T_NO_SPACE, [REMASTER_NO_CARD] = T_NO_CARD,
+        [REMASTER_SOFTWARE_CARD] = T_SOFTWARE_CARD, [REMASTER_TOO_SLOW] = T_TOO_SLOW,
+        [REMASTER_WRONG_PICTURE] = T_WRONG_PICTURE, [REMASTER_ENDED] = T_UPSCALER_ENDED,
+        [REMASTER_NO_DISC] = T_DISC_UNREADABLE, [REMASTER_NOT_WRITTEN] = T_CANNOT_WRITE
+    };
+
+    ui_text(FONT_ENTRY, RIGHT_X, y, INK_RED, tr(T_FAILED));
+    y += 44;
+    y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, tr(problems[report->problem])) + 12;
+    if (report->detail[0])
+        y += ui_paragraph(FONT_SMALL, RIGHT_X, y, PAGE_W, INK_PENCIL, report->detail) + 12;
+    if (report->problem != REMASTER_NO_SYSTEM && ui_entry(FONT_ENTRY, RIGHT_X, y + 12, tr(T_AGAIN)))
+        remaster_test(remaster_model, user_dir, folder_of(chosen));
+    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 46, tr(T_OPEN_LOG)))
+        open_log();
+}
+
+/* The new pack is the one that is drawn. */
+static void switch_on_remaster(void)
+{
+    packs_look(user_dir);
+    for (int i = 0; i < packs_choices(); i++)
+        if (packs_name(i) && !strcmp(packs_name(i), remaster_pack(remaster_model)))
+            packs_choose(i);
+}
+
+static void draw_remaster(void)
+{
+    static RemasterState before;
+    RemasterReport report;
+    const RemasterState state = remaster_state(&report);
+    const bool working = remaster_working();
+    const float y = PAGE_TOP + 62;
+    char text[200];
+
+    if (state != before && (state == REMASTER_DONE || (state == REMASTER_READY && !report.all)))
+        switch_on_remaster();
+    before = state;
+    hint_on_left = true;
+    draw_left_page(state == REMASTER_WORKING && report.all ? (float)report.done / (float)report.all : 1.0f);
+    ui_paragraph(FONT_SMALL, LEFT_X, PAGE_TOP + 114, PAGE_W, INK_PENCIL, tr(T_REMASTER_TEXT));
+    ui_text(FONT_HEAD, RIGHT_X, PAGE_TOP - 8, INK, tr(T_REMASTER));
+    if (working) {
+        draw_remaster_work(y, state, &report);
+        if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_CANCEL)) || ui_key(SDLK_ESCAPE))
+            remaster_cancel();
+        return;
+    }
+    if (state == REMASTER_READY) {
+        draw_remaster_ready(y, &report);
+    } else if (state == REMASTER_FAILED) {
+        draw_remaster_problem(y, &report);
+    } else if (state == REMASTER_DONE) {
+        SDL_snprintf(text, sizeof text, tr(T_PACK_READY), remaster_pack(remaster_model));
+        ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, text);
+    } else {
+        draw_remaster_choice(y);
+    }
+    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_BACK)) || ui_key(SDLK_ESCAPE)) {
+        /* From a result back to the choice, from there to the page before. */
+        if (state == REMASTER_IDLE || state == REMASTER_CANCELLED)
+            page = PAGE_TEXTURES;
+        remaster_forget();
+    }
+}
+
 /* What the launcher does besides playing and the settings. */
 static void draw_tools(void)
 {
     static bool asked;
-    char folder[1100];
     float y = PAGE_TOP + 62;
 
     hint_on_left = true;
@@ -973,18 +1148,10 @@ static void draw_tools(void)
     }
     if (!(installed[0] && installed[1] && installed[2]) && ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_ADD)))
         ask_for_image();
+    if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_TEXTURES_PAGE)))
+        page = PAGE_TEXTURES;
     if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_OPEN_USER_FOLDER)))
         open_folder(user_dir);
-    if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_OPEN_PACKS))) {
-        SDL_snprintf(folder, sizeof folder, "%s/Texture packs", user_dir);
-        open_folder(folder);
-    }
-    if (chosen >= 0 && installed[chosen])
-        y += write_all_option(y += 46);
-    if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_OPEN_WRITTEN))) {
-        SDL_snprintf(folder, sizeof folder, "%s/Textures of the game", user_dir);
-        open_folder(folder);
-    }
     if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_OPEN_LOG)))
         open_log();
     if (update_packaged()) {
@@ -1190,6 +1357,8 @@ static void draw(bool *quit)
     case PAGE_SAVES: draw_saves(); break;
     case PAGE_PICK: draw_pick(); break;
     case PAGE_UPDATE: draw_update(); break;
+    case PAGE_TEXTURES: draw_textures(); break;
+    case PAGE_REMASTER: draw_remaster(); break;
     }
 }
 
@@ -1212,7 +1381,7 @@ static bool follow_update(void)
 }
 
 /* For tests, FE_LAUNCHER_SCRIPT names a file with one step a line: "wait 500", "click 560 310",
- * "key Tab", "shot page.bmp", "answer disc.iso" for the next dialog, "until main", "quit". */
+ * "key Tab", "shot page.bmp", "answer disc.iso" for the next dialog, "until main", "until rested" from the remaster, "quit". */
 static struct {
     char *text, *next;
     Uint64 ready;
@@ -1231,7 +1400,7 @@ static bool run_script(bool *quit)
     static const char *const pages[] = {
         [PAGE_WELCOME] = "welcome", [PAGE_MAIN] = "main", [PAGE_PREPARE] = "prepare", [PAGE_ERROR] = "error",
         [PAGE_TOOLS] = "tools", [PAGE_SETTINGS] = "settings", [PAGE_SAVES] = "saves", [PAGE_PICK] = "pick",
-        [PAGE_UPDATE] = "update"
+        [PAGE_UPDATE] = "update", [PAGE_TEXTURES] = "textures", [PAGE_REMASTER] = "remaster"
     };
     const char *now = game.process ? "game" : pages[page];
     char line[2100], word[32] = "", rest[2048] = "";
@@ -1243,7 +1412,8 @@ static bool run_script(bool *quit)
     SDL_snprintf(line, sizeof line, "%.*s", (int)length, script.next);
     sscanf(line, "%31s %2047[^\n]", word, rest);
     if (!strcmp(word, "until") && strcmp(rest, now)
-        && (strcmp(rest, "looked") || update_state() == UPDATE_LOOKING))
+        && (strcmp(rest, "looked") || update_state() == UPDATE_LOOKING)
+        && (strcmp(rest, "rested") || remaster_working()))
         return false;
     script.next += length + strspn(script.next + length, "\r\n");
     if (!strcmp(word, "wait"))
@@ -1323,7 +1493,7 @@ int launcher_run(const char *home, const char *user)
     while (!quit) {
         const UpdateState update = update_state();
         const bool busy = preparing.process || game.process || script.next || update == UPDATE_LOOKING
-                          || page == PAGE_UPDATE;
+                          || page == PAGE_UPDATE || remaster_working() || SDL_GetAtomicInt(&all_textures.running);
         SDL_Event event;
 
         if (SDL_WaitEventTimeout(&event, again ? 0 : busy ? 60 : 500)) {
@@ -1353,6 +1523,7 @@ int launcher_run(const char *home, const char *user)
         SDL_Delay(50);
     }
     update_close();
+    remaster_close();
     ui_close();
     return 0;
 }

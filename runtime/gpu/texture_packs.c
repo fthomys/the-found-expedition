@@ -512,7 +512,7 @@ static void load(int number, int from_pack)
 
 /* Under another name first, so that a program that ends meanwhile leaves no half file
  * that would count as written. */
-static int save_png(SDL_Surface *surface, const char *path)
+int texture_save_png(SDL_Surface *surface, const char *path)
 {
     char draft[1400];
 
@@ -532,7 +532,7 @@ static void write_picture(const Job *job)
         SDL_CreateDirectory(folder);
         flip(job->pixels, job->width, job->height);
         surface = surface_of(job->pixels, job->width, job->height);
-        if (!save_png(surface, path))
+        if (!texture_save_png(surface, path))
             fprintf(stderr, "[TEXTURES] cannot write %s: %s\n", path, SDL_GetError());
         else if (!told++)
             fprintf(stderr, "[TEXTURES] writing the game's textures to %s\n", folder);
@@ -557,16 +557,16 @@ static int first_time(uint64_t *seen, uint64_t key)
     return 0;
 }
 
-int texture_packs_write_all(const char *game, const char *user, SDL_AtomicInt *done, SDL_AtomicInt *total)
+int texture_packs_each(const char *game, TextureTake take, void *data, SDL_AtomicInt *done, SDL_AtomicInt *total)
 {
-    char path[1300], folder[1200], file[NAME];
+    char path[1300], file[NAME];
     size_t size;
     uint8_t *arc;
     uint64_t *seen;
     Directory directory;
     DiscTexture texture;
     uint32_t offset, bytes;
-    int written = 0;
+    int count = 0, going = 1;
 
     snprintf(path, sizeof path, "%s/textures.arc", game);
     arc = SDL_LoadFile(path, &size);
@@ -577,38 +577,62 @@ int texture_packs_write_all(const char *game, const char *user, SDL_AtomicInt *d
         free(seen);
         return -1;
     }
-    snprintf(folder, sizeof folder, "%s/" WRITTEN_FOLDER, user);
-    SDL_CreateDirectory(folder);
     SDL_SetAtomicInt(total, (int)directory_open(&directory, arc, size));
-    while (directory_next(&directory, &texture, &offset, &bytes)) {
+    while (going && directory_next(&directory, &texture, &offset, &bytes)) {
+        const uint32_t width = texture.texture.width, height = texture.texture.height;
         uint32_t palette[256], *pixels;
-        SDL_Surface *surface;
 
         SDL_SetAtomicInt(done, SDL_GetAtomicInt(total) - (int)directory.left);
-        if (!first_time(seen, key_of(&texture)))
-            continue;
-        file_name(file, texture.name, texture.name_length);
-        snprintf(path, sizeof path, "%s/%s.png", folder, file);
-        if (SDL_GetPathInfo(path, NULL)
-            || !(pixels = malloc(4ull * texture.texture.width * texture.texture.height)))
+        if (!first_time(seen, key_of(&texture)) || !(pixels = malloc(4ull * width * height)))
             continue;
         if (texture.palette)
             memory_palette(palette, texture.palette);
         texture_decode_first(&texture.texture, texture.pixels, palette, pixels);
-        flip(pixels, texture.texture.width, texture.texture.height);
-        surface = surface_of(pixels, texture.texture.width, texture.texture.height);
-        if (save_png(surface, path))
-            written++;
-        else
-            fprintf(stderr, "[TEXTURES] cannot write %s: %s\n", path, SDL_GetError());
-        SDL_DestroySurface(surface);
+        flip(pixels, width, height);
+        file_name(file, texture.name, texture.name_length);
+        going = take(data, file, width, height, pixels);
         free(pixels);
+        count++;
     }
     SDL_SetAtomicInt(done, SDL_GetAtomicInt(total));
-    fprintf(stderr, "[TEXTURES] %d of the disc's textures written to %s\n", written, folder);
     SDL_free(arc);
     free(seen);
-    return written;
+    return count;
+}
+
+typedef struct {
+    char folder[1200];
+    int written;
+} Writing;
+
+static int write_one(void *data, const char *file, uint32_t width, uint32_t height, uint32_t *pixels)
+{
+    Writing *writing = data;
+    char path[1300];
+    SDL_Surface *surface;
+
+    snprintf(path, sizeof path, "%s/%s.png", writing->folder, file);
+    if (SDL_GetPathInfo(path, NULL))
+        return 1;
+    surface = surface_of(pixels, width, height);
+    if (texture_save_png(surface, path))
+        writing->written++;
+    else
+        fprintf(stderr, "[TEXTURES] cannot write %s: %s\n", path, SDL_GetError());
+    SDL_DestroySurface(surface);
+    return 1;
+}
+
+int texture_packs_write_all(const char *game, const char *user, SDL_AtomicInt *done, SDL_AtomicInt *total)
+{
+    Writing writing = { .written = 0 };
+
+    snprintf(writing.folder, sizeof writing.folder, "%s/" WRITTEN_FOLDER, user);
+    SDL_CreateDirectory(writing.folder);
+    if (texture_packs_each(game, write_one, &writing, done, total) < 0)
+        return -1;
+    fprintf(stderr, "[TEXTURES] %d of the disc's textures written to %s\n", writing.written, writing.folder);
+    return writing.written;
 }
 
 static int SDLCALL work(void *unused)

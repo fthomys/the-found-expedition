@@ -99,7 +99,11 @@ set(RUNTIME_SOURCES
     runtime/gpu/vertices.c
     runtime/gpu/video_memory.c
     runtime/gpu/wide.c
+    runtime/launcher/checkpoint.c
     runtime/launcher/launcher.c
+    runtime/launcher/remaster.c
+    runtime/launcher/system_tools.c
+    runtime/launcher/upscale.c
     runtime/launcher/ui.c
     runtime/launcher/update.c
 )
