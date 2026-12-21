@@ -147,7 +147,10 @@ Right after it:
 - [x] Reverb that fits the place, on the page "Sound": heard in a recording of `c09`
       on the US disc, where the quiet seconds get 1.5 to 2 dB louder with "Strong"
 - [ ] The music drops out now and then and comes back (seen by the owner on
-      2026-12-21); no sign of it in the log at the level `info`, not seen here yet
+      2026-12-21). Recorded once in `a100` on the US disc: at 55 s the music stops and
+      does not come back in the half minute after; a second run kept playing. The log
+      says nothing, and the toolkit's ring monitor does not apply, as the music comes
+      through DirectSound's segment lists. Next: `RECOMP_APU_TRACE` over several runs
 - [x] The cheats as switches on a page "Cheats", and the developers' values for running,
       jumping, falling damage and the camera on "Improvements". Nicole seen in `a05`;
       the values are written, how they play has not been seen yet
