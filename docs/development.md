@@ -77,14 +77,14 @@ build/release/bin/recomp prepare "path/to/disc.iso" --home build/runs/home
 ## Packages
 
 The program is the same with and without a disc. The CI (`.github/workflows/build.yml`)
-builds it with `build.py --program` with every push and every night, starts it with
-`--help`, and packs it with `tools/package.py`:
+builds it with `build.py --program` with every push, starts it with `--help`, checks
+the sound mixes with `sound-check`, and packs it with `tools/package.py`:
 
 | System | Packages |
 |---|---|
 | Windows x86_64 | installer from Inno Setup (`packaging/windows/installer.iss`) and a zip |
 | Linux x86_64 and arm64 | AppImage and tar.gz, built on Ubuntu 22.04 for an old glibc |
-| macOS arm64 | the app in a DMG and a zip for macOS 11 or newer, signed only ad hoc. `dmgbuild` makes the DMG; the CI keeps a picture of it as Finder shows it, the artifact `look of the disk image` |
+| macOS arm64 | the app in a DMG and a zip for macOS 11 or newer, signed only ad hoc. `dmgbuild` makes the DMG |
 
 Beside the program lies the folder `translator` with everything that prepares a disc,
 so that a player installs nothing. `tools/translator.py` puts it together: `recomp`, the
@@ -111,7 +111,7 @@ runs with each library:
 python tools/install_compare.py build/old/the-found-expedition-test-windows-x86_64.zip dist/the-found-expedition-test-windows-x86_64.zip
 ```
 
-Every push to `main` and every night replace the pre-release `nightly`; a tag `v*`
+Every push to `main` replaces the pre-release `nightly`; a tag `v*`
 makes a release and posts it in `#tfe-releases` on Discord, through the webhook in the
 secret `DISCORD_RELEASES`; a pre-release, with a hyphen such as `v1.1.0-rc1`, is not posted.
 

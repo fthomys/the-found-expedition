@@ -1,10 +1,11 @@
-# Builds our program on Windows, Linux and macOS and packs it with tools/package.py: a
-# Windows installer (Inno Setup) with a zip next to it, a Linux AppImage and tar.gz for
-# Intel and ARM, and a macOS app in a DMG and a zip. Each package brings the
-# translator with its own Python and clang. There is no game here, so package.py lets them
-# compile a library of a few lines and the program run it. Every push to main and every
-# night replace the pre-release "nightly" with the packages; a tag v* (v0.1.0) makes a
-# GitHub release. Both wait for all systems.
+# Builds the program on Windows, Linux and macOS, tests it and packs it with
+# tools/package.py: a Windows installer with a zip next to it, a Linux AppImage and
+# tar.gz for x86_64 and arm64, and a macOS DMG and zip. Each package brings the
+# translator and its clang; there is no game here, so package.py lets them compile a
+# library of a few lines and the program run it. Every push to main replaces the
+# pre-release "nightly" with the packages; a tag v* (v0.1.0) makes a GitHub release
+# whose notes come from CHANGELOG.md, and a tag without its section stops the run
+# before the builds. Both wait for every system.
 name: Build
 
 on:
@@ -12,8 +13,6 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
-  schedule:
-    - cron: '17 3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -24,29 +23,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          submodules: true      # the docs link into the toolkit
-      - run: python3 tools/check.py
-      # a tag whose version is not in CHANGELOG.md stops here, before the builds
-      - name: Notes of the release
-        run: |
-          if [[ $GITHUB_REF == refs/tags/v* ]]; then
-            python3 tools/release_notes.py "$GITHUB_REF_NAME" >> "$GITHUB_STEP_SUMMARY"
-          else
-            python3 tools/release_notes.py --check
-          fi
-
   version:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       version: ${{ steps.v.outputs.version }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true      # the docs link into the toolkit
+      - name: Check
+        run: python3 tools/check.py
       - id: v
         run: |
           if [[ $GITHUB_REF == refs/tags/v* ]]; then
@@ -54,15 +41,22 @@ jobs:
           else
             echo "version=nightly-$(date -u +%Y%m%d)-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
           fi
+      - name: Release notes
+        run: |
+          if [[ $GITHUB_REF == refs/tags/v* ]]; then
+            python3 tools/release_notes.py "$GITHUB_REF_NAME" >> "$GITHUB_STEP_SUMMARY"
+          else
+            python3 tools/release_notes.py --check
+          fi
 
   build:
     name: ${{ matrix.system }}
-    needs: [version, check]
+    needs: version
     strategy:
       fail-fast: false
       matrix:
         include:
-          # the oldest runner: the program needs a glibc at least as old as the one
+          # the oldest runners: the program needs a glibc at least as old as the one
           # it was built with
           - system: linux x86_64
             runner: ubuntu-22.04
@@ -98,34 +92,31 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
-      - name: Packages
-        run: python tools/deps.py
       # deps.py puts a newer CMake next to .venv's Python where the system's is too old
+      - name: Packages
+        run: |
+          python tools/deps.py
+          py=python; [[ -x .venv/bin/python ]] && py=.venv/bin/python
+          echo "PY=$py" >> "$GITHUB_ENV"
       - name: Build
+        run: $PY tools/build.py --program ${{ matrix.settings }}
+      - name: Test
         run: |
-          py=python; [[ -x .venv/bin/python ]] && py=.venv/bin/python
-          $py tools/build.py --program ${{ matrix.settings }}
-      - name: Start
-        run: build/release/bin/the-found-expedition --help
-      - name: Sound mixes
-        run: build/release/bin/sound-check
-      - name: AppImage tool
-        if: runner.os == 'Linux'
+          build/release/bin/the-found-expedition --help
+          build/release/bin/sound-check
+      - name: Package
         run: |
-          curl -fsSL --retry 3 -o appimagetool \
-            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${{ matrix.appimagetool }}.AppImage
-          chmod +x appimagetool
-          echo "APPIMAGETOOL=$PWD/appimagetool" >> "$GITHUB_ENV"
-          # the runners have no FUSE for an AppImage to mount itself
-          echo "APPIMAGE_EXTRACT_AND_RUN=1" >> "$GITHUB_ENV"
-      # writes the window, its picture and the places of the icons without asking Finder
-      - name: Disk image tool
-        if: runner.os == 'macOS'
-        run: .venv/bin/python -m pip install --quiet dmgbuild==2.0.0
-      - name: Package and check
-        run: |
-          py=python; [[ -x .venv/bin/python ]] && py=.venv/bin/python
-          $py tools/package.py "$VERSION"
+          if [[ $RUNNER_OS == Linux ]]; then
+            curl -fsSL --retry 3 -o appimagetool \
+              https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${{ matrix.appimagetool }}.AppImage
+            chmod +x appimagetool
+            # the runners have no FUSE for an AppImage to mount itself, the update test included
+            export APPIMAGETOOL=$PWD/appimagetool APPIMAGE_EXTRACT_AND_RUN=1
+            echo "APPIMAGE_EXTRACT_AND_RUN=1" >> "$GITHUB_ENV"
+          elif [[ $RUNNER_OS == macOS ]]; then
+            $PY -m pip install --quiet dmgbuild==2.0.0
+          fi
+          $PY tools/package.py "$VERSION"
       - name: Installer
         if: runner.os == 'Windows'
         shell: pwsh
@@ -135,31 +126,11 @@ jobs:
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVersion=$env:VERSION" `
             "/DSource=$pwd\dist\the-found-expedition" "/DOutput=$pwd\dist" packaging\windows\installer.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      # how the disk image opens, for whoever has no Mac
-      - name: Picture of the disk image
-        if: runner.os == 'macOS'
-        continue-on-error: true
-        run: |
-          volume="/Volumes/The Found Expedition"
-          open dist/*.dmg
-          for _ in {1..60}; do [[ -d $volume ]] && break; sleep 1; done
-          ls -la "$volume"
-          sleep 8
-          mkdir -p build/look && screencapture -x build/look/disk-image.png
-          hdiutil detach "$volume" -force
-      # with a stand-in for GitHub: the old version fetches the new one and comes back as it.
-      # After the picture, because macOS then asks about the network
+      # with a stand-in for GitHub: the old version fetches the new one and comes back as it
       - name: Update
         run: |
-          py=python; [[ -x .venv/bin/python ]] && py=.venv/bin/python
-          [[ $RUNNER_OS == Windows ]] && python -m pip install --quiet pillow
-          $py tools/update_test.py --packages dist
-      - uses: actions/upload-artifact@v7
-        if: runner.os == 'macOS'
-        with:
-          name: look of the disk image
-          path: build/look/*.png
-          if-no-files-found: warn
+          [[ $RUNNER_OS == Windows ]] && $PY -m pip install --quiet pillow
+          $PY tools/update_test.py --packages dist
       - uses: actions/upload-artifact@v7
         with:
           name: packages ${{ matrix.system }}
@@ -173,7 +144,7 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [version, check, build]
+    needs: [version, build]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -205,8 +176,8 @@ jobs:
           { python3 tools/release_notes.py "$VERSION" github.md
             echo; echo "<!-- build sha=${GITHUB_SHA::7} time=$(git log -1 --format=%ct) version=$VERSION -->"
           } > notes.md
-          gh release create "$VERSION" dist/* --title "The Found Expedition $VERSION" \
-            --notes-file notes.md "${pre[@]}"
+          gh release create "$VERSION" dist/*.{AppImage,tar.gz,exe,zip,dmg} \
+            --title "The Found Expedition $VERSION" --notes-file notes.md "${pre[@]}"
       # the release stands even if this post fails
       - name: Discord
         if: ${{ !contains(needs.version.outputs.version, '-') }}
@@ -221,10 +192,10 @@ jobs:
             "$ROLE" "$VERSION" "$url" "$ROLE" |
             curl -fsS --retry 3 -H 'Content-Type: application/json' -d @- "$WEBHOOK"
 
-  # one pre-release, replaced by every push to main and every night; never the latest
+  # one pre-release, replaced by every push to main; never the latest
   nightly:
-    if: (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main'
-    needs: [version, check, build]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [version, build]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -241,12 +212,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          { echo "The newest build of main, $VERSION, made by the CI for every push and every night."
+          { echo "The newest build of main, $VERSION, made by the CI for every push."
             echo "It may break things that worked."; echo
             cat packaging/release-notes.md
             # the line a launcher that looks for updates will read
             echo; echo "<!-- build sha=${GITHUB_SHA::7} time=$(git log -1 --format=%ct) version=$VERSION -->"
           } > notes.md
           gh release delete nightly --yes --cleanup-tag || true
-          gh release create nightly dist/* --prerelease --latest=false --target "$GITHUB_SHA" \
-            --title "The Found Expedition nightly" --notes-file notes.md
+          gh release create nightly dist/*.{AppImage,tar.gz,exe,zip,dmg} --prerelease --latest=false \
+            --target "$GITHUB_SHA" --title "The Found Expedition nightly" --notes-file notes.md
