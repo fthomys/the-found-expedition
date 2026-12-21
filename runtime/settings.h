@@ -29,6 +29,17 @@ typedef enum {
     SETTING_BLOOM,
     SETTING_COLORS,
     SETTING_REVERB,             /* 0 off, 1 as the place sounds, 2 stronger */
+    SETTING_RUN_SPEED,          /* the developers' values, 0 as in 2004, 1 and 2 more */
+    SETTING_JUMP_HEIGHT,
+    SETTING_FALL_DAMAGE,        /* 0 as in 2004, 1 less, 2 none */
+    SETTING_CAMERA_DISTANCE,
+    SETTING_CHEAT_OUTFIT,       /* the game's cheats, 0 leaves each to the game */
+    SETTING_CHEAT_GRAVITY,
+    SETTING_CHEAT_SPEED,
+    SETTING_CHEAT_CANTEEN,
+    SETTING_CHEAT_HYPERPUNCH,
+    SETTING_CHEAT_STINK_BOMBS,
+    SETTING_CHEAT_ATARI,
     SETTINGS
 } SettingId;
 

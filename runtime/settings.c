@@ -42,6 +42,17 @@ static Setting settings[SETTINGS] = {
     [SETTING_BLOOM] = { "bloom", 0, 2, 0, 0, { 0 } },
     [SETTING_COLORS] = { "colors", 0, 2, 0, 0, { 0 } },
     [SETTING_REVERB] = { "reverb", 0, 2, 1, 1, { 1 } },
+    [SETTING_RUN_SPEED] = { "run-speed", 0, 2, 0, 0, { 0 } },
+    [SETTING_JUMP_HEIGHT] = { "jump-height", 0, 2, 0, 0, { 0 } },
+    [SETTING_FALL_DAMAGE] = { "fall-damage", 0, 2, 0, 0, { 0 } },
+    [SETTING_CAMERA_DISTANCE] = { "camera-distance", 0, 2, 0, 0, { 0 } },
+    [SETTING_CHEAT_OUTFIT] = { "cheat-outfit", 0, 3, 0, 0, { 0 } },
+    [SETTING_CHEAT_GRAVITY] = { "cheat-gravity", 0, 2, 0, 0, { 0 } },
+    [SETTING_CHEAT_SPEED] = { "cheat-speed", 0, 3, 0, 0, { 0 } },
+    [SETTING_CHEAT_CANTEEN] = { "cheat-canteen", 0, 1, 0, 0, { 0 } },
+    [SETTING_CHEAT_HYPERPUNCH] = { "cheat-hyperpunch", 0, 1, 0, 0, { 0 } },
+    [SETTING_CHEAT_STINK_BOMBS] = { "cheat-stink-bombs", 0, 1, 0, 0, { 0 } },
+    [SETTING_CHEAT_ATARI] = { "cheat-atari", 0, 1, 0, 0, { 0 } },
 };
 
 static char path[1200];

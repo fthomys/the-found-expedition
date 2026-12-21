@@ -1,4 +1,5 @@
 #include "activity.h"
+#include "cheats.h"
 #include "credit.h"
 #include "d3d.h"
 #include "disc.h"
@@ -12,6 +13,7 @@
 #include "saves.h"
 #include "script.h"
 #include "startup.h"
+#include "tweaks.h"
 #include "widescreen.h"
 
 static const MenuAddresses menu = {
@@ -24,6 +26,8 @@ static const TextAddresses text = {
     .measure = 0x002AE060, .screen = 0x0047DA80,
     .fonts = 0x0047DC28, .font_take = 0x00283C20
 };
+
+static const CheatAddresses cheats = { .flags = 0x00469050 };
 
 static const ActivityAddresses activity = { .level = 0x0047D168, .progress = 0x0045D6A4, .percent = 0x000C0500 };
 
@@ -40,6 +44,8 @@ static void frame_ends(void)
     script_run_calls();
     menu_frame(&menu);
     activity_frame(&activity);
+    tweaks_frame();
+    cheats_frame(&cheats);
 }
 
 static void camera_used(void)
@@ -81,6 +87,7 @@ static void write_save(void)
 }
 
 static const DiscHook hooks[] = {
+    HOOK_ENTER(0x002C0290, tweaks_registered),
     HOOK_ENTER(0x0036B930, device_made),
     HOOK_ENTER(0x00277300, frame_ends),
     HOOK_REPLACE(0x002AEB10, widescreen_answer),

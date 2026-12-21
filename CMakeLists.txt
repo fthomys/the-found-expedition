@@ -52,6 +52,7 @@ set(RUNTIME_SOURCES
     runtime/frame_rate.c
     runtime/game_text.c
     runtime/button_art.c
+    runtime/cheats.c
     runtime/button_pictures.c
     runtime/gamepads.c
     runtime/guest_threads.c
@@ -70,6 +71,7 @@ set(RUNTIME_SOURCES
     runtime/sound_device.c
     runtime/sound_mix.c
     runtime/sound_reverb.c
+    runtime/tweaks.c
     runtime/sound_spatial.c
     runtime/startup.c
     runtime/threads.c

@@ -144,7 +144,9 @@ Right after it:
       on the US disc, where the quiet seconds get 1.5 to 2 dB louder with "Strong"
 - [ ] The music drops out now and then and comes back (seen by the owner on
       2026-12-21); no sign of it in the log at the level `info`, not seen here yet
-- [ ] The cheats as switches, and the developers' values for running and jumping
+- [x] The cheats as switches on a page "Cheats", and the developers' values for running,
+      jumping, falling damage and the camera on "Improvements". Nicole seen in `a05`;
+      the values are written, how they play has not been seen yet
 - [ ] The ambush in the Native Jungle (`a50`) ends as it should, as in the Wii version
 - [x] Saved games as on a PC: one file per place with date, level and playing time
       in its name, backups, and the same places for all versions of the disc
@@ -157,9 +159,8 @@ Right after it:
       from the title screen on, switched on the page "General" and with F3
 - [x] Button pictures that match the controller in use: LB, RB, LT and RT made from
       the disc's pictures, the PlayStation 2's for a PlayStation controller, A and B
-      changed round for a Nintendo one, and a choice on the page "General". Seen as
-      pictures (`tools/buttons.py`), not yet in a hint in the game. Open: pictures
-      for keyboard and mouse
+      changed round for a Nintendo one, and a choice on the page "General". Seen by
+      the owner in the game. Open: pictures for keyboard and mouse
 - [ ] A page "Tools" in the launcher above the settings, for what a player can do that
       is not a setting, such as preparing a disc again
 - [x] Settings in one place, kept for the next start, that take effect while the

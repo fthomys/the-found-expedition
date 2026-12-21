@@ -176,6 +176,11 @@ well, which then counts for this run only:
 | `--bloom N` | 0 | bright parts of the world glow, 1 soft, 2 strong |
 | `--colors N` | 0 | stronger colours, 1 richer, 2 vivid |
 | `--reverb N` | 1 | reverb on the sound effects in the shape of the place, 2 stronger; 0 as on the Xbox |
+| `--run-speed N`, `--jump-height N`, `--camera-distance N` | 0 | 1 and 2 scale the developers' values for running, jumping and the camera's distance |
+| `--fall-damage N` | 0 | 1 less, 2 none |
+| `--cheat-outfit N` | 0 | the game's cheats: 1 Nicole, 2 native, 3 Harry of 1982 |
+| `--cheat-gravity N`, `--cheat-speed N` | 0 | gravity 1 low, 2 none; game speed 1 slow, 2 very slow, 3 fast |
+| `--cheat-canteen N`, `--cheat-hyperpunch N`, `--cheat-stink-bombs N`, `--cheat-atari N` | 0 | 1 turns the cheat on; Atari: Pitfall! and Pitfall II in the main menu |
 | `--show-frame-rate N` | 0 | 1 shows at the top left of the game the frames a second with the mean and the longest frame time, the picture, and what the renderer did in the last second; F3 switches |
 | `--log-level N` | 3 | what the [launcher's log](launcher.md#the-log) keeps: 1 trace, 2 debug, 3 info, 4 warn, 5 error |
 | `--graphics N` | 0 | 1 for Vulkan, 2 for Direct3D 12; 0 chooses, Vulkan first. If the chosen one does not work, the other is taken. `--gpu` wins over it |
@@ -192,7 +197,8 @@ version take the disc the player plays (`disc` in `settings.ini`) when none is n
 else the first one in `orig/`. Log,
 saves and a picture a second are in `build/runs/<version>/`.
 
-`python tools/buttons.py` puts the disc's button pictures and the ones the program makes
+`python tools/tweaks.py` lists the developers' values the game registers, with their
+addresses. `python tools/buttons.py` puts the disc's button pictures and the ones the program makes
 side by side in `build/buttons-all.png`, with the code the game uses
 (`tools/button_sheet.c`).
 

@@ -52,12 +52,13 @@ enum {
 enum { ENGLISH, GERMAN, LANGUAGES };
 enum { MOST_VALUES = 9 };
 
-enum { PAGE_OF_PICTURE, PAGE_OF_EFFECTS, PAGE_OF_SOUND, PAGE_OF_FIXES, PAGE_OF_GENERAL, PAGES };
+enum { PAGE_OF_PICTURE, PAGE_OF_EFFECTS, PAGE_OF_SOUND, PAGE_OF_FIXES, PAGE_OF_CHEATS, PAGE_OF_GENERAL, PAGES };
 static const struct { const char *name, *caption[LANGUAGES]; } pages[PAGES] = {
     [PAGE_OF_PICTURE] = { PREFIX "page.picture", { "PICTURE", "BILD" } },
     [PAGE_OF_EFFECTS] = { PREFIX "page.effects", { "EFFECTS", "EFFEKTE" } },
     [PAGE_OF_SOUND] = { PREFIX "page.sound", { "SOUND", "TON" } },
     [PAGE_OF_FIXES] = { PREFIX "page.fixes", { "IMPROVEMENTS", "VERBESSERUNGEN" } },
+    [PAGE_OF_CHEATS] = { PREFIX "page.cheats", { "CHEATS", "CHEATS" } },
     [PAGE_OF_GENERAL] = { PREFIX "page.general", { "GENERAL", "ALLGEMEIN" } },
 };
 
@@ -120,6 +121,28 @@ static const Choice choices[] = {
       { { "Trace", "Debug", "Info", "Warn", "Error" }, { "Trace", "Debug", "Info", "Warn", "Error" } } },
     { PAGE_OF_FIXES, PREFIX "quick-turn", SETTING_QUICK_TURN, { "Turning Round", "Umdrehen" }, 2, { 0, 1 },
       { { "As in 2004", "At Once" }, { "Wie 2004", "Sofort" } } },
+    { PAGE_OF_FIXES, PREFIX "run-speed", SETTING_RUN_SPEED, { "Running", "Laufen" }, 3, { 0, 1, 2 },
+      { { "As in 2004", "Faster", "Much Faster" }, { "Wie 2004", "Schneller", "Viel schneller" } } },
+    { PAGE_OF_FIXES, PREFIX "jump-height", SETTING_JUMP_HEIGHT, { "Jumping", "Springen" }, 3, { 0, 1, 2 },
+      { { "As in 2004", "Higher", "Much Higher" }, { "Wie 2004", "H\xF6her", "Viel h\xF6her" } } },
+    { PAGE_OF_FIXES, PREFIX "fall-damage", SETTING_FALL_DAMAGE, { "Falling Damage", "Fallschaden" }, 3,
+      { 0, 1, 2 }, { { "As in 2004", "Less", "None" }, { "Wie 2004", "Weniger", "Keiner" } } },
+    { PAGE_OF_FIXES, PREFIX "camera-distance", SETTING_CAMERA_DISTANCE, { "Camera", "Kamera" }, 3,
+      { 0, 1, 2 }, { { "As in 2004", "Farther", "Much Farther" }, { "Wie 2004", "Weiter weg", "Viel weiter weg" } } },
+    { PAGE_OF_CHEATS, PREFIX "cheat-outfit", SETTING_CHEAT_OUTFIT, { "Outfit", "Kleidung" }, 4, { 0, 1, 2, 3 },
+      { { "As in 2004", "Nicole", "Native", "Retro Harry" }, { "Wie 2004", "Nicole", "Ureinwohner", "Retro-Harry" } } },
+    { PAGE_OF_CHEATS, PREFIX "cheat-gravity", SETTING_CHEAT_GRAVITY, { "Gravity", "Schwerkraft" }, 3,
+      { 0, 1, 2 }, { { "As in 2004", "Low", "None" }, { "Wie 2004", "Gering", "Keine" } } },
+    { PAGE_OF_CHEATS, PREFIX "cheat-speed", SETTING_CHEAT_SPEED, { "Game Speed", "Spieltempo" }, 4,
+      { 0, 1, 2, 3 }, { { "As in 2004", "Slow", "Very Slow", "Fast" }, { "Wie 2004", "Langsam", "Sehr langsam", "Schnell" } } },
+    { PAGE_OF_CHEATS, PREFIX "cheat-canteen", SETTING_CHEAT_CANTEEN, { "Canteen", "Feldflasche" }, 2, { 0, 1 },
+      { { "As in 2004", "Bottomless" }, { "Wie 2004", "Unersch\xF6pflich" } } },
+    { PAGE_OF_CHEATS, PREFIX "cheat-hyperpunch", SETTING_CHEAT_HYPERPUNCH, { "Hyperpunch", "Hyperschlag" }, 2,
+      { 0, 1 }, { { "As in 2004", "On" }, { "Wie 2004", "An" } } },
+    { PAGE_OF_CHEATS, PREFIX "cheat-stink-bombs", SETTING_CHEAT_STINK_BOMBS, { "Stink Bombs", "Stinkbomben" }, 2,
+      { 0, 1 }, { { "As in 2004", "On" }, { "Wie 2004", "An" } } },
+    { PAGE_OF_CHEATS, PREFIX "cheat-atari", SETTING_CHEAT_ATARI, { "Atari Games", "Atari-Spiele" }, 2, { 0, 1 },
+      { { "As in 2004", "Unlocked" }, { "Wie 2004", "Freigeschaltet" } } },
 };
 enum { CHOICES = sizeof choices / sizeof choices[0] };
 
