@@ -16,8 +16,10 @@ int gpu_start(const char *driver);
 /* Whether the game can be drawn with it on this computer. */
 int gpu_works(const char *driver);
 SDL_GPUDevice *gpu_device(void);
-/* Begins to make the shaders that earlier starts needed. `folder` is the player's. */
-void gpu_prepare(const char *folder);
+/* Begins to make the shaders that earlier starts needed, and to read the names of
+ * the disc's textures in `game_folder`, then the packs in the player's folder.
+ * `names_read` runs on a thread of its own once the names are there (may be NULL). */
+void gpu_prepare(const char *user_folder, const char *game_folder, void (*names_read)(void));
 
 /* How pictures are drawn. The first time before the game starts, then whenever
  * it should change, which the next frame does. */
@@ -26,6 +28,8 @@ typedef struct {
     int samples;                /* per pixel, for smooth edges: 1, 2, 4 or 8 */
     int anisotropy;             /* 1 to 16, for sharp textures at an angle */
     float squeeze;              /* the width of what is made for 4:3 over the screen's */
+    int texture_packs;          /* pictures of packs in place of the game's */
+    int write_textures;         /* the game's textures as PNG files in the player's folder */
 } GpuPicture;
 
 void gpu_set_picture(const GpuPicture *picture);

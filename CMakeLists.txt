@@ -82,6 +82,7 @@ set(RUNTIME_SOURCES
     runtime/gpu/shader_cross.c
     runtime/gpu/surfaces.c
     runtime/gpu/text.c
+    runtime/gpu/texture_packs.c
     runtime/gpu/textures.c
     runtime/gpu/timing.c
     runtime/gpu/vertex_shader.c

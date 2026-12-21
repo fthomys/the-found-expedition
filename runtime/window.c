@@ -184,12 +184,14 @@ static void use_settings(void)
         picture = (GpuPicture){ 1, 1, 1, 1.0f };
         shape = 0.0f;
     } else {
+        picture.texture_packs = setting(SETTING_TEXTURE_PACKS);
         shape = picture_shape(width, height);
         area = picture_area(width, height, shape);
         if (!picture.scale)
             picture.scale = SDL_clamp(SDL_max((area.w + 639) / 640, (area.h + 447) / 448), 1, 8);
         picture.squeeze = WIDESCREEN_FLAT / shape;
     }
+    picture.write_textures = setting(SETTING_WRITE_TEXTURES);
     widescreen_set(shape);
     gpu_set_picture(&picture);
 }

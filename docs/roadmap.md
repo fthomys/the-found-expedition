@@ -127,8 +127,10 @@ Right after it:
       already measures its frame time, but not below 1/60 of a second
       ([game-notes.md](game-notes.md#frame-time)); that limit has to go,
       and the physics have to be checked at higher rates
-- [ ] A folder for texture packs, and the game's textures written out by name to make
-      them from. The PC version has no larger ones
+- [x] A folder for texture packs, and the game's textures written out by name to make
+      them from ([architecture.md](architecture.md#texture-packs)). Seen with a test pack
+      in `a05` on the US disc. Open: a pack read again while the game runs, packs
+      compressed on the card. The PC version has no larger textures
       ([game-notes.md](game-notes.md#the-windows-version))
 - [ ] Sharp shadows: the shadow texture, 64x64, drawn larger than the rest
 - [ ] Full detail in the distance: the models and textures for far away only when

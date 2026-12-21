@@ -445,10 +445,13 @@ name ended by a zero byte, then 20 bytes:
 | 14 | u16 levels with the mipmaps |
 | 16 | u32, 0 |
 
-The pixels follow, then the mipmaps; a palette texture has 256 colours of 4
-bytes besides. That accounts for every byte of all 1700 entries on the US
+The pixels follow, then the mipmaps, and a palette texture's 256 colours of 4
+bytes after them. That accounts for every byte of all 1700 entries on the US
 disc: 926 DXT1, 746 palette, 18 DXT3 and 10 of 32 bits, none wider or higher
-than 512.
+than 512. The rows go from the bottom of the picture to the top, palette and
+32-bit pixels swizzled as the GPU reads them, and the game copies them to
+memory unchanged: the hash of a first level in memory finds 127 of the textures
+of the menus and `a05` by name. 28 entries have the same first level as another.
 
 ### `datasets.arc`
 

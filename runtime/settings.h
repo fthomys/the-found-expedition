@@ -22,6 +22,8 @@ typedef enum {
     SETTING_LOG_LEVEL,          /* LogLevel in log.h: what the launcher's log keeps */
     SETTING_SHOW_FRAME_RATE,    /* the frames a second at the top left */
     SETTING_SOUND_MODE,         /* SoundMode */
+    SETTING_TEXTURE_PACKS,      /* pictures of packs in place of the game's */
+    SETTING_WRITE_TEXTURES,     /* the game's textures as PNG files, to make packs from */
     SETTINGS
 } SettingId;
 

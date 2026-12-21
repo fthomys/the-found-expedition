@@ -24,6 +24,9 @@ SDL_GPUBuffer *commands_indices(void);
 /* Room for a picture, copied to `region` before the recorded draws.
  * `row_pixels` is the width a row has in memory. */
 void *commands_upload(const SDL_GPUTextureRegion *region, uint32_t size, uint32_t row_pixels);
+/* Makes the smaller levels from the first after this batch's uploads. The
+ * texture has to be one that can be drawn into. */
+void commands_mipmaps(SDL_GPUTexture *texture);
 
 typedef struct {
     SDL_GPUTexture *color, *depth;

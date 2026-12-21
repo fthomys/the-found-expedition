@@ -134,7 +134,7 @@ static int boot(void)
             disc->name, options.game_dir, saves_folder());
     settings_print();
     if (gpu_device())
-        gpu_prepare(options.user_dir);
+        gpu_prepare(options.user_dir, options.game_dir, NULL);
     library_run();
 
     fprintf(stderr, "[BOOT] the game returned\n");

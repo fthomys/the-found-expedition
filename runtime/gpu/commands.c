@@ -10,6 +10,7 @@ enum {
     INDEX_BYTES = 4 << 20,
     PICTURE_BYTES = 16 << 20,
     UPLOADS = 1024,
+    MIPMAPS = 256,
     SETS = 6
 };
 
@@ -32,6 +33,8 @@ static uint8_t *memory;
 static uint32_t vertices_used, indices_used, pictures_used;
 static Upload uploads[UPLOADS];
 static uint32_t upload_count;
+static SDL_GPUTexture *mipmaps[MIPMAPS];
+static uint32_t mipmap_count;
 static SDL_GPUCommandBuffer *buffer;
 static SDL_GPURenderPass *pass;
 static Targets pass_targets;
@@ -84,7 +87,7 @@ static void begin(void)
     buffer = SDL_AcquireGPUCommandBuffer(device);
     if (!memory || !buffer)
         fail("cannot record commands");
-    vertices_used = indices_used = pictures_used = upload_count = 0;
+    vertices_used = indices_used = pictures_used = upload_count = mipmap_count = 0;
     number++;
 }
 
@@ -116,7 +119,7 @@ void commands_flush(void)
         return;
     commands_end_pass();
     SDL_UnmapGPUTransferBuffer(device, set->transfer);
-    if (vertices_used || indices_used || upload_count) {
+    if (vertices_used || indices_used || upload_count || mipmap_count) {
         SDL_GPUCommandBuffer *before = SDL_AcquireGPUCommandBuffer(device);
         SDL_GPUCopyPass *copies;
 
@@ -128,6 +131,8 @@ void commands_flush(void)
         for (uint32_t i = 0; i < upload_count; i++)
             SDL_UploadToGPUTexture(copies, &uploads[i].source, &uploads[i].target, false);
         SDL_EndGPUCopyPass(copies);
+        for (uint32_t i = 0; i < mipmap_count; i++)
+            SDL_GenerateMipmapsForGPUTexture(before, mipmaps[i]);
         SDL_SubmitGPUCommandBuffer(before);
     }
     set->fence = SDL_SubmitGPUCommandBufferAndAcquireFence(buffer);
@@ -205,6 +210,16 @@ void *commands_upload(const SDL_GPUTextureRegion *region, uint32_t size, uint32_
         .target = *region
     };
     return at;
+}
+
+void commands_mipmaps(SDL_GPUTexture *texture)
+{
+    commands_buffer();
+    if (mipmap_count == MIPMAPS) {
+        commands_flush();
+        commands_buffer();
+    }
+    mipmaps[mipmap_count++] = texture;
 }
 
 void commands_end_pass(void)

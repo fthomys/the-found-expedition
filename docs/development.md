@@ -169,6 +169,8 @@ well, which then counts for this run only:
 | `--quick-start N` | 1 | straight to the title screen; 0 shows the legal notice, the logos and the film first |
 | `--quick-turn N` | 0 | 1 and Harry turns round at once while he walks or stands |
 | `--sound-mode N` | 0 | 1 stereo, 2 surround 5.1, 3 Pro Logic II, 4 mono; 0 gives surround to a device with six channels or more and to headphones with Windows' spatial sound on (Dolby Atmos for Headphones, Windows Sonic), stereo to the rest. Surround on fewer than six channels without spatial sound plays as stereo. The console tells the game the same |
+| `--texture-packs N` | 1 | 0 draws the game's own textures where a [pack](architecture.md#texture-packs) has a picture |
+| `--write-textures N` | 0 | 1 writes every texture the game shows to `Textures of the game/` in the user folder, once each, as PNG |
 | `--show-frame-rate N` | 0 | 1 shows at the top left of the game the frames a second with the mean and the longest frame time, the picture, and what the renderer did in the last second; F3 switches |
 | `--log-level N` | 3 | what the [launcher's log](launcher.md#the-log) keeps: 1 trace, 2 debug, 3 info, 4 warn, 5 error |
 | `--graphics N` | 0 | 1 for Vulkan, 2 for Direct3D 12; 0 chooses, Vulkan first. If the chosen one does not work, the other is taken. `--gpu` wins over it |

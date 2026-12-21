@@ -33,6 +33,9 @@ uint32_t texture_texel_bytes(uint32_t format);
 
 /* The first level of a picture that is not made of blocks, as 0xAARRGGBB. */
 void texture_decode(const Texture *texture, const uint8_t *data, uint32_t *out);
+/* The same for any flat texture, its palette apart. Any thread. */
+void texture_decode_first(const Texture *texture, const uint8_t *data, const uint32_t *palette,
+                          uint32_t *out);
 /* The picture on the card, uploaded again when the game changed it. */
 SDL_GPUTexture *texture_picture(const Texture *texture);
 /* Filter and edges of a stage. */

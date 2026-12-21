@@ -22,6 +22,8 @@ The disc image is not needed any more afterwards.
 | What | Where in it |
 |---|---|
 | Saved games and their backups | `Saved games/` |
+| Texture packs, each a folder of PNG files named after the game's textures ([architecture.md](architecture.md#texture-packs)) | `Texture packs/` |
+| The game's textures as it shows them, written while `write-textures` is on | `Textures of the game/` |
 | Settings of launcher and game | `settings.ini` |
 | What the graphics card has to prepare, remembered from earlier starts; can be deleted at any time | `shaders.bin` |
 | Log | [`the-found-expedition.log`](#the-log) |

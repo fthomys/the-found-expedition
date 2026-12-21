@@ -231,6 +231,7 @@ executor's thread:
 | `shader_cross.c` | SPIR-V to HLSL for Direct3D 12 and to Metal's language, with SPIRV-Cross |
 | `vertices.c` | the game's vertex formats and primitives as one stream and a list |
 | `textures.c` | swizzled, palette, compressed and 3D textures; uploads them again when a hash says the game changed them |
+| `texture_packs.c` | the textures by name: writes them out, draws a pack's picture or another texture of the disc in their place ([below](#texture-packs)) |
 | `surfaces.c` | what the game draws into; lives on the card and can be larger than the game's picture |
 | `pipelines.c` | blending, depth, stencil and culling as pipelines |
 | `known_shaders.c` | keeps every shader and pipeline, and makes them [ahead of the game](#shaders-ahead-of-the-game) |
@@ -266,3 +267,20 @@ memory. Anything the renderer cannot do is said once in the log as
 
 `--software` uses the toolkit's renderer on the CPU instead, which is slow
 and good for comparing pictures.
+
+### Texture packs
+
+The game copies a texture's pixels from `textures.arc` to memory as they are
+([game-notes.md](game-notes.md#textures)). At the start a thread of its own reads the
+names from the disc with a hash of each first level; the renderer hashes the first
+level it is given once per upload, and so knows the name of everything it draws.
+
+| In the user folder | What |
+|---|---|
+| `Texture packs/<pack>/<name>.png` | drawn in place of the texture `<name>`, at any size up to 4096, with its mipmaps made on the card. Loose files in `Texture packs/` come first, then the packs by name, and folders in a pack are searched to four levels. The first picture of a name counts; a pack is read at the start |
+| `Textures of the game/<name>.png` | what the game draws, once a name, while `write-textures` is on: the place to start a pack from |
+
+The pictures are read and decoded on that thread; until one is ready, the game's own
+texture is drawn. One the game has not drawn for 1200 frames goes off the card.
+`texture-packs` 0, and the picture of 2004, draw the game's own textures. The same
+works for a texture of the disc shown in place of another.

@@ -15,6 +15,7 @@
 #include "shader_compiler.h"
 #include "shaders.h"
 #include "surfaces.h"
+#include "texture_packs.h"
 #include "textures.h"
 #include "timing.h"
 #include "vertices.h"
@@ -823,6 +824,7 @@ static void change_picture(void)
     SDL_UnlockMutex(picture.lock);
     surfaces_change((uint32_t)wanted.scale, (uint32_t)wanted.samples);
     textures_set_anisotropy((uint32_t)wanted.anisotropy);
+    texture_packs_set(wanted.texture_packs, wanted.write_textures);
     wide_set_squeeze(wanted.squeeze);
 }
 
@@ -855,6 +857,7 @@ static void present(uint32_t address, uint32_t pitch)
         commands_flush();
     }
     textures_next_frame();
+    texture_packs_next_frame();
     surfaces_next_frame();
     change_picture();
     timing_moment(MOMENT_DRAWN, start);
@@ -905,7 +908,8 @@ int gpu_start(const char *driver)
     return 1;
 }
 
-void gpu_prepare(const char *folder)
+void gpu_prepare(const char *user_folder, const char *game_folder, void (*names_read)(void))
 {
-    known_prepare(folder);
+    known_prepare(user_folder);
+    texture_packs_start(device, game_folder, user_folder, names_read);
 }

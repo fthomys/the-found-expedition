@@ -8,6 +8,7 @@
 #include "guest.h"
 #include "hash.h"
 #include "nv2a.h"
+#include "texture_packs.h"
 #include "timing.h"
 
 extern uint32_t nv2a_resolve(uint32_t offset);
@@ -63,6 +64,8 @@ typedef struct {
     uint64_t hash;
     uint32_t checked, used;     /* frames */
     uint32_t drawn;             /* the commands it was last used in */
+    uint64_t first;             /* key of its first level for texture_packs.c, 0: none */
+    int known;                  /* its number there, or TEXTURE_UNKNOWN, TEXTURE_ASK_AGAIN */
 } Entry;
 
 enum { ENTRIES = 2048, KEEP_FRAMES = 600, LEVELS = 12 };
@@ -256,6 +259,76 @@ void texture_decode(const Texture *texture, const uint8_t *data, uint32_t *out)
     decode(texture, data, texture->width, texture->height, 1, NULL, out);
 }
 
+static uint32_t from_565(uint32_t value)
+{
+    return argb(255, widen(value >> 11, 5), widen(value >> 5, 6), widen(value, 5));
+}
+
+/* `a` and `b` weighed, each of the colour's bytes. */
+static uint32_t blend(uint32_t a, uint32_t b, uint32_t of_a, uint32_t of_b)
+{
+    uint32_t out = 0;
+
+    for (int shift = 0; shift < 32; shift += 8)
+        out |= ((a >> shift & 0xFF) * of_a + (b >> shift & 0xFF) * of_b) / (of_a + of_b) << shift;
+    return out;
+}
+
+static void decode_blocks(const Texture *texture, const uint8_t *data, uint32_t *out)
+{
+    const int dxt1 = texture->format == TEXTURE_FORMAT_DXT1;
+
+    for (uint32_t top = 0; top < texture->height; top += 4)
+        for (uint32_t left = 0; left < texture->width; left += 4, data += dxt1 ? 8 : 16) {
+            const uint8_t *color = dxt1 ? data : data + 8;
+            const uint32_t first = color[0] | (uint32_t)color[1] << 8, second = color[2] | (uint32_t)color[3] << 8;
+            const uint32_t bits = color[4] | (uint32_t)color[5] << 8 | (uint32_t)color[6] << 16
+                                  | (uint32_t)color[7] << 24;
+            uint32_t colors[4], alphas[8] = { 0 };
+            uint64_t alpha_bits = 0;
+
+            colors[0] = from_565(first);
+            colors[1] = from_565(second);
+            if (first > second || !dxt1) {
+                colors[2] = blend(colors[0], colors[1], 2, 1);
+                colors[3] = blend(colors[0], colors[1], 1, 2);
+            } else {
+                colors[2] = blend(colors[0], colors[1], 1, 1);
+                colors[3] = 0;
+            }
+            if (texture->format == TEXTURE_FORMAT_DXT5) {
+                alphas[0] = data[0];
+                alphas[1] = data[1];
+                for (uint32_t i = 2; i < 8; i++)
+                    alphas[i] = alphas[0] > alphas[1]
+                                ? ((8 - i) * alphas[0] + (i - 1) * alphas[1]) / 7
+                                : i < 6 ? ((6 - i) * alphas[0] + (i - 1) * alphas[1]) / 5 : i == 6 ? 0 : 255;
+                for (int i = 7; i >= 2; i--)
+                    alpha_bits = alpha_bits << 8 | data[i];
+            }
+            for (uint32_t i = 0; i < 16; i++) {
+                const uint32_t x = left + i % 4, y = top + i / 4;
+                uint32_t texel = colors[bits >> 2 * i & 3];
+
+                if (texture->format == TEXTURE_FORMAT_DXT3)
+                    texel = (texel & 0xFFFFFFu) | (uint32_t)(data[i / 2] >> 4 * (i & 1) & 0xF) * 17 << 24;
+                else if (texture->format == TEXTURE_FORMAT_DXT5)
+                    texel = (texel & 0xFFFFFFu) | alphas[alpha_bits >> 3 * i & 7] << 24;
+                if (x < texture->width && y < texture->height)
+                    out[y * texture->width + x] = texel;
+            }
+        }
+}
+
+void texture_decode_first(const Texture *texture, const uint8_t *data, const uint32_t *palette,
+                          uint32_t *out)
+{
+    if (format_of(texture->format)->layout == LAYOUT_BLOCKS)
+        decode_blocks(texture, data, out);
+    else
+        decode(texture, data, texture->width, texture->height, 1, palette, out);
+}
+
 /* Uploading --------------------------------------------------------------- */
 
 static uint32_t level_size(uint32_t size, uint32_t level)
@@ -394,6 +467,25 @@ static int usable(const Texture *texture)
            && (!texture_is_linear(texture->format) || texture->pitch);
 }
 
+/* Textures of the disc are flat, in one of the formats textures.arc uses. */
+static int has_name(const Texture *texture)
+{
+    return !texture->cube && depth_of(texture) == 1
+           && (texture->format == TEXTURE_FORMAT_DXT1 || texture->format == TEXTURE_FORMAT_DXT3
+               || texture->format == TEXTURE_FORMAT_P8 || texture->format == TEXTURE_FORMAT_A8R8G8B8);
+}
+
+/* The game's picture, or what a pack or another controller's buttons put in its place. */
+static SDL_GPUTexture *shown(Entry *entry)
+{
+    SDL_GPUTexture *instead;
+
+    if (entry->known == TEXTURE_ASK_AGAIN)
+        entry->known = texture_find(entry->first);
+    instead = entry->known >= 0 ? texture_pack_picture(entry->known) : NULL;
+    return instead ? instead : entry->picture;
+}
+
 SDL_GPUTexture *texture_picture(const Texture *wanted)
 {
     Texture texture = *wanted;
@@ -402,6 +494,7 @@ SDL_GPUTexture *texture_picture(const Texture *wanted)
     uint32_t bytes, largest;
     uint64_t hash;
     Entry *entry;
+    SDL_GPUTexture *picture;
 
     if (!usable(&texture))
         return NULL;
@@ -413,8 +506,10 @@ SDL_GPUTexture *texture_picture(const Texture *wanted)
     entry = find_entry(&texture);
     entry->used = frame;
     if (entry->picture && entry->checked == frame) {
+        SDL_GPUTexture *picture = shown(entry);
+
         entry->drawn = commands_number();
-        return entry->picture;
+        return picture;
     }
 
     bytes = face_bytes(&texture) * (texture.cube ? 6 : 1);
@@ -435,10 +530,15 @@ SDL_GPUTexture *texture_picture(const Texture *wanted)
             return NULL;
         upload(entry, data, palette);
         entry->hash = hash;
+        entry->first = has_name(&texture) ? texture_key(data, level_bytes(&texture, 0)) : 0;
+        entry->known = entry->first ? TEXTURE_ASK_AGAIN : TEXTURE_UNKNOWN;
     }
     entry->checked = frame;
+    picture = shown(entry);
+    if (entry->known >= 0)
+        texture_write_out(entry->known, &texture, data, palette);
     entry->drawn = commands_number();
-    return entry->picture;
+    return picture;
 }
 
 void textures_next_frame(void)
