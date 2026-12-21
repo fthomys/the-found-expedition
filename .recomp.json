@@ -1,0 +1,17 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Pitfall: The Lost Expedition",
+  "wikidata": "Q3905830",
+  "system": "Xbox",
+  "type": "recomp",
+  "status": "released",
+  "targets": ["Windows", "Linux", "macOS"],
+  "toolchain": "Xboxrecomp",
+  "approach": "",
+  "original": {"region":"","revision":"","serial":"","sha1":""},
+  "launchers": [],
+  "maintainers": [],
+  "help": [],
+  "links": [],
+  "notes": ""
+}
