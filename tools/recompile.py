@@ -111,6 +111,17 @@ def toolkit_lift(version, work, out, log):
              "--disasm-dir", disasm, "--func-id-dir", func_id, "--abi-dir", abi, *LIFTING], log)
 
 
+def toolkit_parse(version, work, out, log):
+    out.mkdir(parents=True, exist_ok=True)
+    toolkit(["tools.xbe_parser", ORIG / version / "default.xbe", "--json", out / "default_analysis.json"], log)
+
+
+def own_parse(version, work, out, log):
+    out.mkdir(parents=True, exist_ok=True)
+    command = [translator_program(), "parse", ORIG / version / "default.xbe", "--json", out / "default_analysis.json"]
+    run_stage(command, ["recomp", *command[1:]], log)
+
+
 def toolkit_disasm(version, work, out, log):
     toolkit(["tools.disasm", *disasm_arguments(version, work, out), "-v"], log)
 
@@ -132,8 +143,10 @@ def own_lift(version, work, out, log):
 
 
 # The stages that recomp/ took over. Both write the same (tools/compare_stages.py).
-OWN = {"disasm": own_disasm, "recomp": own_lift}
-TOOLKITS = {"disasm": toolkit_disasm, "recomp": toolkit_lift}
+OWN = {"parse": own_parse, "disasm": own_disasm, "recomp": own_lift}
+TOOLKITS = {"parse": toolkit_parse, "disasm": toolkit_disasm, "recomp": toolkit_lift}
+# The toolkit may know code that recomp does not; a program that recomp cannot read is broken.
+FALLBACK = ("disasm", "recomp")
 
 
 def run_translator(stage, version, work, out, log):
@@ -143,6 +156,8 @@ def run_translator(stage, version, work, out, log):
             OWN[stage](version, work, out, log)
             return
         except RuntimeError:
+            if stage not in FALLBACK:
+                raise
             shutil.rmtree(out, ignore_errors=True)
             with open(log, "a", encoding="utf-8") as file:
                 file.write("recomp cannot do this, so the toolkit does\n")
@@ -213,12 +228,10 @@ def seed_files(version):
 
 
 def recompile(version, first_stage, board):
-    xbe = ORIG / version / "default.xbe"
     out = GEN / version
     work = out / "analysis"
     work.mkdir(parents=True, exist_ok=True)
     log = out / "recompile.log"
-    analysis = work / "default_analysis.json"
     stamp = out / "stamp.json"
     done = json.loads(stamp.read_text(encoding="utf-8")) if stamp.exists() else {}
     keys = stage_keys(version, translator_key())
@@ -235,7 +248,7 @@ def recompile(version, first_stage, board):
         done.pop(stage, None)
         stamp.write_text(json.dumps(done, indent=2), encoding="utf-8")
         if stage == "parse":
-            toolkit(["tools.xbe_parser", xbe, "--json", analysis], log)
+            run_translator(stage, version, work, work, log)
         elif stage == "disasm":
             run_translator(stage, version, work, work / "disasm", log)
         elif stage == "recomp":

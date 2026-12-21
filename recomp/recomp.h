@@ -106,6 +106,15 @@ bool disc_unpack(Disc *disc, const char *folder, DiscProgress progress, void *da
 const char *disc_version(Disc *disc);
 int disc_main(int argc, char **argv);
 
+/* xbe.c ------------------------------------------------------------------- */
+
+/* NULL where the toolkit has no name. */
+extern const char *const kernel_names[];
+extern const size_t kernel_name_count;
+/* Writes the sections, libraries and kernel imports of the program as JSON. */
+void xbe_analyse(const char *xbe, const char *target);
+int parse_main(int argc, char **argv);
+
 /* image.c ----------------------------------------------------------------- */
 
 typedef struct {

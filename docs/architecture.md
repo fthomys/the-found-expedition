@@ -34,7 +34,7 @@ side:
 
 | Stage | Made by | Result in `gen/<version>/analysis/` |
 |---|---|---|
-| parse | toolkit | sections, libraries and kernel imports of the XBE |
+| parse | `recomp/` | sections, libraries and kernel imports of the XBE |
 | disasm | `recomp/` | functions, jump targets and references, from every code section |
 | recomp | `recomp/` | the C code |
 | arrange | `tools/arrange_code.py` | sorted into `gen/<version>/src/`: one file for every 16 KiB of the program, with declarations of its own, so that a small change compiles only the files it touches. Our hooks go in here |
@@ -48,6 +48,7 @@ keeps it by its address.
 | Command | Files | What they do |
 |---|---|---|
 | `recomp disc` | `disc.c`, `system.c` | recognises the version in a disc image by the sha256 of its `default.xbe` and unpacks the image, as the toolkit's `xiso` does |
+| `recomp parse` | `xbe.c`, `kernel_names.c` | the header of the XBE, as the toolkit's `xbe_parser` writes it. The names of the kernel's exports are the toolkit's, written to C by `tools/kernel_names.py` |
 | `recomp disasm` | `decode.c`, `functions.c`, `disasm.c` | the instructions, the passes of the toolkit's `functions.py` in the same order, the files |
 | `recomp lift` | `code.c`, `lift.c`, `translate.c` | the operands, each instruction as lines of C, then whole functions: blocks, flags from block to block and from caller to callee, the files |
 
