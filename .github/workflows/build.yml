@@ -98,7 +98,6 @@ jobs:
         with:
           key: ${{ matrix.system }}
           max-size: 500M
-          verbose: 2
       # deps.py puts a newer CMake next to .venv's Python where the system's is too old
       - name: Packages
         run: |
