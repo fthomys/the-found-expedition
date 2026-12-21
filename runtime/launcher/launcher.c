@@ -781,7 +781,7 @@ static const int switched[] = { 0, 1 };
 
 static void picture_options(void)
 {
-    static const LauncherText stages[] = { T_AS_IN_2004, T_GOOD, T_BEST, T_OWN };
+    static const LauncherText stages[] = { T_ORIGINAL, T_GOOD, T_BEST, T_OWN };
     static const int scales[] = { 0, 1, 2, 3, 4, 5, 6, 8 }, samples[] = { 1, 2, 4, 8 };
     static const int anisotropy[] = { 1, 2, 4, 8, 16 };
     static const int displays[] = { DISPLAY_WINDOW, DISPLAY_BORDERLESS, DISPLAY_FULLSCREEN };
@@ -825,10 +825,14 @@ static void sound_options(void)
 
 static void fixes_options(void)
 {
+    const int chosen = setting(SETTING_DISC);
+    /* The disc's own rate, both while none has been played. */
+    const char *own = !chosen ? "50/60" : discs[chosen - 1]->refresh == 50 ? "50" : "60";
+
     list(T_TURNING, T_TURNING_HINT, SETTING_QUICK_TURN, switched, 2,
-         tr(setting(SETTING_QUICK_TURN) ? T_AT_ONCE : T_AS_IN_2004));
+         tr(setting(SETTING_QUICK_TURN) ? T_AT_ONCE : T_ORIGINAL));
     list(T_FRAMES, T_FRAMES_HINT, SETTING_FRAME_RATE, switched, 2,
-         tr(setting(SETTING_FRAME_RATE) ? T_SCREENS_RATE : T_AS_IN_2004));
+         setting(SETTING_FRAME_RATE) ? tr(T_SCREENS_RATE) : own);
 }
 
 static void general_options(void)
@@ -837,7 +841,7 @@ static void general_options(void)
     static const char *const level_names[] = { NULL, "Trace", "Debug", "Info", "Warn", "Error" };
 
     list(T_START, T_START_HINT, SETTING_QUICK_START, switched, 2,
-         tr(setting(SETTING_QUICK_START) ? T_QUICK : T_AS_IN_2004));
+         tr(setting(SETTING_QUICK_START) ? T_QUICK : T_FULL));
     list(T_DISCORD_PROFILE, T_DISCORD_HINT, SETTING_DISCORD, switched, 2,
          tr(setting(SETTING_DISCORD) ? T_ON : T_OFF));
     list(T_FRAME_RATE, T_FRAME_RATE_HINT, SETTING_SHOW_FRAME_RATE, switched, 2,

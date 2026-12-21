@@ -44,7 +44,8 @@
     X(T_MONO, "Mono", "Mono") \
     X(T_PICTURE, "Picture", "Bild") \
     X(T_PICTURE_HINT, "How much better than on the Xbox it looks.", "Wie viel schöner als auf der Xbox es aussieht.") \
-    X(T_AS_IN_2004, "As in 2004", "Wie 2004") \
+    X(T_ORIGINAL, "Original", "Original") \
+    X(T_FULL, "Full", "Komplett") \
     X(T_GOOD, "Good", "Schön") \
     X(T_BEST, "Best", "Maximal") \
     X(T_OWN, "Custom", "Eigenes") \
@@ -80,7 +81,7 @@
     X(T_TURNING, "Turning round", "Umdrehen") \
     X(T_TURNING_HINT, "How fast Harry changes direction while running.", "Wie schnell Harry beim Laufen die Richtung wechselt.") \
     X(T_AT_ONCE, "At once", "Sofort") \
-    X(T_FRAMES, "Frames a second", "Bilder pro Sekunde") \
+    X(T_FRAMES, "Frame rate", "Bildrate") \
     X(T_FRAMES_HINT, "As many as the screen shows, in place of the 50 or 60 of 2004.", \
       "So viele, wie der Bildschirm zeigt, statt der 50 oder 60 von 2004.") \
     X(T_SCREENS_RATE, "Screen's rate", "Wie Bildschirm") \
@@ -90,7 +91,7 @@
     X(T_DISCORD_PROFILE, "Discord Presence", "Discord Presence") \
     X(T_DISCORD_HINT, "Your Discord profile shows the level and how much you have done.", \
       "Dein Discord-Profil zeigt das Level und wie viel du geschafft hast.") \
-    X(T_FRAME_RATE, "Frame rate", "Bildrate") \
+    X(T_FRAME_RATE, "Show frame rate", "Bildrate zeigen") \
     X(T_FRAME_RATE_HINT, "Frames a second and the renderer's work at the top left of the game. F3 switches it while playing.", \
       "Bilder pro Sekunde und die Arbeit des Renderers oben links im Spiel. F3 schaltet beim Spielen um.") \
     X(T_UPDATES, "Updates", "Updates") \

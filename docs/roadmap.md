@@ -176,7 +176,7 @@ Right after it:
       drawn by the game in Harry's notebook, with the pages "Picture" (As in
       2004, Good, Best or Custom, and what is behind them), "Improvements" and "General"
 - [x] "Exit Game" in the main menu, which ends the program after a question
-- [x] Menu text in solid ink; "As in 2004" keeps the game's lighter ink
+- [x] Menu text in solid ink; "Original" keeps the game's lighter ink
 - [ ] More pages there: window and monitor, controls
 - [x] F10 switches between the picture of 2004 and ours while playing
 - [ ] A photo mode: stop the game, move the camera, hide the display, save a

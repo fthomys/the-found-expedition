@@ -69,14 +69,14 @@ typedef struct {
     const char *caption[LANGUAGES];     /* Latin-1 */
     int count;
     int values[MOST_VALUES];
-    const char *labels[LANGUAGES][MOST_VALUES];
+    const char *labels[LANGUAGES][MOST_VALUES];        /* NULL: the disc's 50 or 60 */
 } Choice;
 
 static const Choice choices[] = {
     { PAGE_OF_PICTURE, PREFIX "picture", SETTINGS, { "Picture", "Bild" }, 4,
       { PICTURE_2004, PICTURE_GOOD, PICTURE_BEST, PICTURE_OWN },
-      { { "As in 2004", "Good", "Best", "Custom" },
-        { "Wie 2004", "Sch\xF6n", "Maximal", "Eigenes" } } },
+      { { "Original", "Good", "Best", "Custom" },
+        { "Original", "Sch\xF6n", "Maximal", "Eigenes" } } },
     { PAGE_OF_PICTURE, PREFIX "render-scale", SETTING_RENDER_SCALE, { "Resolution", "Aufl\xF6sung" }, 8,
       { 0, 1, 2, 3, 4, 5, 6, 8 },
       { { "Screen", "480", "960", "1440", "1920", "2400", "2880", "3840" },
@@ -92,7 +92,7 @@ static const Choice choices[] = {
     { PAGE_OF_PICTURE, PREFIX "texture-packs", SETTING_TEXTURE_PACKS, { "Texture Packs", "Texturpakete" }, 2,
       { 0, 1 }, { { "Off", "On" }, { "Aus", "An" } } },
     { PAGE_OF_PICTURE, PREFIX "detail", SETTING_DETAIL, { "Distant Detail", "Ferne Details" }, 3, { 0, 1, 2 },
-      { { "As in 2004", "More", "Most" }, { "Wie 2004", "Mehr", "Maximal" } } },
+      { { "Normal", "More", "Most" }, { "Normal", "Mehr", "Maximal" } } },
     { PAGE_OF_PICTURE, PREFIX "fullscreen", SETTING_FULLSCREEN, { "Display", "Anzeige" }, 3,
       { DISPLAY_WINDOW, DISPLAY_BORDERLESS, DISPLAY_FULLSCREEN },
       { { "Window", "Borderless", "Full Screen" }, { "Fenster", "Randlos", "Vollbild" } } },
@@ -103,50 +103,50 @@ static const Choice choices[] = {
     { PAGE_OF_EFFECTS, PREFIX "bloom", SETTING_BLOOM, { "Bloom", "Bloom" }, 3, { 0, 1, 2 },
       { { "Off", "Soft", "Strong" }, { "Aus", "Sanft", "Stark" } } },
     { PAGE_OF_EFFECTS, PREFIX "colors", SETTING_COLORS, { "Colors", "Farben" }, 3, { 0, 1, 2 },
-      { { "As in 2004", "Richer", "Vivid" }, { "Wie 2004", "Kr\xE4" "ftiger", "Lebhaft" } } },
+      { { "Normal", "Richer", "Vivid" }, { "Normal", "Kr\xE4" "ftiger", "Lebhaft" } } },
     { PAGE_OF_SOUND, PREFIX "sound-mode", SETTING_SOUND_MODE, { "Sound Mode", "Tonmodus" }, 5,
       { SOUND_AUTOMATIC, SOUND_STEREO, SOUND_SURROUND, SOUND_PRO_LOGIC, SOUND_MONO },
       { { "Automatic", "Stereo", "Surround 5.1", "Pro Logic II", "Mono" },
         { "Automatisch", "Stereo", "Surround 5.1", "Pro Logic II", "Mono" } } },
     { PAGE_OF_SOUND, PREFIX "reverb", SETTING_REVERB, { "Reverb", "Hall" }, 3, { 0, 1, 2 },
-      { { "As in 2004", "Of the Place", "Strong" }, { "Wie 2004", "Wie der Ort", "Stark" } } },
+      { { "Off", "Of the Place", "Strong" }, { "Aus", "Wie der Ort", "Stark" } } },
     { PAGE_OF_GENERAL, PREFIX "quick-start", SETTING_QUICK_START, { "Start", "Start" }, 2, { 0, 1 },
-      { { "As in 2004", "Quick" }, { "Wie 2004", "Schnell" } } },
-    { PAGE_OF_GENERAL, PREFIX "show-frame-rate", SETTING_SHOW_FRAME_RATE, { "Frame Rate", "Bildrate" }, 2,
+      { { "Full", "Quick" }, { "Komplett", "Schnell" } } },
+    { PAGE_OF_GENERAL, PREFIX "show-frame-rate", SETTING_SHOW_FRAME_RATE, { "Show Frame Rate", "Bildrate zeigen" }, 2,
       { 0, 1 }, { { "Off", "On" }, { "Aus", "An" } } },
     { PAGE_OF_GENERAL, PREFIX "button-pictures", SETTING_BUTTON_PICTURES, { "Buttons", "Tasten" }, 4,
       { 0, 1, 2, 3 },
-      { { "Controller", "As in 2004", "Xbox", "PlayStation" },
-        { "Controller", "Wie 2004", "Xbox", "PlayStation" } } },
+      { { "Controller", "Original", "Xbox", "PlayStation" },
+        { "Controller", "Original", "Xbox", "PlayStation" } } },
     { PAGE_OF_GENERAL, PREFIX "write-textures", SETTING_WRITE_TEXTURES, { "Save Textures", "Texturen speichern" },
       2, { 0, 1 }, { { "Off", "On" }, { "Aus", "An" } } },
     { PAGE_OF_GENERAL, PREFIX "log-level", SETTING_LOG_LEVEL, { "Log Level", "Loglevel" }, 5,
       { LOG_TRACE, LOG_DEBUG, LOG_INFO, LOG_WARN, LOG_ERROR },
       { { "Trace", "Debug", "Info", "Warn", "Error" }, { "Trace", "Debug", "Info", "Warn", "Error" } } },
     { PAGE_OF_FIXES, PREFIX "quick-turn", SETTING_QUICK_TURN, { "Turning Round", "Umdrehen" }, 2, { 0, 1 },
-      { { "As in 2004", "At Once" }, { "Wie 2004", "Sofort" } } },
+      { { "Original", "At Once" }, { "Original", "Sofort" } } },
     { PAGE_OF_FIXES, PREFIX "run-speed", SETTING_RUN_SPEED, { "Running", "Laufen" }, 3, { 0, 1, 2 },
-      { { "As in 2004", "Faster", "Much Faster" }, { "Wie 2004", "Schneller", "Viel schneller" } } },
+      { { "Normal", "Faster", "Much Faster" }, { "Normal", "Schneller", "Viel schneller" } } },
     { PAGE_OF_FIXES, PREFIX "jump-height", SETTING_JUMP_HEIGHT, { "Jumping", "Springen" }, 3, { 0, 1, 2 },
-      { { "As in 2004", "Higher", "Much Higher" }, { "Wie 2004", "H\xF6her", "Viel h\xF6her" } } },
+      { { "Normal", "Higher", "Much Higher" }, { "Normal", "H\xF6her", "Viel h\xF6her" } } },
     { PAGE_OF_FIXES, PREFIX "fall-damage", SETTING_FALL_DAMAGE, { "Falling Damage", "Fallschaden" }, 3,
-      { 0, 1, 2 }, { { "As in 2004", "Less", "None" }, { "Wie 2004", "Weniger", "Keiner" } } },
+      { 0, 1, 2 }, { { "Normal", "Less", "None" }, { "Normal", "Weniger", "Keiner" } } },
     { PAGE_OF_FIXES, PREFIX "camera-distance", SETTING_CAMERA_DISTANCE, { "Camera", "Kamera" }, 3,
-      { 0, 1, 2 }, { { "As in 2004", "Farther", "Much Farther" }, { "Wie 2004", "Weiter weg", "Viel weiter weg" } } },
-    { PAGE_OF_FIXES, PREFIX "frame-rate", SETTING_FRAME_RATE, { "Frames a Second", "Bilder pro Sekunde" }, 2,
-      { 0, 1 }, { { "As in 2004", "Screen's Rate" }, { "Wie 2004", "Wie Bildschirm" } } },
+      { 0, 1, 2 }, { { "Normal", "Farther", "Much Farther" }, { "Normal", "Weiter weg", "Viel weiter weg" } } },
+    { PAGE_OF_FIXES, PREFIX "frame-rate", SETTING_FRAME_RATE, { "Frame Rate", "Bildrate" }, 2, { 0, 1 },
+      { { NULL, "Screen's Rate" }, { NULL, "Wie Bildschirm" } } },
     { PAGE_OF_CHEATS, PREFIX "cheat-outfit", SETTING_CHEAT_OUTFIT, { "Outfit", "Kleidung" }, 4, { 0, 1, 2, 3 },
-      { { "As in 2004", "Nicole", "Native", "Retro Harry" }, { "Wie 2004", "Nicole", "Ureinwohner", "Retro-Harry" } } },
+      { { "Off", "Nicole", "Native", "Retro Harry" }, { "Aus", "Nicole", "Ureinwohner", "Retro-Harry" } } },
     { PAGE_OF_CHEATS, PREFIX "cheat-speed", SETTING_CHEAT_SPEED, { "Game Speed", "Spieltempo" }, 4,
-      { 0, 1, 2, 3 }, { { "As in 2004", "Slow", "Very Slow", "Fast" }, { "Wie 2004", "Langsam", "Sehr langsam", "Schnell" } } },
+      { 0, 1, 2, 3 }, { { "Off", "Slow", "Very Slow", "Fast" }, { "Aus", "Langsam", "Sehr langsam", "Schnell" } } },
     { PAGE_OF_CHEATS, PREFIX "cheat-canteen", SETTING_CHEAT_CANTEEN, { "Canteen", "Feldflasche" }, 2, { 0, 1 },
-      { { "As in 2004", "Bottomless" }, { "Wie 2004", "Unersch\xF6pflich" } } },
+      { { "Off", "Bottomless" }, { "Aus", "Unersch\xF6pflich" } } },
     { PAGE_OF_CHEATS, PREFIX "cheat-hyperpunch", SETTING_CHEAT_HYPERPUNCH, { "Hyperpunch", "Hyperschlag" }, 2,
-      { 0, 1 }, { { "As in 2004", "On" }, { "Wie 2004", "An" } } },
+      { 0, 1 }, { { "Off", "On" }, { "Aus", "An" } } },
     { PAGE_OF_CHEATS, PREFIX "cheat-stink-bombs", SETTING_CHEAT_STINK_BOMBS, { "Stink Bombs", "Stinkbomben" }, 2,
-      { 0, 1 }, { { "As in 2004", "On" }, { "Wie 2004", "An" } } },
+      { 0, 1 }, { { "Off", "On" }, { "Aus", "An" } } },
     { PAGE_OF_CHEATS, PREFIX "cheat-atari", SETTING_CHEAT_ATARI, { "Atari Games", "Atari-Spiele" }, 2, { 0, 1 },
-      { { "As in 2004", "Unlocked" }, { "Wie 2004", "Freigeschaltet" } } },
+      { { "Off", "Unlocked" }, { "Aus", "Freigeschaltet" } } },
 };
 enum { CHOICES = sizeof choices / sizeof choices[0] };
 
@@ -318,7 +318,8 @@ static void write_choice(int i, float y, uint32_t like)
     const uint32_t list = write_list((uint32_t)choice->count, 4);
 
     for (int j = 0; j < choice->count; j++)
-        MEM32(list + 4 * j) = write_text(choice->labels[language()][j]);
+        MEM32(list + 4 * j) = write_text(choice->labels[language()][j] ? choice->labels[language()][j]
+                                         : disc->refresh == 50 ? "50" : "60");
     MEMF(record + CHOICE_X) = 0.21f;
     MEMF(record + CHOICE_Y) = y;
     MEMF(record + CHOICE_VALUE_X) = 0.49f;
@@ -652,7 +653,7 @@ void menu_choice_made(void)
 }
 
 /* The game writes its menu text in ink at 78 % opacity, so its drawings show through
- * every letter; with our picture the ink is solid, with "As in 2004" the game's own. */
+ * every letter; with our picture the ink is solid, with the original the game's own. */
 void menu_frame(const MenuAddresses *game)
 {
     const float alpha = setting(SETTING_ORIGINAL_PICTURE) ? MEMF(game->ink_alpha) : 1.0f;
