@@ -198,6 +198,8 @@ version take the disc the player plays (`disc` in `settings.ini`) when none is n
 else the first one in `orig/`. Log,
 saves and a picture a second are in `build/runs/<version>/`.
 
+`python tools/effect_pictures.py` puts each level of sharpening and bloom side by side in
+`build/effects-sharpen.png` and `build/effects-bloom.png`, from one run each.
 `python tools/tweaks.py` lists the developers' values the game registers, with their
 addresses. `python tools/buttons.py` puts the disc's button pictures and the ones the program makes
 side by side in `build/buttons-all.png`, with the code the game uses
