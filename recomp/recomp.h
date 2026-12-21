@@ -67,6 +67,13 @@ void free_names(char **names);
 bool remove_tree(const char *path);
 bool rename_path(const char *from, const char *to);
 uint64_t free_space(const char *path);
+struct SDL_Process;
+/* Its standard output and errors come back through a pipe. */
+struct SDL_Process *start_program(const char *const *arguments);
+/* Waits for its end; NULL if it does not start. */
+char *run_program(const char *const *arguments, int *code);
+/* Where orig/ and gen/ are: the folder named, or FE_HOME, or the checkout. */
+const char *home_folder(const char *given);
 /* With slashes on every system. */
 const char *program_path(void);
 /* The folder with config/, runtime/ and the patched toolkit. */
@@ -119,6 +126,16 @@ int parse_main(int argc, char **argv);
 
 void arrange(const char *source, const char *target, const char *version);
 int arrange_main(int argc, char **argv);
+
+/* compile.c --------------------------------------------------------------- */
+
+typedef void (*CompileProgress)(size_t done, size_t total, void *data);
+char *library_path(const char *home, const char *version);
+char *find_clang(void);
+/* Compiles what changed and links the library; how many files it compiled. */
+size_t compile_library(const char *home, const char *version, int jobs, const char *optimisation,
+                       CompileProgress progress, void *data);
+int compile_main(int argc, char **argv);
 
 /* image.c ----------------------------------------------------------------- */
 

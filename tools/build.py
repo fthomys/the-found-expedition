@@ -18,7 +18,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-import library
+from toolkit import HOME, translator_program
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -68,9 +68,11 @@ def main():
             return result.returncode
     if args.program:
         return 0
-    for version in args.versions or sorted(p.parent.name for p in library.GEN.glob("*/src")):
-        count = library.build(version, args.jobs)
-        print(f"{library.library_path(version).relative_to(library.HOME)}: {count} files compiled")
+    for version in args.versions or sorted(p.parent.name for p in (HOME / "gen").glob("*/src")):
+        result = subprocess.run([translator_program(ROOT / "build" / args.preset), "compile", version,
+                                 "-j", str(args.jobs)])
+        if result.returncode:
+            return result.returncode
     return 0
 
 

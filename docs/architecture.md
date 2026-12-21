@@ -4,8 +4,8 @@ The Found Expedition turns the x86 code of the Xbox game into C on the
 player's machine and compiles it into a library, which a native program loads.
 
 ```
-orig/*.iso -> tools/recompile.py -> gen/<version>/src/*.c -> tools/library.py -> gen/<version>/game.dll
-                (recomp/, toolkit's tools)                    (clang)              |
+orig/*.iso -> tools/recompile.py -> gen/<version>/src/*.c -> recomp compile -> gen/<version>/game.dll
+                (recomp/)                                     (clang)            |
 runtime/, toolkit's src/, SDL3 ------> CMake --------------> the-found-expedition <+
 ```
 
@@ -52,6 +52,7 @@ keeps it by its address.
 | `recomp disasm` | `decode.c`, `functions.c`, `disasm.c` | the instructions, the passes of the toolkit's `functions.py` in the same order, the files |
 | `recomp lift` | `code.c`, `lift.c`, `translate.c` | the operands, each instruction as lines of C, then whole functions: blocks, flags from block to block and from caller to callee, the files |
 | `recomp arrange` | `arrange.c` | the C code in files of 16 KiB of the program each, with our hooks; `tools/arrange_code.py` does the same where `recomp` is not built |
+| `recomp compile` | `compile.c` | the game library with clang and lld: only the files whose code, headers, flags or compiler changed (`gen/<version>/objects/state.json`), as many at once as three quarters of the cores |
 
 `recomp lift` knows what the three discs need and ends with an error at anything else.
 The toolkit also searches the code for further functions, which takes it a minute and

@@ -163,6 +163,42 @@ uint64_t free_space(const char *path)
 #endif
 }
 
+SDL_Process *start_program(const char *const *arguments)
+{
+    SDL_PropertiesID properties = SDL_CreateProperties();
+    SDL_Process *process;
+
+    SDL_SetPointerProperty(properties, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, (void *)arguments);
+    SDL_SetNumberProperty(properties, SDL_PROP_PROCESS_CREATE_STDIN_NUMBER, SDL_PROCESS_STDIO_NULL);
+    SDL_SetNumberProperty(properties, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_APP);
+    SDL_SetBooleanProperty(properties, SDL_PROP_PROCESS_CREATE_STDERR_TO_STDOUT_BOOLEAN, true);
+    process = SDL_CreateProcessWithProperties(properties);
+    SDL_DestroyProperties(properties);
+    return process;
+}
+
+char *run_program(const char *const *arguments, int *code)
+{
+    SDL_Process *process = start_program(arguments);
+    size_t size;
+    char *output, *copy;
+
+    if (!process)
+        return NULL;
+    output = SDL_ReadProcess(process, &size, code);
+    copy = text_format("%.*s", (int)(output ? size : 0), output ? output : "");
+    SDL_free(output);
+    SDL_DestroyProcess(process);
+    return copy;
+}
+
+const char *home_folder(const char *given)
+{
+    const char *named = SDL_getenv("FE_HOME");
+
+    return given ? given : named && *named ? named : recomp_root();
+}
+
 const char *program_path(void)
 {
     static char path[4096];
