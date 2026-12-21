@@ -20,7 +20,7 @@ How to set up, build and test: [docs/development](docs/development/README.md).
   can go to [its own repository](https://github.com/sp00nznet/xboxrecomp).
 - Missing code is reported, not hidden: a stub that only lets the game go
   on needs a comment that says what it stands in for.
-- Never commit untested 
+- Never commit untested code. Always test it with your copy
 
 ## Before a commit
 
