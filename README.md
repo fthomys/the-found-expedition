@@ -58,9 +58,7 @@
 > the German, European or US version. The launcher translates the game on
 > your computer.
 
-The game runs on Windows, Linux and Macs with Apple silicon. Every level starts
-and runs, but nobody has played the game through yet. The packages for Linux on
-ARM were never tried with the game.
+The game runs on Windows, Linux and Macs with Apple silicon.
 
 ## Features
 
