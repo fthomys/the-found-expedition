@@ -5,7 +5,7 @@
 
 After each button comes a picture, as large as it was drawn, into build/runs/menu-<name>/,
 and sheet.png holds them all. Buttons are those of RECOMP_PAD_SCRIPT; the run has no
-window. The pictures show the game's artwork: look at them, never commit them.
+window.
 """
 
 import argparse

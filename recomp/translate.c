@@ -1,6 +1,5 @@
-/* Translates the whole program: takes each function apart into blocks, follows the flags
- * through them and from caller to callee, and writes the files of the toolkit's
- * tools.recomp. Its translator.py tells why each line is the way it is. */
+/* Takes each function apart into blocks, follows the flags through them and writes the files of
+ * the toolkit's tools.recomp. Its translator.py tells why each line is the way it is. */
 
 #include "lift.h"
 
@@ -49,8 +48,6 @@ static void note(uint32_t address, unsigned mask)
         here[address - image.base] |= (uint8_t)mask;
 }
 
-/* What the lifter asks ---------------------------------------------------- */
-
 const char *call_name(uint32_t address)
 {
     const Routine *to = routine(address);
@@ -70,8 +67,6 @@ bool caller_cleans(uint32_t address)
 {
     return noted(address, CLEANS);
 }
-
-/* Flags from caller to callee and back ------------------------------------ */
 
 enum { CARRY = 1, OTHER = 2 };
 /* Of functions, then of calls. */
@@ -326,8 +321,6 @@ static void follow_calls(void)
     } while (changed);
     free(facts);
 }
-
-/* Taking a function apart ------------------------------------------------- */
 
 typedef struct {
     const Code **at;
@@ -585,8 +578,6 @@ static void take_apart(void)
         fail("%s has no code that can be reached.", current.name);
 }
 
-/* Flags from block to block ----------------------------------------------- */
-
 typedef struct {
     Flags flags;
     bool known;
@@ -761,8 +752,6 @@ static bool settle_flags(bool caller_flags)
     return back;
 }
 
-/* Where blocks with different flags meet ---------------------------------- */
-
 typedef struct {
     size_t at;
     const char *line;
@@ -904,8 +893,6 @@ static void place_edges(Lines *lines)
             return;
         }
 }
-
-/* Writing one function ---------------------------------------------------- */
 
 static const char *const float_macros[] = {
     "    #define fp_push(v) do { double _fp_value = (v); \\",
@@ -1268,8 +1255,6 @@ static const Lines *translate(const Routine *of)
     return &done;
 }
 
-/* Files ------------------------------------------------------------------- */
-
 static FILE *create(const char *name)
 {
     char path[2048];
@@ -1528,8 +1513,6 @@ static void write_dispatch(void)
         fprintf(file, "%s\n", functions_of_toolkit[i]);
     finish(file, name);
 }
-
-/* Reading what the stages before found ------------------------------------ */
 
 static int by_start(const void *a, const void *b)
 {

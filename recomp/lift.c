@@ -42,8 +42,6 @@ static bool ends(const char *name, const char *with)
     return length >= end && !strcmp(name + length - end, with);
 }
 
-/* Operands ---------------------------------------------------------------- */
-
 static const char *number(uint32_t value)
 {
     return text(value <= 9 ? "%u" : value > 0x7FFFFFFF ? "0x%08Xu" : "0x%X", value);
@@ -178,8 +176,6 @@ static bool has_xmm(const Code *code)
             return true;
     return false;
 }
-
-/* Conditions -------------------------------------------------------------- */
 
 static const char *const meanings[] = {
     [CC_E] = "equal / zero", [CC_NE] = "not equal / not zero", [CC_B] = "below (unsigned <)",
@@ -560,8 +556,6 @@ void follow_flags(const Code *code, Flags *flags)
         set_flags(flags, NULL, NULL, 0);
 }
 
-/* Numbers ----------------------------------------------------------------- */
-
 static const char *mask_of(int size)
 {
     return size == 1 ? "0xFFu" : size == 2 ? "0xFFFFu" : "0xFFFFFFFFu";
@@ -863,8 +857,6 @@ static void lift_atomic(Lines *out, const Code *code, const char *name)
     put(out, text("  if (_old != _cmp) eax = _old; }  /* %s */", code->name->text));
 }
 
-/* Moving ------------------------------------------------------------------ */
-
 static const char *widen(const Op *op, bool is_signed)
 {
     const int size = op->type == OP_MEMORY ? op->size : register_width(op->reg);
@@ -956,8 +948,6 @@ static const char *string_step(const char *name)
             return all[i][1];
     return NULL;
 }
-
-/* Calls and jumps --------------------------------------------------------- */
 
 static bool is_outside(uint32_t address)
 {
@@ -1152,8 +1142,6 @@ static void lift_branch(Lines *out, const Code *code)
                                       : text("if (%s) goto loc_%08X;", condition, code->target));
 }
 
-/* Vectors ----------------------------------------------------------------- */
-
 static void lift_mmx(Lines *out, const Code *code)
 {
     static const char binary[] = "paddb paddw paddd psubb psubw psubd paddsb paddsw psubsb psubsw paddusb psubusb "
@@ -1288,8 +1276,6 @@ static bool lift_sse(Lines *out, const Code *code, const char *name)
         }
     return false;
 }
-
-/* The x87 unit ------------------------------------------------------------ */
 
 static int stack_index(const Op *op)
 {
@@ -1491,8 +1477,6 @@ static void lift_float(Lines *out, const Code *code)
     else
         leave_to_toolkit(code);
 }
-
-/* All of them ------------------------------------------------------------- */
 
 static void lift_port(Lines *out, const Code *code)
 {

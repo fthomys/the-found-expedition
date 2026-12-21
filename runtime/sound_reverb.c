@@ -2,9 +2,8 @@
 
 #include <string.h>
 
-/* Eight comb filters with damping side by side, then four allpasses one after the
- * other, for each side (Schroeder and Moorer). The right side's delays are a little
- * longer, which makes the two sides differ. Lengths at 48 kHz. */
+/* After Schroeder and Moorer: eight damped comb filters side by side, then four allpasses in a row,
+ * for each side. The right side's delays are longer, so that the two differ. Lengths at 48 kHz. */
 enum { COMBS = 8, ALLPASSES = 4, SPREAD = 25, LONGEST_COMB = 1760 + SPREAD, LONGEST_ALLPASS = 605 + SPREAD,
        LONGEST_WAIT = 2400 };
 static const int comb_length[COMBS] = { 1214, 1293, 1390, 1476, 1548, 1623, 1695, 1760 };

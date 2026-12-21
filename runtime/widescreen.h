@@ -1,9 +1,8 @@
 #ifndef FOUND_EXPEDITION_WIDESCREEN_H
 #define FOUND_EXPEDITION_WIDESCREEN_H
 
-/* The game draws the world as wide as it is told. Its cameras ask one function
- * for the width of the screen over its height; here it answers what the window
- * shows, and cameras that are already set up follow when that changes. */
+/* The game's cameras ask one function for the width of the screen over its height. Here it
+ * answers with the window's, and cameras that are already set up follow when that changes. */
 
 #include <stdint.h>
 

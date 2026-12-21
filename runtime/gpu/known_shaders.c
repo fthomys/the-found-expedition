@@ -34,8 +34,6 @@ static SDL_GPUDevice *device;
 static SDL_Mutex *lock;
 static SDL_Condition *changed;
 
-/* The file -------------------------------------------------------------- */
-
 typedef enum { RECORD_VERTEX, RECORD_PIXEL, RECORD_PIPELINE, RECORDS } RecordKind;
 
 typedef struct { char name[8]; uint32_t pixel_bytes, pipeline_bytes; } Header;
@@ -57,8 +55,6 @@ static void keep(RecordKind kind, const void *data, size_t bytes)
     fwrite(data, bytes, 1, file);
     fflush(file);
 }
-
-/* Finding and making ------------------------------------------------------ */
 
 /* The place of a hash, which is free when it is not there. Called with the lock held. */
 static Known *place_of(const Table *table, uint64_t hash)
@@ -172,8 +168,6 @@ static Known *make_pipeline(const PipelineState *state, int keep_it)
     return known;
 }
 
-/* For the renderer ------------------------------------------------------- */
-
 /* Only what took time counts as made: most are there already. */
 static void count(TimeOf what, uint64_t start)
 {
@@ -207,8 +201,6 @@ SDL_GPUGraphicsPipeline *known_pipeline(const PipelineState *state)
     count(TIME_PIPELINES, since);
     return known->made.pipeline;
 }
-
-/* Ahead of the game ------------------------------------------------------ */
 
 typedef struct {
     RecordKind kind;

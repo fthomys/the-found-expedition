@@ -1,9 +1,8 @@
 #ifndef FOUND_EXPEDITION_PACKS_H
 #define FOUND_EXPEDITION_PACKS_H
 
-/* Which folder in "Texture packs" is drawn, for F9, the notebook and the launcher. The
- * choices are none, all together where there is more than one, and each by itself. The
- * setting `texture-packs` keeps the folder, not its place in the list. */
+/* Which folder in "Texture packs" is drawn: none, all together where there is more than one, or
+ * a single one. The setting `texture-packs` keeps the folder, not its place in the list. */
 
 /* Looks which packs there are. The list then stays as it is until the next call. */
 void packs_look(const char *user_folder);

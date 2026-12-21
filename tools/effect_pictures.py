@@ -6,7 +6,7 @@
 Opens the level once for each level of sharpening and of bloom, without a window, and
 keeps the frame at the size it was drawn. build/effects-sharpen.png shows the same
 part of the picture at Off, Light and Strong, twice as large; build/effects-bloom.png
-the whole picture, half as large. They show the game's artwork: never commit them.
+the whole picture, half as large.
 """
 
 import argparse

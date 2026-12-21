@@ -1,6 +1,5 @@
-# Writes version_info.h for runtime/version.c at every build: the git revision, "+" for
-# changes not committed, a release tag when the tree is clean, the time of the commit, and
-# the minute of the build in UTC. Run with -DSOURCE=<repository> -DOUT=<file> -P.
+# Writes version_info.h for runtime/version.c. "+" marks changes not committed, a release tag is only
+# used when the tree is clean. Run with -DSOURCE=<repository> -DOUT=<file> -P.
 find_package(Git QUIET)
 
 set(revision "")

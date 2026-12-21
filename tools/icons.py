@@ -1,9 +1,7 @@
 """Draw the project's icons into assets/: python tools/icons.py
 
-The launcher is the notebook with the way to the cross, the running game the compass.
-Both are our own drawings, in the colours of the launcher's window. Every size is drawn
-by itself, at four times its size: the small ones get thicker lines and lose what would
-only blur.
+The launcher is the notebook, the running game the compass. Every size is drawn by
+itself: the small ones get thicker lines and lose what would only blur.
 
     launcher-<size>.png, game-<size>.png    built into the program for its windows
     launcher.ico                            the program in Windows, and the installer
@@ -124,7 +122,6 @@ def box(x0, y0, x1, y1, r):
 
 
 def launcher(size):
-    """A leather notebook, open at the page with the route."""
     s, t = Sheet(size), lambda p: turned(p, -6)
     ribbon = s.mask(t([(600, 840), (680, 840), (680, 985), (640, 945), (600, 985)])); s.shadow(ribbon); s.fill(ribbon, RED)
     cover = s.mask(t(box(120, 60, 880, 910, 54))); s.shadow(cover); s.fill(cover, LEATHER, 0.35, 0.5, 11, 0.45)
@@ -139,7 +136,6 @@ def launcher(size):
 
 
 def game(size):
-    """A pocket compass."""
     s, c = Sheet(size), (500, 552)
     ring = lambda r, cy=c[1], cx=c[0]: s.mask([(cx + r * math.cos(a), cy + r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 180)])
     loop = ImageChops.subtract(ring(98, 116), ring(54, 116)); s.shadow(loop); s.fill(loop, BRASS, 0.2, 0.5)

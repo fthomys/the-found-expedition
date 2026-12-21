@@ -6,7 +6,7 @@
 
 #include "recomp.h"
 
-/* code.c ------------------------------------------------------------------ */
+/* code.c */
 
 /* Text that lives until the next text_clear(). */
 const char *text(const char *format, ...);
@@ -68,7 +68,7 @@ int register_width(int reg);
 extern int reg_eax, reg_esp, reg_ebp, reg_fs;
 bool is_register32(int reg);
 
-/* lift.c ------------------------------------------------------------------ */
+/* lift.c */
 
 typedef struct {
     uint32_t start;

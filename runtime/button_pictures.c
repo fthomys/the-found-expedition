@@ -40,8 +40,6 @@ static SDL_AtomicInt made, wanted = { -1 };
 static SDL_Mutex *lock;
 static int shown = -1;
 
-/* Choosing --------------------------------------------------------------- */
-
 static void use(int button, int instead)
 {
     if (game[button] >= 0)

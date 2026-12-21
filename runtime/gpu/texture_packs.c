@@ -135,8 +135,6 @@ static void take_name(Known *slot, const char *name, size_t length)
     SDL_SetAtomicInt(&slot->instead, -1);
 }
 
-/* Reading the disc ------------------------------------------------------- */
-
 static uint32_t read32(const uint8_t *at)
 {
     uint32_t value;
@@ -293,8 +291,6 @@ static int read_names(void)
     return count;
 }
 
-/* Packs ------------------------------------------------------------------- */
-
 typedef struct {
     char **names;
     int count, room;
@@ -399,8 +395,6 @@ static void read_packs(int set, int pack)
     fprintf(stderr, "[TEXTURES] %d pictures from packs (texture-packs %d)\n", found, pack);
     SDL_SetAtomicInt(&read_set, set);
 }
-
-/* The worker ------------------------------------------------------------- */
 
 /* The colours as the game has them in memory: on the disc red comes first, blue third. */
 static void memory_palette(uint32_t *palette, const uint8_t *disc)
@@ -699,8 +693,6 @@ void texture_packs_start(SDL_GPUDevice *gpu, const char *game, const char *user,
     if (thread)
         SDL_DetachThread(thread);
 }
-
-/* On the renderer's thread ------------------------------------------------ */
 
 static void release(Known *slot)
 {

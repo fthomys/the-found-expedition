@@ -1,9 +1,8 @@
 #ifndef FOUND_EXPEDITION_BUTTON_PICTURES_H
 #define FOUND_EXPEDITION_BUTTON_PICTURES_H
 
-/* The game shows the buttons of the Xbox of 2001. For another controller its
- * pictures go in their place: the PlayStation 2's from the disc, and LB, RB, LT
- * and RT drawn here for the black, white, L and R the Xbox once had. */
+/* Swaps the game's button pictures for those of another controller: the PlayStation 2's are on
+ * the disc, LB, RB, LT and RT come from button_art.c. */
 
 typedef enum {
     BUTTONS_2001,               /* as the game has them */

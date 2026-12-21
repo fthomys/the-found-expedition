@@ -1,9 +1,8 @@
 #ifndef FE_GPU_WIDE_H
 #define FE_GPU_WIDE_H
 
-/* On a wide screen the game draws the world wider by itself (widescreen.c). What
- * lies on top is made for 4:3 and gets its shape back here: the display goes to
- * the edges, everything else stays in the middle. */
+/* The game draws the wider world by itself (widescreen.c). What lies on top is made for 4:3 and
+ * gets its shape back here: the display goes to the edges, the rest stays in the middle. */
 
 #include "nv2a_backend.h"
 #include "textures.h"

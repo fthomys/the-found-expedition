@@ -154,8 +154,6 @@ int remaster_missing(int which, const char *user_dir)
     return (int)((bytes + (1 << 20) - 1) >> 20);
 }
 
-/* Downloading -------------------------------------------------------------- */
-
 typedef struct {
     const char *path;
     int before;                 /* megabytes of the files before this one */
@@ -315,8 +313,6 @@ static bool get_all(void)
     return true;
 }
 
-/* The upscaler ------------------------------------------------------------- */
-
 typedef struct {
     SDL_Process *process;
     SDL_IOStream *output;
@@ -430,8 +426,6 @@ static bool empty_work(void)
     SDL_snprintf(path, sizeof path, "%s/out", work);
     return SDL_CreateDirectory(path) || fail(REMASTER_NOT_WRITTEN, SDL_GetError());
 }
-
-/* The test ----------------------------------------------------------------- */
 
 /* Colours that run into each other, with rings: a driver that computes wrong makes it black,
  * grey or noise. */
@@ -552,8 +546,6 @@ static bool test(void)
     }
     return true;
 }
-
-/* The textures ------------------------------------------------------------- */
 
 /* Fonts, whose letters the game finds by place, and pages of small print, which an upscaler
  * makes unreadable. The game's own stay. */
@@ -724,8 +716,6 @@ static void forget_items(void)
     item_count = item_room = 0;
 }
 
-/* The two threads ---------------------------------------------------------- */
-
 static int SDLCALL get_ready(void *unused)
 {
     SDL_AtomicInt at = { 0 }, of = { 0 };
@@ -778,8 +768,6 @@ static int SDLCALL make_pack(void *unused)
     remove_tree(work);
     return 0;
 }
-
-/* From the launcher's side ------------------------------------------------- */
 
 bool remaster_working(void)
 {

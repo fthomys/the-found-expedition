@@ -3,10 +3,8 @@
 
 #include <stdint.h>
 
-/* Windows' spatial sound for headphones, such as Dolby Atmos for Headphones and
- * Windows Sonic: the six channels of surround become six objects around the
- * listener. Windows opens such headphones with two channels otherwise. Without
- * spatial sound on, and on other systems, spatial_open() fails. */
+/* Dolby Atmos for Headphones, Windows Sonic and the like: the six channels of surround become six
+ * objects around the listener. spatial_open() fails without spatial sound and on other systems. */
 int spatial_open(void);
 void spatial_close(void);
 /* 0 once the player switched spatial sound off or the device went away. */

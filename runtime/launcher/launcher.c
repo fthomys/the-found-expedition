@@ -1381,8 +1381,8 @@ static bool follow_update(void)
     return state == UPDATE_RESTART;
 }
 
-/* For tests, FE_LAUNCHER_SCRIPT names a file with one step a line: "wait 500", "click 560 310",
- * "key Tab", "shot page.bmp", "answer disc.iso" for the next dialog, "until main", "until rested" from the remaster, "quit". */
+/* For tests: FE_LAUNCHER_SCRIPT names a file with a step a line, wait MS, click X Y, key NAME, shot FILE, answer
+ * FILE for the next dialog, quit, or until with a page, "game", "looked" (update) or "rested" (remaster). */
 static struct {
     char *text, *next;
     Uint64 ready;

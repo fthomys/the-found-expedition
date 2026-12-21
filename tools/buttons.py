@@ -7,9 +7,8 @@
 The rows are what the game shows for each kind of controller, in the columns of the
 game's own buttons as runtime/button_pictures.c swaps them, then every button picture
 of the disc. Ours are made from the disc's by build/release/bin/button-sheet, with the
-code the game uses. The results are build/buttons-all.png and build/buttons.png, which
-git ignores: they show the game's artwork. A file that another program holds open gets
-a number added to its name.
+code the game uses. The results are build/buttons-all.png and build/buttons.png; one that
+another program holds open gets a number added to its name.
 """
 
 import struct

@@ -11,10 +11,8 @@ typedef struct {
     int wide;                   /* 32-bit indices */
 } VertexRange;
 
-/* Copies a batch's vertices and indices to the card: one tightly packed
- * stream with the attributes in `inputs`, and a list of points, lines or
- * triangles. Fills the vertex part of the pipeline. 0 when there is nothing
- * to draw. May flush; after it nothing else may until the draw is recorded. */
+/* Copies a batch's vertices and indices to the card and fills the vertex part of the pipeline. 0
+ * when there is nothing to draw. May flush; after it nothing else may until the draw is recorded. */
 int vertices_write(const Nv2aRawBatch *batch, uint32_t inputs, PipelineState *state,
                    VertexRange *range);
 

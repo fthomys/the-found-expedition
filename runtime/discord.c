@@ -48,8 +48,6 @@ void discord_show(const char *details, const char *state)
     SDL_UnlockMutex(lock);
 }
 
-/* The connection --------------------------------------------------------- */
-
 #ifdef _WIN32
 typedef HANDLE Pipe;
 #define NO_PIPE INVALID_HANDLE_VALUE
@@ -287,8 +285,6 @@ static Pipe connect_app(void)
     pipe_close(pipe);
     return NO_PIPE;
 }
-
-/* What is shown ---------------------------------------------------------- */
 
 /* ,"name":"text" with what JSON does not allow in a text taken out; nothing for an empty one. */
 static void add_text(char *json, size_t size, const char *name, const char *text)

@@ -1,10 +1,5 @@
-/* Calls functions of the game's script language while it runs, for testing.
- * FE_CALLS names a file. Every line added to it is one call, made at the end of
- * the next frame: "000E3790:33752DC8", function and arguments in hex, the words
- * of a vector joined by /, a text after a '. tools/run.py --call writes them.
- * "set render-scale 3" changes one of our own settings instead, and
- * "poke 00411464 3FE38E39" a word of the game's memory. "peek 46D180 10 24" reads
- * the word at 46D180, then the one 10 bytes behind where that points, and so on. */
+/* For testing: each line added to the file FE_CALLS names is carried out at the end of the next
+ * frame. tools/run.py --call writes them. */
 
 #include "script.h"
 
@@ -27,6 +22,7 @@ enum {
     WORK_SIZE = CONTEXT_CELLS + (MAX_ARGUMENTS + 1) * (4 + CELL_SIZE) + 256,
 };
 
+/* Words in hex: a vector's are joined by /, and a ' begins a text. */
 static void store_argument(uint32_t cell, const char *text, size_t length, uint32_t *strings)
 {
     const char *end = text + length;
@@ -45,6 +41,7 @@ static void store_argument(uint32_t cell, const char *text, size_t length, uint3
     }
 }
 
+/* "000E3790:33752DC8": the function's address, then its arguments. */
 static void call(const char *line)
 {
     char *arguments;
@@ -91,6 +88,7 @@ static void call(const char *line)
     g_esp = esp;
 }
 
+/* "poke 00411464 3FE38E39" changes a word of the game's memory. */
 static int poke(const char *line)
 {
     uint32_t address, value;
@@ -102,6 +100,7 @@ static int poke(const char *line)
     return 1;
 }
 
+/* "peek 46D180 10 24" reads that word, then the one 10 bytes behind where it points, and so on. */
 static int peek(const char *line)
 {
     uint32_t address = 0;
@@ -124,6 +123,7 @@ static int peek(const char *line)
     return 1;
 }
 
+/* "set render-scale 3" changes one of our own settings. */
 static int change_setting(const char *line)
 {
     char name[64];

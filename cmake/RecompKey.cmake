@@ -1,6 +1,4 @@
-# Writes RECOMP_KEY, the sha256 of the translator's sources, into OUT. A disc whose
-# gen/<version>/stamp.json has another key is translated again by recomp prepare.
-# The line ends are left out, which a checkout on Windows changes.
+# Writes RECOMP_KEY, the sha256 of the translator's sources without their line ends, into OUT:
 #   cmake -DFOLDER=recomp -DOUT=recomp_key.h -P cmake/RecompKey.cmake
 file(GLOB files "${FOLDER}/*.c" "${FOLDER}/*.h")
 list(SORT files)

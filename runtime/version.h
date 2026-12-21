@@ -22,9 +22,8 @@ long long version_committed(void);
 /* "Vulkan" for SDL's "vulkan" and so on; NULL for NULL. */
 const char *version_renderer_name(const char *driver);
 
-/* The same grouped into two lines for the screen, with the separators the game's
- * font has: "The Found Expedition Recompilation Project  |  Build 0b793c0" and
- * "Germany  |  Metal  |  macOS arm64  |  20.12.2026 00:30 UTC". */
+/* The same as two lines for the screen: "The Found Expedition Recompilation Project  |  Build 0b793c0"
+ * and "Germany  |  Metal  |  macOS arm64  |  20.12.2026 00:30 UTC". */
 void version_credit_lines(const char *renderer, char *first, char *second, size_t size);
 
 #endif

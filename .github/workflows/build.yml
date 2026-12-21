@@ -1,11 +1,5 @@
-# Builds the program on Windows, Linux and macOS, tests it and packs it with
-# tools/package.py: a Windows installer with a zip next to it, a Linux AppImage and
-# tar.gz for x86_64 and arm64, and a macOS DMG and zip. Each package brings the
-# translator and its clang; there is no game here, so package.py lets them compile a
-# library of a few lines and the program run it. Every push to main replaces the
-# pre-release "nightly" with the packages; a tag v* (v0.1.0) makes a GitHub release
-# whose notes come from CHANGELOG.md, and a tag without its section stops the run
-# before the builds. Both wait for every system.
+# Builds, tests and packs the program on every system (docs/development.md#packages). A push to main
+# replaces the pre-release nightly, a tag v* makes a release.
 name: Build
 
 on:
@@ -174,8 +168,8 @@ jobs:
           # a tag with a hyphen (v0.2.0-rc1) is a pre-release
           pre=()
           [[ $VERSION == *-* ]] && pre=(--prerelease)
-          # GitHub's link to the commits since the version before; without it the release is
-          # still one. Left to itself GitHub compares with the nightly
+          # GitHub's own notes compare with the nightly unless they are given the version before;
+          # the release goes out without them too
           previous=$(python3 tools/release_notes.py --previous "$VERSION")
           : > github.md
           if [[ -n $previous ]]; then

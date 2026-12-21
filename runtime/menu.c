@@ -246,8 +246,6 @@ static int same(uint32_t address, const char *text)
     return address && !strcmp(text_at(address), text);
 }
 
-/* Looking up ------------------------------------------------------------- */
-
 static uint32_t find(uint32_t row, const char *name)
 {
     int low = 0, high;
@@ -283,8 +281,6 @@ static uint32_t find_in(uint32_t types, const char *type, const char *name)
     }
     return 0;
 }
-
-/* Writing records -------------------------------------------------------- */
 
 static uint32_t take(uint32_t size)
 {
@@ -571,8 +567,6 @@ static void write_pages(uint32_t types)
     ours.start = write_links(START, options, paper, text);
 }
 
-/* Values ----------------------------------------------------------------- */
-
 /* Which entry of the list is set now. */
 static uint32_t position(const Choice *choice)
 {
@@ -614,8 +608,6 @@ static void choose(const Choice *choice, uint32_t value)
     }
     show_settings();
 }
-
-/* What the game calls ---------------------------------------------------- */
 
 static uint32_t find_page(uint32_t name)
 {

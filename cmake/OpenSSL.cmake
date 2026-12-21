@@ -1,6 +1,5 @@
-# The toolkit links OpenSSL on Linux and macOS. Homebrew replaces a formula's
-# versioned folder at every update, so its stable link in opt/ is used instead, and
-# a cached path elsewhere or no longer there is looked up again.
+# Homebrew replaces a formula's versioned folder at every update: its stable link in opt/ is used, and
+# a cached path that is elsewhere or gone is looked up again.
 option(FE_STATIC_OPENSSL "OpenSSL inside the programs, so that packages run without it" OFF)
 if(FE_STATIC_OPENSSL)
     set(OPENSSL_USE_STATIC_LIBS TRUE)

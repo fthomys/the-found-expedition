@@ -7,11 +7,8 @@
 Windows: a folder and a zip; the CI makes the installer from the folder with Inno
 Setup (packaging/windows/installer.iss). Linux: a tar.gz, and an AppImage when
 APPIMAGETOOL names appimagetool. macOS: an app, in a DMG and in a zip; needs the
-Python package dmgbuild.
-
-The translator with its clang goes in as well (tools/translator.py), so that
-the launcher can prepare a disc. Nothing of the game does: the program holds none, and
-the libraries with the translated code stay in gen/.
+Python package dmgbuild. The translator goes in as well (tools/translator.py),
+nothing of the game does.
 """
 
 import argparse

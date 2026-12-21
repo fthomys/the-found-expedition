@@ -54,8 +54,6 @@ static const char *stand_in(void)
     return url && *url ? url : NULL;
 }
 
-/* This package ------------------------------------------------------------- */
-
 /* From version.txt, which tools/package.py puts beside the program. */
 static const char *package_version(void)
 {
@@ -187,8 +185,6 @@ bool update_possible(void)
 #endif
 }
 
-/* Programs of the system --------------------------------------------------- */
-
 /* Until it ends or the update is cancelled. */
 static bool run(const char *const *arguments)
 {
@@ -214,8 +210,6 @@ static bool fetch(const char *from, const char *to, const char *accept)
         fail(result == FETCH_FAILED ? "GitHub cannot be reached" : "The download did not start", why);
     return result == FETCHED;
 }
-
-/* GitHub's answer, read where it stands ------------------------------------ */
 
 static const char *blanks(const char *at)
 {
@@ -357,8 +351,6 @@ static int SDLCALL look(void *unused)
     return 0;
 }
 
-/* Putting it in place ------------------------------------------------------ */
-
 void update_tidy(const char *user_dir)
 {
     SDL_snprintf(folder, sizeof folder, "%s/update/", user_dir);
@@ -497,8 +489,6 @@ static int SDLCALL load_and_install(void *unused)
         SDL_SetAtomicInt(&state, UPDATE_RESTART);
     return 0;
 }
-
-/* From the launcher's side -------------------------------------------------- */
 
 static void in_background(SDL_ThreadFunction work, UpdateState now)
 {

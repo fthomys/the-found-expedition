@@ -9,8 +9,7 @@ A stage whose inputs have not changed since the last run is skipped. recomp has 
 built first: python tools/build.py --program.
 
 A version is recognised by the sha256 of its default.xbe (config/<version>.json).
-Output goes to gen/<version>/, the unpacked disc to orig/<version>/. Both are
-derived from the game and ignored by git.
+Output goes to gen/<version>/, the unpacked disc to orig/<version>/.
 """
 
 import argparse

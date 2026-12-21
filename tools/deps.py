@@ -3,16 +3,8 @@
     python tools/deps.py            install
     python tools/deps.py --list     only print the commands
 
-Linux (Debian, Ubuntu, Fedora, Arch and their relatives): what is missing,
-through the system's package manager, which asks for the password. macOS: through
-Homebrew. Both get a Python environment in .venv, which make uses by itself, with
-a newer CMake if the system's is too old. Windows: the Python package, and a word
-on what else is missing.
-
-Read-only systems (Aurora, Bazzite, Silverblue, SteamOS, openSUSE Aeon and so on):
-nothing more when all packages are there. Otherwise a Distrobox container of
-Fedora with the packages in it; the file .box then tells the Makefile to build and
-play in there.
+What it installs on each system is in docs/development.md#setup. On read-only
+Linux systems the file .box tells the Makefile to build and play in the container.
 """
 
 import errno

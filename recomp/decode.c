@@ -291,8 +291,6 @@ void unmark_all(unsigned mask)
         marks[i] &= (uint16_t)~mask;
 }
 
-/* The listing ------------------------------------------------------------- */
-
 const Insn *instruction(uint32_t address)
 {
     return in_image(address) && place[address - image.base] ? decode(address) : NULL;
@@ -401,8 +399,6 @@ int decode_from(uint32_t address, bool replace)
             unlist_instruction(old.at[i]);
     return added;
 }
-
-/* Jump tables ------------------------------------------------------------- */
 
 int table_entries(uint32_t table, uint32_t *first)
 {
@@ -540,8 +536,6 @@ int64_t index_table_length(uint32_t table)
     return -1;
 }
 
-/* Following control flow -------------------------------------------------- */
-
 static bool is_inside(uint32_t address, uint32_t low, uint32_t high)
 {
     const Section *section;
@@ -582,8 +576,6 @@ void reach(const uint32_t *entries, size_t count, uint32_t low, uint32_t high, L
         }
     }
 }
-
-/* Looking at code without listing it -------------------------------------- */
 
 /* Like decode(), in a window of the file that may run over the end of its section. */
 static const Insn *decode_in_file(const uint8_t *window, uint32_t start, uint32_t address, uint32_t end, Insn *spare)
@@ -770,8 +762,6 @@ bool is_function_body(uint32_t address)
     }
     return false;
 }
-
-/* Closed bodies ----------------------------------------------------------- */
 
 enum { SEEN = 1, ENTERED = 2, AFTER_CALL = 4, JUMPED_TO = 8, SEEN_BITS = 4 };
 enum { STAYS, LEAVES, SWITCHES };

@@ -4,9 +4,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* Between the program and a library with the translated code of one disc. The player's
- * library outlives updates of the program: raise the number when any of this changes, or when
- * players have to translate their disc again for a fix in recomp/, a seed or a patch. */
+/* Raise the number when anything here changes, or when players have to translate their disc
+ * again for a fix in recomp/, a seed or a patch: their library outlives updates of the program. */
 #define GAME_LIBRARY_INTERFACE 1u
 
 typedef void (*GuestFunction)(void);

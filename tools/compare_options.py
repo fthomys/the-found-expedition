@@ -5,15 +5,10 @@
     python tools/compare_options.py usa a05 "--gpu direct3d12" "--gpu vulkan" --wait 12
 
 Levels come first, then the sets of options, each in quotes. Every set gets a
-program of its own, all at once. They load a level, stand still for --wait
-seconds and take a picture as large as it was drawn, so people and leaves are
-not in exactly the same pose. Do not measure speed this way: the programs slow
-each other down.
-
+program of its own, all at once, so do not measure speed this way.
 build/runs/options/ holds <level>-<number>.png for each set and <level>.png with
 all of them side by side, scaled to the largest. --crop cuts out a part first,
-given in the game's pixels (640x480). The pictures show the game's artwork: look
-at them, never commit them.
+given in the game's pixels (640x480).
 """
 
 import argparse

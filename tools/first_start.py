@@ -8,7 +8,7 @@
 FE_GPU_FRESH makes every shader new to the driver, with Vulkan and on a Mac; Direct3D 12
 compiles each of them anew anyway. A start goes to the first level and fights for 20
 seconds, and the frames that made shaders or pipelines are listed. Nothing else may run
-while it measures, the owner's own game included.
+while it measures, another copy of the game included.
 """
 
 import argparse

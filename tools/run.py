@@ -12,8 +12,7 @@
                                                     call functions of the game's scripts,
                                                     named by tools/script_functions.py
 
-Log, saves and a picture a second go to build/runs/<version>/, which git ignores.
-The pictures show the game's artwork: look at them, never commit them.
+Log, saves and a picture a second go to build/runs/<version>/.
 """
 
 import argparse

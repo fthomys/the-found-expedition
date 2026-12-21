@@ -9,7 +9,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
-/* util.c ------------------------------------------------------------------ */
+/* util.c */
 
 /* Says why and ends the program. */
 void fail(const char *format, ...);
@@ -51,10 +51,9 @@ const char *json_text(const Json *object, const char *name);
 /* A number, or a text such as "0x00011000". */
 uint32_t json_number(const Json *object, const char *name);
 
-/* Frees what json_read made. */
 void json_free(Json *json);
 
-/* system.c ---------------------------------------------------------------- */
+/* system.c */
 
 char *text_copy(const char *text);
 char *text_format(const char *format, ...);
@@ -81,7 +80,7 @@ const char *program_path(void);
 /* The folder with config/, runtime/ and the patched toolkit. */
 const char *recomp_root(void);
 
-/* disc.c ------------------------------------------------------------------ */
+/* disc.c */
 
 struct SDL_IOStream;
 
@@ -118,7 +117,7 @@ const char *version_by_hash(const char *hash);
 const char *disc_version(Disc *disc);
 int disc_main(int argc, char **argv);
 
-/* xbe.c ------------------------------------------------------------------- */
+/* xbe.c */
 
 /* NULL where the toolkit has no name. */
 extern const char *const kernel_names[];
@@ -127,14 +126,14 @@ extern const size_t kernel_name_count;
 void xbe_analyse(const char *xbe, const char *target);
 int parse_main(int argc, char **argv);
 
-/* arrange.c --------------------------------------------------------------- */
+/* arrange.c */
 
 void arrange(const char *source, const char *target, const char *version);
 /* Every hook of the version, which the sorted code depends on. */
 char *hook_summary(const char *version);
 int arrange_main(int argc, char **argv);
 
-/* compile.c --------------------------------------------------------------- */
+/* compile.c */
 
 typedef void (*CompileProgress)(size_t done, size_t total, void *data);
 char *library_path(const char *home, const char *version);
@@ -144,11 +143,11 @@ size_t compile_library(const char *home, const char *version, int jobs, const ch
                        CompileProgress progress, void *data);
 int compile_main(int argc, char **argv);
 
-/* prepare.c --------------------------------------------------------------- */
+/* prepare.c */
 
 int prepare_main(int argc, char **argv);
 
-/* image.c ----------------------------------------------------------------- */
+/* image.c */
 
 typedef struct {
     char name[16];
@@ -186,7 +185,7 @@ const uint8_t *bytes_at(uint32_t address, uint32_t size);
 bool word_at(uint32_t address, uint32_t *value);
 const Import *import_at(uint32_t address);
 
-/* decode.c ---------------------------------------------------------------- */
+/* decode.c */
 
 enum {
     CALL = 1 << 0, RETURN = 1 << 1, JUMP = 1 << 2, BRANCH = 1 << 3,     /* branch: only on a condition */
@@ -270,7 +269,7 @@ int64_t index_table_length(uint32_t table);
  * sections with code when both are 0. */
 void reach(const uint32_t *entries, size_t count, uint32_t low, uint32_t high, List *out);
 
-/* Looks at code without adding it to the listing ------------------------- */
+/* Looks at code without adding it to the listing. */
 
 typedef enum { INDIRECT_NEVER, INDIRECT_ANY, INDIRECT_MEMORY } Indirect;
 typedef struct {
@@ -291,7 +290,7 @@ bool is_prologue(uint32_t address);
 bool is_constant_stub(uint32_t address);
 bool is_function_body(uint32_t address);
 
-/* functions.c ------------------------------------------------------------- */
+/* functions.c */
 
 typedef struct {
     uint32_t start, end;
@@ -331,7 +330,7 @@ void labels_start(void);
 /* Finds all functions, with the seeds as certain starts. */
 void functions_find(const Seed *seeds, size_t count);
 
-/* disasm.c ---------------------------------------------------------------- */
+/* disasm.c */
 
 int disasm_main(int argc, char **argv);
 

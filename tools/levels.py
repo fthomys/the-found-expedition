@@ -7,16 +7,10 @@
                                                      with options of the program; one at a
                                                      time for a frame rate that means something
 
-Each program goes from level to level with the game's own LoadLevel and waits
-until GetCurLevel names the new one. Then it presses buttons for a while. After
-a fault a new program goes on with the next level. It never asks for a level
-while Harry is dying, when the game has no camera and follows a null pointer,
-while there is no Harry because the game changes the level itself, or while the
-first level still fades in, when the screen would stay black for good.
-
+Each program loads one level after the other and presses buttons for a while.
+After a fault a new program goes on with the next level.
 build/runs/levels-<version>/ holds a picture and the log of every level, and
-sheet.png with six pictures a row in the order of the report. The pictures show
-the game's artwork: look at them, never commit them.
+sheet.png with six pictures a row in the order of the report.
 """
 
 import argparse
@@ -105,11 +99,12 @@ class Session:
         """LoadLevel does nothing before a game runs: past the films to New Game."""
         if not self.wait_for("GetCurLevel", lambda level: level != 0, 120, buttons=["start", "a"]):
             return False
-        time.sleep(10)  # no script function tells when the fade is over
+        # A level loaded during the fade leaves the screen black, and no script function tells its end.
+        time.sleep(10)
         return True
 
     def load(self, value):
-        # Without him IsHarryDying follows a null pointer, and its answer means nothing.
+        # IsHarryDying needs him, and while he dies LoadLevel follows a null pointer: there is no camera.
         self.wait_for("GetHarryPointer", lambda harry: harry != 0, 30)
         self.wait_for("IsHarryDying", lambda dying: not dying, 20)
         append_line(self.calls, f"{self.load_level}:{value:08X}")

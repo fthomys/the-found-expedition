@@ -3,9 +3,8 @@
 
 #include <stdint.h>
 
-/* A reverb in the shape of the place for the game's positioned sound effects. The
- * game sets none on the sound chip and sends nothing to it. Plain C without the
- * system, like sound_mix.c. */
+/* Reverb in the shape of the place for the game's positioned sound effects. The game itself
+ * sends nothing to the reverb of the sound chip. */
 
 typedef enum { PLACE_NONE, PLACE_OPEN, PLACE_JUNGLE, PLACE_STONE, PLACE_CAVE, PLACE_VALLEY, PLACES } Place;
 

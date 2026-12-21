@@ -59,10 +59,7 @@ class Program:
                 yield name, parameters, result, function, start + place
 
     def encode_call(self, text):
-        """StartLevel:a01 as the runtime wants it in FE_CALLS: address and words in hex.
-
-        set:render-scale:3 changes one of our own settings, poke:411464:3FE38E39 a word
-        of the game's memory, and peek:46D180:10:24 reads along a chain of pointers."""
+        """StartLevel:a01, set:NAME:VALUE, poke:ADDRESS:WORD or peek:ADDRESS:OFFSET as runtime/script.c reads it."""
         wanted, *arguments = text.split(":")
         if wanted in ("set", "poke", "peek"):
             return " ".join([wanted, *arguments])

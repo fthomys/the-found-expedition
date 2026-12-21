@@ -6,8 +6,6 @@
 
 #include <capstone/capstone.h>
 
-/* Text -------------------------------------------------------------------- */
-
 typedef struct Page {
     struct Page *next;
     size_t size;
@@ -75,8 +73,6 @@ void put_at(Lines *lines, size_t place, const char *line)
             (lines->count - 1 - place) * sizeof *lines->at);
     lines->at[place] = line;
 }
-
-/* Mnemonics --------------------------------------------------------------- */
 
 bool is_one_of(const char *name, const char *list)
 {
@@ -200,8 +196,6 @@ const Name *name_of(const char *wanted)
     return name;
 }
 
-/* Registers --------------------------------------------------------------- */
-
 static csh capstone;
 static cs_insn *raw;
 static char registers[256][16];
@@ -222,8 +216,6 @@ bool is_register32(int reg)
 {
     return widths[reg] == 4;
 }
-
-/* Instructions ------------------------------------------------------------ */
 
 enum { BLOCK = 4096 };
 static Code **blocks;

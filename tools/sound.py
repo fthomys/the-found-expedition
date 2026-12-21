@@ -13,8 +13,7 @@ sound stage made, in the channels of the sound mode.
 
 Loudness is in dB below full scale. "holes" are stretches of exact silence
 from 2 to 100 ms inside sound, which is what a stream that runs dry leaves
-behind; "clipped" counts samples at the limit. Needs numpy. A recording is
-the game's sound: keep it in build/, which git ignores.
+behind; "clipped" counts samples at the limit. Needs numpy.
 """
 
 import argparse

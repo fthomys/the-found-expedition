@@ -14,11 +14,10 @@ The level comes first, then in this order:
     anything else   a call as tools/run.py --call takes it: a function of the game's
                     scripts, set:NAME:VALUE or poke:ADDRESS:WORD
 
---before does such calls right at the start of the program. The pictures are as
-large as they were drawn, which is squeezed on a wide screen, or with --shape 16/9
-as a window of that shape shows them: build/runs/walk-<name>/1.png and so on, and
-sheet.png with all of them. Several walks can run at the same time with different names. The
-pictures show the game's artwork: look at them, never commit them.
+--before does such calls right at the start of the program. The pictures and
+sheet.png with all of them go to build/runs/walk-<name>/, squeezed on a wide
+screen as they were drawn, or with --shape 16/9 as a window of that shape shows
+them. Walks with different names can run at the same time.
 """
 
 import argparse

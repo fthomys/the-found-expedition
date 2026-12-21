@@ -89,9 +89,6 @@ class Answer(BaseHTTPRequestHandler):
         pass
 
 
-# The packages --------------------------------------------------------------
-
-
 class Setup:
     """What the Windows installer put somewhere, and a harmless installer with a new one."""
 
@@ -169,9 +166,6 @@ class App:
         return ([path.name for path in folder.iterdir()] == [self.app.name]
                 and (folder / self.app.name / "Contents" / "Resources" / "version.txt")
                 .read_text(encoding="utf-8").strip() != OLD)
-
-
-# The cases -----------------------------------------------------------------
 
 
 def start(package, github, folder, *steps, url=None):

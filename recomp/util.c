@@ -122,8 +122,6 @@ uint8_t *read_whole(const char *path, size_t *size)
     return data;
 }
 
-/* JSON -------------------------------------------------------------------- */
-
 static const char *json_path, *at;
 
 static void blanks(void)

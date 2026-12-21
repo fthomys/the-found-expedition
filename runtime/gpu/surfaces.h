@@ -1,9 +1,8 @@
 #ifndef FE_GPU_SURFACES_H
 #define FE_GPU_SURFACES_H
 
-/* What the game draws into: frame buffers, depth buffers and textures it
- * renders itself. They live on the card, `scale` times larger than in the
- * game's memory, which never sees what was drawn. */
+/* Frame buffers, depth buffers and textures the game renders itself. They live on the card, `scale`
+ * times larger; the game's memory only sees what was drawn when the game copies it there. */
 
 #include <SDL3/SDL_gpu.h>
 

@@ -3,9 +3,8 @@
 
 #include "recomp_types.h"
 
-/* Kernel imports the runtime answers itself instead of the toolkit. All three
- * discs import the same functions in the same order, and the toolkit gives
- * import n the address 0xFE000000 + 4n. */
+/* Kernel imports the runtime answers instead of the toolkit, which gives import n the address
+ * 0xFE000000 + 4n. All three discs import the same functions in the same order. */
 #define IMPORT(n) (0xFE000000u + 4 * (n))
 #define IMPORT_NT_CREATE_FILE IMPORT(8)
 #define IMPORT_EX_QUERY_NON_VOLATILE_SETTING IMPORT(50)

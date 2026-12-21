@@ -3,9 +3,8 @@
 
 #include <stdbool.h>
 
-/* A texture pack from the disc's own textures, four times as large through an upscaler that
- * the player downloads: Real-ESRGAN's program and a model of the player's choice. Before the
- * long work a test tells whether the graphics card and the model do it. */
+/* Makes a texture pack from the disc's own textures, four times as large, with Real-ESRGAN and a model
+ * of the player's choice, both downloaded. A test first tells whether the graphics card can do it. */
 
 typedef struct {
     const char *name, *author, *license;

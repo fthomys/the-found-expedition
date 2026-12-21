@@ -3,9 +3,8 @@
 
 #include <stdint.h>
 
-/* Detail in the distance. The game swaps models for simpler ones by their distance
- * times a camera's level-of-detail scale (docs/game-notes.md#camera-and-shape-of-the-screen);
- * a smaller scale keeps them detailed further away. */
+/* The game swaps in simpler models by distance times a camera's level-of-detail scale
+ * (docs/game-notes.md#camera-and-shape-of-the-screen). A smaller scale keeps the detail further away. */
 
 /* After the game worked out a camera's scale. */
 void detail_after_lod_scale(uint32_t camera);

@@ -4,10 +4,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* The translated functions sorted into files that change as little as possible: one for
- * every 16 KiB of the program, declaring only what it calls. A new function then moves
- * no other file's borders, and only what a change touches is compiled again. Our hooks
- * go in here too, as variables the program fills, so a new hook changes one file. */
+/* One file for every 16 KiB of the program, declaring only what it calls, so that a change or a
+ * new function recompiles little. Our hooks are variables in there that the program fills. */
 enum { BYTES = 0x4000 };
 
 typedef struct {

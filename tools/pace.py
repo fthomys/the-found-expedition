@@ -3,12 +3,10 @@
     python tools/pace.py germany                    as in 2004, then at 120, 240 and unlimited (1000)
     python tools/pace.py usa --hz 60 144 --level b01
 
-A program of its own runs the level as in 2004, then one for each rate as its
-`frame-rate`.
-Harry jumps where he stands, then runs straight ahead. It prints the frames a second
-the game measured, the game's seconds per second, how fast Harry ran over his
-fastest 0.8 seconds and how high he jumped. Rates whose lines differ from the first one's show what
-the game does not scale by its frame time.
+For each rate Harry jumps where he stands, then runs straight ahead. It prints the
+frames a second the game measured, the game's seconds per second, how fast Harry ran
+over his fastest 0.8 seconds and how high he jumped. A line that differs from the
+first one shows what the game does not scale by its frame time.
 """
 
 import argparse

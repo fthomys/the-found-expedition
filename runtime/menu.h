@@ -1,10 +1,8 @@
 #ifndef FOUND_EXPEDITION_MENU_H
 #define FOUND_EXPEDITION_MENU_H
 
-/* "The Found Expedition" in the main menu and the pause menu: pages in Harry's
- * notebook that change our settings, and a way out of the program. The game looks
- * up everything it shows there by name, and here it finds records of ours next to
- * its own. Nothing of it is on the disc or goes into a saved game. */
+/* "The Found Expedition" in the main menu and the pause menu. The game looks up its menu records
+ * by name and finds ours here next to its own. None of them goes into a saved game. */
 
 #include <stdint.h>
 

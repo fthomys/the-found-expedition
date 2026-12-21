@@ -58,8 +58,8 @@ int button_art_make(uint32_t *pixels, ButtonArt which, const uint32_t *base)
         return 0;
     left -= 2;
     right += 2;
-    /* Out with them, filled with the dark body of the same row. The top row is
-     * also the light rim of a shoulder button, which runs on where they were. */
+    /* Filled with the dark body of the same row. The top row is also the light rim of a shoulder
+     * button, which goes on where the letters were. */
     for (int y = TOP; y < TOP + HEIGHT; y++) {
         int body[SIZE], count = 0, rim = 0;
         uint32_t rim_color = 0;
@@ -81,7 +81,7 @@ int button_art_make(uint32_t *pixels, ButtonArt which, const uint32_t *base)
                 pixels[y * SIZE + x] = base[y * SIZE + body[x % count]];
         }
     }
-    /* In with ours, in the middle of where the old ones were. */
+    /* Ours are centred where the old ones were. */
     start = (left + right + 1) / 2 - WIDTH - GAP / 2;
     for (int i = 0; i < 2; i++) {
         const char *const *rows = glyph(names[which][i]);

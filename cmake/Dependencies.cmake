@@ -1,6 +1,4 @@
-# SDL3 for the window and the graphics card, glslang to compile shaders while
-# the game runs and SPIRV-Cross to translate them for Direct3D and Metal.
-# Pinned by hash, linked statically.
+# glslang compiles the game's shaders while it runs, SPIRV-Cross translates them for Direct3D and Metal.
 include(FetchContent)
 
 set(SDL_STATIC ON CACHE INTERNAL "")

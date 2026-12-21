@@ -4,10 +4,8 @@
        python tools/buttons.py                  calls it with the disc's pictures
        build/release/bin/button-sheet OUT.png BASES [PICTURES]
 
-   BASES holds the four pictures of the disc in runtime/button_art.h's order,
-   32x32 0xAARRGGBB words each with the rows from the top. OUT.png shows each
-   result as the game gets it, on a dark and on a light ground, and eight times as
-   large; PICTURES receives them as they are, in the same layout as BASES. */
+   BASES and PICTURES hold four pictures in runtime/button_art.h's order, 32x32
+   0xAARRGGBB words each with the rows from the top. */
 
 #include <stdio.h>
 

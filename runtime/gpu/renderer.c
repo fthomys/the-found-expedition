@@ -53,8 +53,6 @@ static void missing(const char *what)
     }
 }
 
-/* Shaders ----------------------------------------------------------------- */
-
 static const VertexShader *vertex_shader(const Nv2aRawBatch *batch, int flat)
 {
     static uint32_t revision;
@@ -86,8 +84,6 @@ static SDL_GPUShader *pixel_shader(const PixelState *state)
     }
     return shader;
 }
-
-/* State from the registers ------------------------------------------------ */
 
 static void read_pipeline(PipelineState *state, const uint32_t *reg, int has_depth)
 {
@@ -202,8 +198,6 @@ static void read_pixel_uniforms(PixelUniforms *out, const uint32_t *reg)
     out->alpha_ref[0] = (float)(REG(SET_ALPHA_REF) & 0xFF);
 }
 
-/* Textures ---------------------------------------------------------------- */
-
 static SDL_GPUTexture *blank(void)
 {
     static SDL_GPUTexture *texture;
@@ -273,9 +267,8 @@ static uint32_t read_textures(const uint32_t *reg, const Surface *target, PixelS
     return count;
 }
 
-/* Leaves and grass are rectangles whose texture has holes. Anti-aliasing only
- * sees the rectangle's edges, so their shader runs for every sample. Where
- * blending already softens the holes' edges it is not worth that. */
+/* Leaves and grass are rectangles with holes in their texture, which anti-aliasing does not see:
+ * their shader runs for every sample, unless blending already softens the edges of the holes. */
 static uint32_t has_holes(const uint32_t *reg, const PixelState *state)
 {
     enum { HARD_EDGE = 0x20 };
@@ -284,8 +277,6 @@ static uint32_t has_holes(const uint32_t *reg, const PixelState *state)
     return surfaces_samples() != SDL_GPU_SAMPLECOUNT_1 && state->alpha_func
            && (!REG(SET_BLEND_ENABLE) || limit >= HARD_EDGE);
 }
-
-/* Drawing ----------------------------------------------------------------- */
 
 static SDL_GPURenderPass *begin_pass(const Targets *targets, const Surface *surface)
 {
@@ -510,11 +501,8 @@ static void draw(const Nv2aRawBatch *batch)
         depth->drawn = 1;
 }
 
-/* Clearing ---------------------------------------------------------------- */
-
 enum { CLEAR_DEPTH = 1, CLEAR_STENCIL = 2, CLEAR_COLORS = 0xF0 };
 
-/* A part of the surface is cleared with a triangle inside the scissor. */
 static void draw_batch(const Nv2aRawBatch *batch)
 {
     const uint64_t start = timing_start();
@@ -523,6 +511,7 @@ static void draw_batch(const Nv2aRawBatch *batch)
     timing_end(TIME_DRAWING, start);
 }
 
+/* A part of the surface is cleared with a triangle inside the scissor. */
 static void clear_part(const Targets *targets, const Surface *surface, SDL_Rect area,
                        uint32_t color_mask)
 {
@@ -621,8 +610,6 @@ static void clear(uint32_t flags)
         depth->drawn = 1;
 }
 
-/* Copies of the 2D blitter ------------------------------------------------ */
-
 static SDL_GPUBlitRegion region_of(const Surface *surface, SDL_GPUTexture *picture,
                                    uint32_t address, const Nv2aCopy *copy)
 {
@@ -695,8 +682,6 @@ static void copied(const Nv2aCopy *copy)
     surface_written(target, from % target->pitch / target->bytes, from / target->pitch,
                     copy->width, copy->height);
 }
-
-/* Finished frames --------------------------------------------------------- */
 
 enum { FRAMES = 3 };
 
@@ -892,8 +877,6 @@ static void present(uint32_t address, uint32_t pitch)
     timing_moment(MOMENT_DRAWN, start);
     timing_frame();
 }
-
-/* Start ------------------------------------------------------------------- */
 
 SDL_GPUDevice *gpu_device(void)
 {

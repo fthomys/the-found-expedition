@@ -60,9 +60,8 @@ static uint32_t *to_spirv(SDL_GPUShaderStage stage, const char *source, size_t *
     return words;
 }
 
-/* Drivers and macOS keep what they have compiled. FE_GPU_FRESH=WORD changes every shader, so
- * that a test meets them as on the very first start: a comment is enough for macOS, the
- * driver needs other code, which is a function nobody calls. Returns a copy, or NULL. */
+/* FE_GPU_FRESH=WORD gets past the shader caches of the driver and of macOS. For macOS a comment
+ * is enough, the driver needs other code: a function nobody calls. Returns a copy, or NULL. */
 static char *unseen(const char *source, int code)
 {
     const char *word = getenv("FE_GPU_FRESH");

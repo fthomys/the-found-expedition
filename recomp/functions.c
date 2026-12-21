@@ -1,6 +1,5 @@
-/* Where the functions of the game start and end. The passes and their order are those of the
- * Python toolkit (tools/disasm/functions.py), whose comments tell what each one is for; a
- * change here has to be made there too, or the two can no longer be compared. */
+/* The passes and their order are those of the toolkit's tools/disasm/functions.py, whose comments
+ * explain them. A change here has to be made there too, or tools/compare_stages.py cannot compare them. */
 
 #include "recomp.h"
 
@@ -59,8 +58,6 @@ const char *method_confidence(int method)
 {
     return methods[method].confidence;
 }
-
-/* Labels ------------------------------------------------------------------ */
 
 const Label *label_at(uint32_t address)
 {
@@ -138,8 +135,6 @@ void labels_start(void)
         break;
     }
 }
-
-/* Functions, candidates and aliases --------------------------------------- */
 
 static void clear_functions(void)
 {
@@ -303,8 +298,6 @@ static void mark_reach(uint32_t entry, uint32_t end, unsigned mask, bool whole)
     }
 }
 
-/* Where a function ends --------------------------------------------------- */
-
 /* The end of a jump table right behind a jump, with a little padding allowed; 0 for none. */
 static uint32_t table_behind(uint32_t address, uint32_t upper)
 {
@@ -463,8 +456,6 @@ static void build_aliases(void)
     }
 }
 
-/* Simple evidence --------------------------------------------------------- */
-
 static void find_prologues(const Section *section)
 {
     const uint8_t *data = section->data;
@@ -571,8 +562,6 @@ static void find_call_slots(void)
     unmark_all(TAKEN);
 }
 
-/* Jumps out of a function ------------------------------------------------- */
-
 static bool leaves_its_body(const Insn *insn)
 {
     const Body *body = body_before(insn->address);
@@ -676,8 +665,6 @@ static void close_tail_jumps(void)
         rebuild_functions();
     }
 }
-
-/* Addresses in data ------------------------------------------------------- */
 
 /* Bytes of a switch's index table are small, and no function starts with such a byte. */
 static bool is_byte_table(uint32_t address)
@@ -904,8 +891,6 @@ static bool find_immediates(void)
     return found > 0;
 }
 
-/* Behind a switch table --------------------------------------------------- */
-
 /* What the compiler fills up with: int3, nop, mov edi, edi, and lea r, [r] in four lengths. */
 static uint32_t skip_padding(uint32_t address)
 {
@@ -1045,8 +1030,6 @@ static bool find_after_tables(void)
     return found > 0;
 }
 
-/* Between the functions --------------------------------------------------- */
-
 static bool sweep_gaps(bool past_padding)
 {
     static const Closing closing = { .tails = CANDIDATE, .indirect = INDIRECT_ANY };
@@ -1106,8 +1089,6 @@ static bool find_in_gaps(void)
         rebuild_functions();
     return sweep_gaps(false) || padded;
 }
-
-/* The rest ---------------------------------------------------------------- */
 
 static void find_seed_aliases(void)
 {

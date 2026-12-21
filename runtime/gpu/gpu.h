@@ -9,16 +9,14 @@
 typedef struct SDL_GPUDevice SDL_GPUDevice;
 typedef struct SDL_GPUTexture SDL_GPUTexture;
 
-/* Call on the main thread after SDL_Init and before the game starts. `driver`
- * is "vulkan", "direct3d12", "metal" or NULL. 0 when there is no usable
- * graphics card. */
+/* On the main thread, after SDL_Init and before the game starts. `driver` is "vulkan",
+ * "direct3d12", "metal" or NULL. 0 when there is no usable graphics card. */
 int gpu_start(const char *driver);
 /* Whether the game can be drawn with it on this computer. */
 int gpu_works(const char *driver);
 SDL_GPUDevice *gpu_device(void);
-/* Begins to make the shaders that earlier starts needed, and to read the names of
- * the disc's textures in `game_folder`, then the packs in the player's folder.
- * `names_read` runs on a thread of its own once the names are there (may be NULL). */
+/* Starts making the shaders earlier starts needed and reading the names of the disc's textures, then
+ * the packs. `names_read` (may be NULL) runs on a thread of its own once the names are there. */
 void gpu_prepare(const char *user_folder, const char *game_folder, void (*names_read)(void));
 
 /* How pictures are drawn. The first time before the game starts, then whenever

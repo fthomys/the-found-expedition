@@ -1,6 +1,5 @@
-/* Thread ids. The toolkit neither returns one from PsCreateSystemThreadEx nor
- * stores it in the thread object, so every thread reads 0 as its own. The game's
- * loader thread then takes itself for another one and waits for itself. */
+/* The toolkit gives threads no ids, neither from PsCreateSystemThreadEx nor in the thread object.
+ * All read 0, and the game's loader thread takes itself for another one and waits for itself. */
 
 #include <stdio.h>
 

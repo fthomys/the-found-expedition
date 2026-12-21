@@ -133,8 +133,6 @@ void texture_read(Texture *texture, const uint32_t *reg, int stage)
     }
 }
 
-/* Reading texels ---------------------------------------------------------- */
-
 static uint32_t argb(uint32_t a, uint32_t r, uint32_t g, uint32_t b)
 {
     return a << 24 | r << 16 | g << 8 | b;
@@ -328,8 +326,6 @@ void texture_decode_first(const Texture *texture, const uint8_t *data, const uin
     else
         decode(texture, data, texture->width, texture->height, 1, palette, out);
 }
-
-/* Uploading --------------------------------------------------------------- */
 
 static uint32_t level_size(uint32_t size, uint32_t level)
 {
@@ -552,8 +548,6 @@ void textures_next_frame(void)
             memset(&entries[i], 0, sizeof entries[i]);
         }
 }
-
-/* Samplers ---------------------------------------------------------------- */
 
 static SDL_GPUSamplerAddressMode address_mode(uint32_t mode)
 {

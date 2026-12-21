@@ -176,9 +176,8 @@ if(WIN32)
 endif()
 if(MSVC)
     target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
-    # /DEBUG: the crash report names functions from the pdb.
-    # The stack: guest calls nest host calls, and 1 MB is not enough.
-    # The subsystem: started with a double click, no console opens (use_terminal in main.c).
+    # The pdb names functions in crash reports. Guest calls nest host calls, so 1 MB of stack is not enough.
+    # With the windows subsystem a double click opens no console (use_terminal in main.c).
     target_link_options(${target} PRIVATE /DEBUG /OPT:REF /STACK:67108864
         /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
 endif()

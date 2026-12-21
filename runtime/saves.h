@@ -4,9 +4,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* The player's saved games: a file for each place of the game's save page in the folder
- * "Saved games", and what was replaced in its folder "Backups". The game still reads and
- * writes the save.dat of the Xbox, which is made from these files before it starts. */
+/* A file for each place of the save page in "Saved games", and what was replaced in its folder
+ * "Backups". The save.dat the game reads and writes is made from them before it starts. */
 #define SAVE_PLACES 4
 
 typedef struct {

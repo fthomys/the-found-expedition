@@ -8,8 +8,8 @@ Harry runs, fights and turns the camera all the way round, again and again. Ever
 above --limit milliseconds is listed with the shaders, pipelines and textures it made and
 how long it waited for the card. After that comes how evenly the frames follow each other:
 in the game's loop, from the renderer and on the window, and how long after the vertical
-blank. Close other programs first. --pictures shows the way in
-build/runs/slow-<version>/ and makes frames slow itself: look at them, never commit them.
+blank. Close other programs first. --pictures keeps pictures in build/runs/slow-<version>/
+and makes frames slow itself.
 """
 
 import argparse

@@ -3,13 +3,11 @@
 
 #include <stdint.h>
 
-/* The sound chip's last stage: DirectSound's 32 mix bins
- * (docs/game-notes.md#sound) become the player's speakers. Plain C without the
- * system, so that every sound device can use it. */
+/* Mixes DirectSound's 32 bins (docs/game-notes.md#sound) to the player's speakers. Uses nothing
+ * of the system, so that every sound device can take it. */
 
-/* Surround has SDL's order: front left, front right, centre, low frequencies,
- * back left, back right. Pro Logic II is surround folded into two channels that a
- * decoder unfolds again. Mono plays on two channels. */
+/* Surround is in SDL's order: front left, front right, centre, low frequencies, back left, back
+ * right. Pro Logic II is surround folded into two channels, mono plays on two. */
 typedef enum { LAYOUT_STEREO, LAYOUT_SURROUND, LAYOUT_PRO_LOGIC, LAYOUT_MONO } SoundLayout;
 
 enum { SOUND_PERIOD = 256 };

@@ -30,9 +30,8 @@ int wide_is_flat(const uint32_t (*program)[4], uint32_t start)
     return vertex_program_reads(program, start, FLAT);
 }
 
-/* Fades and the like cover the whole screen and keep doing so. A picture as wide
- * as the screen, such as the legal notice, keeps its shape. Black bars overlap the
- * picture a little; on a screen of 16:9 that is all that is left of them. */
+/* Fades keep covering the whole screen; a picture as wide as the screen, such as the legal notice, keeps
+ * its shape. Black bars overlap the picture a little, which is all that is left of them at 16:9. */
 static WideChange flat_change(const Nv2aRawBatch *batch, const Texture *picture)
 {
     enum { REAL_PICTURE = 128 };

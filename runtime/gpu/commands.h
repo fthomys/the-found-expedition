@@ -1,9 +1,8 @@
 #ifndef FE_GPU_COMMANDS_H
 #define FE_GPU_COMMANDS_H
 
-/* Collects draws and the data they need, and sends both to the card. Uploads
- * of a batch of commands all run before its draws, so a texture whose old
- * contents were already drawn with needs a commands_flush() first. */
+/* Collects draws and their data and sends both to the card. A batch's uploads all run before its
+ * draws: a texture that was already drawn with needs a commands_flush() before its contents change. */
 
 #include <SDL3/SDL_gpu.h>
 

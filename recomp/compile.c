@@ -5,9 +5,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* The translated code of a disc compiled into its game library with clang and lld, and
- * nothing else: runtime/library/ has what the code uses, and the program supplies the
- * rest when it loads the library (runtime/game_library.h). */
+/* Compiles a disc's code into its game library with clang and lld alone: runtime/library/ has what the
+ * code uses, and the program supplies the rest when it loads the library (runtime/game_library.h). */
 
 #ifdef _WIN32
 #define EXE ".exe"
@@ -160,9 +159,8 @@ static int by_text(const void *a, const void *b)
     return strcmp(*(char *const *)a, *(char *const *)b);
 }
 
-/* What every object depends on: the compiler, the flags and the headers. The folders are
- * left out, which can be others at each start of an AppImage. Any change to what goes in
- * here, or its order, compiles every player's library again. */
+/* What every object depends on, without the folders, which change at each start of an AppImage.
+ * Another input here, or another order, compiles every player's library again. */
 static void shared_digest(const char *clang, const char *optimisation, const char *source, uint8_t digest[32])
 {
     const char *version_arguments[] = { clang, "--version", NULL };

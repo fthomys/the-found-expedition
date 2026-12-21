@@ -1,10 +1,8 @@
 #ifndef FE_WINDOW_H
 #define FE_WINDOW_H
 
-/* Runs the game on a thread of its own and shows its pictures from the calling
- * one, which has to be the process's first thread on macOS. Without `visible`
- * no window opens. Returns what `game` returned; closing the window ends the
- * process. Call after gpu_start(). */
+/* Runs `game` on a thread of its own and shows its pictures from this one, which has to be the process's
+ * first on macOS. After gpu_start(). Returns what `game` returned; closing the window ends the process. */
 int window_run(int (*game)(void), int visible);
 
 /* What the frame rate's lines tell of the picture, on any thread. */

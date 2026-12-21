@@ -3,10 +3,8 @@
        python tools/build.py --program
        build/release/bin/sound-check
 
-   Each line puts a 1 kHz tone on one speaker, in dB below the tone, and says what
-   comes out. For Pro Logic II it adds what a passive decoder makes of it: the sum
-   of the two channels is the front, their difference the back. The program ends
-   with 1 when a mix is not as it should be. */
+   Each line is what comes out for a 1 kHz tone on one speaker, in dB below the
+   tone. Ends with 1 when a mix is not as it should be. */
 
 #include <math.h>
 #include <stdio.h>

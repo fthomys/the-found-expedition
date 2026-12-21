@@ -1,11 +1,8 @@
 #ifndef FE_GPU_TEXTURE_PACKS_H
 #define FE_GPU_TEXTURE_PACKS_H
 
-/* Textures by the names the game gave them. The game copies a texture's pixels
- * from textures.arc to memory unchanged, so the first level names it. With that
- * the game's own pictures can be written out as PNG files, pictures of a pack
- * drawn in their place at any size, and one texture of the disc shown in the
- * place of another, such as the buttons of another controller. */
+/* The game copies textures from textures.arc to memory unchanged, so their first level tells which one it
+ * is. That way they can be written out as PNG, or drawn from a pack or as another texture of the disc. */
 
 #include <stddef.h>
 #include <stdint.h>
@@ -17,9 +14,8 @@
 
 enum { TEXTURE_UNKNOWN = -1, TEXTURE_ASK_AGAIN = -2 };
 
-/* Reads the names from the disc in `game_folder` on a thread of its own, which
- * then calls `names_read` (may be NULL): the place for texture_add(). The packs are
- * folders in "Texture packs" in the user folder. */
+/* Reads the disc's names on a thread of its own, which then calls `names_read` (may be NULL),
+ * the place for texture_add(). The packs are folders in "Texture packs" in the user folder. */
 void texture_packs_start(SDL_GPUDevice *device, const char *game_folder, const char *user_folder,
                          void (*names_read)(void));
 /* 0 draws no pack, TEXTURE_PACKS_ALL all of them with the first picture of a name, and a
@@ -49,20 +45,16 @@ int texture_add(const char *name, uint32_t width, uint32_t height, const uint32_
  * from. Free it. NULL when there is none. */
 uint32_t *texture_disc_pixels(int number, uint32_t *width, uint32_t *height);
 
-/* Each texture of the disc in `game_folder` once, with the name its file has in a pack, as
- * 0xAARRGGBB with the rows from the top. `take` may change the pixels, and 0 from it ends
- * the walk. `done` and `total` count the entries for another thread to show. How many it
- * was given, -1 when the disc cannot be read. */
+/* Calls `take` once for each texture of the disc with its file name in a pack. It may change the pixels,
+ * 0xAARRGGBB from the top row, and 0 ends the walk. Returns the number of calls, -1 without a readable disc. */
 typedef int (*TextureTake)(void *data, const char *file, uint32_t width, uint32_t height, uint32_t *pixels);
 int texture_packs_each(const char *game_folder, TextureTake take, void *data, SDL_AtomicInt *done,
                        SDL_AtomicInt *total);
 /* Whole or not at all, also when the program ends meanwhile. */
 int texture_save_png(SDL_Surface *surface, const char *path);
 
-/* Every texture of the disc in `game_folder` as a PNG file where texture_write_out()
- * puts them, without the game; files that are there stay. `done` and `total` count
- * the entries for another thread to show. The number written, -1 when the disc
- * cannot be read. */
+/* Writes every texture of the disc where texture_write_out() puts them; files that are there stay.
+ * `done` and `total` count the entries for another thread. Returns the number written, or -1 as above. */
 int texture_packs_write_all(const char *game_folder, const char *user_folder, SDL_AtomicInt *done,
                             SDL_AtomicInt *total);
 

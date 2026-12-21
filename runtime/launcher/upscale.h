@@ -6,9 +6,8 @@
 
 #include <SDL3/SDL_surface.h>
 
-/* What a texture needs before and after an upscaler, which knows pictures without
- * transparency and without neighbours: a margin of what lies beside it in the game, colour
- * under what is not to be seen, and the transparency made larger apart from it. */
+/* Upscalers know neither transparency nor neighbours. A texture first gets a margin of what lies
+ * beside it in the game and colour under its holes, and its transparency is enlarged separately. */
 
 enum { UPSCALE = 4 };
 

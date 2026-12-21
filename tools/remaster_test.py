@@ -6,7 +6,7 @@
 Cases are the names of the models, `goes-on` after Cancel, `offline` and `damaged`. What the
 launcher downloads is fetched once into build/upscaler-files/, from the addresses in
 runtime/launcher/remaster.c. Each case has a scratch user folder in build/remaster-test/ with
-a picture of the last page; the packs in there are made from the game, never commit them.
+a picture of the last page.
 """
 
 import argparse

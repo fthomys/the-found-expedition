@@ -3,13 +3,12 @@
     python tools/install_compare.py OLD.zip NEW.zip      both, disc by disc
     python tools/install_compare.py NEW.zip              one alone: its times and checks
 
-Each zip is unpacked into build/install-compare/<name>/installed, and its translator
-prepares every image in orig/ as the launcher has it done, into a folder of its own, one
-disc after the other. Nothing else may run meanwhile. On Windows it runs as the launcher
-starts it, without a console, on a desktop nobody sees, where any window that opens is
-an error. Then come the sizes, the time of each step, the C code and the objects side by
-side, and whether the game runs for 20 seconds with each library. A package from before
-recomp prepare runs its tools/prepare.py with the Python it brings.
+Each zip is unpacked into build/install-compare/<name>/, and its translator prepares
+every image in orig/ as the launcher has it done, one disc after the other. Nothing else
+may run meanwhile. On Windows a window that opens is an error. Then come the sizes, the
+time of each step, the C code and the objects side by side, and whether the game runs
+for 20 seconds with each library. A package from before recomp prepare runs its
+tools/prepare.py with the Python it brings.
 """
 
 import argparse

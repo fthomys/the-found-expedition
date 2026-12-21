@@ -87,8 +87,6 @@ static const Ref *ref_after(const Ref *ref)
     return next ? &refs[next - 1] : NULL;
 }
 
-/* Writing ----------------------------------------------------------------- */
-
 static FILE *create(const char *name)
 {
     char path[2048];
@@ -302,8 +300,6 @@ static void write_summary(void)
     finish(file, "summary.json");
 }
 
-/* The listing to read ----------------------------------------------------- */
-
 static void put_names(FILE *file, const char *caption, const List *list)
 {
     if (!list->count)
@@ -399,8 +395,6 @@ static void write_listing(const Section *section, const Function *const *sorted)
     unmark_all(TAKEN);
     finish(file, name);
 }
-
-/* ------------------------------------------------------------------------- */
 
 static int by_address(const void *a, const void *b)
 {

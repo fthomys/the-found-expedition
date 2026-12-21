@@ -1,9 +1,8 @@
 #ifndef FOUND_EXPEDITION_BUTTON_ART_H
 #define FOUND_EXPEDITION_BUTTON_ART_H
 
-/* The buttons a newer controller has where the Xbox of 2001 had black, white, L
- * and R. Each is made from a button of the player's disc with the same shape:
- * its letters go, ours come in the same style. Nothing of them is in the program. */
+/* LB, RB, LT and RT in place of black, white, L and R. Each is made from a button of the
+ * player's disc with the same shape, so the program holds nothing of the game's pictures. */
 
 #include <stdint.h>
 

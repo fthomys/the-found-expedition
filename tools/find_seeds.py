@@ -6,19 +6,11 @@
                                                add these to config/usa.seeds.json
 
 A function reached only through a pointer has no caller the analysis can
-follow. When it lies right behind code that never returns, it ends up inside
-the function before it, and calling it fails at run time. This looks at every
-pointer and immediate in the program that leads into code but not to a known
-function. A candidate is sure when the instruction before it cannot fall
-through to it, no jump or switch table leads there, and the pointer is an
-operand of a known function or stands in a table next to another function's
-address. Exception handlers and return addresses kept in registers are parts
-of their function and not listed as sure. Look at each one before writing it:
-a number that happens to equal an address still passes.
-
-Code right behind a table is often read shifted by a few bytes, so no known
-instruction starts at the function. A pointer to the bytes of push ebp;
-mov ebp, esp counts there.
+follow; behind code that never returns it ends up inside the function before
+it. A candidate is sure when nothing falls through or jumps to it and the
+pointer is an operand of a known function or stands next to another function's
+address. Look at each one before writing it: a number that happens to equal an
+address still passes.
 """
 
 import argparse

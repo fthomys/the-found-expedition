@@ -1,6 +1,5 @@
-/* The console the game runs on: its TV standard, as the toolkit always reports an
- * American one, which the European discs do not start on, and its sound setting,
- * which follows ours. */
+/* The console's TV standard and sound setting. The toolkit always reports an American console,
+ * on which the European discs do not start. */
 
 #include "disc.h"
 #include "imports.h"
