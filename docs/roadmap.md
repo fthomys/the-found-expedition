@@ -127,8 +127,17 @@ Right after it:
       already measures its frame time, but not below 1/60 of a second
       ([game-notes.md](game-notes.md#frame-time)); that limit has to go,
       and the physics have to be checked at higher rates
-- [ ] Larger textures from the player's own copy of the PC version, which has the
-      same archives and names; and a folder for texture packs
+- [ ] A folder for texture packs, and the game's textures written out by name to make
+      them from. The PC version has no larger ones
+      ([game-notes.md](game-notes.md#the-windows-version))
+- [ ] Sharp shadows: the shadow texture, 64x64, drawn larger than the rest
+- [ ] Full detail in the distance: the models and textures for far away only when
+      the player wants them
+- [ ] Effects on the picture before the display: ambient occlusion, bloom,
+      sharpening, colours per level, depth of field in scenes
+- [ ] Reverb that fits the place
+- [ ] The cheats as switches, and the developers' values for running and jumping
+- [ ] The ambush in the Native Jungle (`a50`) ends as it should, as in the Wii version
 - [x] Saved games as on a PC: one file per place with date, level and playing time
       in its name, backups, and the same places for all versions of the disc
 - [x] Importing saved games from an Xbox and from the PlayStation 2 version

@@ -401,9 +401,10 @@ A category's table:
 | u32 offset and u32 size in the archive, per entry in the same order | 8 x `count` |
 
 The hash is the usual CRC-32 (polynomial 0x04C11DB7, reflected, as in
-zlib) of the name in capital letters without an extension. Most names are
-spelled out somewhere on the disc; `tools/resource_names.py` finds them by
-hashing every word, among them 62 of the 90 levels.
+zlib) of the name in capital letters without an extension. The `.arc` files
+name their entries ([below](#the-arc-files)), and most names are spelled out
+elsewhere on the disc too; `tools/resource_names.py` finds those by hashing
+every word.
 
 | Category | Entries | | Category | Entries |
 |---|---|---|---|---|
@@ -415,6 +416,52 @@ hashing every word, among them 62 of the 90 levels.
 | Fonts | 2 | | AudioStreams | 68 |
 | Movies | 4 | | Scripts | 3584 |
 | ParticleTypes | 650 | | Datasets | 266 |
+
+### The `.arc` files
+
+Each `.arc` names its entries itself, in a directory found through the u32 at
+offset 0 (at the end of the file, except in `movies.arc`):
+
+| Content | Size |
+|---|---|
+| u32 `count` | 4 |
+| u32 hash, u32 offset, u32 size, the name ended by a zero byte, u64 file time (Windows `FILETIME`), per entry | 21 + name |
+
+A name can be newer than its hash: 1628 of the 1700 textures and 62 of the 90
+levels match theirs, all 72 QuickDatas, 1 of the 68 AudioStreams.
+
+### Textures
+
+A texture, in `textures.arc` and copied into the datasets, is `TXFL`, its
+name ended by a zero byte, then 20 bytes:
+
+| After the name | Content |
+|---|---|
+| 0 | u8 format: 0x8E DXT1, 0x90 DXT3, 0x8D 8-bit palette, 0x8C 32 bits |
+| 1 | u8 bits per pixel |
+| 2, 4 | u16 width, u16 height |
+| 6 | 4 bytes, `02 20 00 01` with a palette |
+| 10 | u32 flags: 0x10 compressed, 0x20 with mipmaps |
+| 14 | u16 levels with the mipmaps |
+| 16 | u32, 0 |
+
+The pixels follow, then the mipmaps; a palette texture has 256 colours of 4
+bytes besides. That accounts for every byte of all 1700 entries on the US
+disc: 926 DXT1, 746 palette, 18 DXT3 and 10 of 32 bits, none wider or higher
+than 512.
+
+### `datasets.arc`
+
+A dataset holds copies of what one level or screen needs, so that it loads in
+one read. After a header of 13 bytes (byte 9: the number of sections) and the
+name come the sections, each its name, a u32 count and per entry u32 hash, u32
+size, u32 length of zeros, the zeros, then the data. The zeros put sounds on
+64 bytes.
+
+On the Xbox the u32 at offset 0 says where the rest of a level's dataset
+starts: the section `Samples` stays as it is, everything after it is
+compressed with Deflate, in pieces of a u32 length and a zip entry each
+(`PK\3\4`, method 8). Unpacked, a level's sections are those of the PC version.
 
 ### `quickdat.arc`
 
@@ -629,6 +676,21 @@ value it had.
 PCSX2 keeps a card as a folder with these files in it, or as an image. The
 image starts with `Sony PS2 Memory Card Format` and has 16 bytes of check data
 after each page of 512.
+
+## The Windows version
+
+The PC version (Aspyr, 2004) brings no better pictures or sounds. Its archives
+are dated 2003-12-18, a day after the German disc's program, and compared with
+the US and German disc:
+
+| | PC |
+|---|---|
+| Textures | 1697 of 1700 the same to the byte; different are the two fonts and `water 01`. Only on the PC: `croc3_body_lod`, `croc3_tail_lod`, `kg_relief_04` |
+| Textures in the datasets | 5794 of 5823 the same |
+| Voices and effects | `Data\Geb`, 2059 WAV files: the Xbox ADPCM of `samples.arc`, decoded, to the sample |
+| Music | Bink audio in `Data\Dee`, cut off above 15 kHz |
+| Films | Bink in `Data\Smo`, 640x480; `movies.arc` is empty |
+| `datasets.arc` | 509 MB instead of 291: not compressed |
 
 ## Paths the program names
 
