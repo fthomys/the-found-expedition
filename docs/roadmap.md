@@ -34,9 +34,10 @@ the order.
 - [ ] The first run of all on a computer, when the driver has none of our pipelines yet, has
       not been measured. Shaders could be kept and made before the game needs them
 - [x] Sound effects, streamed music and speech, by ear
-- [ ] Sound modes to choose: stereo, surround 5.1, Pro Logic II and mono. DirectSound
-      puts the sounds on the same mix bins whatever the console reports, and the stage
-      after them is ours (`runtime/sound_mix.c`). So far it makes stereo
+- [ ] Sound modes to choose: stereo, surround 5.1, Pro Logic II and mono. Stereo,
+      5.1 and mono are there, in the launcher and the notebook. Missing: Pro Logic II,
+      and Windows' spatial sound, without which headphones with Dolby Atmos or Windows
+      Sonic get stereo, as Windows opens them with two channels
 - [ ] First level without a stop
 - [x] Saving and loading, tried in the first level on every version
 - [x] Every level loads and runs on every version (`tools/levels.py`), twelve
@@ -153,7 +154,7 @@ Right after it:
       2004, Good, Best or Custom, and what is behind them), "Improvements" and "General"
 - [x] "Exit Game" in the main menu, which ends the program after a question
 - [x] Menu text in solid ink; "As in 2004" keeps the game's lighter ink
-- [ ] More pages there: window and monitor, sound, controls
+- [ ] More pages there: window and monitor, controls
 - [x] F10 switches between the picture of 2004 and ours while playing
 - [ ] A photo mode: stop the game, move the camera, hide the display, save a
       picture at full size

@@ -21,6 +21,7 @@ typedef enum {
     SETTING_UPDATES,            /* UpdateChannel in launcher/update.h */
     SETTING_LOG_LEVEL,          /* LogLevel in log.h: what the launcher's log keeps */
     SETTING_SHOW_FRAME_RATE,    /* the frames a second at the top left */
+    SETTING_SOUND_MODE,         /* SoundMode */
     SETTINGS
 } SettingId;
 
@@ -39,6 +40,9 @@ void setting_change(SettingId id, int value);
 
 /* Borderless is a window as large as the screen, full screen has the screen for itself. */
 typedef enum { DISPLAY_WINDOW, DISPLAY_BORDERLESS, DISPLAY_FULLSCREEN } DisplayKind;
+
+/* Automatic gives surround to a device with six channels or more, stereo to the rest. */
+typedef enum { SOUND_AUTOMATIC, SOUND_STEREO, SOUND_SURROUND, SOUND_MONO } SoundMode;
 
 /* The picture as a whole: everything else about it follows from the first three. */
 typedef enum { PICTURE_2004, PICTURE_GOOD, PICTURE_BEST, PICTURE_OWN } PictureStage;

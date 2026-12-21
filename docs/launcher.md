@@ -44,8 +44,9 @@ fonts that are built in. Nothing comes from the game.
 | New version | how much of it has arrived, Cancel |
 | Saved games | the four places with level, percent, playing time and date; importing one, the backups, the folder |
 | Which one | the saved games in a chosen file, or the backups. After that the places are shown to choose from, and what is there goes to the backups |
-| Settings | leads to the three pages below. There the left page explains the row that is pointed at |
+| Settings | leads to the four pages below. There the left page explains the row that is pointed at |
 | Picture | from "As in 2004" to "Best" and what is behind it, a window, borderless or full screen, the size of the window, Vulkan or DirectX 12 where both work |
+| Sound | the sound mode: automatic, stereo, surround 5.1 or mono |
 | Improvements | fixes to how the game plays, each with a row of its own, such as Harry turning round at once |
 | General | the quick start, the game on one's Discord profile, the frame rate in the game, the [updates](#updates) in a package, the language, the [log](#the-log) and its level |
 | Preparing | the step, the time left, Cancel |

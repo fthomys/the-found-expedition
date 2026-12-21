@@ -52,9 +52,10 @@ enum {
 enum { ENGLISH, GERMAN, LANGUAGES };
 enum { MOST_VALUES = 9 };
 
-enum { PAGE_OF_PICTURE, PAGE_OF_FIXES, PAGE_OF_GENERAL, PAGES };
+enum { PAGE_OF_PICTURE, PAGE_OF_SOUND, PAGE_OF_FIXES, PAGE_OF_GENERAL, PAGES };
 static const struct { const char *name, *caption[LANGUAGES]; } pages[PAGES] = {
     [PAGE_OF_PICTURE] = { PREFIX "page.picture", { "PICTURE", "BILD" } },
+    [PAGE_OF_SOUND] = { PREFIX "page.sound", { "SOUND", "TON" } },
     [PAGE_OF_FIXES] = { PREFIX "page.fixes", { "IMPROVEMENTS", "VERBESSERUNGEN" } },
     [PAGE_OF_GENERAL] = { PREFIX "page.general", { "GENERAL", "ALLGEMEIN" } },
 };
@@ -89,6 +90,10 @@ static const Choice choices[] = {
     { PAGE_OF_PICTURE, PREFIX "fullscreen", SETTING_FULLSCREEN, { "Display", "Anzeige" }, 3,
       { DISPLAY_WINDOW, DISPLAY_BORDERLESS, DISPLAY_FULLSCREEN },
       { { "Window", "Borderless", "Full Screen" }, { "Fenster", "Randlos", "Vollbild" } } },
+    { PAGE_OF_SOUND, PREFIX "sound-mode", SETTING_SOUND_MODE, { "Sound Mode", "Tonmodus" }, 4,
+      { SOUND_AUTOMATIC, SOUND_STEREO, SOUND_SURROUND, SOUND_MONO },
+      { { "Automatic", "Stereo", "Surround 5.1", "Mono" },
+        { "Automatisch", "Stereo", "Surround 5.1", "Mono" } } },
     { PAGE_OF_GENERAL, PREFIX "quick-start", SETTING_QUICK_START, { "Start", "Start" }, 2, { 0, 1 },
       { { "As in 2004", "Quick" }, { "Wie 2004", "Schnell" } } },
     { PAGE_OF_GENERAL, PREFIX "show-frame-rate", SETTING_SHOW_FRAME_RATE, { "Frame Rate", "Bildrate" }, 2,

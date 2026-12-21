@@ -800,6 +800,15 @@ static void picture_options(void)
     graphics_option();
 }
 
+static void sound_options(void)
+{
+    static const int modes[] = { SOUND_AUTOMATIC, SOUND_STEREO, SOUND_SURROUND, SOUND_MONO };
+    static const LauncherText names[] = { T_AUTOMATIC, T_STEREO, T_SURROUND, T_MONO };
+
+    list(T_SOUND_MODE, T_SOUND_MODE_HINT, SETTING_SOUND_MODE, modes, SDL_arraysize(modes),
+         tr(names[setting(SETTING_SOUND_MODE)]));
+}
+
 static void fixes_options(void)
 {
     list(T_TURNING, T_TURNING_HINT, SETTING_QUICK_TURN, switched, 2,
@@ -831,7 +840,8 @@ static void general_options(void)
 
 /* The first one leads to the others. */
 static const struct { LauncherText name; void (*options)(void); } settings_pages[] = {
-    { T_SETTINGS, NULL }, { T_PICTURE, picture_options }, { T_FIXES, fixes_options }, { T_GENERAL, general_options }
+    { T_SETTINGS, NULL }, { T_PICTURE, picture_options }, { T_SOUND, sound_options },
+    { T_FIXES, fixes_options }, { T_GENERAL, general_options }
 };
 
 static void draw_settings(void)

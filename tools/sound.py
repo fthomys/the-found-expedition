@@ -3,6 +3,11 @@
     python tools/run.py usa --env RECOMP_AUDIO_WAV=build/runs/usa.wav
     python tools/sound.py build/runs/usa.wav            one line per second
     python tools/sound.py build/runs/usa.wav --picture   and a spectrogram next to it
+    python tools/run.py usa --arg=--sound-mode --arg=2 --env FE_SOUND_WAV=build/runs/usa-5.1.wav
+    python tools/sound.py build/runs/usa-5.1.wav --picture   every channel, one picture each
+
+RECOMP_AUDIO_WAV is the stereo the toolkit hands over; FE_SOUND_WAV is what our
+sound stage made, in the channels of the sound mode.
 
 Loudness is in dB below full scale. "holes" are stretches of exact silence
 from 2 to 100 ms inside sound, which is what a stream that runs dry leaves
@@ -59,6 +64,10 @@ def find_holes(samples, rate):
     return starts[inside & (length >= rate * 0.002) & (length <= rate * 0.1)]
 
 
+NAMES = {1: ["mono"], 2: ["left", "right"],
+         6: ["front-l", "front-r", "centre", "low", "back-l", "back-r"]}
+
+
 def spectrogram(samples, rate, path):
     """Time to the right, 0 to 12 kHz upwards, loud is bright."""
     mono = samples.astype(np.float64).mean(axis=1)
@@ -81,18 +90,21 @@ def main():
     rate, samples = read_wav(args.recording)
     holes = find_holes(samples, rate)
     print(f"{len(samples) / rate:.1f} s, {rate} Hz, {samples.shape[1]} channels")
-    print("second   left  right  peak  clipped  holes")
+    names = NAMES.get(samples.shape[1], [f"ch{c}" for c in range(samples.shape[1])])
+    print("second " + "".join(f"{name:>8}" for name in names) + "   peak  clipped  holes")
     for second in range(len(samples) // rate):
         part = samples[second * rate:(second + 1) * rate]
         loud = [decibels(part[:, c]) for c in range(part.shape[1])]
         peak = int(np.abs(part.astype(np.int32)).max())
         clipped = int((np.abs(part.astype(np.int32)) >= 32767).sum())
         count = int(((holes >= second * rate) & (holes < (second + 1) * rate)).sum())
-        print(f"{second:6} {loud[0]:6.1f} {loud[-1]:6.1f} {peak:5} {clipped:8} {count:6}")
+        print(f"{second:6} " + "".join(f"{level:8.1f}" for level in loud) + f" {peak:6} {clipped:8} {count:6}")
     if args.picture:
-        path = args.recording.with_suffix(".png")
-        spectrogram(samples, rate, path)
-        print(path)
+        channels = [samples] if samples.shape[1] <= 2 else [samples[:, [c]] for c in range(samples.shape[1])]
+        for c, part in enumerate(channels):
+            path = args.recording.with_suffix(".png" if len(channels) == 1 else f".{names[c]}.png")
+            spectrogram(part, rate, path)
+            print(path)
 
 
 if __name__ == "__main__":
