@@ -16,7 +16,8 @@ a newer version, with the `curl` of your system. GitHub sees your internet addre
 as with every visit to a web page, and the name of the program. Nothing about you,
 your computer or your discs is sent. A new version is downloaded only when you
 choose it. "Updates: Off" in the launcher's settings stops the question. A program
-you built yourself never asks.
+you built yourself never asks, and neither does one that RecompLauncher started: that
+launcher looks for new versions itself.
 
 ## Remaster
 
