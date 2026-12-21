@@ -14,3 +14,8 @@ entries. An overlay in Liberation Sans through stb_truetype was tried on
 **How to apply:** for text in the game, go through the game's own text path
 (its menu records or its text drawing function). Text outside the game, such as
 the launcher, is a separate decision.
+
+The same holds for pictures: on 2026-12-21 the owner turned down button pictures
+drawn in a style of ours ("noch näher wirklich") and took LB, RB, LT and RT made at
+run time from the disc's own buttons with letters in the game's pixel style
+(`runtime/button_art.c`).
