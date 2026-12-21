@@ -28,6 +28,7 @@ typedef enum {
     SETTING_SHARPEN,            /* effects on the world, 0 (off) to 2 */
     SETTING_BLOOM,
     SETTING_COLORS,
+    SETTING_REVERB,             /* 0 off, 1 as the place sounds, 2 stronger */
     SETTINGS
 } SettingId;
 

@@ -41,6 +41,7 @@ static Setting settings[SETTINGS] = {
     [SETTING_SHARPEN] = { "sharpen", 0, 2, 1, 1, { 1 } },
     [SETTING_BLOOM] = { "bloom", 0, 2, 0, 0, { 0 } },
     [SETTING_COLORS] = { "colors", 0, 2, 0, 0, { 0 } },
+    [SETTING_REVERB] = { "reverb", 0, 2, 1, 1, { 1 } },
 };
 
 static char path[1200];

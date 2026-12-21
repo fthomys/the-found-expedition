@@ -2,6 +2,7 @@
 #include <stdio.h>
 
 #include "sound_mix.h"
+#include "sound_reverb.h"
 
 enum { BINS = 32, SAMPLES = 32, FIRST_SEND = 10 };
 enum { FRONT_LEFT, FRONT_RIGHT, CENTRE, LOW, BACK_LEFT, BACK_RIGHT, SPEAKERS };
@@ -48,9 +49,20 @@ static void speakers(const float bins[BINS][SAMPLES], int i, float out[SPEAKERS]
     out[LOW] = bins[3][i];
     out[BACK_LEFT] = bins[4][i] + bins[8][i];
     out[BACK_RIGHT] = bins[5][i] + bins[9][i];
+    /* The game sends nothing to the chip's reverb. Ours hears the positioned effects
+     * where the music never plays: the centre and behind. */
+    float send = bins[2][i] + bins[8][i] + bins[9][i], wet_left, wet_right;
+
     /* The chip's effects do not run, so what is sent to them plays dry, as it always did. */
-    for (int b = FIRST_SEND; b < BINS; b++)
+    for (int b = FIRST_SEND; b < BINS; b++) {
         out[b & 1 ? FRONT_RIGHT : FRONT_LEFT] += bins[b][i];
+        send += bins[b][i];
+    }
+    sound_reverb(send, &wet_left, &wet_right);
+    out[FRONT_LEFT] += wet_left;
+    out[FRONT_RIGHT] += wet_right;
+    out[BACK_LEFT] += HALF_POWER * wet_left;
+    out[BACK_RIGHT] += HALF_POWER * wet_right;
 }
 
 typedef struct {

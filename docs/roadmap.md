@@ -140,7 +140,10 @@ Right after it:
       disc. The cost of the passes is not measured yet
 - [ ] More effects: ambient occlusion and depth of field in scenes, which need the depth
       buffer without several samples a pixel, and colours per level
-- [ ] Reverb that fits the place
+- [x] Reverb that fits the place, on the page "Sound": heard in a recording of `c09`
+      on the US disc, where the quiet seconds get 1.5 to 2 dB louder with "Strong"
+- [ ] The music drops out now and then and comes back (seen by the owner on
+      2026-12-21); no sign of it in the log at the level `info`, not seen here yet
 - [ ] The cheats as switches, and the developers' values for running and jumping
 - [ ] The ambush in the Native Jungle (`a50`) ends as it should, as in the Wii version
 - [x] Saved games as on a PC: one file per place with date, level and playing time
@@ -157,6 +160,8 @@ Right after it:
       changed round for a Nintendo one, and a choice on the page "General". Seen as
       pictures (`tools/buttons.py`), not yet in a hint in the game. Open: pictures
       for keyboard and mouse
+- [ ] A page "Tools" in the launcher above the settings, for what a player can do that
+      is not a setting, such as preparing a disc again
 - [x] Settings in one place, kept for the next start, that take effect while the
       game runs. The first start has the good picture, not the Xbox's
 - [x] "Found Expedition" as an entry of its own in the game's options,

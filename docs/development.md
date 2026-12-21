@@ -175,6 +175,7 @@ well, which then counts for this run only:
 | `--sharpen N` | 1 | sharpens the world, 2 more; 0 is off ([architecture.md](architecture.md#effects-on-the-picture)) |
 | `--bloom N` | 0 | bright parts of the world glow, 1 soft, 2 strong |
 | `--colors N` | 0 | stronger colours, 1 richer, 2 vivid |
+| `--reverb N` | 1 | reverb on the sound effects in the shape of the place, 2 stronger; 0 as on the Xbox |
 | `--show-frame-rate N` | 0 | 1 shows at the top left of the game the frames a second with the mean and the longest frame time, the picture, and what the renderer did in the last second; F3 switches |
 | `--log-level N` | 3 | what the [launcher's log](launcher.md#the-log) keeps: 1 trace, 2 debug, 3 info, 4 warn, 5 error |
 | `--graphics N` | 0 | 1 for Vulkan, 2 for Direct3D 12; 0 chooses, Vulkan first. If the chosen one does not work, the other is taken. `--gpu` wins over it |

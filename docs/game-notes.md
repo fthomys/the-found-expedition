@@ -591,7 +591,7 @@ mix bins, these carry sound:
 | 4, 5 | back left, back right | the four-speaker set is 0, 1, 4, 5 |
 | 6, 7 | front left, front right of positioned sounds | the music, a stereo stream, plays on them in a level |
 | 8, 9 | back left, back right of positioned sounds | paired with 6 and 7 in every positioned set |
-| 10 | a send to an effect of the sound chip | in the positioned sets only |
+| 10 | a send to an effect of the sound chip | in the positioned sets only; silent in every run so far, as the game sets no reverb |
 
 The sound effects are mono. DirectSound spreads each over 2, 6, 7, 8 and 9
 by where it is; the game uses no voice below 64, so none of the chip's

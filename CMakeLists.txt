@@ -69,6 +69,7 @@ set(RUNTIME_SOURCES
     runtime/script.c
     runtime/sound_device.c
     runtime/sound_mix.c
+    runtime/sound_reverb.c
     runtime/sound_spatial.c
     runtime/startup.c
     runtime/threads.c
@@ -172,7 +173,7 @@ if(MSVC)
 endif()
 
 # Test tones through the sound stage's mixes (tools/sound_check.c); not in the packages.
-add_executable(sound-check tools/sound_check.c runtime/sound_mix.c)
+add_executable(sound-check tools/sound_check.c runtime/sound_mix.c runtime/sound_reverb.c)
 target_include_directories(sound-check PRIVATE runtime)
 if(NOT WIN32)
     target_link_libraries(sound-check PRIVATE m)

@@ -9,6 +9,7 @@
 #include "apu_xaudio2.h"
 #include "settings.h"
 #include "sound_mix.h"
+#include "sound_reverb.h"
 #include "sound_spatial.h"
 
 /* About a second of periods, how often the device's channels are looked at again. */
@@ -125,6 +126,7 @@ static void choose_layout(void)
     if (SDL_GetAudioDeviceFormat(SDL_GetAudioStreamDevice(stream), &spec, NULL))
         device = spec.channels;
     revision_seen = settings_revision();
+    sound_reverb_strength(setting(SETTING_REVERB));
     layout = wanted(spatial ? 6 : device);
     to_spatial = spatial && layout == LAYOUT_SURROUND;
     if (layout == sound_mix_layout() && to_spatial == through_spatial && device == device_seen && periods)

@@ -8,6 +8,7 @@
 #include "discord.h"
 #include "recomp_types.h"
 #include "saves.h"
+#include "sound_reverb.h"
 
 /* Fields of the game's objects, see docs/game-notes.md. */
 enum { LEVEL_LOADED = 0x1C, LEVEL_NAME = 0x0C };
@@ -61,8 +62,10 @@ void activity_frame(const ActivityAddresses *game)
     if (!level)
         title = disc->german ? "Im Hauptmenü" : "In the main menu";
     /* A report then says where it happened. */
-    if (level != before)
+    if (level != before) {
         fprintf(stderr, "[LEVEL] %08X %s\n", level, title ? title : "");
+        sound_reverb_level(level);
+    }
     before = level;
     discord_show(title ? title : "", done);
 }

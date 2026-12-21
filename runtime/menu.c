@@ -103,6 +103,8 @@ static const Choice choices[] = {
       { SOUND_AUTOMATIC, SOUND_STEREO, SOUND_SURROUND, SOUND_PRO_LOGIC, SOUND_MONO },
       { { "Automatic", "Stereo", "Surround 5.1", "Pro Logic II", "Mono" },
         { "Automatisch", "Stereo", "Surround 5.1", "Pro Logic II", "Mono" } } },
+    { PAGE_OF_SOUND, PREFIX "reverb", SETTING_REVERB, { "Reverb", "Hall" }, 3, { 0, 1, 2 },
+      { { "As in 2004", "Of the Place", "Strong" }, { "Wie 2004", "Wie der Ort", "Stark" } } },
     { PAGE_OF_GENERAL, PREFIX "quick-start", SETTING_QUICK_START, { "Start", "Start" }, 2, { 0, 1 },
       { { "As in 2004", "Quick" }, { "Wie 2004", "Schnell" } } },
     { PAGE_OF_GENERAL, PREFIX "show-frame-rate", SETTING_SHOW_FRAME_RATE, { "Frame Rate", "Bildrate" }, 2,
