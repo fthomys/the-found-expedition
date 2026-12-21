@@ -23,7 +23,5 @@ make deps
 Without GNU Make on the system, `python3 tools/deps.py` does the same as
 `make deps`.
 
-The graphics card needs a driver for Vulkan, Direct3D 12 or Metal. On Linux
-the game runs up to the menu, on a Mac with Apple silicon it shows the films and
-the menu and loads levels; the
-[roadmap](../roadmap.md#4-linux-and-macos) says what is still missing.
+The graphics card needs a driver for Vulkan, Direct3D 12 or Metal. What is still
+missing on Linux and macOS is in the [roadmap](../roadmap.md#4-linux-and-macos).

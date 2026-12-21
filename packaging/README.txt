@@ -5,10 +5,10 @@ The Found Expedition runs Pitfall: The Lost Expedition from the original Xbox
 as a native program: the game's code is translated to C on your computer and
 built there. The game is not included: you need your own disc.
 
-This is an early build. Choose the image of your disc in the launcher, an .iso
-file of the German, the European or the US version. Preparing it takes some
-minutes, once for each disc, and about 1.5 GB of space. After that you can play,
-and the image is not needed any more.
+Choose the image of your disc in the launcher, an .iso file of the German, the
+European or the US version. Preparing it takes some minutes, once for each disc,
+and about 1.5 GB of space. After that you can play, and the image is not needed
+any more.
 
 The launcher asks GitHub at every start for a newer version and fetches it when
 you choose it. "Updates" in its settings changes that or turns it off.

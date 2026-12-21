@@ -10,14 +10,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/fthomys/the-found-expedition/releases/tag/nightly"><img alt="Date of the nightly build" src="https://img.shields.io/github/release-date-pre/fthomys/the-found-expedition?label=nightly&labelColor=3b2414&color=b02816"></a>
+  <a href="https://github.com/fthomys/the-found-expedition/releases/latest"><img alt="The latest release" src="https://img.shields.io/github/v/release/fthomys/the-found-expedition?label=release&labelColor=3b2414&color=b02816"></a>
   <a href="https://github.com/fthomys/the-found-expedition/actions/workflows/build.yml"><img alt="State of the last build" src="https://img.shields.io/github/actions/workflow/status/fthomys/the-found-expedition/build.yml?branch=main&label=build&labelColor=3b2414"></a>
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-b02816?labelColor=3b2414"></a>
   <a href="https://discord.gg/8hA4rgVzBG"><img alt="Join our Discord server" src="https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white&labelColor=3b2414"></a>
 </p>
 
 <p align="center">
-  <b><a href="https://github.com/fthomys/the-found-expedition/releases/tag/nightly">Download</a></b> ·
+  <b><a href="https://github.com/fthomys/the-found-expedition/releases/latest">Download</a></b> ·
   <a href="docs/roadmap.md">Roadmap</a> ·
   <a href="docs/README.md">Docs</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
@@ -32,9 +32,9 @@
 > the German, European or US version. The launcher translates the game on
 > your computer.
 
-This is an early build. Every level starts and runs, but nobody has played
-the game through yet. It is played on Windows; on Linux and on Macs it has been
-tried far less.
+The game runs on Windows, Linux and Macs with Apple silicon. Every level starts
+and runs, but nobody has played the game through yet. The packages for Linux on
+ARM were never tried with the game.
 
 ## Features
 
@@ -51,7 +51,9 @@ tried far less.
 You need a controller. Keyboard and mouse are on the [roadmap](docs/roadmap.md).
 
 1. Download the package for your system from the
-   [nightly build](https://github.com/fthomys/the-found-expedition/releases/tag/nightly).
+   [latest release](https://github.com/fthomys/the-found-expedition/releases/latest). The
+   [nightly build](https://github.com/fthomys/the-found-expedition/releases/tag/nightly)
+   has every change right away and may break things.
 2. Start it and choose your disc image, an `.iso` file. Preparing it takes about
    a minute on a fast PC and 1.5 GB of space, once for each disc.
 3. Press **Play**.

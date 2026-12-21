@@ -50,13 +50,9 @@ the order.
       game there)
 - [x] One SDL on Linux and macOS: our SDL3 sound and controllers replace the toolkit's SDL2 ones
 - [ ] `--software` on Linux and macOS: the toolkit's window for it is SDL2 and left out
-- [ ] The game at the same point on Linux. The German version shows its films and
-      reaches the title screen and the menu with Vulkan. Not tried: the European and
-      US versions, a real controller, playing a level
-- [ ] The game at the same point on macOS. On Apple silicon all three versions show
-      their films, the title screen and the menu, and a05 runs at 60 frames a second. The
-      fight after New Game is too much for the graphics card of an M4 at the resolution of
-      the window. Not tried: a real controller, playing by hand, saving, the notebook pages
+- [x] The game runs on Linux and on a Mac with Apple silicon, on an M4 through the fight
+      after New Game too, tried by the owner
+- [ ] The packages for Linux on ARM with the game; so far only the CI has started them
 - [ ] Macs with an Intel processor, later. Our patch 0009 does not compile there, and
       without it the sound would wait for ever: the decoder for trapped writes,
       `mmio_decode_x86_64.h`, knows the registers of Linux only
@@ -72,7 +68,7 @@ The first early build:
 
 - [x] The translated code as a library of its own, built once per disc, and our
       code as a program, ready to run. An update then brings only the program, and
-      a new hook compiles two files. Not tried on Linux and macOS yet
+      a new hook compiles two files
 - [x] A compiler and the translator in the package, so players install nothing else.
       A whole first start was only seen with the Windows package; Linux and macOS
       are checked by the CI with a library of a few lines
