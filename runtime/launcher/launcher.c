@@ -20,7 +20,9 @@
 #define DISCORD "https://discord.gg/8hA4rgVzBG"
 #define GITHUB "https://github.com/fthomys/the-found-expedition"
 
-typedef enum { PAGE_WELCOME, PAGE_MAIN, PAGE_PREPARE, PAGE_ERROR, PAGE_SETTINGS, PAGE_SAVES, PAGE_PICK, PAGE_UPDATE } Page;
+typedef enum {
+    PAGE_WELCOME, PAGE_MAIN, PAGE_PREPARE, PAGE_ERROR, PAGE_TOOLS, PAGE_SETTINGS, PAGE_SAVES, PAGE_PICK, PAGE_UPDATE
+} Page;
 
 static const char *const texts[2][T_COUNT] = {
 #define ENGLISH(id, english, german) english,
@@ -647,7 +649,9 @@ static void draw_main(bool *quit)
         play();
 
     y = 382;
-    if (ui_entry(FONT_TEXT, RIGHT_X, y, tr(T_SETTINGS))) {
+    if (ui_entry(FONT_TEXT, RIGHT_X, y, tr(T_TOOLS)))
+        page = PAGE_TOOLS;
+    if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_SETTINGS))) {
         page = PAGE_SETTINGS;
         settings_page = 0;
     }
@@ -843,8 +847,6 @@ static void general_options(void)
     }
     list(T_LOG_LEVEL, T_LOG_LEVEL_HINT, SETTING_LOG_LEVEL, levels, SDL_arraysize(levels),
          level_names[setting(SETTING_LOG_LEVEL)]);
-    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 46, tr(T_OPEN_LOG)))
-        open_log();
 }
 
 /* The first one leads to the others. */
@@ -877,6 +879,61 @@ static void draw_settings(void)
         else
             find_discs();
     }
+}
+
+/* What the launcher does besides playing and the settings. */
+static void draw_tools(void)
+{
+    static bool asked;
+    char folder[1100];
+    float y = PAGE_TOP + 62;
+
+    hint_on_left = true;
+    draw_left_page(1.0f);
+    ui_paragraph(FONT_SMALL, LEFT_X, PAGE_TOP + 114, PAGE_W, INK_PENCIL, tr(T_TOOLS_TEXT));
+    ui_text(FONT_HEAD, RIGHT_X, PAGE_TOP - 8, INK, tr(T_TOOLS));
+    if (chosen >= 0 && installed[chosen] && ui_entry(FONT_ENTRY, RIGHT_X, y, tr(T_PREPARE_AGAIN))) {
+        prepare(NULL, chosen);
+        return;
+    }
+    if (!(installed[0] && installed[1] && installed[2]) && ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_ADD)))
+        ask_for_image();
+    if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_OPEN_USER_FOLDER)))
+        open_folder(user_dir);
+    if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_OPEN_PACKS))) {
+        SDL_snprintf(folder, sizeof folder, "%s/Texture packs", user_dir);
+        open_folder(folder);
+    }
+    if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_OPEN_WRITTEN))) {
+        SDL_snprintf(folder, sizeof folder, "%s/Textures of the game", user_dir);
+        open_folder(folder);
+    }
+    if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_OPEN_LOG)))
+        open_log();
+    if (update_packaged()) {
+        if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_LOOK_FOR_UPDATE))) {
+            update_look(user_dir);
+            asked = true;
+        }
+        if (update_state() == UPDATE_OFFERED) {
+            char line[160];
+
+            SDL_snprintf(line, sizeof line, "%s: %s", tr(T_INSTALL), update_version());
+            if (ui_entry(FONT_SMALL, RIGHT_X, y + 34, line)) {
+                update_start(home_dir, user_dir);
+                if (update_state() == UPDATE_LOADING)
+                    page = PAGE_UPDATE;
+            }
+        } else if (update_channel() == UPDATES_OFF) {
+            ui_text(FONT_SMALL, RIGHT_X, y + 34, INK_PENCIL, tr(T_UPDATES_ARE_OFF));
+        } else if (asked && update_state() == UPDATE_LOOKING) {
+            ui_text(FONT_SMALL, RIGHT_X, y + 34, INK_PENCIL, tr(T_LOOKING));
+        } else if (asked && update_state() == UPDATE_NONE) {
+            ui_text(FONT_SMALL, RIGHT_X, y + 34, INK_PENCIL, tr(T_NEWEST));
+        }
+    }
+    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_BACK)) || ui_key(SDLK_ESCAPE))
+        page = PAGE_MAIN;
 }
 
 /* A saved game in two lines: the level, and below it how far and when. */
@@ -1051,6 +1108,7 @@ static void draw(bool *quit)
     case PAGE_MAIN: draw_main(quit); break;
     case PAGE_PREPARE: draw_prepare(); break;
     case PAGE_ERROR: draw_error(); break;
+    case PAGE_TOOLS: draw_tools(); break;
     case PAGE_SETTINGS: draw_settings(); break;
     case PAGE_SAVES: draw_saves(); break;
     case PAGE_PICK: draw_pick(); break;

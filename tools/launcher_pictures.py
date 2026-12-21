@@ -1,4 +1,4 @@
-"""Pictures of the launcher with a newer version on offer, on its first page and on its main page.
+"""Pictures of the launcher with a newer version on offer: its first page, its main page and Tools.
 
     python tools/launcher_pictures.py                both languages, into build/launcher-pictures/
     python tools/launcher_pictures.py --language de  only German
@@ -43,12 +43,13 @@ def prepared_home(home, version):
         os.link(source, home / part / version / name)
 
 
-def picture(program, github, folder, language, page):
+def picture(program, github, folder, language, page, name=None, steps=""):
+    """`steps` are lines of the launcher's script after `page` came, such as a click."""
     user, script = folder / "user", folder / "script.txt"
-    user.mkdir(parents=True)
+    user.mkdir(parents=True, exist_ok=True)
     (user / "settings.ini").write_text(f"launcher-language = {LANGUAGES[language]}\n", encoding="utf-8")
-    shot = OUT / f"{page}-{language}.bmp"
-    script.write_text(f"until {page}\nuntil looked\nwait 300\nshot {shot.as_posix()}\nwait 300\nquit\n",
+    shot = OUT / f"{name or page}-{language}.bmp"
+    script.write_text(f"until {page}\nuntil looked\nwait 300\n{steps}shot {shot.as_posix()}\nwait 300\nquit\n",
                       encoding="utf-8")
     elsewhere = str(folder / "elsewhere")
     environment = {**os.environ, "FE_UPDATE_URL": github.url, "FE_HIDE_WINDOW": "1", "RECOMP_MUTE": "1",
@@ -85,6 +86,8 @@ def main():
         folder = OUT / f"main-{language}"
         prepared_home(folder / "home", version_here())
         picture(program, github, folder, language, "main")
+        # "Tools", the first entry under Play.
+        picture(program, github, folder, language, "main", "tools", "click 546 392\nwait 300\n")
     github.shutdown()
 
 

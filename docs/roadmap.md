@@ -165,8 +165,9 @@ Right after it:
       the disc's pictures, the PlayStation 2's for a PlayStation controller, A and B
       changed round for a Nintendo one, and a choice on the page "General". Seen by
       the owner in the game. Open: pictures for keyboard and mouse
-- [ ] A page "Tools" in the launcher above the settings, for what a player can do that
-      is not a setting, such as preparing a disc again
+- [x] A page "Tools" in the launcher above the settings, for what a player can do that
+      is not a setting: preparing a disc again, adding one, opening the folders and the
+      log, looking for a new version (`tools/launcher_pictures.py` shows it)
 - [x] Settings in one place, kept for the next start, that take effect while the
       game runs. The first start has the good picture, not the Xbox's
 - [x] "Found Expedition" as an entry of its own in the game's options,

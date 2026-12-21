@@ -42,15 +42,16 @@ fonts that are built in. Nothing comes from the game.
 | Page | What it holds |
 |---|---|
 | Welcome | what is needed, and choosing the disc image. Shown while no disc is ready |
-| Discs | the prepared discs with their language and a cross at the chosen one: the one played last, else one in the launcher's language. Adding another, Play, the settings, the saved games, Discord. At the bottom of the left page, here and on Welcome, the way to GitHub. A newer version is a note taped in beside the entries under Play, and on Welcome under the title; the whole note installs it |
+| Discs | the prepared discs with their language and a cross at the chosen one: the one played last, else one in the launcher's language. Adding another, Play, the tools, the settings, the saved games, Discord. At the bottom of the left page, here and on Welcome, the way to GitHub. A newer version is a note taped in beside the entries under Play, and on Welcome under the title; the whole note installs it |
 | New version | how much of it has arrived, Cancel |
+| Tools | what is not a setting: preparing the chosen disc again, adding a disc, opening the user folder, the texture packs, the game's textures written out and the log, and in a package looking for a new version; one on offer is a line under it that installs it |
 | Saved games | the four places with level, percent, playing time and date; importing one, the backups, the folder |
 | Which one | the saved games in a chosen file, or the backups. After that the places are shown to choose from, and what is there goes to the backups |
 | Settings | leads to the four pages below. There the left page explains the row that is pointed at |
 | Picture | from "As in 2004" to "Best" and what is behind it, a window, borderless or full screen, the size of the window, Vulkan or DirectX 12 where both work |
 | Sound | the sound mode: automatic, stereo, surround 5.1, Pro Logic II or mono |
 | Improvements | fixes to how the game plays, each with a row of its own, such as Harry turning round at once |
-| General | the quick start, the game on one's Discord profile, the frame rate in the game, the [updates](#updates) in a package, the language, the [log](#the-log) and its level |
+| General | the quick start, the game on one's Discord profile, the frame rate in the game, the [updates](#updates) in a package, the language, the level of the [log](#the-log) |
 | Preparing | the step, the time left, Cancel |
 | Error | what went wrong in plain words, the exact reason, and the log |
 
