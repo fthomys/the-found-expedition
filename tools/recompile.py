@@ -151,6 +151,13 @@ def run_translator(stage, version, work, out, log):
 
 def recognise(iso, configs):
     """Which version a disc image holds."""
+    if program := translator_program():
+        done = subprocess.run([program, "disc", "version", iso], capture_output=True, text=True, errors="replace")
+        if done.returncode == 4:
+            raise UnknownDisc(done.stderr.strip())
+        if done.returncode:
+            raise RuntimeError(done.stderr.strip() or f"recomp disc ended with {done.returncode}")
+        return done.stdout.strip()
     with tempfile.TemporaryDirectory(dir=ORIG, prefix=".probe-") as probe:
         toolkit(["tools.xiso", "get", iso, "default.xbe", "-o", probe], Path(probe) / "log.txt")
         return identify(Path(probe) / "default.xbe", configs)
@@ -164,7 +171,11 @@ def unpack(iso, version):
     """Unpack a disc image into orig/<version>/, which is there only when it is complete."""
     partial = partial_folder(version)
     shutil.rmtree(partial, ignore_errors=True)
-    toolkit(["tools.xiso", "unpack", iso, "-o", partial], GEN / f"{version}-unpack.log")
+    log = GEN / f"{version}-unpack.log"
+    if program := translator_program():
+        run_stage([program, "disc", "unpack", iso, "-o", partial], ["recomp", "disc", "unpack", iso, "-o", partial], log)
+    else:
+        toolkit(["tools.xiso", "unpack", iso, "-o", partial], log)
     shutil.rmtree(ORIG / version, ignore_errors=True)
     partial.rename(ORIG / version)
 

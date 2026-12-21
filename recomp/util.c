@@ -225,6 +225,19 @@ Json *json_read(const char *path)
     return json;
 }
 
+void json_free(Json *json)
+{
+    while (json) {
+        Json *next = json->next;
+
+        json_free(json->first);
+        free(json->text);
+        free(json->name);
+        free(json);
+        json = next;
+    }
+}
+
 const Json *json_find(const Json *object, const char *name)
 {
     const Json *item = object && object->kind == JSON_OBJECT ? object->first : NULL;

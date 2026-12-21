@@ -209,7 +209,8 @@ python tools/walk.py usa a05 peek:46D180:5D58 poke:411464:3FE38E39 wait:2 shot
 ```
 
 `tools/compare_stages.py` runs our translator (`recomp/`) and the toolkit's stages it
-replaces on every disc and compares their files, which have to be the same. It belongs
+replaces on every disc and compares their files, which have to be the same. Both also
+unpack every image in `orig/`. It belongs
 to every change in `recomp/` and to every update of the toolkit.
 
 `tools/discord_test.py` checks what the game tells Discord, on all versions at once. It
