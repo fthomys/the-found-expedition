@@ -110,6 +110,7 @@ static void choose_layout(void)
     static const char *const names[] = { "stereo", "surround 5.1", "Pro Logic II", "mono" };
     SDL_AudioSpec spec = { SDL_AUDIO_S16, 2, RATE };
     const int changed = settings_revision() != revision_seen;
+    const char *driver = SDL_GetCurrentAudioDriver();
     int device = 2, to_spatial;
     SoundLayout layout;
 
@@ -117,7 +118,9 @@ static void choose_layout(void)
         spatial_close();
         spatial = 0;
     }
-    if (!spatial && changed)
+    /* Spatial sound plays on the real device behind SDL's back, also in a test with
+     * SDL's dummy driver. */
+    if (!spatial && changed && driver && !strcmp(driver, "wasapi"))
         spatial = spatial_open();
     if (SDL_GetAudioDeviceFormat(SDL_GetAudioStreamDevice(stream), &spec, NULL))
         device = spec.channels;
