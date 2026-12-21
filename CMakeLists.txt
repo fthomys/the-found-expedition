@@ -26,6 +26,8 @@ if(NOT WIN32)
     set(XBOXRECOMP_SDL2 OFF)
     set(XBOXRECOMP_BUILD_D3D8 OFF)
 endif()
+# One sound device on every system, ours (patch 0016).
+set(XBOXRECOMP_HOST_AUDIO ON)
 include(cmake/PatchedToolkit.cmake)
 if(NOT WIN32)
     include(cmake/OpenSSL.cmake)
@@ -63,6 +65,7 @@ set(RUNTIME_SOURCES
     runtime/menu.c
     runtime/saves.c
     runtime/script.c
+    runtime/sound_device.c
     runtime/sound_mix.c
     runtime/startup.c
     runtime/threads.c
@@ -87,9 +90,6 @@ set(RUNTIME_SOURCES
     runtime/launcher/ui.c
     runtime/launcher/update.c
 )
-if(NOT WIN32)
-    list(APPEND RUNTIME_SOURCES runtime/sound_device.c)
-endif()
 
 # The revision and the time of the build, written again at every build.
 set(version_header "${CMAKE_BINARY_DIR}/generated/version_info.h")

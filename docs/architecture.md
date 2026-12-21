@@ -135,7 +135,7 @@ hook that is gone.
 | `fixes.c` | fixes to how the game plays ([below](#fixes)) |
 | `widescreen.c` | answers the game's question for the shape of the screen, and keeps its cameras up to date when the window changes |
 | `gamepads.c` | controllers through SDL3, in place of the toolkit's XInput and SDL2; off without a window, so that tests do not follow someone else's controller |
-| `sound_device.c` | the sound device through SDL3 on Linux and macOS, where the toolkit's own is SDL2 (patch 0006); Windows uses its XAudio2 |
+| `sound_device.c` | the sound device through SDL3 on every system, in place of the toolkit's SDL2 and XAudio2 (patches 0006, 0016) |
 | `sound_mix.c` | the sound chip's last stage: DirectSound's mix bins become the speakers ([game-notes.md](game-notes.md#sound)), handed over by the toolkit (patch 0015); plain C without the system |
 | `screenshots.c`, `threads.c` | pictures and call stacks for testing |
 | `script.c` | calls functions of the game's scripts at given times (`FE_CALLS`), for testing |

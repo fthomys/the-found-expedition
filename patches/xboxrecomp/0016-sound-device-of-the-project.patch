@@ -1,0 +1,72 @@
+Let a project bring its own sound device on Windows too
+
+XBOXRECOMP_SDL2=OFF already lets a project provide the xa2_* functions on POSIX
+hosts. On Windows apu_xaudio2.c always defined them, so a project with one
+sound device for every system could not use it there. XBOXRECOMP_HOST_AUDIO
+leaves the XAudio2 device out; the default stays OFF.
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index e807053..26bc762 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -44,6 +44,9 @@ option(XBOXRECOMP_BUILD_D3D8 "Build the bundled xbox_d3d8 compatibility layer" O
+ # it turns this off and provides xa2_*, xbox_Input{Get,Set}State and
+ # xbox_FramebufferWindow* itself. xbox_d3d8 needs SDL2 there and is left out.
+ option(XBOXRECOMP_SDL2 "Build the SDL2 backends on POSIX hosts" ON)
++# A project with a sound device of its own provides xa2_* on every host,
++# Windows included, where XAudio2 is then left out.
++option(XBOXRECOMP_HOST_AUDIO "The project provides the sound device" OFF)
+ 
+ if(NOT TARGET xbox_d3d8)
+     if(XBOXRECOMP_BUILD_D3D8 AND (WIN32 OR XBOXRECOMP_SDL2))
+diff --git a/src/apu/CMakeLists.txt b/src/apu/CMakeLists.txt
+index 51acf87..94b2d16 100644
+--- a/src/apu/CMakeLists.txt
++++ b/src/apu/CMakeLists.txt
+@@ -15,6 +15,9 @@ add_library(xbox_apu STATIC
+ )
+ 
+ target_include_directories(xbox_apu PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
++if(XBOXRECOMP_HOST_AUDIO)
++    target_compile_definitions(xbox_apu PRIVATE XBOXRECOMP_HOST_AUDIO)
++endif()
+ 
+ # qemu_shim.h lives in nv2a/ - shared QEMU type abstraction
+ target_include_directories(xbox_apu PRIVATE
+diff --git a/src/apu/apu_xaudio2.c b/src/apu/apu_xaudio2.c
+index b1df825..f83a95b 100644
+--- a/src/apu/apu_xaudio2.c
++++ b/src/apu/apu_xaudio2.c
+@@ -14,7 +14,7 @@
+ 
+ /* The XAudio2 backend is Windows-only. On POSIX hosts apu_sdl2.c provides
+  * the same xa2_* functions over SDL2. */
+-#if defined(_WIN32)
++#if defined(_WIN32) && !defined(XBOXRECOMP_HOST_AUDIO)
+ 
+ #define COBJMACROS
+ #include <windows.h>
+@@ -280,7 +280,7 @@ uint64_t xa2_samples_played(void)
+     return state.SamplesPlayed;
+ }
+ 
+-#else /* !_WIN32: apu_sdl2.c implements the same contract over SDL2 */
++#else /* apu_sdl2.c or the project implements the same contract */
+ 
+ /* ISO C wants at least one declaration in a translation unit. */
+ typedef int apu_xaudio2_posix_unused;
+diff --git a/src/apu/apu_xaudio2.h b/src/apu/apu_xaudio2.h
+index 583fc70..e64e7f4 100644
+--- a/src/apu/apu_xaudio2.h
++++ b/src/apu/apu_xaudio2.h
+@@ -8,7 +8,9 @@
+ 
+ /* The device backend behind these functions: XAudio2 on Windows
+  * (apu_xaudio2.c), SDL2 on POSIX hosts (apu_sdl2.c). Same contract. */
+-#if defined(_WIN32)
++#if defined(XBOXRECOMP_HOST_AUDIO)
++#define XA2_BACKEND_NAME "the project's"
++#elif defined(_WIN32)
+ #define XA2_BACKEND_NAME "XAudio2"
+ #else
+ #define XA2_BACKEND_NAME "SDL2"

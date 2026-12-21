@@ -1,5 +1,5 @@
-/* The toolkit's sound device (apu_xaudio2.h) over SDL3 on Linux and macOS,
- * where the toolkit's own one is SDL2. Windows keeps its XAudio2. */
+/* The toolkit's sound device (apu_xaudio2.h) over SDL3, the same on every
+ * system in place of the toolkit's SDL2 and XAudio2 (patches 0006, 0016). */
 #include <stdio.h>
 #include <stdlib.h>
 
