@@ -4,7 +4,9 @@
 #include <string.h>
 
 #include "disc.h"
+#include "game_text.h"
 #include "log.h"
+#include "packs.h"
 #include "recomp_types.h"
 #include "settings.h"
 #include "window.h"
@@ -110,8 +112,8 @@ static const Choice choices[] = {
       { { "Off", "2x", "4x", "8x", "16x" }, { "Aus", "2x", "4x", "8x", "16x" } } },
     { PAGE_OF_GRAPHICS, PREFIX "detail", SETTING_DETAIL, { "Distant Detail", "Ferne Details" }, 3, { 0, 1, 2 },
       { { "Normal", "More", "Most" }, { "Normal", "Mehr", "Maximal" } } },
-    { PAGE_OF_GRAPHICS, PREFIX "texture-packs", SETTING_TEXTURE_PACKS, { "Texture Packs", "Texturpakete" }, 2,
-      { 0, 1 }, { { "Off", "On" }, { "Aus", "An" } } },
+    { PAGE_OF_GRAPHICS, PREFIX "texture-packs", SETTING_TEXTURE_PACKS, { "Texture Packs", "Texturpakete" }, 3,
+      { 0 }, { { "Off", "All", "None" }, { "Aus", "Alle", "Keine" } } },     /* and the packs, see label() */
     { PAGE_OF_EFFECTS, PREFIX "sharpen", SETTING_SHARPEN, { "Sharpening", "Sch\xE4rfe" }, 3, { 0, 1, 2 },
       { { "Off", "Light", "Strong" }, { "Aus", "Leicht", "Stark" } } },
     { PAGE_OF_EFFECTS, PREFIX "bloom", SETTING_BLOOM, { "Bloom", "Bloom" }, 3, { 0, 1, 2 },
@@ -216,6 +218,17 @@ static uint32_t entry_of(const Choice *choice, int value)
         if (choice->values[i] >= value)
             return (uint32_t)i;
     return (uint32_t)choice->count - 1;
+}
+
+/* The packs a player has are not known here, so their choices come from packs.h. */
+static uint32_t entries_of(const Choice *choice)
+{
+    return (uint32_t)(choice->setting == SETTING_TEXTURE_PACKS ? packs_choices() : choice->count);
+}
+
+static uint32_t entry_for(const Choice *choice, int value)
+{
+    return choice->setting == SETTING_TEXTURE_PACKS ? (uint32_t)packs_choice_of(value) : entry_of(choice, value);
 }
 
 static int language(void)
@@ -329,20 +342,36 @@ static void write_item(uint32_t at, uint32_t kind, const char *name)
     MEM32(at + 8) = 0;
 }
 
+static const char *label(const Choice *choice, uint32_t entry)
+{
+    enum { FITS = 18 };         /* letters beside the arrows */
+    static char name[FITS + 1];
+    const char *const *words = choice->labels[language()];
+
+    if (choice->setting != SETTING_TEXTURE_PACKS)
+        return words[entry];
+    if (packs_choices() == 1)
+        return words[2];
+    if (!packs_name((int)entry))
+        return words[entry];
+    game_text_letters(name, sizeof name, packs_name((int)entry));
+    return name;
+}
+
 static void write_choice(int i, float y, uint32_t like)
 {
     const Choice *choice = &choices[i];
     const uint32_t record = copy_of(like, CHOICE_SIZE);
-    const uint32_t list = write_list((uint32_t)choice->count, 4);
+    const uint32_t entries = entries_of(choice), list = write_list(entries, 4);
 
-    for (int j = 0; j < choice->count; j++)
-        MEM32(list + 4 * j) = write_text(choice->labels[language()][j]);
+    for (uint32_t j = 0; j < entries; j++)
+        MEM32(list + 4 * j) = write_text(label(choice, j));
     MEMF(record + CHOICE_X) = 0.21f;
     MEMF(record + CHOICE_Y) = y;
     MEMF(record + CHOICE_VALUE_X) = 0.49f;
     /* The game's own "Default Values" takes it from here. */
-    MEM32(record + CHOICE_DEFAULT) = entry_of(choice, choice->setting == SETTINGS ? PICTURE_GOOD
-                                              : setting_default(choice->setting));
+    MEM32(record + CHOICE_DEFAULT) = entry_for(choice, choice->setting == SETTINGS ? PICTURE_GOOD
+                                               : setting_default(choice->setting));
     MEM32(record + CHOICE_LIST) = list;
     MEM32(record + CHOICE_CAPTION) = write_text(choice->caption[language()]);
     ours.choice[i] = record;
@@ -547,7 +576,7 @@ static void write_pages(uint32_t types)
 /* Which entry of the list is set now. */
 static uint32_t position(const Choice *choice)
 {
-    return entry_of(choice, choice->setting == SETTINGS ? (int)picture_stage() : setting(choice->setting));
+    return entry_for(choice, choice->setting == SETTINGS ? (int)picture_stage() : setting(choice->setting));
 }
 
 /* What stands on the page follows when one choice changes others. */
@@ -572,10 +601,12 @@ static int of_the_picture(SettingId id)
 
 static void choose(const Choice *choice, uint32_t value)
 {
-    if (value >= (uint32_t)choice->count || value == position(choice))
+    if (value >= entries_of(choice) || value == position(choice))
         return;
     if (choice->setting == SETTINGS) {
         picture_stage_change(choice->values[value]);
+    } else if (choice->setting == SETTING_TEXTURE_PACKS) {
+        packs_choose((int)value);
     } else {
         setting_change(choice->setting, choice->values[value]);
         if (of_the_picture(choice->setting))

@@ -12,6 +12,7 @@
 #include "library_host.h"
 #include "manual.h"
 #include "menu.h"
+#include "notice.h"
 #include "saves.h"
 #include "script.h"
 #include "startup.h"
@@ -104,6 +105,7 @@ static void draw_title(void)
 static void frame_drawn(void)
 {
     frame_rate_draw(&text, MEM32(g_esp + 4));
+    notice_draw(&text, MEM32(g_esp + 4));
     library_original(0x002C6C40);
 }
 

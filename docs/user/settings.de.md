@@ -10,10 +10,11 @@ für den nächsten Start.
 Im Notizbuch öffnet "Bild" drei Seiten: Anzeige, Grafik und Effekte. Der Launcher hat
 die Zeilen der ersten beiden zusammen auf seiner Seite "Bild".
 
-Drei Tasten wirken beim Spielen:
+Vier Tasten wirken beim Spielen:
 
 | Taste | Was sie tut |
 |---|---|
+| F9 | schaltet zum nächsten [Texturpaket](texture-packs.de.md#eins-auswählen), nach dem letzten aus |
 | F10 | schaltet zwischen dem Bild von 2004 und deinem um |
 | F11 oder Alt+Enter | schaltet zwischen Fenster und Vollbild um |
 | F3 | zeigt oben links die Bildrate, unter Windows auch, wie viel Speicher der Grafikkarte das Spiel belegt |
@@ -53,7 +54,7 @@ Breitbild ändern es nicht. Auch Texturpakete bleiben dann weg.
 | Glatte Kanten | aus, 2x, 4x, 8x | nimmt Kanten die Treppen, auch bei Blättern und Gras. Mehr kostet mehr von der Grafikkarte |
 | Scharfe Texturen | aus, 2x bis 16x | hält Böden und Wände auch in der Ferne scharf |
 | Ferne Details | normal, mehr, maximal | das Spiel tauscht Figuren, Pflanzen und Plattformen in der Ferne gegen einfachere Modelle. Mehr und maximal halten die genauen länger. Auf maximal zeichnet das Level Mama-Oullo-Turm ein Drittel mehr pro Bild |
-| Texturpakete | an, aus | zeichnet Bilder aus deinen [Texturpaketen](texture-packs.de.md) anstelle der Texturen des Spiels |
+| Texturpakete | aus, alle, jedes einzeln | welches deiner [Texturpakete](texture-packs.de.md) seine Bilder anstelle der Texturen des Spiels zeichnet |
 
 ## Effekte
 

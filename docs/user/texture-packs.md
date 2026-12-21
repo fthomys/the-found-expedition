@@ -26,9 +26,18 @@ Texture packs/
             a_jj_rock.png
 ```
 
-The file name is the texture's name. The game reads the packs when it starts, so a new
-picture shows after a restart. "Texture packs" on the page "Graphics" turns them off, and
-so does the picture of 2004 (F10).
+The file name is the texture's name.
+
+## Choosing one
+
+F9 switches while you play: each pack by itself, with several also all of them together,
+and off. The name of the pack shows at the top. The same choice is in the notebook,
+"Texture packs" on the page "Graphics", and in the launcher on the page "Picture". With
+"All", the first pack by name counts where several change the same texture. The picture of
+2004 (F10) has no packs.
+
+Switching to a pack reads its pictures again, so you see a changed picture without a
+restart. A new pack folder shows in the list after one.
 
 ## Making a pack
 

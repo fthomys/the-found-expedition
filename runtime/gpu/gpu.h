@@ -28,7 +28,7 @@ typedef struct {
     int samples;                /* per pixel, for smooth edges: 1, 2, 4 or 8 */
     int anisotropy;             /* 1 to 16, for sharp textures at an angle */
     float squeeze;              /* the width of what is made for 4:3 over the screen's */
-    int texture_packs;          /* pictures of packs in place of the game's */
+    int texture_packs;          /* whose pictures are drawn, as in texture_packs_set() */
     int write_textures;         /* the game's textures as PNG files in the player's folder */
     int sharpen, bloom, colors; /* effects on the world, each 0 (off) to 2 */
 } GpuPicture;

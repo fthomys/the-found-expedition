@@ -17,12 +17,16 @@
 
 enum { TEXTURE_UNKNOWN = -1, TEXTURE_ASK_AGAIN = -2 };
 
-/* Reads the names from the disc in `game_folder` and the packs in the user
- * folder, on a thread of its own, which then calls `names_read` (may be NULL):
- * the place for texture_add(). */
+/* Reads the names from the disc in `game_folder` on a thread of its own, which
+ * then calls `names_read` (may be NULL): the place for texture_add(). The packs are
+ * folders in "Texture packs" in the user folder. */
 void texture_packs_start(SDL_GPUDevice *device, const char *game_folder, const char *user_folder,
                          void (*names_read)(void));
-void texture_packs_set(int use_packs, int write_out);
+/* 0 draws no pack, TEXTURE_PACKS_ALL all of them with the first picture of a name, and a
+ * folder's texture_pack_key() that one. Another choice reads the files again. */
+enum { TEXTURE_PACKS_ALL = 1 };
+int texture_pack_key(const char *folder);
+void texture_packs_set(int pack, int write_out);
 /* Once the names are read. */
 int texture_packs_ready(void);
 

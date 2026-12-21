@@ -126,7 +126,7 @@ hook that is gone.
 | `imports.c` | the kernel functions we answer instead of the toolkit |
 | `files.c` | lets other programs read a file the game opened for itself alone |
 | `d3d.c` | tells the GPU where to report its progress |
-| `window.c` | the window and its keyboard (F3 the frame rate, F10 the picture of 2004, F11 the full screen); shows the renderer's pictures, with VSync or, when `vsync` is off, without waiting where the system can |
+| `window.c` | the window and its keyboard (F3 the frame rate, F9 the next texture pack, F10 the picture of 2004, F11 the full screen); shows the renderer's pictures, with VSync or, when `vsync` is off, without waiting where the system can |
 | `startup.c` | the quick start, past the legal notice, the logos and the film before the title |
 | `game_text.c` | lines written by the game's own font code, in the light colour of its title screen, for the two below |
 | `credit.c` | the project's name and the build line under the title and the main menu |
@@ -135,6 +135,8 @@ hook that is gone.
 | `fixes.c` | fixes to how the game plays ([below](#fixes)) |
 | `tweaks.c` | notes each of the developers' values when the game registers it, and scales running, jumping, falling damage and the camera's distance as the settings say ([game-notes.md](game-notes.md#tuning-values)) |
 | `detail.c` | detail in the distance: makes a camera's level-of-detail scale smaller, after the game worked it out ([game-notes.md](game-notes.md#camera-and-shape-of-the-screen)) |
+| `packs.c` | which texture packs there are and which is chosen, for F9, the notebook and the launcher |
+| `notice.c` | a line at the top of the screen for two seconds in the game's font, such as the pack F9 chose |
 | `frame_pace.c` | at the rate `frame-rate` names, 60 to 1000: the blank at that rate through patch 0017, and each frame measured to the nanosecond in place of the game's whole milliseconds, with the shortest frame time set to it ([game-notes.md](game-notes.md#frame-time)) |
 | `cheats.c` | the game's cheats as settings on the page "Cheats": a setting at 0 leaves its byte to the game, so the codes on the title screen still work; any other sets its byte every frame, as the game clears them all ([game-notes.md](game-notes.md#cheats)) |
 | `widescreen.c` | answers the game's question for the shape of the screen, and keeps its cameras up to date when the window changes |
@@ -304,10 +306,13 @@ level it is given once per upload, and so knows the name of everything it draws.
 
 | In the user folder | What |
 |---|---|
-| `Texture packs/<pack>/<name>.png` | drawn in place of the texture `<name>`, at any size up to 4096, with its mipmaps made on the card. Loose files in `Texture packs/` come first, then the packs by name, and folders in a pack are searched to four levels. The first picture of a name counts; a pack is read at the start |
+| `Texture packs/<pack>/<name>.png` | drawn in place of the texture `<name>`, at any size up to 4096, with its mipmaps made on the card. Loose files in `Texture packs/` come first, then the packs by name, and folders in a pack are searched to four levels. The first picture of a name counts |
 | `Textures of the game/<name>.png` | what the game draws, once a name, while `write-textures` is on, or every texture of the disc from "Save all textures" in the launcher's Tools; files there stay: the place to start a pack from |
 
 The pictures are read and decoded on that thread; until one is ready, the game's own
 texture is drawn. One the game has not drawn for 1200 frames goes off the card.
-`texture-packs` 0, and the picture of 2004, draw the game's own textures. The same
-works for a texture of the disc shown in place of another.
+`texture-packs` 0, and the picture of 2004, draw the game's own textures; 1 draws all
+packs, and any other value one of them: `texture_pack_key()` of its folder's name, so that
+it stays the same pack when others come or go. Another choice lets go of the pictures on
+the card and reads the files again. The same works for a texture of the disc shown in
+place of another.

@@ -41,7 +41,7 @@ typedef struct {
     uint32_t width, height;     /* of `ours` */
     SDL_AtomicInt instead;      /* number of the texture shown in its place, -1: none */
     SDL_AtomicInt state;        /* PictureState, of the picture drawn for it */
-    int from_pack;              /* what the picture was made from */
+    int from_pack;              /* the set the picture is from, 0: the disc or ours */
     SDL_Surface *pixels;        /* PICTURE_LOADED, rows as in the game's memory */
     SDL_GPUTexture *picture;    /* PICTURE_READY */
     uint32_t used;              /* frame */
@@ -49,7 +49,7 @@ typedef struct {
 } Known;
 
 typedef struct {
-    int number;
+    int number;                 /* -1: read the packs `height` names as set `width` */
     uint32_t width, height;
     uint32_t *pixels;           /* to write out; NULL: to load */
 } Job;
@@ -59,7 +59,11 @@ static Known known[SLOTS];
 static char game_folder[1024], user_folder[1024];
 static SDL_AtomicInt ready;
 static void (*with_names)(void);
-static int use_packs, write_out;
+static int chosen_pack, write_out;     /* as in texture_packs_set() */
+/* Each choice of packs is a set with a number of its own. A picture belongs to one, and
+ * pack_file may be looked at only while the set read last is the wanted one. */
+static int wanted_set, asked_set;
+static SDL_AtomicInt read_set;
 static uint32_t frame;
 
 static struct {
@@ -362,6 +366,40 @@ static int scan(const char *folder, int depth)
     return found;
 }
 
+int texture_pack_key(const char *folder)
+{
+    return 2 + (int)(hash_bytes(folder, strlen(folder), 0x5041434Bu) % 0x7FFFFFFDu);
+}
+
+/* On the worker. The files are looked for again, so a changed pack needs no restart. */
+static void read_packs(int set, int pack)
+{
+    char folder[1200], path[1300];
+    List list = { 0 };
+    int found = 0;
+
+    for (int i = 0; i < SLOTS; i++) {
+        SDL_free(known[i].pack_file);
+        known[i].pack_file = NULL;
+    }
+    snprintf(folder, sizeof folder, "%s/" PACKS_FOLDER, user_folder);
+    if (pack == TEXTURE_PACKS_ALL) {
+        found = scan(folder, 0);
+    } else {
+        SDL_EnumerateDirectory(folder, collect, &list);
+        for (int i = 0; i < list.count; i++) {
+            if (texture_pack_key(list.names[i]) == pack) {
+                snprintf(path, sizeof path, "%s/%s", folder, list.names[i]);
+                found += scan(path, 1);
+            }
+            SDL_free(list.names[i]);
+        }
+        free(list.names);
+    }
+    fprintf(stderr, "[TEXTURES] %d pictures from packs (texture-packs %d)\n", found, pack);
+    SDL_SetAtomicInt(&read_set, set);
+}
+
 /* The worker ------------------------------------------------------------- */
 
 /* The colours as the game has them in memory: on the disc red comes first, blue third. */
@@ -576,7 +614,7 @@ int texture_packs_write_all(const char *game, const char *user, SDL_AtomicInt *d
 static int SDLCALL work(void *unused)
 {
     char packs[1200];
-    int names, pictures;
+    int names;
 
     (void)unused;
     SDL_SetCurrentThreadPriority(SDL_THREAD_PRIORITY_LOW);
@@ -586,8 +624,7 @@ static int SDLCALL work(void *unused)
         with_names();
     snprintf(packs, sizeof packs, "%s/" PACKS_FOLDER, user_folder);
     SDL_CreateDirectory(packs);
-    pictures = scan(packs, 0);
-    fprintf(stderr, "[TEXTURES] %d names from the disc, %d pictures in %s\n", names, pictures, packs);
+    fprintf(stderr, "[TEXTURES] %d names from the disc, packs in %s\n", names, packs);
     SDL_SetAtomicInt(&ready, 1);
     for (;;) {
         Job job;
@@ -599,7 +636,9 @@ static int SDLCALL work(void *unused)
         queue.first = (queue.first + 1) % JOBS;
         queue.count--;
         SDL_UnlockMutex(queue.lock);
-        if (job.pixels)
+        if (job.number < 0)
+            read_packs((int)job.width, (int)job.height);
+        else if (job.pixels)
             write_picture(&job);
         else
             load(job.number, (int)job.width);
@@ -641,10 +680,15 @@ void texture_packs_start(SDL_GPUDevice *gpu, const char *game, const char *user,
 
 static void release(Known *slot)
 {
-    if (SDL_GetAtomicInt(&slot->state) != PICTURE_READY)
+    const int state = SDL_GetAtomicInt(&slot->state);
+
+    if (state != PICTURE_READY && state != PICTURE_LOADED)
         return;
-    SDL_ReleaseGPUTexture(device, slot->picture);
+    if (slot->picture)
+        SDL_ReleaseGPUTexture(device, slot->picture);
+    SDL_DestroySurface(slot->pixels);
     slot->picture = NULL;
+    slot->pixels = NULL;
     SDL_SetAtomicInt(&slot->state, PICTURE_WAITING);
 }
 
@@ -702,9 +746,7 @@ static SDL_GPUTexture *picture_of(int number, int from_pack)
         return NULL;
     case PICTURE_LOADED:
         if (slot->from_pack != from_pack) {
-            SDL_DestroySurface(slot->pixels);
-            slot->pixels = NULL;
-            SDL_SetAtomicInt(&slot->state, PICTURE_WAITING);
+            release(slot);
             return NULL;
         }
         if (!upload(slot))
@@ -718,6 +760,10 @@ static SDL_GPUTexture *picture_of(int number, int from_pack)
         }
         slot->used = frame;
         return slot->picture;
+    case PICTURE_FAILED:
+        if (slot->from_pack != from_pack)
+            SDL_SetAtomicInt(&slot->state, PICTURE_WAITING);
+        return NULL;
     default:
         return NULL;
     }
@@ -725,14 +771,15 @@ static SDL_GPUTexture *picture_of(int number, int from_pack)
 
 SDL_GPUTexture *texture_pack_picture(int number)
 {
+    const int set = chosen_pack && SDL_GetAtomicInt(&read_set) == wanted_set ? wanted_set : 0;
     int instead;
 
     if (number < 0 || number >= SLOTS)
         return NULL;
     instead = SDL_GetAtomicInt(&known[number].instead);
     if (instead >= 0)
-        return picture_of(instead, use_packs && known[instead].pack_file);
-    return use_packs && known[number].pack_file ? picture_of(number, 1) : NULL;
+        return picture_of(instead, set && known[instead].pack_file ? set : 0);
+    return set && known[number].pack_file ? picture_of(number, set) : NULL;
 }
 
 void texture_show_instead(int number, int instead)
@@ -778,16 +825,21 @@ void texture_write_out(int number, const Texture *texture, const uint8_t *data, 
         free(pixels);
 }
 
-void texture_packs_set(int packs, int write)
+void texture_packs_set(int pack, int write)
 {
-    if (use_packs && !packs) {
+    write_out = write;
+    if (pack != chosen_pack) {
         commands_finish();
         for (int i = 0; i < SLOTS; i++)
-            if (known[i].pack_file)
+            if (known[i].from_pack)
                 release(&known[i]);
+        chosen_pack = pack;
+        wanted_set++;
     }
-    use_packs = packs;
-    write_out = write;
+    /* A full queue takes it in a later frame. */
+    if (pack && asked_set != wanted_set
+        && push((Job){ .number = -1, .width = (uint32_t)wanted_set, .height = (uint32_t)pack }))
+        asked_set = wanted_set;
 }
 
 void texture_packs_next_frame(void)

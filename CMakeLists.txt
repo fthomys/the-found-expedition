@@ -68,6 +68,8 @@ set(RUNTIME_SOURCES
     runtime/manual_germany.c
     runtime/manual_usa.c
     runtime/menu.c
+    runtime/notice.c
+    runtime/packs.c
     runtime/saves.c
     runtime/script.c
     runtime/sound_device.c

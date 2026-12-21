@@ -48,7 +48,7 @@ fonts that are built in. Nothing comes from the game.
 | Saved games | the four places with level, percent, playing time and date; importing one, the backups, the folder |
 | Which one | the saved games in a chosen file, or the backups. After that the places are shown to choose from, and what is there goes to the backups |
 | Settings | leads to the four pages below. There the left page explains the row that is pointed at |
-| Picture | from "Original" to "Best" and what is behind it, a window, borderless or full screen, the frame rate from Original to Unlimited, VSync, the frame rate at the top left of the game, the size of the window, Vulkan or DirectX 12 where both work |
+| Picture | from "Original" to "Best" and what is behind it, the texture pack, a window, borderless or full screen, the frame rate from Original to Unlimited, VSync, the frame rate at the top left of the game, the size of the window, Vulkan or DirectX 12 where both work |
 | Sound | the sound mode: automatic, stereo, surround 5.1, Pro Logic II or mono |
 | Controls | fixes to how Harry is steered, each with a row of its own, such as turning round at once |
 | System | the quick start, the game on one's Discord profile, the [updates](#updates) in a package, the language, the level of the [log](#the-log) |

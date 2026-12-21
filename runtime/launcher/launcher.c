@@ -11,6 +11,7 @@
 #include "../gpu/texture_packs.h"
 #include "../library_host.h"
 #include "../log.h"
+#include "../packs.h"
 #include "../saves.h"
 #include "../settings.h"
 #include "../version.h"
@@ -655,6 +656,7 @@ static void draw_main(bool *quit)
     if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_SETTINGS))) {
         page = PAGE_SETTINGS;
         settings_page = 0;
+        packs_look(user_dir);
     }
     if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_SAVES)))
         open_saves();
@@ -791,6 +793,16 @@ static void frame_rate_option(void)
          !rate ? tr(T_ORIGINAL) : rate == FRAME_RATE_UNLIMITED ? tr(T_UNLIMITED) : text);
 }
 
+static void packs_option(void)
+{
+    const int now = packs_choice(), count = packs_choices();
+    const int step = option(T_PACKS, T_PACKS_HINT, count == 1 ? tr(T_NO_PACKS) : packs_name(now) ? packs_name(now)
+                            : tr(now ? T_ALL_PACKS : T_OFF));
+
+    if (step)
+        packs_choose((now + step + count) % count);
+}
+
 static void picture_options(void)
 {
     static const LauncherText stages[] = { T_ORIGINAL, T_GOOD, T_BEST, T_OWN };
@@ -813,6 +825,7 @@ static void picture_options(void)
          times(setting(SETTING_ANTI_ALIASING)));
     list(T_TEXTURES, T_TEXTURES_HINT, SETTING_ANISOTROPY, anisotropy, SDL_arraysize(anisotropy),
          times(setting(SETTING_ANISOTROPY)));
+    packs_option();
     list(T_WIDESCREEN, T_WIDESCREEN_HINT, SETTING_WIDESCREEN, switched, 2,
          tr(setting(SETTING_WIDESCREEN) ? T_ON : T_OFF));
     ui_disabled(false);

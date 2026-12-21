@@ -63,6 +63,16 @@ uint32_t game_text_room(size_t length)
     return xbox_HeapAlloc((uint32_t)(2 * (length + 1)), 16);
 }
 
+void game_text_letters(char *letters, size_t size, const char *text)
+{
+    size_t used = 0;
+    Uint32 letter;
+
+    while (used + 1 < size && (letter = SDL_StepUTF8(&text, NULL)) != 0)
+        letters[used++] = letter < 0x100 ? (char)letter : '?';
+    letters[used] = 0;
+}
+
 /* UTF-16, which the game reads only while it draws. */
 void game_text_set(uint32_t room, size_t length, const char *text)
 {

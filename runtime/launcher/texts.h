@@ -199,6 +199,11 @@
     X(T_PREPARE_AGAIN, "Prepare the disc again", "Disc neu vorbereiten") \
     X(T_OPEN_USER_FOLDER, "Open the user folder", "Benutzerordner öffnen") \
     X(T_OPEN_PACKS, "Open the texture packs", "Texturpakete öffnen") \
+    X(T_PACKS, "Texture packs", "Texturpakete") \
+    X(T_PACKS_HINT, "Which folder in Texture packs replaces the game's textures. F9 switches while playing.", \
+      "Welcher Ordner in Texture packs die Texturen des Spiels ersetzt. F9 schaltet beim Spielen um.") \
+    X(T_ALL_PACKS, "All", "Alle") \
+    X(T_NO_PACKS, "None there", "Keine da") \
     X(T_WRITE_ALL, "Save all textures", "Alle Texturen speichern") \
     X(T_WRITING_ALL, "Saving textures: %d of %d", "Speichere Texturen: %d von %d") \
     X(T_WRITTEN_ALL, "%d new textures", "%d neue Texturen") \

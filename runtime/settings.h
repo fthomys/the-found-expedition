@@ -22,7 +22,7 @@ typedef enum {
     SETTING_LOG_LEVEL,          /* LogLevel in log.h: what the launcher's log keeps */
     SETTING_SHOW_FRAME_RATE,    /* the frames a second at the top left */
     SETTING_SOUND_MODE,         /* SoundMode */
-    SETTING_TEXTURE_PACKS,      /* pictures of packs in place of the game's */
+    SETTING_TEXTURE_PACKS,      /* 0 none, 1 all, else the key of one, see packs.h */
     SETTING_WRITE_TEXTURES,     /* the game's textures as PNG files, to make packs from */
     SETTING_BUTTON_PICTURES,    /* 0: the controller's, else ButtonStyle + 1 */
     SETTING_SHARPEN,            /* effects on the world, 0 (off) to 2 */

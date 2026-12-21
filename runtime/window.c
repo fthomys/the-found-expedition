@@ -5,10 +5,13 @@
 
 #include <SDL3/SDL.h>
 
+#include "disc.h"
 #include "gpu/gpu.h"
 #include "gpu/timing.h"
 #include "icon.h"
 #include "keyboard.h"           /* the toolkit's key table */
+#include "notice.h"
+#include "packs.h"
 #include "recomp_exit_hook.h"
 #include "settings.h"
 #include "widescreen.h"
@@ -339,6 +342,21 @@ void window_close_game(void)
 #endif
 }
 
+static void next_pack(void)
+{
+    static const char *const words[][2] = {
+        { "Texture packs off", "Texturpakete aus" }, { "All texture packs", "Alle Texturpakete" },
+        { "Texture pack: ", "Texturpaket: " }, { "No texture packs", "Keine Texturpakete" }
+    };
+    const int choice = packs_next();
+    const char *name = packs_name(choice);
+    char text[160];
+
+    SDL_snprintf(text, sizeof text, "%s%s", words[packs_choices() == 1 ? 3 : name ? 2 : choice != 0][disc->german],
+                 name ? name : "");
+    notice_show(text);
+}
+
 static void handle(const SDL_Event *event)
 {
     switch (event->type) {
@@ -356,6 +374,11 @@ static void handle(const SDL_Event *event)
         if (event->key.key == SDLK_F3) {
             if (!event->key.repeat)
                 setting_change(SETTING_SHOW_FRAME_RATE, !setting(SETTING_SHOW_FRAME_RATE));
+            break;
+        }
+        if (event->key.key == SDLK_F9) {
+            if (!event->key.repeat)
+                next_pack();
             break;
         }
         if (event->key.key == SDLK_F10 && !event->key.repeat)

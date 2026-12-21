@@ -24,6 +24,8 @@ uint32_t game_text_font(void);
 
 /* Room in guest memory for `length` characters and the end. */
 uint32_t game_text_room(size_t length);
+/* UTF-8 as the letters the game's font has, Latin-1, with ? for the rest. */
+void game_text_letters(char *letters, size_t size, const char *text);
 /* Into room from game_text_room(), cut to `length`. */
 void game_text_set(uint32_t room, size_t length, const char *text);
 

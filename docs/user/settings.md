@@ -9,10 +9,11 @@ the game they are in Harry's notebook: main menu or pause menu, then "Options", 
 In the notebook "Picture" opens three pages: Display, Graphics and Effects. The launcher
 has the rows of the first two together on its page "Picture".
 
-Three keys work while you play:
+Four keys work while you play:
 
 | Key | What it does |
 |---|---|
+| F9 | switches to the next [texture pack](texture-packs.md#choosing-one), and off after the last |
 | F10 | switches between the picture of 2004 and yours |
 | F11 or Alt+Enter | switches between the window and full screen |
 | F3 | shows the frame rate at the top left, and on Windows how much of the graphics card's memory the game uses |
@@ -52,7 +53,7 @@ widescreen do not change it. The textures of packs stay away too.
 | Smooth edges | off, 2x, 4x, 8x | takes the steps out of edges, leaves and grass included. More costs more of the graphics card |
 | Sharp textures | off, 2x to 16x | keeps floors and walls sharp in the distance |
 | Distant detail | normal, more, most | the game swaps characters, plants and platforms for simpler models in the distance. More and most keep the detailed ones further away. On most, the level Mama-Oullo Tower draws a third more per frame |
-| Texture packs | on, off | draws pictures from your [texture packs](texture-packs.md) in place of the game's |
+| Texture packs | off, all, each of yours | which of your [texture packs](texture-packs.md) draws its pictures in place of the game's |
 
 ## Effects
 

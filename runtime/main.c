@@ -18,6 +18,7 @@
 #include "library_host.h"
 #include "ohci.h"
 #include "options.h"
+#include "packs.h"
 #include "saves.h"
 #include "screenshots.h"
 #include "settings.h"
@@ -207,6 +208,7 @@ int main(int argc, char **argv)
     setvbuf(stderr, NULL, _IONBF, 0);
     crash_handler_install();
     settings_load(options.user_dir);
+    packs_look(options.user_dir);
     discord_start(options.headless);
     if (options.dump_threads > 0)
         threads_dump_every(options.dump_threads);

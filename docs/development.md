@@ -169,7 +169,7 @@ well, which then counts for this run only:
 | `--quick-start N` | 1 | straight to the title screen; 0 shows the legal notice, the logos and the film first |
 | `--quick-turn N` | 0 | 1 and Harry turns round at once while he walks or stands |
 | `--sound-mode N` | 0 | 1 stereo, 2 surround 5.1, 3 Pro Logic II, 4 mono; 0 gives surround to a device with six channels or more and to headphones with Windows' spatial sound on (Dolby Atmos for Headphones, Windows Sonic), stereo to the rest. Surround on fewer than six channels without spatial sound plays as stereo. The console tells the game the same |
-| `--texture-packs N` | 1 | 0 draws the game's own textures where a [pack](architecture.md#texture-packs) has a picture |
+| `--texture-packs N` | 1 | 0 draws the game's own textures where a [pack](architecture.md#texture-packs) has a picture, 1 all packs, any other number the pack with that key |
 | `--write-textures N` | 0 | 1 writes every texture the game shows to `Textures of the game/` in the user folder, once each, as PNG |
 | `--button-pictures N` | 0 | the buttons in the hints: 1 original, 2 Xbox (LB, RB, LT, RT), 3 PlayStation, 4 Nintendo; 0 follows the controller on port 1 |
 | `--detail N` | 1 | detail in the distance: 1 more, 2 most (a third more draws in `a05`); 0 as on the Xbox |

@@ -131,9 +131,11 @@ Right after it:
       Harry's running and jumping and the game's clock ([game-notes.md](game-notes.md#frame-time))
 - [x] A folder for texture packs, and the game's textures written out by name to make
       them from ([architecture.md](architecture.md#texture-packs)). Seen with a test pack
-      in `a05` on the US disc. Open: a pack read again while the game runs, packs
-      compressed on the card. The PC version has no larger textures
+      in `a05` on the US disc. Open: packs compressed on the card. The PC version has no
+      larger textures
       ([game-notes.md](game-notes.md#the-windows-version))
+- [x] One of several texture packs, all or none: F9 while playing with its name at the top,
+      the notebook and the launcher. Seen in `a05` on the German disc
 - [ ] Sharp shadows: the shadow texture, 64x64, drawn larger than the rest
 - [x] Full detail in the distance, "Distant Detail" on the page "Graphics"; "Good"
       takes "More", "Best" "Most". Measured in `a05` on the US disc as more draws

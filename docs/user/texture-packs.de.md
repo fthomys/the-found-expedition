@@ -27,9 +27,18 @@ Texture packs/
             a_jj_rock.png
 ```
 
-Der Dateiname ist der Name der Textur. Das Spiel liest die Pakete beim Start, ein neues
-Bild erscheint also nach einem Neustart. "Texturpakete" auf der Seite "Grafik" schaltet
-sie aus, ebenso das Bild von 2004 (F10).
+Der Dateiname ist der Name der Textur.
+
+## Eins auswählen
+
+F9 schaltet beim Spielen um: jedes Paket einzeln, bei mehreren auch alle zusammen, und
+aus. Oben erscheint der Name des Pakets. Dieselbe Auswahl steht im Notizbuch bei
+"Texturpakete" auf der Seite "Grafik" und im Launcher auf der Seite "Bild". Bei "Alle"
+zählt das nach dem Namen erste Paket, wenn mehrere dieselbe Textur ändern. Das Bild von
+2004 (F10) hat keine Pakete.
+
+Beim Umschalten auf ein Paket werden seine Bilder neu gelesen, ein geändertes Bild siehst
+du also ohne Neustart. Ein neuer Paketordner steht erst nach einem Neustart in der Liste.
 
 ## Ein Paket machen
 
