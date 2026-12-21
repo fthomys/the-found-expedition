@@ -511,7 +511,8 @@ name ended by a zero byte, then 20 bytes:
 | 16 | u32, 0 |
 
 The pixels follow, then the mipmaps, and a palette texture's 256 colours of 4
-bytes after them. That accounts for every byte of all 1700 entries on the US
+bytes after them: red, green, blue, alpha. In memory, where the game draws from, red
+and blue have changed places. That accounts for every byte of all 1700 entries on the US
 disc: 926 DXT1, 746 palette, 18 DXT3 and 10 of 32 bits, none wider or higher
 than 512. The rows go from the bottom of the picture to the top, palette and
 32-bit pixels swizzled as the GPU reads them, and the game copies them to

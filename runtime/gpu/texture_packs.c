@@ -322,6 +322,13 @@ static int scan(const char *folder, int depth)
 
 /* The worker ------------------------------------------------------------- */
 
+/* The colours as the game has them in memory: on the disc red comes first, blue third. */
+static void memory_palette(uint32_t *palette, const uint8_t *disc)
+{
+    for (int i = 0; i < 256; i++, disc += 4)
+        palette[i] = (uint32_t)disc[3] << 24 | (uint32_t)disc[0] << 16 | (uint32_t)disc[1] << 8 | disc[2];
+}
+
 static uint32_t *disc_pixels(const Known *slot, uint32_t *width, uint32_t *height)
 {
     char path[1100];
@@ -336,7 +343,7 @@ static uint32_t *disc_pixels(const Known *slot, uint32_t *width, uint32_t *heigh
         && SDL_ReadIO(file, entry, slot->size) == slot->size && parse(entry, slot->size, &texture)
         && (pixels = malloc(4ull * texture.texture.width * texture.texture.height)) != NULL) {
         if (texture.palette)
-            memcpy(palette, texture.palette, sizeof palette);
+            memory_palette(palette, texture.palette);
         texture_decode_first(&texture.texture, texture.pixels, palette, pixels);
         *width = texture.texture.width;
         *height = texture.texture.height;
