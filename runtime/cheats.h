@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-/* The game's own cheats as switches (docs/game-notes.md#cheats). A switch at 0 leaves its cheat
+/* The game's own cheats as switches (docs/game-notes/tuning.md). A switch at 0 leaves its cheat
  * to the game, so the button codes on the title screen still work. */
 
 typedef struct {

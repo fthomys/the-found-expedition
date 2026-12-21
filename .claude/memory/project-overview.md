@@ -7,7 +7,7 @@ metadata:
 
 A static recompilation of *Pitfall: The Lost Expedition* from its original
 Xbox release, built on the xboxrecomp toolkit. The state is in the repo:
-`README.md`, `docs/roadmap.md`, `docs/coverage.md`, `docs/game-notes.md`.
+`README.md`, `docs/roadmap.md`, `docs/coverage.md`, `docs/game-notes/`.
 
 The owner's standing decisions:
 

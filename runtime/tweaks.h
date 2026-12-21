@@ -2,7 +2,7 @@
 #define FOUND_EXPEDITION_TWEAKS_H
 
 /* The developers' values for how Harry moves and the camera follows him, which the game registers by
- * name at its start (docs/game-notes.md#tuning-values). The player's settings scale some of them. */
+ * name at its start (docs/game-notes/tuning.md). The player's settings scale some of them. */
 
 /* Before the game's function that registers one: its address, name and kind are
  * the arguments. */

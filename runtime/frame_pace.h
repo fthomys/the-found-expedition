@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 /* The game at the rate `frame-rate` names in place of the disc's 50 or 60
- * (docs/game-notes.md#frame-time). */
+ * (docs/game-notes/frame-time.md). */
 
 typedef struct {
     uint32_t shortest_frame;    /* a float: no frame counts as shorter */

@@ -6,7 +6,7 @@
     python tools/level_info.py usa                       another disc than the one played
 
 The titles are the ones players read, from the data set `levels`
-(docs/game-notes.md#quickdatarc). Instance names are what DamageInstance and other script
+(docs/game-notes/menus.md). Instance names are what DamageInstance and other script
 functions take; a level with a test name such as 0-Characters is no part of the game.
 """
 

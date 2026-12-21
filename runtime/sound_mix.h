@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-/* Mixes DirectSound's 32 bins (docs/game-notes.md#sound) to the player's speakers. Uses nothing
+/* Mixes DirectSound's 32 bins (docs/game-notes/sound.md) to the player's speakers. Uses nothing
  * of the system, so that every sound device can take it. */
 
 /* Surround is in SDL's order: front left, front right, centre, low frequencies, back left, back

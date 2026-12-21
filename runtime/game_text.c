@@ -8,7 +8,7 @@
 #include "recomp_types.h"
 #include "xbox_memory_layout.h"
 
-/* Fields of the font and the graphics object, see docs/game-notes.md. */
+/* Fields of the font and the graphics object, see docs/game-notes/objects.md. */
 enum {
     FONT_SIZE = 0x50, FONT_COLOR = 0x5C,
     SCREEN_WIDTH = 0x0C, SCREEN_HEIGHT = 0x10,

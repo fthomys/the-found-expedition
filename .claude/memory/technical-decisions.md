@@ -52,5 +52,5 @@ metadata:
   reference, and every C copy of a toolkit stage has to write the same
   files for all three discs (`tools/compare_stages.py`).
 
-**How to apply:** the current state is in `docs/architecture.md`. Related:
+**How to apply:** the current state is in `docs/architecture/`. Related:
 [[project-overview]].

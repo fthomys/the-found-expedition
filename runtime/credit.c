@@ -7,7 +7,7 @@
 #include "startup.h"
 #include "version.h"
 
-/* Field of the title screen, see docs/game-notes.md. */
+/* Field of the title screen, see docs/game-notes/objects.md. */
 enum { TITLE_FONT = 0xCC };
 
 enum { LINES = 2, LONGEST = 160 };

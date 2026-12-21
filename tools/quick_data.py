@@ -5,7 +5,7 @@
     python tools/quick_data.py usa ui UIDDMenuDef       the names of a type's records
     python tools/quick_data.py usa ui UIDDMenuDef PauseOptionsMain      what is in some of them
 
-The layout is in docs/game-notes.md. Fields have no names on the disc, so a record
+The layout is in docs/game-notes/menus.md. Fields have no names on the disc, so a record
 is a list of words: a pointer shows what it points to, everything else its value
 as a whole number and as a float.
 """

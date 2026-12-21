@@ -17,7 +17,7 @@ typedef enum { TEXT_LEFT = 0, TEXT_CENTRE = 2 } TextAcross;
 typedef enum { TEXT_TOP = 0, TEXT_BOTTOM = 1 } TextDown;
 
 /* The title screen has taken the menu font from the manager. Taking it earlier
- * trips one of the game's threads, see docs/game-notes.md. */
+ * trips one of the game's threads, see docs/game-notes/graphics.md. */
 void game_text_title_font(const TextAddresses *game, uint32_t font);
 /* The menu font, 0 until the title screen came. */
 uint32_t game_text_font(void);

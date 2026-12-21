@@ -39,7 +39,7 @@ tried far less.
 ## Features
 
 - The graphics card draws the game at up to eight times the Xbox's resolution,
-  in widescreen and with smooth edges. "As in 2004" brings the old picture back.
+  in widescreen and with smooth edges. "Original" brings the picture of the Xbox back.
 - The settings have their own pages in Harry's notebook, inside the game.
 - All versions of the disc share four saved games, with backups. Saves from an
   Xbox and from the PlayStation 2 version can be imported.
@@ -66,14 +66,14 @@ The `.zip` for Windows and the `.tar.gz` for Linux run from any folder.
 
 ## Something went wrong?
 
-Choose **Open the log** in the launcher's settings and send that file with a few
+Choose **Tools**, **Open the log** in the launcher and send that file with a few
 words on what happened, as an
 [issue](https://github.com/fthomys/the-found-expedition/issues/new) or on
 [Discord](https://discord.gg/8hA4rgVzBG). If it happens again and again, set **Log level**
 to Trace before the next try. Never attach files of the game.
 
 Where your saved games, settings and logs are:
-[docs/launcher.md](docs/launcher.md#where-everything-is)
+[docs/launcher](docs/launcher/README.md#where-everything-is)
 
 ## For developers
 
@@ -85,7 +85,7 @@ make
 make run
 ```
 
-More on [building](docs/development.md) and on [how it works](docs/architecture.md).
+More on [building](docs/development/README.md) and on [how it works](docs/architecture/README.md).
 
 ## License
 

@@ -6,7 +6,7 @@
 #include "shaders.h"
 #include "vertices.h"
 
-/* The engine's constants, rows of matrices (docs/game-notes.md). */
+/* The engine's constants, rows of matrices (docs/game-notes/graphics.md). */
 enum {
     FLAT = 96 + 20,             /* from 0..1 across the screen to its pixels */
     PROJECTION = 96 + 24, VIEW_PROJECTION = 96 + 32, WORLD = 96 + 44

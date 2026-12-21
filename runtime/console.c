@@ -20,7 +20,7 @@ static uint32_t video_standard(void)
     return disc->refresh == 50 ? PAL_I_50HZ : NTSC_M_60HZ;
 }
 
-/* DirectSound asks once, when it starts (docs/game-notes.md#sound). */
+/* DirectSound asks once, when it starts (docs/game-notes/sound.md). */
 static uint32_t audio_setting(void)
 {
     switch (sound_mix_layout()) {

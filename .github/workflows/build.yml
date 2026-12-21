@@ -1,4 +1,4 @@
-# Builds, tests and packs the program on every system (docs/development.md#packages). A push to main
+# Builds, tests and packs the program on every system (docs/development/packages.md). A push to main
 # replaces the pre-release nightly, a tag v* makes a release.
 name: Build
 

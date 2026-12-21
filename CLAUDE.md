@@ -26,7 +26,7 @@ committing. Personal preferences and paths of one machine stay out of it.
 - The original behaviour comes first and stays available. Improvements are
   switchable on top.
 - Never guess an address or a structure: find it in the binary, write it
-  into `docs/game-notes.md`, then use it. Addresses in docs and comments
+  into `docs/game-notes/`, then use it. Addresses in docs and comments
   are the German version's unless a line says otherwise.
 - What depends on a version goes into `config/<version>.json`,
   `config/<version>.seeds.json` or `runtime/manual_<version>.c`, never into
@@ -43,6 +43,7 @@ committing. Personal preferences and paths of one machine stay out of it.
 - Tests use a scratch folder for saves (`--user-dir`), never a player's.
   The runtime only reads the game folder.
 - Say what was tested and what was not.
+- Keep the docs uptodate, hard rule!
 
 ## Commits
 
@@ -67,9 +68,10 @@ committing. Personal preferences and paths of one machine stay out of it.
 - Every fact lives on one page; other pages link to it.
 - Facts go into tables and lists, prose stays at a few sentences per
   section.
-- `docs/game-notes.md` holds what is known about the game and needed
-  again: addresses, structures, formats, how its systems work. Not test
-  runs and not what our code does.
+- `docs/game-notes/` holds what is known about the game and needed
+  again: addresses in `addresses.md`, structures in `objects.md`, formats
+  and how its systems work on a page each. Not test runs and not what our
+  code does.
 - `docs/coverage.md` is updated from `tools/coverage.py` whenever the
   analysis or a seed file changes.
 - `docs/roadmap.md` is the checklist: `[ ]` open, `[x]` done in one line,
@@ -89,4 +91,4 @@ python tools/run.py germany --seconds 60     # a run with log, frame dumps and a
 python tools/coverage.py                     # the tables of docs/coverage.md
 ```
 
-More in `docs/development.md`.
+More in `docs/development/`.

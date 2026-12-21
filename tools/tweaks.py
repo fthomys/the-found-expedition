@@ -3,7 +3,7 @@
     python tools/tweaks.py                  the disc played last, else the first in orig/
     python tools/tweaks.py europe
 
-Reads the function that registers them (docs/game-notes.md#tuning-values) out of the
+Reads the function that registers them (docs/game-notes/tuning.md) out of the
 disc's default.xbe: each value is `push kind; push name; push address; mov ecx,
 registry; call register`. Prints the function, the registry, the register function
 and per value its name, address, kind and the value in the program, if it has one.

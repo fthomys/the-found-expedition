@@ -58,8 +58,8 @@ Then read what `runtime/gpu/` makes of it: `textures.c`, `pixel_shader.c`,
 
 - The owner looks at the same place again; compare the `--keep` pictures before and after.
 - `python tools/levels.py a05 b70 c09 s60 --jobs 4 --play 8` for what else it touches.
-- What was learnt about the game goes into `docs/game-notes.md`, what is left open into
+- What was learnt about the game goes into `docs/game-notes/`, what is left open into
   `docs/roadmap.md`. Name what was not seen, such as Direct3D 12 or Metal.
 
 The torch in the dark caves is the example: its light is a 3D texture, which the renderer
-read as a flat one ([game-notes.md](../../../docs/game-notes.md#harry)).
+read as a flat one ([harry.md](../../../docs/game-notes/harry.md#the-torch)).

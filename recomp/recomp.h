@@ -2,7 +2,7 @@
 #define FOUND_EXPEDITION_RECOMP_H
 
 /* The translator's own program. Each stage reads and writes the files of the Python
- * toolkit's stage it replaces, so that the two can be compared (docs/architecture.md). */
+ * toolkit's stage it replaces, so that the two can be compared (docs/architecture/translating.md). */
 
 #include <stdbool.h>
 #include <stddef.h>

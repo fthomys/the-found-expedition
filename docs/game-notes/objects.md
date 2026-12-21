@@ -1,0 +1,112 @@
+# Objects
+
+Fields of the game's objects in memory, the same in all three versions. Where the objects
+are is in [addresses.md](addresses.md). Records that come from a file of the disc are on the
+page of that file, such as [menus.md](menus.md).
+
+## Direct3D device
+
+| Offset | Meaning |
+|---|---|
+| +0x00, +0x04 | write position in the pushbuffer and where it has to wrap |
+| +0x2C | number of the last fence sent |
+| +0x30 | address of the semaphore the GPU reports finished fences in |
+
+## Engine
+
+| Object | Field | Meaning |
+|---|---|---|
+| application | +0x05 | not 0: every frame counts as a fixed time instead of the measured one |
+| application | +0x0C | semaphore with two credits: how far the main loop may be ahead of the GPU |
+| thread | second virtual method | what it does |
+| thread | +0x12C | its id from the kernel |
+| game thread | virtual methods +0x48, +0x4C, +0x50 | `Init`, `Run`, `Shutdown` |
+| loader | +0x48 | queue of its requests |
+
+## Start-up and title screen
+
+| Object | Field | Meaning |
+|---|---|---|
+| start-up | +0x64, +0x68 | state, and the next one |
+| start-up | +0x6C | time spent in the state |
+| title screen | +0x0C, +0x10 | state, and the next one |
+| title screen | +0xCC | the menu font, from its constructor to its destructor |
+| title screen | virtual method +0x0C | draws the title or the main menu into the frame's draw context, its one argument |
+
+## Graphics object and draw context
+
+| Object | Field | Meaning |
+|---|---|---|
+| graphics object | +0x0C, +0x10 | width and height of the screen |
+| graphics object | virtual methods +0x38, +0x3C | begin and end a frame |
+| graphics object | virtual method +0x7C | width over height of the screen |
+| draw context | +0x18 | where it draws, 0 for the screen |
+
+## Font
+
+| Field | Meaning |
+|---|---|
+| +0x50 to +0x58 | size |
+| +0x5C | colour, four floats with the alpha last |
+
+## Camera
+
+| Field | Meaning |
+|---|---|
+| virtual method +0x04 | draws with this camera from now on |
+| virtual method +0x24 | sets the projection |
+| +0x170 | the projection's matrix |
+| +0x184 | 1 / tan(angle / 2), from the projection |
+| +0x210, +0x214 | s squared and 1 / s of the [level-of-detail scale](graphics.md#camera-and-shape-of-the-screen) |
+| +0x220 | pointer to its values: angle +0x38, shape +0x3C, near +0x40, far +0x44 |
+
+The main camera is 0x10 into its object, which also has the angle at +0x5D58 and the shape
+at +0x5D5C.
+
+## Harry
+
+| Field | Meaning |
+|---|---|
+| +0x1D0 | where he stands, x, y and z |
+| +0x320 | where his body is, x, y and z; z (+0x328) rises when he jumps |
+| +0x330, +0x334 | velocity |
+| +0x33C, +0x340 | the direction he faces, and the one he shall face, in radians |
+| +0x344 | speed |
+| +0x3DC | state, 16 bits |
+| +0x440, +0x44C | the camera's directions to its side and backwards, x and y |
+| +0xB80, +0xB84 | the stick, forwards and sideways |
+
+A row in the table of his [states](harry.md#states) has 48 bytes:
+
+| Field | Meaning |
+|---|---|
+| +0x00 | number |
+| +0x04 | name |
+| +0x08 | animation |
+| +0x10 | function that runs in every frame |
+
+## Scripts and levels
+
+| Object | Field | Meaning |
+|---|---|---|
+| context of a script | +0x08 | index of the top cell |
+| context of a script | +0x20 | pointers to the cells begin |
+| cell | +0x08 | value, behind the virtual methods and a reference count |
+| object behind 0x0047D168 | +0x1C | the running level, which has the hash of its name at +0x0C |
+| interface object | +0x28 | page to open, 5 for saving |
+
+## Registry of the tuning values
+
+| Field | Meaning |
+|---|---|
+| +0x08 | number of values |
+| +0x0C | list of the values, 12 bytes each: +0 address, +4 name, +8 kind |
+| +0x14 | name of the file |
+
+## Menus
+
+| Object | Field | Meaning |
+|---|---|---|
+| data set | +0x14 | its types |
+| choice on a page | +0x110 | its record |
+| choice on a page | +0x118 | the entry shown |

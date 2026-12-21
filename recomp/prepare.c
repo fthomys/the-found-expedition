@@ -16,7 +16,7 @@
 #endif
 
 /* From a disc image to a game library, as the launcher has it done; the lines it prints
- * for the launcher are in docs/architecture.md. */
+ * for the launcher are in docs/architecture/translating.md. */
 
 enum { READ, UNPACK, PARSE, DISASM, RECOMP, ARRANGE, COMPILE, STEP_COUNT, STAGE_COUNT = 4 };
 static const char *const STEPS[STEP_COUNT] = { "read", "unpack", "parse", "disasm", "recomp", "arrange", "compile" };

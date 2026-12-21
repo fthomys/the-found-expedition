@@ -63,7 +63,7 @@ Write the section above all others in `CHANGELOG.md`:
   fault that was never in a release.
 - New things first, then repairs. Several commits about one thing are one item.
 - Say what has to be done by hand or takes time, such as a disc that is prepared again
-  ([when that happens](../../../docs/architecture.md#one-program-a-library-per-disc)).
+  ([when that happens](../../../docs/architecture/game-library.md#when-a-disc-is-prepared-again)).
 - Only what is true and was tested. If something was not tried on a system, say so or leave
   it out. No numbers that nobody measured.
 - For the first release describe what the program does, from `README.md` and the ticked

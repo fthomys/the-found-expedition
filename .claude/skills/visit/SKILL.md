@@ -56,7 +56,7 @@ More functions: `python tools/script_functions.py germany Harry`, with the disc 
 ## Limits
 
 - Harry cannot be put at a place inside a level yet: where the game keeps his position is
-  not in `docs/game-notes.md`. `MoveHarryToStartInstance` only reaches start instances,
+  not in `docs/game-notes/`. `MoveHarryToStartInstance` only reaches start instances,
   and most levels have just `EIPlayerStart`. Say so rather than guess an address.
 - A torch given without a player is held but not lit; the owner takes it out.
 - The program is in use while the game runs, so a build fails to link. Ask the owner to

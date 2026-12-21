@@ -68,14 +68,10 @@ run, and listed in `config/<version>.seeds.json`:
 |---|---|
 | 160 kernel functions and variables the game imports | `xboxrecomp/src/kernel/` |
 | five of them answered by us: TV standard, console settings, new threads, opening files, halting the console | `runtime/console.c`, `runtime/guest_threads.c`, `runtime/files.c`, `runtime/imports.c` |
-| GPU, sound chip, USB controllers | `xboxrecomp/src/` (see [architecture.md](architecture.md#runtime)) |
+| GPU, sound chip, USB controllers | `xboxrecomp/src/` (see [runtime.md](architecture/runtime.md#hardware)) |
 
-No game function is replaced. Two have a hook at their start:
-
-| Germany | Europe, USA | What |
-|---|---|---|
-| 0x0036B930 | 0x0036E4D0 | Direct3D, tells the runtime where the GPU has to report its progress |
-| 0x00277300 | 0x00279A00 | end of a frame, where `runtime/script.c` makes its calls |
+Our hooks run before 13 of the game's functions and in the place of nine
+([runtime.md](architecture/runtime.md#hooks)).
 
 Everything here is what the analysis reached, not what a run has
 exercised: how far the game gets is in the [roadmap](roadmap.md).

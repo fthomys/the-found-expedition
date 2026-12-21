@@ -12,7 +12,7 @@
 #include "settings.h"
 
 /* Where the end of a frame keeps the time it measured, seen from the start of the
- * function it passes it to (docs/game-notes.md#frame-time); edi holds it too. */
+ * function it passes it to (docs/game-notes/frame-time.md); edi holds it too. */
 enum { MEASURED_PASSED = 4, MEASURED_KEPT = 0x14 };
 
 static SDL_AtomicInt pace;

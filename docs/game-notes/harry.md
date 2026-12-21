@@ -1,0 +1,48 @@
+# Harry
+
+His fields are in [objects.md](objects.md#harry).
+
+## States
+
+What he does is one of 147 states, in a table at 0x00450A80. The ones looked at:
+
+| State | Every frame | What |
+|---|---|---|
+| 0x08 `walkrun` | 0x0009DA20 | walking and running; 0x0009AA10 does the work |
+| 0x0C `quickturn` | | never used, its function is empty |
+| 0x24 `idleturn` | 0x0009C900 | turns on the spot before he starts walking |
+
+He does not turn at once, because two values follow the stick with a delay: the direction
+with 12 a second (0x00084710) and the velocity with 4 a second. From full speed he slides on
+for about a quarter of a second. `_quickTurnScale` is read from his values but used nowhere.
+
+`KillHarry` is empty in the released game; `SetHarryCurHealth(0)` does it. Dying
+takes about nine seconds, then Harry stands at the last safe place with full
+health. The game has no camera in that time, so a `LoadLevel` then ends in a
+null pointer. Health goes along from level to level.
+
+## His things
+
+They are named in `InventoryItemNames` of the data set `ui`: `canteen`, `emptyhands`,
+`gasmask`, `grenade`, `none`, `pickaxe`, `raft`, `shield`, `sling`, `tnt` and `torch`.
+
+| Script function | What |
+|---|---|
+| `HarryAddInventoryItem(r)` | gives him a thing, named by the hash of its name; 1 when it worked |
+| `HarryIsInInventory(r)` | 1 when he has it |
+| `HarryQueueInventoryItem(s)` | puts it into his hand, named by its name |
+| `SetTorchGlowRadius(f)` | how far the torch lights |
+
+## The torch
+
+`HarryQueueInventoryItem` with `emptyhands` puts the torch away, with `torch` takes it out
+again. `a55` (Jungle Trail) has the scorpions, the bats, and a web that the torch burns
+(`BWebTorchSensor01`).
+
+A dark cave is dark because the game leaves out what the torch does not reach. With the
+torch burning in `c09` (Crystal Cavern) a frame has 37 more draws: the pieces of cave around
+Harry, drawn again with a vertex program that is used for nothing else. Its light is a 3D
+texture of 16x16x16 in L8 on texture stage 3 (format word 0x44410039, stage program
+0x00010001), whose coordinates the program makes from the world position:
+`oT3 = (p * c10.w - c10.xyz) * 0.5 + 0.5`. c10 was (3.14, -5.65, -1.17, 0.0333), so the
+texture covers 30 units each way around the torch.

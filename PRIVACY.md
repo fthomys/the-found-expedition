@@ -5,7 +5,7 @@ for a newer version of itself, and that can be turned off. Building it downloads
 first time: SDL3, glslang, SPIRV-Cross and Capstone.
 
 Saved games, your settings and the game's cache go to one folder on your computer
-([where](docs/development.md#running)). When you report a problem, you
+([where](docs/launcher/README.md#where-everything-is)). When you report a problem, you
 choose what to attach; a log contains the folder paths you started the
 program with.
 

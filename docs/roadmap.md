@@ -31,8 +31,8 @@ the order.
 - [x] Controls, played by the owner
 - [ ] The keyboard as a stand-in for the controller
 - [x] Even frames: each one waits for its own vertical blank
-- [ ] The first run of all on a computer, when the driver has none of our pipelines yet, has
-      not been measured. Shaders could be kept and made before the game needs them
+- [x] Shaders are kept and made before the game needs them, from the second start on
+      (`tools/first_start.py` measures the first one)
 - [x] Sound effects, streamed music and speech, by ear
 - [x] Sound modes: stereo, surround 5.1 (on headphones through Windows' spatial sound), Pro Logic II and mono
 - [ ] First level without a stop
@@ -101,6 +101,8 @@ The first early build:
       disc only tried on Windows; Linux and macOS are checked by the CI without one
 - [x] The launcher says when there is a newer version and fetches it, from the channel
       the player chose: stable, nightly or off
+- [x] The licence duties of the LGPL parts: every package has the licence's text, the
+      notices and the address of its source ([CREDITS.md](../CREDITS.md))
 
 Right after it:
 
@@ -128,17 +130,16 @@ Right after it:
 - [x] The game's millisecond clock counts every millisecond, as on the console (patch
       0018). On the 15.6 ms steps of Windows the German disc ran 16 % too fast at 50 Hz
 - [ ] Havok's objects, films and scenes checked above 60 frames a second; so far
-      Harry's running and jumping and the game's clock ([game-notes.md](game-notes.md#frame-time))
+      Harry's running and jumping and the game's clock ([frame-time.md](game-notes/frame-time.md))
 - [x] A folder for texture packs, and the game's textures written out by name to make
-      them from ([architecture.md](architecture.md#texture-packs)). Seen with a test pack
+      them from ([texture-packs.md](architecture/texture-packs.md)). Seen with a test pack
       in `a05` on the US disc. Open: packs compressed on the card. The PC version has no
-      larger textures
-      ([game-notes.md](game-notes.md#the-windows-version))
+      larger textures ([other-versions.md](game-notes/other-versions.md#the-pc-version))
 - [x] One of several texture packs, all or none: F9 while playing with its name at the top,
       the notebook and the launcher. Seen in `a05` on the German disc
 - [x] A remaster from the player's own disc in the launcher, with a choice of models that are
       downloaded, a test of the graphics card and the model before it, and going on after
-      Cancel ([launcher.md](launcher.md#the-remaster)). Tried on Windows with an RTX 4080 only
+      Cancel ([remaster.md](launcher/remaster.md)). Tried on Windows with an RTX 4080 only
 - [ ] Sharp shadows: the shadow texture, 64x64, drawn larger than the rest
 - [x] Full detail in the distance, "Distant Detail" on the page "Graphics"; "Good"
       takes "More", "Best" "Most". Measured in `a05` on the US disc as more draws
@@ -194,10 +195,3 @@ Right after it:
 - [ ] Go on with the last saved game right after the start
 - [x] Harry turns round at once, the first of the fixes on the page "Controls"
 - [ ] More fixes to how the game plays, each with a switch of its own
-
-## Open questions
-
-- [ ] Is the final name free to use? "The Found Expedition" is the
-      working title
-- [x] The licence duties of the LGPL parts: every package has the licence's text, the
-      notices and the address of its source ([CREDITS.md](../CREDITS.md))

@@ -1,6 +1,6 @@
 # Contributing
 
-How to set up, build and test: [docs/development.md](docs/development.md).
+How to set up, build and test: [docs/development](docs/development/README.md).
 
 ## Rules
 
@@ -13,13 +13,14 @@ How to set up, build and test: [docs/development.md](docs/development.md).
 - A change works on the German, European and US version, or says which
   ones it was tested on.
 - Never guess an address or a structure. Find it in the binary, write it
-  into [docs/game-notes.md](docs/game-notes.md), then use it. What belongs
+  into the [game notes](docs/game-notes/README.md), then use it. What belongs
   to one version goes into `config/` or `runtime/manual_<version>.c`.
 - `xboxrecomp/` is not edited here. A fix to the toolkit is a patch in
   `patches/xboxrecomp/`, one fault each, with the reason at its top, so it
   can go to [its own repository](https://github.com/sp00nznet/xboxrecomp).
 - Missing code is reported, not hidden: a stub that only lets the game go
   on needs a comment that says what it stands in for.
+- Never commit untested 
 
 ## Before a commit
 

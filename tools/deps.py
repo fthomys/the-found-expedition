@@ -3,7 +3,7 @@
     python tools/deps.py            install
     python tools/deps.py --list     only print the commands
 
-What it installs on each system is in docs/development.md#setup. On read-only
+What it installs on each system is in docs/development/setup.md. On read-only
 Linux systems the file .box tells the Makefile to build and play in the container.
 """
 

@@ -12,7 +12,7 @@
 #include "window.h"
 #include "xbox_memory_layout.h"
 
-/* Records of the game's data set `ui`, see docs/game-notes.md. */
+/* Records of the game's data set `ui`, see docs/game-notes/menus.md. */
 enum {
     SET_TYPES = 0x14,           /* a data set's pointer to its types: */
     TYPES_COUNT = 0x04, TYPES_ROWS = 0x08,

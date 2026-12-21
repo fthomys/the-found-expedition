@@ -16,7 +16,7 @@
 #include "version.h"
 #include "window.h"
 
-/* What the context draws into, 0 for the screen, see docs/game-notes.md. */
+/* What the context draws into, 0 for the screen, see docs/game-notes/objects.md. */
 enum { CONTEXT_TARGET = 0x18 };
 
 enum { LINES = 4, LONGEST = 80 };

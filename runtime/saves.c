@@ -1,5 +1,5 @@
-/* The formats of the game's files are in docs/game-notes.md, "Saved games"; ours is in
- * docs/architecture.md. */
+/* The formats of the game's files are in docs/game-notes/saved-games.md; ours is in
+ * docs/architecture/saved-games.md. */
 
 #include "saves.h"
 

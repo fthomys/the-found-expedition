@@ -21,7 +21,7 @@ from resource_names import name_hash
 from run import ROOT, append_line, version_here
 from script_functions import VERSIONS, Program
 
-# docs/game-notes.md#frame-time
+# docs/game-notes/frame-time.md
 FRAME_TIME = {"germany": 0x00462190, "europe": 0x00465488, "usa": 0x00465488}
 # In Harry's object: where he stands on the ground, and the height of his body.
 POSITION, HEIGHT = 0x1D0, 0x328

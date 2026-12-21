@@ -3,7 +3,7 @@
 #include "recomp_types.h"
 #include "settings.h"
 
-/* Both functions go from one numbered state to the next, see docs/game-notes.md. */
+/* Both functions go from one numbered state to the next, see docs/game-notes/program.md. */
 enum {
     START_NEXT = 0x68, START_LEGAL_NOTICE = 0x16, START_AFTER_FILMS = 0x1E,
     TITLE_STATE = 0x0C, TITLE_NEXT = 0x10,

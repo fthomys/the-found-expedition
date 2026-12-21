@@ -4,7 +4,7 @@
     python tools/turning.py germany --level b01 --turns 8
 
 Harry runs to and fro in one place. At each turn his direction and his velocity are read from
-his object in every frame (docs/game-notes.md). The times count from the frame in which the
+his object in every frame (docs/game-notes/objects.md). The times count from the frame in which the
 game wants him to face the other way. Where he was slow before or after it, as in front of a
 wall, a turn does not count. --values prints what was read.
 """

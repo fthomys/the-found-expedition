@@ -10,7 +10,7 @@
 It goes past the title to a new game, jumps there with the game's LoadLevel, says "ready"
 and waits until the window is closed. Saves go to build/runs/visit-user; the player's
 settings.ini is copied there and only read. While it runs, tools/call.py sends more calls,
-such as putting the torch away. What Harry can hold is in docs/game-notes.md#harry.
+such as putting the torch away. What Harry can hold is in docs/game-notes/harry.md.
 """
 
 import argparse

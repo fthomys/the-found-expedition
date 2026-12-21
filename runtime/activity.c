@@ -10,7 +10,7 @@
 #include "saves.h"
 #include "sound_reverb.h"
 
-/* Fields of the game's objects, see docs/game-notes.md. */
+/* Fields of the game's objects, see docs/game-notes/objects.md. */
 enum { LEVEL_LOADED = 0x1C, LEVEL_NAME = 0x0C };
 enum { EVERY_MS = 2000 };
 
