@@ -135,7 +135,7 @@ hook that is gone.
 | `fixes.c` | fixes to how the game plays ([below](#fixes)) |
 | `tweaks.c` | notes each of the developers' values when the game registers it, and scales running, jumping, falling damage and the camera's distance as the settings say ([game-notes.md](game-notes.md#tuning-values)) |
 | `detail.c` | detail in the distance: makes a camera's level-of-detail scale smaller, after the game worked it out ([game-notes.md](game-notes.md#camera-and-shape-of-the-screen)) |
-| `cheats.c` | the game's cheats as settings on the page "Cheats": a setting at 0 leaves its byte to the game, so the codes on the title screen still work ([game-notes.md](game-notes.md#cheats)) |
+| `cheats.c` | the game's cheats as settings on the page "Cheats": a setting at 0 leaves its byte to the game, so the codes on the title screen still work; any other sets its byte every frame, as the game clears them all ([game-notes.md](game-notes.md#cheats)) |
 | `widescreen.c` | answers the game's question for the shape of the screen, and keeps its cameras up to date when the window changes |
 | `gamepads.c` | controllers through SDL3, in place of the toolkit's XInput and SDL2; off without a window, so that tests do not follow someone else's controller. Tells `button_pictures.c` what the lowest face button of the one on port 1 is labelled |
 | `button_pictures.c` | the buttons in the hints for the controller in use, through `texture_packs.c`: the PlayStation 2's pictures from the disc for a PlayStation controller, A and B, X and Y changed round for a Nintendo one, and LB, RB, LT and RT for black, white, L and R on the rest. The keyboard keeps the game's own |

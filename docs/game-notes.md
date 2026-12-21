@@ -397,6 +397,8 @@ at 0x00469050 (Europe, USA 0x0046C350):
 | +8, +9 | Pitfall! and Pitfall II in the main menu |
 | +10, +11, +12 | stink bombs, a bottomless canteen, hyperpunch |
 
+0x00030900 sets all 13 to 0; 0x000C75B0, which has no direct caller, calls it.
+
 The order is that of the GameCube's memory tables in the community's ptle-tools; the
 code agrees with it in which bytes each one clears. Nicole (US disc) and the native
 (German disc) appear in `a05` when their byte is set before the level loads.

@@ -26,23 +26,22 @@ enum { SWITCHES = sizeof switches / sizeof switches[0] };
 
 void cheats_frame(const CheatAddresses *game)
 {
-    static int revision = -1, applied[SWITCHES];
+    static int applied[SWITCHES];
 
-    if (revision == settings_revision())
-        return;
-    revision = settings_revision();
     for (int i = 0; i < SWITCHES; i++) {
-        const int level = setting(switches[i].setting);
+        int level = setting(switches[i].setting);
 
-        if (level == applied[i])
-            continue;
+        if (level < 0 || level >= 4)
+            level = 0;
         /* What this switch set goes, the game's own code may set it again. */
+        if (level != applied[i])
+            for (int f = 0; f < 2; f++)
+                if (switches[i].flags[applied[i]][f] != NONE)
+                    MEM8(game->flags + (uint32_t)switches[i].flags[applied[i]][f]) = 0;
+        /* Every frame, as the game clears all 13 bytes when a game starts. */
         for (int f = 0; f < 2; f++)
-            if (switches[i].flags[applied[i]][f] != NONE)
-                MEM8(game->flags + (uint32_t)switches[i].flags[applied[i]][f]) = 0;
-        for (int f = 0; f < 2; f++)
-            if (level > 0 && level < 4 && switches[i].flags[level][f] != NONE)
+            if (switches[i].flags[level][f] != NONE)
                 MEM8(game->flags + (uint32_t)switches[i].flags[level][f]) = 1;
-        applied[i] = level >= 0 && level < 4 ? level : 0;
+        applied[i] = level;
     }
 }
