@@ -997,7 +997,8 @@ static void time_left(char *text, size_t room, int seconds, LauncherText minutes
 static void draw_remaster_choice(float y)
 {
     static const LauncherText about[] = {
-        [REMASTER_ULTRASHARP] = T_ABOUT_ULTRASHARP, [REMASTER_HDCUBE] = T_ABOUT_HDCUBE, [REMASTER_REMACRI] = T_ABOUT_REMACRI
+        [REMASTER_ULTRASHARP] = T_ABOUT_ULTRASHARP, [REMASTER_HDCUBE] = T_ABOUT_HDCUBE, [REMASTER_REMACRI] = T_ABOUT_REMACRI,
+        [REMASTER_NOMOS] = T_ABOUT_NOMOS
     };
     const RemasterModel *model = &remaster_models[remaster_model];
     const int missing = remaster_missing(remaster_model, user_dir);
@@ -1008,7 +1009,7 @@ static void draw_remaster_choice(float y)
         remaster_model = (remaster_model + step + REMASTER_MODELS) % REMASTER_MODELS;
     y += 42;
     y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, tr(about[remaster_model])) + 14;
-    SDL_snprintf(text, sizeof text, tr(T_MODEL_FROM), model->name, model->author, model->license);
+    SDL_snprintf(text, sizeof text, tr(model->commercial ? T_MODEL_FROM : T_MODEL_NOT_SOLD), model->name, model->author, model->license);
     y += ui_paragraph(FONT_SMALL, RIGHT_X, y, PAGE_W, INK_PENCIL, text) + 12;
     if (missing)
         SDL_snprintf(text, sizeof text, tr(T_WILL_LOAD), missing);

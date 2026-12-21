@@ -9,8 +9,9 @@
 
 typedef struct {
     const char *name, *author, *license;
+    bool commercial;            /* the license allows commercial use as well */
 } RemasterModel;
-enum { REMASTER_ULTRASHARP, REMASTER_HDCUBE, REMASTER_REMACRI, REMASTER_MODELS };
+enum { REMASTER_ULTRASHARP, REMASTER_HDCUBE, REMASTER_REMACRI, REMASTER_NOMOS, REMASTER_MODELS };
 extern const RemasterModel remaster_models[REMASTER_MODELS];
 
 typedef enum {

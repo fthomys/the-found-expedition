@@ -24,7 +24,7 @@ from launcher_pictures import prepared_home
 from run import ROOT, read_bmp, version_here, write_png
 
 OUT, FILES = ROOT / "build" / "remaster-test", ROOT / "build" / "upscaler-files"
-MODELS = ["UltraSharp", "HDCube 3", "Remacri"]
+MODELS = ["UltraSharp", "HDCube 3", "Remacri", "Nomos8kSC"]
 CASES = [*MODELS, "goes-on", "offline", "damaged"]
 # From the first page to the choice of the model, and from there to the test's result.
 TO_CHOICE = ["until main", "wait 300", "click 546 392", "wait 200", "click 566 238", "wait 200", "click 566 146",
@@ -40,7 +40,7 @@ def fetch():
     names = dict(re.findall(r'#define (\w+) "(https://[^"]+)"', source))
     system = {"win32": "windows", "darwin": "macos"}.get(sys.platform, "ubuntu")
     urls = [f"{names['RELEASE']}{system}.zip", names["VENOMALIA"],
-            *(names[name] + end for name in ("KIM", "UPSCAYL") for end in (".param", ".bin"))]
+            *(names[name] + end for name in ("KIM", "UPSCAYL", "CUSTOM") for end in (".param", ".bin"))]
     for url in urls:
         path = FILES / url.rsplit("/", 1)[1]
         if not path.exists():

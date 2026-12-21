@@ -43,10 +43,12 @@ static const Download program = { NULL, NULL, 0 };
 #define KIM "https://huggingface.co/Kim2091/UltraSharp/resolve/920fe218c211f831b43cb30327f203e2b59f5dab/NCNN/4x-UltraSharp-fp16"
 #define UPSCAYL "https://raw.githubusercontent.com/upscayl/upscayl/a00d55fee90e0f9435d5eaa86e76700df8199af8/resources/models/remacri-4x"
 #define VENOMALIA "https://raw.githubusercontent.com/Venomalia/HDcube/3c54c279db572a22c80f341aeedf6639c39ad238/v3/4xHDcube3_500k.pth"
+#define CUSTOM "https://raw.githubusercontent.com/upscayl/custom-models/4b6d2cfa59c7442af115dfc6e50fd8d7d40b96ef/models/4xNomos8kSC"
 const RemasterModel remaster_models[REMASTER_MODELS] = {
     [REMASTER_ULTRASHARP] = { "UltraSharp", "Kim2091", "CC BY-NC-SA 4.0" },
     [REMASTER_HDCUBE] = { "HDCube 3", "Venomalia", "CC BY-NC-SA 4.0" },
-    [REMASTER_REMACRI] = { "Remacri", "FoolhardyVEVO", "CC BY-NC-SA 4.0" }
+    [REMASTER_REMACRI] = { "Remacri", "FoolhardyVEVO", "CC BY-NC-SA 4.0" },
+    [REMASTER_NOMOS] = { "Nomos8kSC", "Philip Hofmann", "CC BY 4.0", true }
 };
 /* How the layers follow each other, and their weights. Without a file of its own for the
  * first, a model has the layers of Real-ESRGAN and its weights as PyTorch keeps them. */
@@ -58,7 +60,10 @@ static const Download model_files[REMASTER_MODELS][2] = {
         { NULL, NULL, 0 }, { VENOMALIA, "fdffd8999df0f99d581888f78acb29e1c32f72f791691a29fcaa421319acc131", 67020101 } },
     [REMASTER_REMACRI] = {
         { UPSCAYL ".param", "859ecba5b3592ecf3e76c93bed65e9f627b5236dd696aae5a84ecf8c93ab65ce", 140295 },
-        { UPSCAYL ".bin", "a43be595c0d743314c30b50fe7ef188be0c61cc55c46ce81adb79ba4b3c3fb7a", 33424520 } }
+        { UPSCAYL ".bin", "a43be595c0d743314c30b50fe7ef188be0c61cc55c46ce81adb79ba4b3c3fb7a", 33424520 } },
+    [REMASTER_NOMOS] = {
+        { CUSTOM ".param", "4576ed5c2fc5fa250d3c3d585ef02248f26abdfc1867088078f501fe71e5d61e", 108039 },
+        { CUSTOM ".bin", "da16e3880d87b177b7c6b659bbd880f8a101b868eb9ebc08d69eaa6d3edc4517", 33424520 } }
 };
 /* The program knows how to treat a model only by this name, in a folder called models. */
 #define MODEL_NAME "realesrgan-x4plus"

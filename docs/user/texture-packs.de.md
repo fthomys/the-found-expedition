@@ -52,6 +52,7 @@ allen Texturen deiner Disc in vierfacher Größe. Das übernimmt eine KI auf dei
    | UltraSharp | scharf und klar, erfindet wenig |
    | HDCube 3 | für Texturen von GameCube-Spielen gemacht, nimmt das Muster der Kompression heraus |
    | Remacri | am schärfsten, erfindet am meisten |
+   | Nomos8kSC | weich und sauber, am nächsten am Original |
 
 2. "Herunterladen und testen" holt das Modell und das Programm Real-ESRGAN, 76 bis 108 MB,
    und probiert beide auf deiner Grafikkarte aus. Danach steht da, ob sie funktionieren und
@@ -59,8 +60,9 @@ allen Texturen deiner Disc in vierfacher Größe. Das übernimmt eine KI auf dei
 3. "Starten". Du kannst jederzeit abbrechen, beim nächsten Mal geht es dort weiter.
 
 Du brauchst eine Grafikkarte mit Vulkan und 2 GB freien Platz. Auf einer RTX 4080 dauert ein
-Paket etwa fünf Minuten, auf kleinen Karten kann es eine Stunde und mehr sein. Die Autoren der
-Modelle erlauben jede Nutzung, die nicht kommerziell ist (CC BY-NC-SA 4.0).
+Paket etwa fünf Minuten, auf kleinen Karten kann es eine Stunde und mehr sein. UltraSharp,
+HDCube 3 und Remacri sind nicht für kommerzielle Zwecke (CC BY-NC-SA 4.0), Nomos8kSC darf man
+für alles nutzen (CC BY 4.0).
 
 ## Selbst ein Paket machen
 

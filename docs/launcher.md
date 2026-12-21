@@ -194,6 +194,7 @@ it here:
 | UltraSharp by Kim2091 | the author's page on Hugging Face | CC BY-NC-SA 4.0 |
 | HDCube 3 by Venomalia | the author's repository on GitHub | CC BY-NC-SA 4.0 |
 | Remacri by FoolhardyVEVO | Upscayl's repository on GitHub | CC BY-NC-SA 4.0 |
+| Nomos8kSC by Philip Hofmann | Upscayl's repository of further models on GitHub | CC BY 4.0 |
 
 Each address names one fixed version, and each file is checked against a sha256 in
 `runtime/launcher/remaster.c`. HDCube 3 exists only for PyTorch: `checkpoint.c` copies its

@@ -33,6 +33,7 @@ places:
 | [UltraSharp](https://huggingface.co/Kim2091/UltraSharp) by Kim2091 | CC BY-NC-SA 4.0 |
 | [HDCube 3](https://github.com/Venomalia/HDcube) by Venomalia, made for GameCube and Wii textures | CC BY-NC-SA 4.0 |
 | [Remacri](https://openmodeldb.info/models/4x-Remacri) by FoolhardyVEVO, in the form [Upscayl](https://github.com/upscayl/upscayl) made of it | CC BY-NC-SA 4.0 |
+| [Nomos8kSC](https://openmodeldb.info/models/4x-Nomos8kSC) by Philip Hofmann, in the form [Upscayl](https://github.com/upscayl/custom-models) offers | CC BY 4.0 |
 
 ## Our own
 

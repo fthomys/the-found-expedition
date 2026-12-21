@@ -19,7 +19,8 @@ GPL-3.0-or-later, covers only its own code.
 
 The remaster's upscaler and its models are not part of the program either. The player
 downloads them from where their authors offer them, under the authors' licenses
-([CREDITS.md](CREDITS.md)). The models are not for commercial use.
+([CREDITS.md](CREDITS.md)). Three of the four models are not for commercial
+use.
 
 Circumventing copy protection is not part of this project. It has no tool
 to read a disc and takes no request for one.

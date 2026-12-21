@@ -51,14 +51,15 @@ every texture of your disc four times as large. An AI does it on your graphics c
    | UltraSharp | sharp and clear, invents little |
    | HDCube 3 | made for the textures of GameCube games, takes the pattern of the compression out |
    | Remacri | the sharpest, invents the most |
+   | Nomos8kSC | soft and clean, closest to the original |
 
 2. "Download and test" fetches the model and the program Real-ESRGAN, 76 to 108 MB, and tries
    both on your graphics card. It then says whether they work and how long it will take.
 3. "Start". You can cancel at any time; the next time goes on from there.
 
 You need a graphics card with Vulkan and 2 GB of free space. On an RTX 4080 a pack takes about
-five minutes, on small cards it can take an hour and more. The authors of the models allow
-their use for anything that is not commercial (CC BY-NC-SA 4.0).
+five minutes, on small cards it can take an hour and more. UltraSharp, HDCube 3 and
+Remacri are not for commercial use (CC BY-NC-SA 4.0); Nomos8kSC is free for any (CC BY 4.0).
 
 ## Making a pack yourself
 

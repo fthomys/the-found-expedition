@@ -206,11 +206,13 @@
     X(T_REMASTER_TEXT, "Makes a texture pack from your disc, four times as large, with an AI on your graphics card.", \
       "Macht aus deiner Disc ein Texturpaket, viermal so groß, mit einer KI auf deiner Grafikkarte.") \
     X(T_MODEL, "Model", "Modell") \
-    X(T_MODEL_FROM, "%s by %s, %s: not for commercial use.", "%s von %s, %s: nicht für kommerzielle Zwecke.") \
+    X(T_MODEL_FROM, "%s by %s, %s.", "%s von %s, %s.") \
+    X(T_MODEL_NOT_SOLD, "%s by %s, %s: not for commercial use.", "%s von %s, %s: nicht für kommerzielle Zwecke.") \
     X(T_ABOUT_ULTRASHARP, "Sharp and clear, invents little.", "Scharf und klar, erfindet wenig.") \
     X(T_ABOUT_HDCUBE, "Made for the textures of GameCube games. Takes the pattern of the compression out.", \
       "Für Texturen von GameCube-Spielen gemacht. Nimmt das Muster der Kompression heraus.") \
     X(T_ABOUT_REMACRI, "The sharpest, invents the most.", "Am schärfsten, erfindet am meisten.") \
+    X(T_ABOUT_NOMOS, "Soft and clean, closest to the original.", "Weich und sauber, am nächsten am Original.") \
     X(T_WILL_LOAD, "Downloads %d MB: the model, and Real-ESRGAN, which runs it.", \
       "Lädt %d MB herunter: das Modell und Real-ESRGAN, das es ausführt.") \
     X(T_ALL_LOADED, "Everything for it is downloaded.", "Alles dafür ist schon heruntergeladen.") \
