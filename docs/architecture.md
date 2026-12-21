@@ -37,7 +37,7 @@ side:
 | parse | `recomp/` | sections, libraries and kernel imports of the XBE |
 | disasm | `recomp/` | functions, jump targets and references, from every code section |
 | recomp | `recomp/` | the C code |
-| arrange | `tools/arrange_code.py` | sorted into `gen/<version>/src/`: one file for every 16 KiB of the program, with declarations of its own, so that a small change compiles only the files it touches. Our hooks go in here |
+| arrange | `recomp/` | sorted into `gen/<version>/src/`: one file for every 16 KiB of the program, with declarations of its own, so that a small change compiles only the files it touches. Our hooks go in here |
 
 `recomp/` is a program of its own with Capstone built in. It reads and writes the
 files of the toolkit's stages it replaces and has to write the same to the last byte,
@@ -51,6 +51,7 @@ keeps it by its address.
 | `recomp parse` | `xbe.c`, `kernel_names.c` | the header of the XBE, as the toolkit's `xbe_parser` writes it. The names of the kernel's exports are the toolkit's, written to C by `tools/kernel_names.py` |
 | `recomp disasm` | `decode.c`, `functions.c`, `disasm.c` | the instructions, the passes of the toolkit's `functions.py` in the same order, the files |
 | `recomp lift` | `code.c`, `lift.c`, `translate.c` | the operands, each instruction as lines of C, then whole functions: blocks, flags from block to block and from caller to callee, the files |
+| `recomp arrange` | `arrange.c` | the C code in files of 16 KiB of the program each, with our hooks; `tools/arrange_code.py` does the same where `recomp` is not built |
 
 `recomp lift` knows what the three discs need and ends with an error at anything else.
 The toolkit also searches the code for further functions, which takes it a minute and

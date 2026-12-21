@@ -115,6 +115,11 @@ extern const size_t kernel_name_count;
 void xbe_analyse(const char *xbe, const char *target);
 int parse_main(int argc, char **argv);
 
+/* arrange.c --------------------------------------------------------------- */
+
+void arrange(const char *source, const char *target, const char *version);
+int arrange_main(int argc, char **argv);
+
 /* image.c ----------------------------------------------------------------- */
 
 typedef struct {

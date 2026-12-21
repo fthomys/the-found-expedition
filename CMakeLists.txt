@@ -166,7 +166,7 @@ if(MSVC)
 endif()
 
 # The translator: takes over from the Python toolkit stage by stage.
-add_executable(recomp recomp/main.c recomp/code.c recomp/decode.c recomp/disasm.c recomp/disc.c recomp/functions.c
+add_executable(recomp recomp/main.c recomp/arrange.c recomp/code.c recomp/decode.c recomp/disasm.c recomp/disc.c recomp/functions.c
     recomp/image.c recomp/kernel_names.c recomp/lift.c recomp/system.c recomp/translate.c recomp/util.c recomp/xbe.c
     runtime/sha256.c)
 target_link_libraries(recomp PRIVATE capstone SDL3::SDL3)

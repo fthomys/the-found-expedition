@@ -254,6 +254,9 @@ def recompile(version, first_stage, board):
         elif stage == "recomp":
             shutil.rmtree(work / "code", ignore_errors=True)
             run_translator(stage, version, work, work / "code", log)
+        elif program := translator_program():
+            command = [program, "arrange", work / "code", out / "src", version]
+            run_stage(command, ["recomp", *command[1:]], log)
         else:
             arrange(work / "code", out / "src", version)
         done[stage] = keys[stage]
