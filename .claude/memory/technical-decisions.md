@@ -43,11 +43,14 @@ metadata:
   whether the game itself wrote there.
 - The game is never run for a test while a build is going: under that load
   it managed 49 frames in 70 seconds, and the result said nothing.
-- The translator on the player's machine moves from Python to C, as far as
-  it makes sense: the owner asked for it on 2026-12-20, for speed and so
-  that the package does not rest on Python. The condition: players install
-  nothing extra. The Python toolkit stays as the reference, and the C
-  version has to write the same code for all three discs.
+- The whole preparation on the player's machine is C (`recomp prepare`),
+  with SDL3 for files, processes and threads; packages carry no Python
+  since 2026-12-21. That includes our own copies of the toolkit's `xiso`
+  and `xbe_parser`: the owner first stopped that (no toolkit code in C),
+  then chose it after the pros and cons were laid out, for 51 MB less and
+  fewer parts that exist only for Python. The Python toolkit stays the
+  reference, and every C copy of a toolkit stage has to write the same
+  files for all three discs (`tools/compare_stages.py`).
 
 **How to apply:** the current state is in `docs/architecture.md`. Related:
 [[project-overview]].

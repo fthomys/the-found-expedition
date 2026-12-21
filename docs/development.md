@@ -102,6 +102,15 @@ five bytes apart and translate it, compiles a library of a few lines with
 python tools/package.py test --clang DIR --out build/package
 ```
 
+`tools/install_compare.py` unpacks zips that `package.py` made and has each prepare every
+disc in `orig/` as the launcher does, one after the other, on a desktop nobody sees. It
+compares their size, the time of each step, the C code, the objects, and whether the game
+runs with each library:
+
+```
+python tools/install_compare.py build/old/the-found-expedition-test-windows-x86_64.zip dist/the-found-expedition-test-windows-x86_64.zip
+```
+
 Every push to `main` and every night replace the pre-release `nightly`; a tag `v*`
 makes a release and posts it in `#tfe-releases` on Discord, through the webhook in the
 secret `DISCORD_RELEASES`; a pre-release, with a hyphen such as `v1.1.0-rc1`, is not posted.
