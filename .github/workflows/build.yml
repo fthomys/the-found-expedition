@@ -98,17 +98,19 @@ jobs:
         with:
           key: ${{ matrix.system }}
           max-size: 500M
+          verbose: 2
       # deps.py puts a newer CMake next to .venv's Python where the system's is too old
       - name: Packages
         run: |
           python tools/deps.py
           py=python; [[ -x .venv/bin/python ]] && py=.venv/bin/python
           echo "PY=$py" >> "$GITHUB_ENV"
+      # ccache cannot keep what is compiled with a precompiled header, as SDL3 is
       - name: Build
         env:
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
-        run: $PY tools/build.py --program ${{ matrix.settings }}
+        run: $PY tools/build.py --program -D CMAKE_DISABLE_PRECOMPILE_HEADERS=ON ${{ matrix.settings }}
       - name: Test
         run: |
           build/release/bin/the-found-expedition --help
