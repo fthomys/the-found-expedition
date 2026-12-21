@@ -336,7 +336,7 @@ To look at a place in the game, or to find a fault there:
 
 | Tool | What it does |
 |---|---|
-| `tools/visit.py` | opens the game in a window at a level, for a person to look; `--give torch`, `--record` |
+| `tools/visit.py` | opens the game in a window at a level, for a person to look; `--give torch`, `--pack Remaster`, `--record` |
 | `tools/call.py` | sends calls to that game, such as `HarryAddInventoryItem:tnt`; `--keep NAME` saves the frame of now |
 | `tools/frame_diff.py` | which draws one frame has that another has not |
 | `tools/level_info.py` | the titles of the levels, and what their data names |

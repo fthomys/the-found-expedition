@@ -29,6 +29,9 @@ Start it in the background, it waits until the window is closed:
 python tools/visit.py c09 --give torch --record
 ```
 
+`--pack Remaster` takes a texture pack from the player's folder along, for a visit about
+textures or for screenshots; F9 switches it off and on.
+
 When it prints `ready`, tell the owner where they are and what is in Harry's inventory.
 `--record` keeps each second's draws in `build/runs/visit/batches.txt` and is cheap; leave
 it on when a fault is the reason for the visit.

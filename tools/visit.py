@@ -2,6 +2,7 @@
 
     python tools/visit.py a55                          the level, with a copy of the player's settings
     python tools/visit.py c09 --give torch             and a thing in Harry's inventory
+    python tools/visit.py a05 --pack Remaster          with a texture pack of the player's, F9 switches it off
     python tools/visit.py c09 --record                 each second's draws in build/runs/visit/batches.txt
     python tools/visit.py usa c09 --arg=--gpu --arg=direct3d12      another disc than the one played
     python tools/visit.py c09 --hidden                 no window, for trying the tool itself
@@ -13,6 +14,8 @@ such as putting the torch away. What Harry can hold is in docs/game-notes.md#har
 """
 
 import argparse
+import os
+import re
 import shutil
 import sys
 import time
@@ -25,10 +28,31 @@ from script_functions import Program
 FOLDER = ROOT / "build" / "runs" / "visit"
 
 
+def link(source, target):
+    try:
+        os.link(source, target)
+    except OSError:  # another drive
+        shutil.copyfile(source, target)
+
+
+def take_packs(names, user):
+    """Only these packs, all of them switched on."""
+    for name in names:
+        source = player_folder() / "Texture packs" / name
+        if not source.is_dir():
+            sys.exit(f"no texture pack {name} in {source.parent}")
+        shutil.copytree(source, user / "Texture packs" / name, copy_function=link)
+    path = user / "settings.ini"
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    text = re.sub(r"(?m)^(texture-packs|original-picture) *=.*\n?", "", text)
+    path.write_text(text.rstrip("\n") + "\ntexture-packs = 1\noriginal-picture = 0\n", encoding="utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("words", nargs="+", metavar="[VERSION] LEVEL", help="the level's name, such as c09")
     parser.add_argument("--give", action="append", default=[], metavar="THING", help="torch, tnt, sling and the rest")
+    parser.add_argument("--pack", action="append", default=[], metavar="NAME", help="one of the player's texture packs")
     parser.add_argument("--record", action="store_true", help="FE_GPU_BATCHES and a picture each second")
     parser.add_argument("--hidden", action="store_true")
     parser.add_argument("--arg", action="append", default=[], metavar="OPTION", help="an option for the program")
@@ -44,6 +68,8 @@ def main():
     settings = player_folder() / "settings.ini"
     if settings.is_file():
         shutil.copyfile(settings, user / "settings.ini")
+    if args.pack:
+        take_packs(args.pack, user)
     environment = {"FE_GPU_BATCHES": FOLDER / "batches.txt"} if args.record else {}
     if args.hidden:
         environment["FE_HIDE_WINDOW"] = "1"
