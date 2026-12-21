@@ -37,6 +37,7 @@ static Setting settings[SETTINGS] = {
     [SETTING_SOUND_MODE] = { "sound-mode", 0, 4, 0, 0, { 0 } },
     [SETTING_TEXTURE_PACKS] = { "texture-packs", 0, 1, 1, 1, { 1 } },
     [SETTING_WRITE_TEXTURES] = { "write-textures", 0, 1, 0, 0, { 0 } },
+    [SETTING_BUTTON_PICTURES] = { "button-pictures", 0, 4, 0, 0, { 0 } },
 };
 
 static char path[1200];

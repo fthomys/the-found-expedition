@@ -24,6 +24,7 @@ typedef enum {
     SETTING_SOUND_MODE,         /* SoundMode */
     SETTING_TEXTURE_PACKS,      /* pictures of packs in place of the game's */
     SETTING_WRITE_TEXTURES,     /* the game's textures as PNG files, to make packs from */
+    SETTING_BUTTON_PICTURES,    /* 0: the controller's, else ButtonStyle + 1 */
     SETTINGS
 } SettingId;
 

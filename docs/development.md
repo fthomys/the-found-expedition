@@ -171,6 +171,7 @@ well, which then counts for this run only:
 | `--sound-mode N` | 0 | 1 stereo, 2 surround 5.1, 3 Pro Logic II, 4 mono; 0 gives surround to a device with six channels or more and to headphones with Windows' spatial sound on (Dolby Atmos for Headphones, Windows Sonic), stereo to the rest. Surround on fewer than six channels without spatial sound plays as stereo. The console tells the game the same |
 | `--texture-packs N` | 1 | 0 draws the game's own textures where a [pack](architecture.md#texture-packs) has a picture |
 | `--write-textures N` | 0 | 1 writes every texture the game shows to `Textures of the game/` in the user folder, once each, as PNG |
+| `--button-pictures N` | 0 | the buttons in the hints: 1 as in 2004, 2 Xbox (LB, RB, LT, RT), 3 PlayStation, 4 Nintendo; 0 follows the controller on port 1 |
 | `--show-frame-rate N` | 0 | 1 shows at the top left of the game the frames a second with the mean and the longest frame time, the picture, and what the renderer did in the last second; F3 switches |
 | `--log-level N` | 3 | what the [launcher's log](launcher.md#the-log) keeps: 1 trace, 2 debug, 3 info, 4 warn, 5 error |
 | `--graphics N` | 0 | 1 for Vulkan, 2 for Direct3D 12; 0 chooses, Vulkan first. If the chosen one does not work, the other is taken. `--gpu` wins over it |
@@ -186,6 +187,10 @@ ended, the warnings by frequency and the crash if there was one. Tools that ask 
 version take the disc the player plays (`disc` in `settings.ini`) when none is named first,
 else the first one in `orig/`. Log,
 saves and a picture a second are in `build/runs/<version>/`.
+
+`python tools/buttons.py` puts the disc's button pictures and the ones the program makes
+side by side in `build/buttons-all.png`, with the code the game uses
+(`tools/button_sheet.c`).
 
 ```
 python tools/run.py germany --seconds 120            # stops earlier if the game ends

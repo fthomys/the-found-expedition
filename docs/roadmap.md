@@ -149,12 +149,11 @@ Right after it:
       film before the title. The way of 2004 is a choice on the page "General"
 - [x] The frame rate and the renderer's work at the top left in the game's font,
       from the title screen on, switched on the page "General" and with F3
-- [ ] Button pictures that match the controller in use. The Xbox's black and
-      white buttons are LB and RB today and have to look like it, its L and R
-      are LT and RT. A PlayStation controller is recognised and gets its own
-      signs, whose pictures are on the disc
-      ([game-notes.md](game-notes.md#button-pictures)), and so do keyboard and
-      mouse later
+- [x] Button pictures that match the controller in use: LB, RB, LT and RT made from
+      the disc's pictures, the PlayStation 2's for a PlayStation controller, A and B
+      changed round for a Nintendo one, and a choice on the page "General". Seen as
+      pictures (`tools/buttons.py`), not yet in a hint in the game. Open: pictures
+      for keyboard and mouse
 - [x] Settings in one place, kept for the next start, that take effect while the
       game runs. The first start has the good picture, not the Xbox's
 - [x] "Found Expedition" as an entry of its own in the game's options,

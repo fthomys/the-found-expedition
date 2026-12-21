@@ -134,7 +134,9 @@ hook that is gone.
 | `menu.c` | "Found Expedition" in the game's options: the pages Picture, Sound, Improvements and General in the notebook, which change our settings; "Exit Game"; the menus' ink, solid unless the picture is "As in 2004" |
 | `fixes.c` | fixes to how the game plays ([below](#fixes)) |
 | `widescreen.c` | answers the game's question for the shape of the screen, and keeps its cameras up to date when the window changes |
-| `gamepads.c` | controllers through SDL3, in place of the toolkit's XInput and SDL2; off without a window, so that tests do not follow someone else's controller |
+| `gamepads.c` | controllers through SDL3, in place of the toolkit's XInput and SDL2; off without a window, so that tests do not follow someone else's controller. Tells `button_pictures.c` what the lowest face button of the one on port 1 is labelled |
+| `button_pictures.c` | the buttons in the hints for the controller in use, through `texture_packs.c`: the PlayStation 2's pictures from the disc for a PlayStation controller, A and B, X and Y changed round for a Nintendo one, and LB, RB, LT and RT for black, white, L and R on the rest. The keyboard keeps the game's own |
+| `button_art.c` | makes LB, RB, LT and RT at the start from the disc's L1, R1, L and R: their letters go, two of ours come in the game's style ([game-notes.md](game-notes.md#button-pictures)) |
 | `sound_device.c` | the sound device through SDL3 on every system, in place of the toolkit's SDL2 and XAudio2 (patches 0006, 0016) |
 | `sound_spatial.c` | Windows' spatial sound for headphones: surround as six objects around the listener, as Windows opens such headphones with two channels; nothing on other systems |
 | `sound_mix.c` | the sound chip's last stage: DirectSound's mix bins become stereo, surround 5.1, Pro Logic II or mono, as `sound_device.c` chooses from the sound mode and the device ([game-notes.md](game-notes.md#sound)); handed over by the toolkit (patch 0015); plain C without the system |

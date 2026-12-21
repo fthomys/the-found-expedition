@@ -530,11 +530,19 @@ and `SliderValue` or `AdjustableValue` behind it, such as
 
 ### Button pictures
 
-The hints show shaders with a texture of the same name each:
-`button_xbx_` with `a`, `b`, `x`, `y`, `l`, `r`, `black`, `white`, `start`,
-`dpad_up` and so on, `analog_left_up` and so on. The sets of the other two
-consoles are on the disc as well: `button_ps2_` with `circle`, `l1`, `l2`,
-`r1`, `r2` and the rest, and `button_ngc_` for the GameCube.
+The hints show shaders with a texture of the same name each, 32x32 with a
+palette. 80 are on every disc:
+
+| Set | Names after the prefix |
+|---|---|
+| `button_xbx_` (shown) | `a`, `b`, `x`, `y`, `black`, `white`, `l`, `r` (the triggers), `start`, `dpad_` with `up`, `down`, `left`, `right`, and `analog_left_` and `analog_right_` with `none`, `up`, `down`, `left`, `right`, `updown`, `leftright` |
+| `button_ps2_` | `x` (the cross), `circle`, `square`, `triangle`, `l1`, `r1`, `l2`, `r2`, `start`, and the same `dpad_` and `analog_` |
+| `button_ngc_` | `a`, `b`, `x`, `y`, `z`, `l`, `r`, `start`, and the same `dpad_` and `analog_` |
+
+All are drawn alike: a dark body whose streaks are in its transparency, a dark
+line around it with a light rim inside, letters 13 rows high from row 9, two
+pixels of 220 thick with a softer pixel of about 180 to the right and above and
+a dim edge of about 55.
 
 ### `movies.arc`
 

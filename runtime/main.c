@@ -9,6 +9,7 @@
 #include <SDL3/SDL.h>
 #include <xbox/xboxrecomp.h>
 
+#include "button_pictures.h"
 #include "crash.h"
 #include "disc.h"
 #include "discord.h"
@@ -134,7 +135,7 @@ static int boot(void)
             disc->name, options.game_dir, saves_folder());
     settings_print();
     if (gpu_device())
-        gpu_prepare(options.user_dir, options.game_dir, NULL);
+        gpu_prepare(options.user_dir, options.game_dir, button_pictures_make);
     library_run();
 
     fprintf(stderr, "[BOOT] the game returned\n");

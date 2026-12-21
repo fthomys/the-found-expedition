@@ -51,6 +51,8 @@ set(RUNTIME_SOURCES
     runtime/fixes.c
     runtime/frame_rate.c
     runtime/game_text.c
+    runtime/button_art.c
+    runtime/button_pictures.c
     runtime/gamepads.c
     runtime/guest_threads.c
     runtime/icon.c
@@ -173,6 +175,14 @@ add_executable(sound-check tools/sound_check.c runtime/sound_mix.c)
 target_include_directories(sound-check PRIVATE runtime)
 if(NOT WIN32)
     target_link_libraries(sound-check PRIVATE m)
+endif()
+
+# Our button pictures as a PNG file to look at (tools/button_sheet.c); not in the packages.
+add_executable(button-sheet tools/button_sheet.c runtime/button_art.c)
+target_include_directories(button-sheet PRIVATE runtime)
+target_link_libraries(button-sheet PRIVATE SDL3::SDL3)
+if(NOT WIN32)
+    target_link_libraries(button-sheet PRIVATE m)
 endif()
 
 # The translator, which prepares a disc. Its key is the sha256 of its sources: a disc
