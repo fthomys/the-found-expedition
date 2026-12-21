@@ -137,7 +137,7 @@ hook that is gone.
 | `gamepads.c` | controllers through SDL3, in place of the toolkit's XInput and SDL2; off without a window, so that tests do not follow someone else's controller |
 | `sound_device.c` | the sound device through SDL3 on every system, in place of the toolkit's SDL2 and XAudio2 (patches 0006, 0016) |
 | `sound_spatial.c` | Windows' spatial sound for headphones: surround as six objects around the listener, as Windows opens such headphones with two channels; nothing on other systems |
-| `sound_mix.c` | the sound chip's last stage: DirectSound's mix bins become stereo, surround 5.1 or mono, as `sound_device.c` chooses from the sound mode and the device ([game-notes.md](game-notes.md#sound)); handed over by the toolkit (patch 0015); plain C without the system |
+| `sound_mix.c` | the sound chip's last stage: DirectSound's mix bins become stereo, surround 5.1, Pro Logic II or mono, as `sound_device.c` chooses from the sound mode and the device ([game-notes.md](game-notes.md#sound)); handed over by the toolkit (patch 0015); plain C without the system |
 | `screenshots.c`, `threads.c` | pictures and call stacks for testing |
 | `script.c` | calls functions of the game's scripts at given times (`FE_CALLS`), for testing |
 | `manual.c` | reports calls to unknown addresses and untranslated instructions |

@@ -167,6 +167,13 @@ if(MSVC)
         /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
 endif()
 
+# Test tones through the sound stage's mixes (tools/sound_check.c); not in the packages.
+add_executable(sound-check tools/sound_check.c runtime/sound_mix.c)
+target_include_directories(sound-check PRIVATE runtime)
+if(NOT WIN32)
+    target_link_libraries(sound-check PRIVATE m)
+endif()
+
 # The translator, which prepares a disc. Its key is the sha256 of its sources: a disc
 # translated by another one is translated again (cmake/RecompKey.cmake).
 file(GLOB RECOMP_SOURCES CONFIGURE_DEPENDS recomp/*.c recomp/*.h)

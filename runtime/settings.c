@@ -34,7 +34,7 @@ static Setting settings[SETTINGS] = {
     [SETTING_UPDATES] = { "updates", 0, 3, 0, 0, { 0 } },
     [SETTING_LOG_LEVEL] = { "log-level", 1, 5, 3, 3, { 3 } },
     [SETTING_SHOW_FRAME_RATE] = { "show-frame-rate", 0, 1, 0, 0, { 0 } },
-    [SETTING_SOUND_MODE] = { "sound-mode", 0, 3, 0, 0, { 0 } },
+    [SETTING_SOUND_MODE] = { "sound-mode", 0, 4, 0, 0, { 0 } },
 };
 
 static char path[1200];

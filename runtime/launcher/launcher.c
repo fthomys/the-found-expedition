@@ -802,8 +802,8 @@ static void picture_options(void)
 
 static void sound_options(void)
 {
-    static const int modes[] = { SOUND_AUTOMATIC, SOUND_STEREO, SOUND_SURROUND, SOUND_MONO };
-    static const LauncherText names[] = { T_AUTOMATIC, T_STEREO, T_SURROUND, T_MONO };
+    static const int modes[] = { SOUND_AUTOMATIC, SOUND_STEREO, SOUND_SURROUND, SOUND_PRO_LOGIC, SOUND_MONO };
+    static const LauncherText names[] = { T_AUTOMATIC, T_STEREO, T_SURROUND, T_PRO_LOGIC, T_MONO };
 
     list(T_SOUND_MODE, T_SOUND_MODE_HINT, SETTING_SOUND_MODE, modes, SDL_arraysize(modes),
          tr(names[setting(SETTING_SOUND_MODE)]));

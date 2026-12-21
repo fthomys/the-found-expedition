@@ -94,6 +94,8 @@ static SoundLayout wanted(int device)
     case SOUND_SURROUND:
         /* SDL would mix it down for fewer speakers, at a third of the level. */
         return device >= 6 ? LAYOUT_SURROUND : LAYOUT_STEREO;
+    case SOUND_PRO_LOGIC:
+        return LAYOUT_PRO_LOGIC;
     case SOUND_MONO:
         return LAYOUT_MONO;
     default:
@@ -105,7 +107,7 @@ static SoundLayout wanted(int device)
  * sound is looked for only when the setting changes, as opening it takes a while. */
 static void choose_layout(void)
 {
-    static const char *const names[] = { "stereo", "surround 5.1", "mono" };
+    static const char *const names[] = { "stereo", "surround 5.1", "Pro Logic II", "mono" };
     SDL_AudioSpec spec = { SDL_AUDIO_S16, 2, RATE };
     const int changed = settings_revision() != revision_seen;
     int device = 2, to_spatial;

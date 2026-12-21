@@ -5,6 +5,8 @@
     python tools/sound.py build/runs/usa.wav --picture   and a spectrogram next to it
     python tools/run.py usa --arg=--sound-mode --arg=2 --env FE_SOUND_WAV=build/runs/usa-5.1.wav
     python tools/sound.py build/runs/usa-5.1.wav --picture   every channel, one picture each
+    python tools/sound.py build/runs/usa-pl2.wav --matrix    two channels as a passive decoder
+                                                         hears them: sum in front, difference behind
 
 RECOMP_AUDIO_WAV is the stereo the toolkit hands over; FE_SOUND_WAV is what our
 sound stage made, in the channels of the sound mode.
@@ -85,9 +87,14 @@ def main():
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("recording", type=Path)
     parser.add_argument("--picture", action="store_true")
+    parser.add_argument("--matrix", action="store_true")
     args = parser.parse_args()
 
     rate, samples = read_wav(args.recording)
+    if args.matrix and samples.shape[1] == 2:
+        wide = samples.astype(np.int32)
+        samples = np.stack(((wide[:, 0] + wide[:, 1]) // 2, (wide[:, 0] - wide[:, 1]) // 2), axis=1).astype(np.int16)
+        NAMES[2] = ["front", "back"]
     holes = find_holes(samples, rate)
     print(f"{len(samples) / rate:.1f} s, {rate} Hz, {samples.shape[1]} channels")
     names = NAMES.get(samples.shape[1], [f"ch{c}" for c in range(samples.shape[1])])

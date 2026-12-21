@@ -39,6 +39,7 @@
       "Surround 5.1, allen anderen Stereo. Ein Wechsel gilt sofort.") \
     X(T_STEREO, "Stereo", "Stereo") \
     X(T_SURROUND, "Surround 5.1", "Surround 5.1") \
+    X(T_PRO_LOGIC, "Pro Logic II", "Pro Logic II") \
     X(T_MONO, "Mono", "Mono") \
     X(T_PICTURE, "Picture", "Bild") \
     X(T_PICTURE_HINT, "How much better than on the Xbox it looks.", "Wie viel schöner als auf der Xbox es aussieht.") \

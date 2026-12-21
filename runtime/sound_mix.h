@@ -8,8 +8,9 @@
  * system, so that every sound device can use it. */
 
 /* Surround has SDL's order: front left, front right, centre, low frequencies,
- * back left, back right. Mono plays on two channels. */
-typedef enum { LAYOUT_STEREO, LAYOUT_SURROUND, LAYOUT_MONO } SoundLayout;
+ * back left, back right. Pro Logic II is surround folded into two channels that a
+ * decoder unfolds again. Mono plays on two channels. */
+typedef enum { LAYOUT_STEREO, LAYOUT_SURROUND, LAYOUT_PRO_LOGIC, LAYOUT_MONO } SoundLayout;
 
 enum { SOUND_PERIOD = 256 };
 

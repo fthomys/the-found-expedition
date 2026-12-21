@@ -26,6 +26,7 @@ static uint32_t audio_setting(void)
 {
     switch (sound_mix_layout()) {
     case LAYOUT_SURROUND:
+    case LAYOUT_PRO_LOGIC:
         return AUDIO_SURROUND;
     case LAYOUT_MONO:
         return AUDIO_MONO;

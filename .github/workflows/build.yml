@@ -107,6 +107,8 @@ jobs:
           $py tools/build.py --program ${{ matrix.settings }}
       - name: Start
         run: build/release/bin/the-found-expedition --help
+      - name: Sound mixes
+        run: build/release/bin/sound-check
       - name: AppImage tool
         if: runner.os == 'Linux'
         run: |

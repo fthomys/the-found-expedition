@@ -42,7 +42,7 @@ void setting_change(SettingId id, int value);
 typedef enum { DISPLAY_WINDOW, DISPLAY_BORDERLESS, DISPLAY_FULLSCREEN } DisplayKind;
 
 /* Automatic gives surround to a device with six channels or more, stereo to the rest. */
-typedef enum { SOUND_AUTOMATIC, SOUND_STEREO, SOUND_SURROUND, SOUND_MONO } SoundMode;
+typedef enum { SOUND_AUTOMATIC, SOUND_STEREO, SOUND_SURROUND, SOUND_PRO_LOGIC, SOUND_MONO } SoundMode;
 
 /* The picture as a whole: everything else about it follows from the first three. */
 typedef enum { PICTURE_2004, PICTURE_GOOD, PICTURE_BEST, PICTURE_OWN } PictureStage;
