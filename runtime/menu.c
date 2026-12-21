@@ -176,10 +176,17 @@ static const struct {
     { PREFIX "exit", { "EXIT GAME", "SPIEL BEENDEN" },
       COMMAND_ASK, LINK_TO_DIALOG, DIALOG_EXIT, { { 0.27f, 0.49f, 15.0f } }, { "front.main.load" } },
     { PREFIX "open", { "FOUND EXPEDITION", "FOUND EXPEDITION" },
-      COMMAND_OPEN, LINK_TO_PAGE, PAGE_OURS, { [PAGE_OPTIONS] = { 0.28f, 0.15f, 12.0f } },
+      COMMAND_OPEN, LINK_TO_PAGE, PAGE_OURS, { [PAGE_OPTIONS] = { 0.305f, 0.2f, 12.0f } },
       { [PAGE_OPTIONS] = "" } },
 };
 enum { ENTRIES = sizeof entries / sizeof entries[0] };
+
+/* The game's choices that move down to make room for ours above them, as far as the
+ * drawings beside their values let them. Each is on this one page only. */
+static const struct { const char *name; float down; } moved[] = {
+    { "options.hidehints", 0.045f }, { "video.hidehud", 0.04f }
+};
+enum { MOVED = sizeof moved / sizeof moved[0] };
 
 /* Our entries take their look from the credits. */
 #define CREDITS "front.credits"
@@ -197,6 +204,7 @@ static struct {
     uint32_t game_page[GAME_PAGES], entry[GAME_PAGES][ENTRIES];
     uint32_t start, page[PAGES][PARTS], link[PAGES], next[PAGES][PARTS];
     uint32_t exit_dialog;
+    uint32_t moved[MOVED];
     uint32_t choice[CHOICES];
     int open;                   /* the game's page that was looked up last */
 } ours;
@@ -519,6 +527,11 @@ static void write_pages(uint32_t types)
     for (int i = 0; i < GAME_PAGES; i++)
         write_game_page(i, theirs[i], credits);
     ours.exit_dialog = write_question(quit);
+    for (int i = 0; i < MOVED; i++)
+        if ((ours.moved[i] = find_in(types, "UIDDAdjustableIconDef", moved[i].name))) {
+            ours.moved[i] = copy_of(ours.moved[i], CHOICE_SIZE);
+            MEMF(ours.moved[i] + CHOICE_Y) += moved[i].down;
+        }
 
     paper = MEM32(empty + PAGE_PICTURE);
     for (int i = 0; i < PAGES; i++)
@@ -621,10 +634,14 @@ static uint32_t find_ours(uint32_t set, uint32_t row, uint32_t name)
         return find_text(name);
     if (same(type, "UIDDDialogMenuDef"))
         return same(name, DIALOG_EXIT) ? ours.exit_dialog : 0;
-    if (same(type, "UIDDAdjustableIconDef"))
+    if (same(type, "UIDDAdjustableIconDef")) {
+        for (int i = 0; i < MOVED; i++)
+            if (same(name, moved[i].name))
+                return ours.moved[i];
         for (int i = 0; i < CHOICES; i++)
             if (same(name, choices[i].name))
                 return ours.choice[i];
+    }
     return 0;
 }
 
