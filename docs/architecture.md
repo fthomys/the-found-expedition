@@ -304,7 +304,7 @@ level it is given once per upload, and so knows the name of everything it draws.
 | In the user folder | What |
 |---|---|
 | `Texture packs/<pack>/<name>.png` | drawn in place of the texture `<name>`, at any size up to 4096, with its mipmaps made on the card. Loose files in `Texture packs/` come first, then the packs by name, and folders in a pack are searched to four levels. The first picture of a name counts; a pack is read at the start |
-| `Textures of the game/<name>.png` | what the game draws, once a name, while `write-textures` is on: the place to start a pack from |
+| `Textures of the game/<name>.png` | what the game draws, once a name, while `write-textures` is on, or every texture of the disc from "Save all textures" in the launcher's Tools; files there stay: the place to start a pack from |
 
 The pictures are read and decoded on that thread; until one is ready, the game's own
 texture is drawn. One the game has not drawn for 1200 frames goes off the card.

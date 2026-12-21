@@ -33,10 +33,11 @@ sie aus, ebenso das Bild von 2004 (F10).
 
 ## Ein Paket machen
 
-1. Schalte auf der Seite "System" "Texturen speichern" ein und spiele die Orte durch,
-   die du ändern willst. Jede Textur, die das Spiel zeigt, landet einmal im Ordner
-   `Textures of the game`, so benannt, wie das Paket sie braucht, und mit dem oberen
-   Rand des Bildes oben.
+1. Wähle im Launcher unter Werkzeuge "Alle Texturen speichern": Jede Textur der Disc
+   landet im Ordner `Textures of the game`, so benannt, wie das Paket sie braucht, und
+   mit dem oberen Rand des Bildes oben. Dateien, die schon da sind, bleiben. Oder schalte
+   auf der Seite "System" "Texturen speichern" ein und spiele die Orte durch, die du
+   ändern willst: Dann landet nur, was das Spiel zeigt.
 2. Ändere die Bilder in einem beliebigen Bildprogramm, oder vergrößere sie mit einem
    Upscaler auf deinem Rechner. Behalte den Dateinamen und die Form: Ein Bild von 128 mal
    64 darf 512 mal 256 werden, nicht 512 mal 512.

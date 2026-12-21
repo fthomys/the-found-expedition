@@ -10,6 +10,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include <SDL3/SDL_atomic.h>
 #include <SDL3/SDL_gpu.h>
 
 #include "textures.h"
@@ -43,6 +44,13 @@ int texture_add(const char *name, uint32_t width, uint32_t height, const uint32_
 /* A disc texture as 0xAARRGGBB with the rows from the top, to make new ones
  * from. Free it. NULL when there is none. */
 uint32_t *texture_disc_pixels(int number, uint32_t *width, uint32_t *height);
+
+/* Every texture of the disc in `game_folder` as a PNG file where texture_write_out()
+ * puts them, without the game; files that are there stay. `done` and `total` count
+ * the entries for another thread to show. The number written, -1 when the disc
+ * cannot be read. */
+int texture_packs_write_all(const char *game_folder, const char *user_folder, SDL_AtomicInt *done,
+                            SDL_AtomicInt *total);
 
 /* Writes the game's picture out once, when that is switched on. */
 void texture_write_out(int number, const Texture *texture, const uint8_t *data,

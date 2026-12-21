@@ -192,16 +192,23 @@
     X(T_MISSING, "Missing: %s", "Es fehlt: %s") \
     X(T_OPEN_LOG, "Open the log", "Protokoll öffnen") \
     X(T_TOOLS, "Tools", "Werkzeuge") \
-    X(T_TOOLS_TEXT, "Prepare a disc again, open the folders of The Found Expedition, look for a new version.", \
-      "Eine Disc neu vorbereiten, die Ordner von The Found Expedition öffnen, nach einer neuen Version suchen.") \
+    X(T_TOOLS_TEXT, "Prepare a disc again, save all textures of the disc, open the folders of The Found " \
+      "Expedition, look for a new version.", \
+      "Eine Disc neu vorbereiten, alle Texturen der Disc speichern, die Ordner von The Found Expedition " \
+      "öffnen, nach einer neuen Version suchen.") \
     X(T_PREPARE_AGAIN, "Prepare the disc again", "Disc neu vorbereiten") \
     X(T_OPEN_USER_FOLDER, "Open the user folder", "Benutzerordner öffnen") \
     X(T_OPEN_PACKS, "Open the texture packs", "Texturpakete öffnen") \
+    X(T_WRITE_ALL, "Save all textures", "Alle Texturen speichern") \
+    X(T_WRITING_ALL, "Saving textures: %d of %d", "Speichere Texturen: %d von %d") \
+    X(T_WRITTEN_ALL, "%d new textures", "%d neue Texturen") \
+    X(T_WRITE_ALL_FAILED, "The disc could not be read. The log says more.", \
+      "Die Disc ließ sich nicht lesen. Mehr im Protokoll.") \
     X(T_OPEN_WRITTEN, "Open the game's textures", "Texturen des Spiels öffnen") \
     X(T_LOOK_FOR_UPDATE, "Look for a new version", "Nach neuer Version suchen") \
     X(T_LOOKING, "Looking on GitHub", "Suche auf GitHub") \
     X(T_NEWEST, "This is the newest version.", "Das ist die neueste Version.") \
-    X(T_UPDATES_ARE_OFF, "Updates are off on the page General.", "Updates sind auf der Seite Allgemein aus.") \
+    X(T_UPDATES_ARE_OFF, "Updates are off on the page System.", "Updates sind auf der Seite System aus.") \
     X(T_BACK, "Back", "Zurück")
 
 #define LAUNCHER_TEXT_ID(id, english, german) id,

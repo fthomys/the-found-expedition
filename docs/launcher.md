@@ -44,7 +44,7 @@ fonts that are built in. Nothing comes from the game.
 | Welcome | what is needed, and choosing the disc image. Shown while no disc is ready |
 | Discs | the prepared discs with their language and a cross at the chosen one: the one played last, else one in the launcher's language. Adding another, Play, the tools, the settings, the saved games, Discord. At the bottom of the left page, here and on Welcome, the way to GitHub. A newer version is a note taped in beside the entries under Play, and on Welcome under the title; the whole note installs it |
 | New version | how much of it has arrived, Cancel |
-| Tools | what is not a setting: preparing the chosen disc again, adding a disc, opening the user folder, the texture packs, the game's textures written out and the log, and in a package looking for a new version; one on offer is a line under it that installs it |
+| Tools | what is not a setting: preparing the chosen disc again, adding a disc, opening the user folder and the texture packs, writing out every texture of the chosen disc with how far it is under it, opening the game's textures written out and the log, and in a package looking for a new version; one on offer is a line under it that installs it |
 | Saved games | the four places with level, percent, playing time and date; importing one, the backups, the folder |
 | Which one | the saved games in a chosen file, or the backups. After that the places are shown to choose from, and what is there goes to the backups |
 | Settings | leads to the four pages below. There the left page explains the row that is pointed at |

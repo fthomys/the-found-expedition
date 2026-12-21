@@ -115,13 +115,19 @@ static Known *free_slot(uint64_t key)
     return NULL;
 }
 
+/* The name as it can stand in a file name; `file` has room for NAME. */
+static void file_name(char *file, const char *name, size_t length)
+{
+    for (size_t i = 0; i < length; i++)
+        file[i] = strchr("<>:\"/\\|?*", name[i]) || (unsigned char)name[i] < 32 ? '_' : name[i];
+    file[length] = 0;
+}
+
 static void take_name(Known *slot, const char *name, size_t length)
 {
     memcpy(slot->name, name, length);
     slot->name[length] = 0;
-    for (size_t i = 0; i <= length; i++)
-        slot->file[i] = name[i] && (strchr("<>:\"/\\|?*", name[i]) || (unsigned char)name[i] < 32)
-                        ? '_' : slot->name[i];
+    file_name(slot->file, name, length);
     SDL_SetAtomicInt(&slot->instead, -1);
 }
 
@@ -201,11 +207,63 @@ static int parse(const uint8_t *entry, size_t size, DiscTexture *out)
     return bytes <= (size_t)(end - out->pixels);
 }
 
+static uint64_t key_of(const DiscTexture *texture)
+{
+    return texture_key(texture->pixels, level_bytes(texture->texture.format, texture->texture.width,
+                                                    texture->texture.height));
+}
+
+/* The directory of textures.arc is at its end, found through the first word: the
+ * number of entries, then for each a word, the offset, the size, the name and 8 bytes. */
+typedef struct {
+    const uint8_t *arc;
+    size_t size;
+    uint32_t at, left;
+} Directory;
+
+/* The number of entries. */
+static uint32_t directory_open(Directory *directory, const uint8_t *arc, size_t size)
+{
+    memset(directory, 0, sizeof *directory);
+    directory->arc = arc;
+    directory->size = size;
+    if (size >= 8 && read32(arc) <= size - 4) {
+        directory->left = read32(arc + read32(arc));
+        directory->at = read32(arc) + 4;
+    }
+    return directory->left;
+}
+
+/* The next entry that is a texture; 0 at the end. */
+static int directory_next(Directory *directory, DiscTexture *texture, uint32_t *offset, uint32_t *bytes)
+{
+    const uint8_t *arc = directory->arc;
+    const size_t size = directory->size;
+
+    while (directory->left && directory->at + 12 < size) {
+        const uint8_t *end = memchr(arc + directory->at + 12, 0, size - directory->at - 12);
+
+        if (!end)
+            break;
+        *offset = read32(arc + directory->at + 4);
+        *bytes = read32(arc + directory->at + 8);
+        directory->at = (uint32_t)(end - arc) + 1 + 8;
+        directory->left--;
+        if (*offset <= size && *bytes <= size - *offset && parse(arc + *offset, *bytes, texture))
+            return 1;
+    }
+    directory->left = 0;
+    return 0;
+}
+
 static int read_names(void)
 {
     char path[1100];
     size_t size;
     uint8_t *arc;
+    Directory directory;
+    DiscTexture texture;
+    uint32_t offset, bytes;
     int count = 0;
 
     snprintf(path, sizeof path, "%s/textures.arc", game_folder);
@@ -214,34 +272,18 @@ static int read_names(void)
         fprintf(stderr, "[TEXTURES] no names: %s\n", SDL_GetError());
         return 0;
     }
-    /* The directory is at the end, found through the first word. */
-    if (size >= 8 && read32(arc) <= size - 4) {
-        uint32_t at = read32(arc), entries = read32(arc + at);
+    directory_open(&directory, arc, size);
+    while (directory_next(&directory, &texture, &offset, &bytes)) {
+        const uint64_t key = key_of(&texture);
+        Known *slot = free_slot(key);
 
-        at += 4;
-        for (uint32_t i = 0; i < entries && at + 12 < size; i++) {
-            const uint32_t offset = read32(arc + at + 4), bytes = read32(arc + at + 8);
-            const uint8_t *end = memchr(arc + at + 12, 0, size - at - 12);
-            DiscTexture texture;
-            Known *slot;
-            uint64_t key;
-
-            if (!end)
-                break;
-            at = (uint32_t)(end - arc) + 1 + 8;
-            if (offset > size || bytes > size - offset || !parse(arc + offset, bytes, &texture))
-                continue;
-            key = texture_key(texture.pixels, level_bytes(texture.texture.format, texture.texture.width,
-                                                          texture.texture.height));
-            slot = free_slot(key);
-            if (!slot)
-                continue;
-            slot->key = key;
-            take_name(slot, texture.name, texture.name_length);
-            slot->offset = offset;
-            slot->size = bytes;
-            count++;
-        }
+        if (!slot)
+            continue;
+        slot->key = key;
+        take_name(slot, texture.name, texture.name_length);
+        slot->offset = offset;
+        slot->size = bytes;
+        count++;
     }
     SDL_free(arc);
     return count;
@@ -430,6 +472,16 @@ static void load(int number, int from_pack)
     SDL_SetAtomicInt(&slot->state, pixels ? PICTURE_LOADED : PICTURE_FAILED);
 }
 
+/* Under another name first, so that a program that ends meanwhile leaves no half file
+ * that would count as written. */
+static int save_png(SDL_Surface *surface, const char *path)
+{
+    char draft[1400];
+
+    snprintf(draft, sizeof draft, "%s.new", path);
+    return surface && SDL_SavePNG(surface, draft) && SDL_RenamePath(draft, path);
+}
+
 static void write_picture(const Job *job)
 {
     static int told;
@@ -442,13 +494,83 @@ static void write_picture(const Job *job)
         SDL_CreateDirectory(folder);
         flip(job->pixels, job->width, job->height);
         surface = surface_of(job->pixels, job->width, job->height);
-        if (!surface || !SDL_SavePNG(surface, path))
+        if (!save_png(surface, path))
             fprintf(stderr, "[TEXTURES] cannot write %s: %s\n", path, SDL_GetError());
         else if (!told++)
             fprintf(stderr, "[TEXTURES] writing the game's textures to %s\n", folder);
         SDL_DestroySurface(surface);
     }
     free(job->pixels);
+}
+
+/* Whether `key` comes for the first time; `seen` has SLOTS. */
+static int first_time(uint64_t *seen, uint64_t key)
+{
+    for (uint32_t i = 0; i < SLOTS; i++) {
+        uint64_t *slot = &seen[(uint32_t)(key + i) & (SLOTS - 1)];
+
+        if (*slot == key)
+            return 0;
+        if (!*slot) {
+            *slot = key;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int texture_packs_write_all(const char *game, const char *user, SDL_AtomicInt *done, SDL_AtomicInt *total)
+{
+    char path[1300], folder[1200], file[NAME];
+    size_t size;
+    uint8_t *arc;
+    uint64_t *seen;
+    Directory directory;
+    DiscTexture texture;
+    uint32_t offset, bytes;
+    int written = 0;
+
+    snprintf(path, sizeof path, "%s/textures.arc", game);
+    arc = SDL_LoadFile(path, &size);
+    seen = calloc(SLOTS, sizeof *seen);
+    if (!arc || !seen) {
+        fprintf(stderr, "[TEXTURES] cannot read %s: %s\n", path, SDL_GetError());
+        SDL_free(arc);
+        free(seen);
+        return -1;
+    }
+    snprintf(folder, sizeof folder, "%s/" WRITTEN_FOLDER, user);
+    SDL_CreateDirectory(folder);
+    SDL_SetAtomicInt(total, (int)directory_open(&directory, arc, size));
+    while (directory_next(&directory, &texture, &offset, &bytes)) {
+        uint32_t palette[256], *pixels;
+        SDL_Surface *surface;
+
+        SDL_SetAtomicInt(done, SDL_GetAtomicInt(total) - (int)directory.left);
+        if (!first_time(seen, key_of(&texture)))
+            continue;
+        file_name(file, texture.name, texture.name_length);
+        snprintf(path, sizeof path, "%s/%s.png", folder, file);
+        if (SDL_GetPathInfo(path, NULL)
+            || !(pixels = malloc(4ull * texture.texture.width * texture.texture.height)))
+            continue;
+        if (texture.palette)
+            memory_palette(palette, texture.palette);
+        texture_decode_first(&texture.texture, texture.pixels, palette, pixels);
+        flip(pixels, texture.texture.width, texture.texture.height);
+        surface = surface_of(pixels, texture.texture.width, texture.texture.height);
+        if (save_png(surface, path))
+            written++;
+        else
+            fprintf(stderr, "[TEXTURES] cannot write %s: %s\n", path, SDL_GetError());
+        SDL_DestroySurface(surface);
+        free(pixels);
+    }
+    SDL_SetAtomicInt(done, SDL_GetAtomicInt(total));
+    fprintf(stderr, "[TEXTURES] %d of the disc's textures written to %s\n", written, folder);
+    SDL_free(arc);
+    free(seen);
+    return written;
 }
 
 static int SDLCALL work(void *unused)

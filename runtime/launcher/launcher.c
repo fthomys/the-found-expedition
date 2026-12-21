@@ -8,6 +8,7 @@
 
 #include "../disc.h"
 #include "../gpu/gpu.h"
+#include "../gpu/texture_packs.h"
 #include "../library_host.h"
 #include "../log.h"
 #include "../saves.h"
@@ -894,6 +895,54 @@ static void draw_settings(void)
     }
 }
 
+/* "Save all textures", on a thread of its own. `written` is -2 before the first time. */
+static struct {
+    SDL_AtomicInt running, done, total, written;
+    char game[1200];
+} all_textures = { .written = { -2 } };
+
+static int SDLCALL write_all_textures(void *unused)
+{
+    (void)unused;
+    SDL_SetAtomicInt(&all_textures.written, texture_packs_write_all(all_textures.game, user_dir,
+                                                                    &all_textures.done, &all_textures.total));
+    SDL_SetAtomicInt(&all_textures.running, 0);
+    return 0;
+}
+
+/* The entry, and under it how far it is or how it went. Returns the height of that line. */
+static float write_all_option(float y)
+{
+    const bool running = SDL_GetAtomicInt(&all_textures.running);
+    const int written = SDL_GetAtomicInt(&all_textures.written);
+    char line[96] = "";
+    SDL_Thread *thread;
+    bool clicked;
+
+    if (running)
+        SDL_snprintf(line, sizeof line, tr(T_WRITING_ALL), SDL_GetAtomicInt(&all_textures.done),
+                     SDL_GetAtomicInt(&all_textures.total));
+    else if (written > -2)
+        SDL_snprintf(line, sizeof line, tr(written < 0 ? T_WRITE_ALL_FAILED : T_WRITTEN_ALL), written);
+    ui_disabled(running);
+    clicked = ui_entry(FONT_ENTRY, RIGHT_X, y, tr(T_WRITE_ALL));
+    ui_disabled(false);
+    if (line[0])
+        ui_text(FONT_SMALL, RIGHT_X, y + 34, INK_PENCIL, line);
+    if (!clicked)
+        return line[0] ? 22.0f : 0.0f;
+    SDL_strlcpy(all_textures.game, folder_of(chosen), sizeof all_textures.game);
+    SDL_SetAtomicInt(&all_textures.done, 0);
+    SDL_SetAtomicInt(&all_textures.total, 0);
+    SDL_SetAtomicInt(&all_textures.running, 1);
+    thread = SDL_CreateThread(write_all_textures, "all textures", NULL);
+    if (thread)
+        SDL_DetachThread(thread);
+    else
+        SDL_SetAtomicInt(&all_textures.running, 0);
+    return 22.0f;
+}
+
 /* What the launcher does besides playing and the settings. */
 static void draw_tools(void)
 {
@@ -917,6 +966,8 @@ static void draw_tools(void)
         SDL_snprintf(folder, sizeof folder, "%s/Texture packs", user_dir);
         open_folder(folder);
     }
+    if (chosen >= 0 && installed[chosen])
+        y += write_all_option(y += 46);
     if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_OPEN_WRITTEN))) {
         SDL_snprintf(folder, sizeof folder, "%s/Textures of the game", user_dir);
         open_folder(folder);

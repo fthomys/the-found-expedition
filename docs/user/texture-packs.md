@@ -32,10 +32,11 @@ so does the picture of 2004 (F10).
 
 ## Making a pack
 
-1. Turn on "Save textures" on the page "System" and play through the places you want
-   to change. Every texture the game shows lands once in the folder
-   `Textures of the game`, named as the pack needs it and with the top of the picture
-   at the top.
+1. In the launcher, choose "Save all textures" under Tools: every texture of the disc
+   lands in the folder `Textures of the game`, named as the pack needs it and with the
+   top of the picture at the top. Files that are there already stay. Or turn on "Save
+   textures" on the page "System" and play through the places you want to change:
+   then only what the game shows lands there.
 2. Change the pictures in any image editor, or make them larger with an upscaler on your
    computer. Keep the file name and the shape: a picture of 128 by 64 can become 512 by
    256, not 512 by 512.
