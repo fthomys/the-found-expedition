@@ -133,8 +133,9 @@ Right after it:
       compressed on the card. The PC version has no larger textures
       ([game-notes.md](game-notes.md#the-windows-version))
 - [ ] Sharp shadows: the shadow texture, 64x64, drawn larger than the rest
-- [ ] Full detail in the distance: the models and textures for far away only when
-      the player wants them
+- [x] Full detail in the distance, "Distant Detail" on the page "Picture"; "Good"
+      takes "More", "Best" "Most". Measured in `a05` on the US disc as more draws
+- [ ] Settings explained for players, `docs/user/settings.md` and `settings.de.md`
 - [x] Effects on the picture before the display: sharpening, bloom, stronger colours,
       on a page "Effects"; "Good" sharpens, "Best" adds bloom. Seen in `a05` on the US
       disc. The cost of the passes is not measured yet

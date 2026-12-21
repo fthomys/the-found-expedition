@@ -40,6 +40,7 @@ typedef enum {
     SETTING_CHEAT_HYPERPUNCH,
     SETTING_CHEAT_STINK_BOMBS,
     SETTING_CHEAT_ATARI,
+    SETTING_DETAIL,             /* detail in the distance: 0 as in 2004, 1 more, 2 most */
     SETTINGS
 } SettingId;
 

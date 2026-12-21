@@ -134,6 +134,7 @@ hook that is gone.
 | `menu.c` | "Found Expedition" in the game's options: the pages Picture, Effects, Sound, Improvements, Cheats and General in the notebook, which change our settings, in parts of five rows and a row "More" where a page has more than six; "Exit Game"; the menus' ink, solid unless the picture is "As in 2004" |
 | `fixes.c` | fixes to how the game plays ([below](#fixes)) |
 | `tweaks.c` | notes each of the developers' values when the game registers it, and scales running, jumping, falling damage and the camera's distance as the settings say ([game-notes.md](game-notes.md#tuning-values)) |
+| `detail.c` | detail in the distance: makes a camera's level-of-detail scale smaller, after the game worked it out ([game-notes.md](game-notes.md#camera-and-shape-of-the-screen)) |
 | `cheats.c` | the game's cheats as settings on the page "Cheats": a setting at 0 leaves its byte to the game, so the codes on the title screen still work ([game-notes.md](game-notes.md#cheats)) |
 | `widescreen.c` | answers the game's question for the shape of the screen, and keeps its cameras up to date when the window changes |
 | `gamepads.c` | controllers through SDL3, in place of the toolkit's XInput and SDL2; off without a window, so that tests do not follow someone else's controller. Tells `button_pictures.c` what the lowest face button of the one on port 1 is labelled |

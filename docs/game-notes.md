@@ -246,6 +246,12 @@ to the four sides (0x00030960).
 | 0x00289FD0 | 0x0028C6D0 | draws with a camera from now on; virtual method +0x04 |
 | 0x0029B0F0 | 0x0029D7F0 | the main camera hands its angle (+0x5D58) and shape (+0x5D5C) to the method above |
 | 0x0005D190 | 0x0005D190 | scenes with black bars: the shape moves to 16:9, the bars cover what is left |
+| 0x0029BE60 | 0x0029E560 | works out a camera's level-of-detail scale s = tan(angle / 2) / tan 25 degrees from the projection's 1 / tan(angle / 2) at +0x184, and keeps s squared at +0x210 and 1 / s at +0x214; found by the constant 1 / tan 25 degrees, 2.1445, the only use of it besides the next |
+| 0x0029C610 | 0x0029ED10 | the same after setting the projection |
+
+The game swaps characters, plants and platforms for simpler models by their distance
+times that scale. With s at 0.35 times its value, `a05` draws 1611 batches a frame
+instead of 1223.
 
 A camera keeps its values behind the pointer at +0x220: angle +0x38, shape
 +0x3C, near +0x40, far +0x44. The main one is 0x10 into the object whose address

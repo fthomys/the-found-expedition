@@ -53,6 +53,7 @@ static Setting settings[SETTINGS] = {
     [SETTING_CHEAT_HYPERPUNCH] = { "cheat-hyperpunch", 0, 1, 0, 0, { 0 } },
     [SETTING_CHEAT_STINK_BOMBS] = { "cheat-stink-bombs", 0, 1, 0, 0, { 0 } },
     [SETTING_CHEAT_ATARI] = { "cheat-atari", 0, 1, 0, 0, { 0 } },
+    [SETTING_DETAIL] = { "detail", 0, 2, 1, 1, { 1 } },
 };
 
 static char path[1200];
@@ -169,8 +170,8 @@ void settings_load(const char *folder)
     fclose(file);
 }
 
-static const struct { int scale, anti_aliasing, anisotropy, sharpen, bloom; } stages[] = {
-    [PICTURE_GOOD] = { 0, 4, 16, 1, 0 }, [PICTURE_BEST] = { 0, 8, 16, 1, 1 }
+static const struct { int scale, anti_aliasing, anisotropy, sharpen, bloom, detail; } stages[] = {
+    [PICTURE_GOOD] = { 0, 4, 16, 1, 0, 1 }, [PICTURE_BEST] = { 0, 8, 16, 1, 1, 2 }
 };
 
 PictureStage picture_stage(void)
@@ -181,7 +182,8 @@ PictureStage picture_stage(void)
         if (setting(SETTING_RENDER_SCALE) == stages[i].scale
             && setting(SETTING_ANTI_ALIASING) == stages[i].anti_aliasing
             && setting(SETTING_ANISOTROPY) == stages[i].anisotropy
-            && setting(SETTING_SHARPEN) == stages[i].sharpen && setting(SETTING_BLOOM) == stages[i].bloom)
+            && setting(SETTING_SHARPEN) == stages[i].sharpen && setting(SETTING_BLOOM) == stages[i].bloom
+            && setting(SETTING_DETAIL) == stages[i].detail)
             return (PictureStage)i;
     return PICTURE_OWN;
 }
@@ -196,6 +198,7 @@ void picture_stage_change(PictureStage stage)
     setting_change(SETTING_ANISOTROPY, stages[stage].anisotropy);
     setting_change(SETTING_SHARPEN, stages[stage].sharpen);
     setting_change(SETTING_BLOOM, stages[stage].bloom);
+    setting_change(SETTING_DETAIL, stages[stage].detail);
 }
 
 const char *setting_graphics(void)

@@ -2,6 +2,7 @@
 #include "cheats.h"
 #include "credit.h"
 #include "d3d.h"
+#include "detail.h"
 #include "disc.h"
 #include "disc_constants.h"
 #include "fixes.h"
@@ -48,6 +49,23 @@ static void frame_ends(void)
     cheats_frame(&cheats);
 }
 
+/* A camera works out its level-of-detail scale, after a new projection or by itself. */
+static void lod_scale(void)
+{
+    const uint32_t camera = g_ecx;
+
+    library_original(0x0029BE60);
+    detail_after_lod_scale(camera);
+}
+
+static void lod_scale_projected(void)
+{
+    const uint32_t camera = g_ecx;
+
+    library_original(0x0029C610);
+    detail_after_lod_scale(camera);
+}
+
 static void camera_used(void)
 {
     widescreen_camera_used(0x0028A120);
@@ -87,6 +105,8 @@ static void write_save(void)
 }
 
 static const DiscHook hooks[] = {
+    HOOK_REPLACE(0x0029BE60, lod_scale),
+    HOOK_REPLACE(0x0029C610, lod_scale_projected),
     HOOK_ENTER(0x002C0290, tweaks_registered),
     HOOK_ENTER(0x0036B930, device_made),
     HOOK_ENTER(0x00277300, frame_ends),
