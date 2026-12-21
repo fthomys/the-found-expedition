@@ -10,14 +10,38 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/fthomys/the-found-expedition/releases/latest"><img alt="The latest release" src="https://img.shields.io/github/v/release/fthomys/the-found-expedition?label=release&labelColor=3b2414&color=b02816"></a>
+  <a href="https://github.com/fthomys/the-found-expedition/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/fthomys/the-found-expedition?label=latest&labelColor=3b2414&color=b02816"></a>
+  <a href="https://github.com/fthomys/the-found-expedition/releases/latest"><img alt="Downloads of the latest release" src="https://img.shields.io/github/downloads/fthomys/the-found-expedition/latest/total?label=latest%20downloads&labelColor=3b2414&color=b02816"></a>
+  <a href="https://github.com/fthomys/the-found-expedition/releases"><img alt="All downloads" src="https://img.shields.io/github/downloads/fthomys/the-found-expedition/total?label=all%20downloads&labelColor=3b2414&color=b02816"></a>
+  <a href="https://github.com/fthomys/the-found-expedition/releases/tag/nightly"><img alt="Date of the nightly build" src="https://img.shields.io/github/release-date-pre/fthomys/the-found-expedition?label=nightly&labelColor=3b2414&color=b02816"></a>
+  <br>
+  <img alt="Platform: Windows 10 and 11" src="https://img.shields.io/badge/platform-Windows%2010%2F11-b02816?labelColor=3b2414">
+  <img alt="Platform: Linux on x86-64 and arm64" src="https://img.shields.io/badge/platform-Linux%20x86--64%20%2F%20arm64-b02816?labelColor=3b2414&logo=linux&logoColor=white">
+  <img alt="Platform: macOS on Apple Silicon" src="https://img.shields.io/badge/platform-macOS%20arm64-b02816?labelColor=3b2414&logo=apple&logoColor=white">
+  <br>
+  <a href="https://github.com/fthomys/the-found-expedition/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/fthomys/the-found-expedition?label=last%20commit&labelColor=3b2414&color=b02816"></a>
   <a href="https://github.com/fthomys/the-found-expedition/actions/workflows/build.yml"><img alt="State of the last build" src="https://img.shields.io/github/actions/workflow/status/fthomys/the-found-expedition/build.yml?branch=main&label=build&labelColor=3b2414"></a>
+  <a href="https://github.com/fthomys/the-found-expedition/issues"><img alt="Open issues" src="https://img.shields.io/github/issues/fthomys/the-found-expedition?label=open%20issues&labelColor=3b2414&color=b02816"></a>
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-b02816?labelColor=3b2414"></a>
-  <a href="https://discord.gg/8hA4rgVzBG"><img alt="Join our Discord server" src="https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white&labelColor=3b2414"></a>
 </p>
 
 <p align="center">
-  <b><a href="https://github.com/fthomys/the-found-expedition/releases/latest">Download</a></b> ·
+  <a href="https://github.com/fthomys/the-found-expedition/releases/latest"><img alt="Download the latest release for Windows" src="https://img.shields.io/badge/%E2%AC%87%20download-latest%20for%20Windows-b02816?style=for-the-badge&labelColor=3b2414"></a>
+  <a href="https://github.com/fthomys/the-found-expedition/releases/latest"><img alt="Download the latest release for Linux" src="https://img.shields.io/badge/%E2%AC%87%20download-latest%20for%20Linux%20%28AppImage%29-b02816?style=for-the-badge&labelColor=3b2414"></a>
+  <a href="https://github.com/fthomys/the-found-expedition/releases/latest"><img alt="Download the latest release for macOS" src="https://img.shields.io/badge/%E2%AC%87%20download-latest%20for%20macOS%20%28DMG%29-b02816?style=for-the-badge&labelColor=3b2414"></a>
+</p>
+
+<p align="center">
+  <a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+</p>
+
+<p align="center">
+  <a href="https://discord.gg/8hA4rgVzBG"><img alt="Join our Discord server" src="https://img.shields.io/badge/Join%20our%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="48"></a>
+</p>
+
+<p align="center">
+  <b><a href="https://github.com/fthomys/the-found-expedition/releases">Releases</a></b> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
   <a href="docs/roadmap.md">Roadmap</a> ·
   <a href="docs/README.md">Docs</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
@@ -45,6 +69,7 @@ ARM were never tried with the game.
   Xbox and from the PlayStation 2 version can be imported.
 - The launcher prepares your disc image once and fetches newer versions.
 - Your Discord profile can show the level you are in.
+- RecompLauncher can set the game up, change its settings and start it.
 
 ## Quick start
 
