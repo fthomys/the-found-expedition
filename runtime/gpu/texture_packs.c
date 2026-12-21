@@ -452,11 +452,12 @@ static int SDLCALL work(void *unused)
     (void)unused;
     SDL_SetCurrentThreadPriority(SDL_THREAD_PRIORITY_LOW);
     names = read_names();
+    /* Our own pictures first, so that packs can replace them as well. */
+    if (with_names)
+        with_names();
     snprintf(packs, sizeof packs, "%s/" PACKS_FOLDER, user_folder);
     SDL_CreateDirectory(packs);
     pictures = scan(packs, 0);
-    if (with_names)
-        with_names();
     fprintf(stderr, "[TEXTURES] %d names from the disc, %d pictures in %s\n", names, pictures, packs);
     SDL_SetAtomicInt(&ready, 1);
     for (;;) {
