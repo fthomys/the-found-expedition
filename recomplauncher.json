@@ -1,0 +1,425 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "The Found Expedition",
+  "repo": "fthomys/the-found-expedition",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your disc of Pitfall: The Lost Expedition for the original Xbox (.iso), or its folder with default.xbe",
+      "help": "The German, European or US version.",
+      "formats": [{"type": "file", "extensions": ["iso", "xiso"]}, {"type": "folder"}],
+      "check": {"file": "default.xbe", "xdvdfs": "default.xbe"}
+    }
+  ],
+  "start": {
+    "program": ["the-found-expedition.exe", "The Found Expedition.app", "the-found-expedition-linux.AppImage", "the-found-expedition"],
+    "args": ["--play", "--user-dir", "{data}"]
+  },
+  "prepare": {
+    "program": ["the-found-expedition.exe", "The Found Expedition.app", "the-found-expedition-linux.AppImage", "the-found-expedition"],
+    "args": ["--prepare", "--game={input:game}", "--user-dir", "{data}"],
+    "label": "Translates the game on your disc for this computer",
+    "done": ["{data}/prepared.txt"],
+    "keeps_copy": true
+  },
+  "config": [{"format": "ini", "file": [{"path": "{data}/settings.ini"}]}],
+  "saves": ["{data}/Saved games", "{data}/settings.ini"],
+  "folders": {
+    "game": [{"path": "{data}/orig"}],
+    "logs": [{"path": "{data}"}],
+    "saves": [{"path": "{data}/Saved games"}],
+    "mods": [{"path": "{data}/Texture packs"}]
+  },
+  "actions": [
+    {
+      "id": "mods",
+      "label": "Open Mods Folder",
+      "help": "Texture packs: a folder of PNG files each, named after the game's textures.",
+      "open": "mods"
+    },
+    {"id": "saves", "label": "Open Saved Games", "help": "A file for each of the four places, and the backups.", "open": "saves"}
+  ],
+  "exit_codes": {
+    "3": "This version of the game has to be set up again. Press Set Up Again on the game's page.",
+    "4": "No disc is set up yet. Set the game up with your disc image first."
+  },
+  "groups": [{"id": "Cheats", "advanced": true}],
+  "settings": [
+    {
+      "id": "original_picture",
+      "label": "Picture",
+      "help": "The Xbox's draws everything as in 2004, whatever the rest of Picture and Effects says. F10 switches while you play.",
+      "group": "Picture",
+      "choices": [{"label": "Yours", "set": {"original-picture": "0"}}, {"label": "The Xbox's", "set": {"original-picture": "1"}}],
+      "defaults": {"original-picture": "0"}
+    },
+    {
+      "id": "display",
+      "label": "Display Mode",
+      "help": "Borderless is a window as large as the screen. F11 switches while you play.",
+      "group": "Picture",
+      "choices": [
+        {"label": "Window", "set": {"fullscreen": "0"}},
+        {"label": "Borderless", "set": {"fullscreen": "1"}},
+        {"label": "Full Screen", "set": {"fullscreen": "2"}}
+      ],
+      "defaults": {"fullscreen": "0"}
+    },
+    {
+      "id": "window_size",
+      "label": "Window Size",
+      "help": "The height the window opens at.",
+      "group": "Picture",
+      "choices": [
+        {"label": "480 lines", "set": {"window-size": "1"}},
+        {"label": "960 lines", "set": {"window-size": "2"}},
+        {"label": "1440 lines", "set": {"window-size": "3"}},
+        {"label": "1920 lines", "set": {"window-size": "4"}}
+      ],
+      "defaults": {"window-size": "2"},
+      "when": {"fullscreen": "0"}
+    },
+    {
+      "id": "resolution",
+      "label": "Resolution",
+      "help": "How many lines the game draws. Screen follows the size of the window.",
+      "group": "Picture",
+      "choices": [
+        {"label": "Screen", "set": {"render-scale": "0"}},
+        {"label": "480 lines", "set": {"render-scale": "1"}},
+        {"label": "960 lines", "set": {"render-scale": "2"}},
+        {"label": "1440 lines", "set": {"render-scale": "3"}},
+        {"label": "1920 lines", "set": {"render-scale": "4"}},
+        {"label": "2880 lines", "set": {"render-scale": "6"}},
+        {"label": "3840 lines", "set": {"render-scale": "8"}}
+      ],
+      "defaults": {"render-scale": "0"}
+    },
+    {
+      "id": "widescreen",
+      "label": "Widescreen",
+      "help": "Shows more to the left and right instead of stretching. Films keep 4:3.",
+      "group": "Picture",
+      "choices": [{"label": "Off", "set": {"widescreen": "0"}}, {"label": "On", "set": {"widescreen": "1"}}],
+      "defaults": {"widescreen": "1"}
+    },
+    {
+      "id": "frame_rate",
+      "label": "Frame Rate",
+      "help": "The game keeps its speed at any of them. Original is 50 or 60, as your disc wants.",
+      "group": "Picture",
+      "choices": [
+        {"label": "Original", "set": {"frame-rate": "0"}},
+        {"label": "60", "set": {"frame-rate": "60"}},
+        {"label": "120", "set": {"frame-rate": "120"}},
+        {"label": "144", "set": {"frame-rate": "144"}},
+        {"label": "240", "set": {"frame-rate": "240"}},
+        {"label": "Unlimited", "set": {"frame-rate": "1000"}}
+      ],
+      "defaults": {"frame-rate": "0"}
+    },
+    {
+      "id": "vsync",
+      "label": "VSync",
+      "help": "On never tears. Off shows each picture at once.",
+      "group": "Picture",
+      "choices": [{"label": "Off", "set": {"vsync": "0"}}, {"label": "On", "set": {"vsync": "1"}}],
+      "defaults": {"vsync": "1"}
+    },
+    {
+      "id": "anti_aliasing",
+      "label": "Smooth Edges",
+      "help": "Takes the steps out of edges, leaves and grass included.",
+      "group": "Picture",
+      "choices": [
+        {"label": "Off", "set": {"anti-aliasing": "1"}},
+        {"label": "2x", "set": {"anti-aliasing": "2"}},
+        {"label": "4x", "set": {"anti-aliasing": "4"}},
+        {"label": "8x", "set": {"anti-aliasing": "8"}}
+      ],
+      "defaults": {"anti-aliasing": "4"}
+    },
+    {
+      "id": "anisotropy",
+      "label": "Sharp Textures",
+      "help": "Keeps floors and walls sharp in the distance.",
+      "group": "Picture",
+      "choices": [
+        {"label": "Off", "set": {"anisotropy": "1"}},
+        {"label": "2x", "set": {"anisotropy": "2"}},
+        {"label": "4x", "set": {"anisotropy": "4"}},
+        {"label": "8x", "set": {"anisotropy": "8"}},
+        {"label": "16x", "set": {"anisotropy": "16"}}
+      ],
+      "defaults": {"anisotropy": "16"}
+    },
+    {
+      "id": "detail",
+      "label": "Distant Detail",
+      "help": "How far away the detailed models of characters, plants and platforms are used.",
+      "group": "Picture",
+      "choices": [
+        {"label": "Normal", "set": {"detail": "0"}},
+        {"label": "More", "set": {"detail": "1"}},
+        {"label": "Most", "set": {"detail": "2"}}
+      ],
+      "defaults": {"detail": "1"}
+    },
+    {
+      "id": "texture_packs",
+      "label": "Texture Packs",
+      "help": "Draws the pictures of your packs in place of the game's. F9 goes through them one by one.",
+      "group": "Picture",
+      "choices": [{"label": "Off", "set": {"texture-packs": "0"}}, {"label": "All", "set": {"texture-packs": "1"}}],
+      "defaults": {"texture-packs": "1"}
+    },
+    {
+      "id": "sharpen",
+      "label": "Sharpening",
+      "help": "Brings out the fine detail of textures.",
+      "group": "Effects",
+      "choices": [
+        {"label": "Off", "set": {"sharpen": "0"}},
+        {"label": "Light", "set": {"sharpen": "1"}},
+        {"label": "Strong", "set": {"sharpen": "2"}}
+      ],
+      "defaults": {"sharpen": "1"}
+    },
+    {
+      "id": "bloom",
+      "label": "Bloom",
+      "help": "Bright parts such as the sky and fire glow a little.",
+      "group": "Effects",
+      "choices": [
+        {"label": "Off", "set": {"bloom": "0"}},
+        {"label": "Soft", "set": {"bloom": "1"}},
+        {"label": "Strong", "set": {"bloom": "2"}}
+      ],
+      "defaults": {"bloom": "0"}
+    },
+    {
+      "id": "colors",
+      "label": "Colors",
+      "help": "More color and contrast than the game had.",
+      "group": "Effects",
+      "choices": [
+        {"label": "Normal", "set": {"colors": "0"}},
+        {"label": "Richer", "set": {"colors": "1"}},
+        {"label": "Vivid", "set": {"colors": "2"}}
+      ],
+      "defaults": {"colors": "0"}
+    },
+    {
+      "id": "sound_mode",
+      "label": "Sound Mode",
+      "help": "Automatic gives surround to devices with six channels and to headphones with spatial sound on in Windows.",
+      "group": "Sound",
+      "choices": [
+        {"label": "Automatic", "set": {"sound-mode": "0"}},
+        {"label": "Stereo", "set": {"sound-mode": "1"}},
+        {"label": "Surround 5.1", "set": {"sound-mode": "2"}},
+        {"label": "Pro Logic II", "set": {"sound-mode": "3"}},
+        {"label": "Mono", "set": {"sound-mode": "4"}}
+      ],
+      "defaults": {"sound-mode": "0"}
+    },
+    {
+      "id": "reverb",
+      "label": "Reverb",
+      "help": "Sound effects get the echo of the place Harry is in. The Xbox had none.",
+      "group": "Sound",
+      "choices": [
+        {"label": "Off", "set": {"reverb": "0"}},
+        {"label": "Of the Place", "set": {"reverb": "1"}},
+        {"label": "Strong", "set": {"reverb": "2"}}
+      ],
+      "defaults": {"reverb": "1"}
+    },
+    {
+      "id": "buttons",
+      "label": "Buttons in the Hints",
+      "help": "Controller follows the one you play with.",
+      "group": "Controls",
+      "choices": [
+        {"label": "Controller", "set": {"button-pictures": "0"}},
+        {"label": "Original", "set": {"button-pictures": "1"}},
+        {"label": "Xbox", "set": {"button-pictures": "2"}},
+        {"label": "PlayStation", "set": {"button-pictures": "3"}},
+        {"label": "Nintendo", "set": {"button-pictures": "4"}}
+      ],
+      "defaults": {"button-pictures": "0"}
+    },
+    {
+      "id": "quick_turn",
+      "label": "Turning Round",
+      "help": "At once leaves out the curve Harry runs when you pull the stick back.",
+      "group": "Controls",
+      "choices": [{"label": "Original", "set": {"quick-turn": "0"}}, {"label": "At Once", "set": {"quick-turn": "1"}}],
+      "defaults": {"quick-turn": "0"}
+    },
+    {
+      "id": "run_speed",
+      "label": "Running",
+      "help": "Harry runs, sneaks and rolls 15 or 30 percent faster.",
+      "group": "Gameplay",
+      "choices": [
+        {"label": "Normal", "set": {"run-speed": "0"}},
+        {"label": "Faster", "set": {"run-speed": "1"}},
+        {"label": "Much Faster", "set": {"run-speed": "2"}}
+      ],
+      "defaults": {"run-speed": "0"}
+    },
+    {
+      "id": "jump_height",
+      "label": "Jumping",
+      "help": "Harry jumps 15 or 30 percent higher.",
+      "group": "Gameplay",
+      "choices": [
+        {"label": "Normal", "set": {"jump-height": "0"}},
+        {"label": "Higher", "set": {"jump-height": "1"}},
+        {"label": "Much Higher", "set": {"jump-height": "2"}}
+      ],
+      "defaults": {"jump-height": "0"}
+    },
+    {
+      "id": "fall_damage",
+      "label": "Falling Damage",
+      "help": "How long Harry may fall before it hurts.",
+      "group": "Gameplay",
+      "choices": [
+        {"label": "Normal", "set": {"fall-damage": "0"}},
+        {"label": "Less", "set": {"fall-damage": "1"}},
+        {"label": "None", "set": {"fall-damage": "2"}}
+      ],
+      "defaults": {"fall-damage": "0"}
+    },
+    {
+      "id": "camera",
+      "label": "Camera",
+      "help": "The camera follows 20 or 40 percent further behind Harry.",
+      "group": "Gameplay",
+      "choices": [
+        {"label": "Normal", "set": {"camera-distance": "0"}},
+        {"label": "Farther", "set": {"camera-distance": "1"}},
+        {"label": "Much Farther", "set": {"camera-distance": "2"}}
+      ],
+      "defaults": {"camera-distance": "0"}
+    },
+    {
+      "id": "outfit",
+      "label": "Outfit",
+      "help": "Counts from the next level that loads. Off leaves it to the game's own code.",
+      "group": "Cheats",
+      "choices": [
+        {"label": "Off", "set": {"cheat-outfit": "0"}},
+        {"label": "Nicole", "set": {"cheat-outfit": "1"}},
+        {"label": "Native", "set": {"cheat-outfit": "2"}},
+        {"label": "Retro Harry", "set": {"cheat-outfit": "3"}}
+      ],
+      "defaults": {"cheat-outfit": "0"}
+    },
+    {
+      "id": "game_speed",
+      "label": "Game Speed",
+      "help": "The whole game runs slower or faster.",
+      "group": "Cheats",
+      "choices": [
+        {"label": "Off", "set": {"cheat-speed": "0"}},
+        {"label": "Slow", "set": {"cheat-speed": "1"}},
+        {"label": "Very Slow", "set": {"cheat-speed": "2"}},
+        {"label": "Fast", "set": {"cheat-speed": "3"}}
+      ],
+      "defaults": {"cheat-speed": "0"}
+    },
+    {
+      "id": "canteen",
+      "label": "Canteen",
+      "help": "Bottomless never runs dry.",
+      "group": "Cheats",
+      "choices": [{"label": "Off", "set": {"cheat-canteen": "0"}}, {"label": "Bottomless", "set": {"cheat-canteen": "1"}}],
+      "defaults": {"cheat-canteen": "0"}
+    },
+    {
+      "id": "hyperpunch",
+      "label": "Hyperpunch",
+      "help": "The game's hyperpunch cheat.",
+      "group": "Cheats",
+      "choices": [{"label": "Off", "set": {"cheat-hyperpunch": "0"}}, {"label": "On", "set": {"cheat-hyperpunch": "1"}}],
+      "defaults": {"cheat-hyperpunch": "0"}
+    },
+    {
+      "id": "stink_bombs",
+      "label": "Stink Bombs",
+      "help": "Harry gets stink bombs.",
+      "group": "Cheats",
+      "choices": [{"label": "Off", "set": {"cheat-stink-bombs": "0"}}, {"label": "On", "set": {"cheat-stink-bombs": "1"}}],
+      "defaults": {"cheat-stink-bombs": "0"}
+    },
+    {
+      "id": "atari",
+      "label": "Atari Games",
+      "help": "Pitfall! and Pitfall II appear in the main menu.",
+      "group": "Cheats",
+      "choices": [{"label": "Off", "set": {"cheat-atari": "0"}}, {"label": "Unlocked", "set": {"cheat-atari": "1"}}],
+      "defaults": {"cheat-atari": "0"}
+    },
+    {
+      "id": "start",
+      "label": "Start",
+      "help": "Quick goes straight to the title, without the legal notice, logos and film.",
+      "group": "System",
+      "choices": [{"label": "Full", "set": {"quick-start": "0"}}, {"label": "Quick", "set": {"quick-start": "1"}}],
+      "defaults": {"quick-start": "1"}
+    },
+    {
+      "id": "discord",
+      "label": "Discord Presence",
+      "help": "Your Discord profile shows the level and how much you have done.",
+      "group": "System",
+      "choices": [{"label": "Off", "set": {"discord": "0"}}, {"label": "On", "set": {"discord": "1"}}],
+      "defaults": {"discord": "1"}
+    },
+    {
+      "id": "show_frame_rate",
+      "label": "Show Frame Rate",
+      "help": "At the top left of the game. F3 switches while you play.",
+      "group": "System",
+      "choices": [{"label": "Off", "set": {"show-frame-rate": "0"}}, {"label": "On", "set": {"show-frame-rate": "1"}}],
+      "defaults": {"show-frame-rate": "0"}
+    },
+    {
+      "id": "graphics",
+      "label": "Graphics API",
+      "help": "For Windows. Change it if the picture has faults.",
+      "group": "System",
+      "choices": [
+        {"label": "Automatic", "set": {"graphics": "0"}},
+        {"label": "Vulkan", "set": {"graphics": "1"}},
+        {"label": "DirectX 12", "set": {"graphics": "2"}}
+      ],
+      "defaults": {"graphics": "0"}
+    },
+    {
+      "id": "log_level",
+      "label": "Log Level",
+      "help": "Trace writes everything, Error only crashes and faults.",
+      "group": "System",
+      "choices": [
+        {"label": "Trace", "set": {"log-level": "1"}},
+        {"label": "Debug", "set": {"log-level": "2"}},
+        {"label": "Info", "set": {"log-level": "3"}},
+        {"label": "Warn", "set": {"log-level": "4"}},
+        {"label": "Error", "set": {"log-level": "5"}}
+      ],
+      "defaults": {"log-level": "3"}
+    }
+  ],
+  "system": {
+    "windows": {"version": "10"},
+    "linux": {"glibc": "2.35"},
+    "macos": {"version": "11"},
+    "minimum": {"gpu": "A graphics card with a driver for Vulkan, Direct3D 12 or Metal", "storage": "About 1.5 GB for each disc"},
+    "notes": "You need a controller."
+  }
+}
