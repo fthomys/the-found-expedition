@@ -19,8 +19,14 @@ player brings their own disc.
 | [IM Fell English](https://fonts.google.com/specimen/IM+Fell+English) by Igino Marini: the launcher's title | `third_party/fonts/title.ttf` | OFL 1.1 |
 
 OpenSSL (Apache-2.0) is linked on Linux and macOS and built into the packages there.
-The Linux AppImage carries the AppImage runtime (MIT); the Windows installer is made
-with Inno Setup.
+The Linux AppImage carries the [AppImage runtime](https://github.com/AppImage/type2-runtime)
+(MIT); the Windows installer is made with Inno Setup.
+
+The packages also carry clang and lld of the [LLVM project](https://llvm.org/) (Apache-2.0 with
+LLVM exceptions), as [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) by Martin Storsjö
+builds them, on Windows with parts of the [MinGW-w64](https://www.mingw-w64.org/) runtime. They
+compile the game on the player's computer. Every license text is in the folder `licenses` of a
+package.
 
 ## What the launcher downloads for the remaster
 

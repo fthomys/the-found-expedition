@@ -16,6 +16,10 @@ centers. `appstreamcli` checks both on the CI, where a warning stops the package
 the id in them and the one `runtime/main.c` gives the window have to be the same, or Linux
 shows the window without its icon.
 
+Beside the packages lies the source of the build in one file, `-source.tar.xz`, with the
+toolkit, which GitHub's own source archives leave out. `packaging/licenses.txt` lists what is
+in a package; `package.py` stops when the list and the license texts it copies differ.
+
 At the top of the zips, the tar.gz and the AppImage lies `recomplauncher.json`
 ([recomplauncher.md](../launcher/recomplauncher.md)).
 

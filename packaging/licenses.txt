@@ -11,18 +11,24 @@ The Found Expedition is under the GNU General Public License 3 or later
   Patrick Hand and IM Fell English, the launcher's fonts: SIL Open Font
   License 1.1 (Patrick-Hand.txt, IM-Fell-English.txt)
   OpenSSL, on Linux and macOS: Apache 2.0 (OpenSSL.txt)
-  The AppImage's runtime, on Linux: MIT
+  The AppImage's runtime, on Linux: MIT, with libraries under the terms it
+  names (AppImage-runtime.txt)
 
 Beside it, in the folder "translator", for preparing a disc:
 
-  Python: PSF License 2 (Python.txt), as built by python-build-standalone
-  capstone: BSD 3-clause (capstone.txt)
+  recomp, our translator, with Capstone built into it: BSD 3-clause
+  (capstone.txt), with parts of LLVM (capstone-LLVM.txt)
   clang and lld, of the LLVM project, as built by llvm-mingw: Apache 2.0 with
-  LLVM exceptions (LLVM.txt)
+  LLVM exceptions (LLVM.txt); on Windows with the runtime of MinGW-w64
+  (MinGW-w64.txt)
 
 The source code of this build, with the toolkit and the changes made to it
 (patches/xboxrecomp), is at
 @SOURCE@
+and, in one file, beside the packages of each release: the one that ends in
+-source.tar.xz.
 
 None of it is the game: Pitfall: The Lost Expedition belongs to its owners,
-and every player brings their own disc.
+and every player brings their own disc. The Found Expedition is an independent
+project, not affiliated with or endorsed by Activision, Edge of Reality or
+Microsoft.

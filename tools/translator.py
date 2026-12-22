@@ -40,7 +40,9 @@ FETCHED = {
 }
 
 # Libraries beside clang that neither it nor the linker uses.
-NOT_OF_CLANG = ("liblldb", "libclang.", "libLTO", "libRemarks", "libomp")
+# Python and libffi are the debugger's, and no program here loads the last two.
+NOT_OF_CLANG = ("liblldb", "libclang.", "libLTO", "libRemarks", "libomp", "libpython", "libffi", "libclang_rt.",
+                "libwinpthread")
 # push ebp; mov ebp, esp; pop ebp; ret, for recomp: a program with nothing else in it.
 SMALL_CODE = bytes.fromhex("558bec5dc3")
 SMALL_PROGRAM = {
@@ -113,6 +115,9 @@ def copy_clang(source, target):
         shutil.copytree(headers, target / "lib" / "clang" / headers.parent.name / "include")
     for path in source.glob("LICENSE*"):
         shutil.copy2(path, target / "LICENSE.txt")
+    # On Windows a part of its runtime is in each of these programs.
+    for path in source.glob("x86_64-w64-mingw32/share/mingw32/COPYING.MinGW-w64-runtime.txt"):
+        shutil.copy2(path, target / "MinGW-w64.txt")
 
 
 def build(folder, clang=None, recomp=None):
@@ -174,7 +179,10 @@ def check(folder, program):
 
 def licenses(folder):
     """{name: file} of what came from elsewhere."""
-    return {"LLVM.txt": next(iter((folder / "clang").glob("LICENSE*")), None)}
+    found = {"LLVM.txt": next(iter((folder / "clang").glob("LICENSE*")), None)}
+    if sys.platform == "win32":
+        found["MinGW-w64.txt"] = next(iter((folder / "clang").glob("MinGW*")), None)
+    return found
 
 
 def main():

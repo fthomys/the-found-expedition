@@ -44,6 +44,19 @@ jobs:
           else
             python3 tools/release_notes.py --check
           fi
+      # GitHub's own source archives leave the toolkit out, which is a submodule of another project
+      - name: Source
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          mkdir dist
+          git ls-files --recurse-submodules -z | tar --create --xz --null --files-from=- \
+            --transform="s,^,the-found-expedition-$VERSION-source/," --file="dist/the-found-expedition-$VERSION-source.tar.xz"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages source
+          path: dist/*.tar.xz
+          if-no-files-found: error
 
   build:
     name: ${{ matrix.system }}
@@ -185,7 +198,7 @@ jobs:
           { python3 tools/release_notes.py "$VERSION" github.md
             echo; echo "<!-- build sha=${GITHUB_SHA::7} time=$(git log -1 --format=%ct) version=$VERSION -->"
           } > notes.md
-          gh release create "$VERSION" dist/*.{AppImage,tar.gz,exe,zip,dmg} \
+          gh release create "$VERSION" dist/*.{AppImage,tar.gz,exe,zip,dmg,tar.xz} \
             --title "The Found Expedition $VERSION" --notes-file notes.md "${pre[@]}"
       # the release stands even if this post fails
       - name: Discord
@@ -228,5 +241,5 @@ jobs:
             echo; echo "<!-- build sha=${GITHUB_SHA::7} time=$(git log -1 --format=%ct) version=$VERSION -->"
           } > notes.md
           gh release delete nightly --yes --cleanup-tag || true
-          gh release create nightly dist/*.{AppImage,tar.gz,exe,zip,dmg} --prerelease --latest=false \
+          gh release create nightly dist/*.{AppImage,tar.gz,exe,zip,dmg,tar.xz} --prerelease --latest=false \
             --target "$GITHUB_SHA" --title "The Found Expedition nightly" --notes-file notes.md

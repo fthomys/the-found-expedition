@@ -29,6 +29,8 @@ PACKAGING = ROOT / "packaging"
 NAME = "the-found-expedition"
 # How Linux knows the program: the desktop entry, its description and the window (runtime/main.c).
 APP_ID = "io.github.fthomys.the_found_expedition"
+# License texts that packages for other systems do not need.
+ONLY_ON = {"OpenSSL.txt": ["linux", "macos"], "AppImage-runtime.txt": ["linux"], "MinGW-w64.txt": ["windows"]}
 TITLE = "The Found Expedition"
 SOURCE = "https://github.com/fthomys/the-found-expedition"
 # How RecompLauncher sets the game up and starts it; it looks at the top of each package.
@@ -95,6 +97,8 @@ def write_licenses(folder, build, parts):
         "SDL3.txt": dependency(build, "sdl3") / "LICENSE.txt",
         "glslang.txt": dependency(build, "glslang") / "LICENSE.txt",
         "SPIRV-Cross.txt": dependency(build, "spirv_cross") / "LICENSE",
+        "capstone.txt": dependency(build, "capstone") / "LICENSE.TXT",
+        "capstone-LLVM.txt": dependency(build, "capstone") / "LICENSE_LLVM.TXT",
         "Patrick-Hand.txt": ROOT / "third_party" / "fonts" / "hand-OFL.txt",
         "IM-Fell-English.txt": ROOT / "third_party" / "fonts" / "title-OFL.txt",
     }
@@ -104,8 +108,16 @@ def write_licenses(folder, build, parts):
         copies[name] = path
     if system() != "windows":
         copies["OpenSSL.txt"] = openssl_license()
+    if system() == "linux":
+        copies["AppImage-runtime.txt"] = PACKAGING / "linux" / "appimage-runtime.txt"
     for name, source in copies.items():
         shutil.copyfile(source, folder / name)
+    # Every text the list names has to be there, and the list has to name every text.
+    listed = (folder / "licenses.txt").read_text(encoding="utf-8")
+    named = {name for name in re.findall(r"[\w.-]+\.txt", listed) if system() in ONLY_ON.get(name, [system()])}
+    there = {path.name for path in folder.glob("*.txt")} - {"licenses.txt"}
+    if named != there:
+        raise SystemExit(f"packaging/licenses.txt and the texts in the package differ: {sorted(named ^ there)}")
 
 
 def built_program(build):
