@@ -1,7 +1,7 @@
 # Pages
 
 The window shows a camp table at night ([table.md](table.md)) with 1920x1080 design pixels. It opens at two
-thirds of the screen's width, can be made larger and smaller, and keeps its shape.
+thirds of the screen's width and keeps that size.
 
 | Thing on the table | Leads to |
 |---|---|

@@ -478,11 +478,9 @@ bool ui_open(const char *title, const char *driver)
     if (SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &room) && room.w > 0 && room.h > 0)
         width = SDL_min(SDL_max(width, 0.68f * room.w), SDL_min(0.96f * room.w, (room.h - 40 * density) * STAGE_W / STAGE_H));
     window = SDL_CreateWindow(title, (int)width, (int)(width * STAGE_H / STAGE_W),
-                              SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE);
+                              SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN);
     if (!window)
         return false;
-    SDL_SetWindowAspectRatio(window, (float)STAGE_W / STAGE_H, (float)STAGE_W / STAGE_H);
-    SDL_SetWindowMinimumSize(window, 800, 450);
     icon_launcher(window);
 #ifdef _WIN32
     {
