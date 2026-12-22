@@ -3,6 +3,19 @@
 What changed for players in each release. The packages are on the
 [releases page](https://github.com/fthomys/the-found-expedition/releases).
 
+## v1.0.1 (2026-12-22)
+
+- Films run evenly at every frame rate. At 120, for example, they stuttered.
+- "Remaster the textures" no longer leaves hard triangles where one ground goes over into
+  another. If you have such a pack, run it once more with the same model: only the textures
+  concerned are made again.
+- After the update your disc is prepared again once. That takes a few seconds on a fast PC.
+
+Both repairs were tried on Windows only.
+
+Known: now and then the music or a background sound stops, sometimes until the next level.
+The game goes on as usual. The cause is found, the repair is still to come.
+
 ## v1.0.0 (2026-12-22)
 
 The first release. *Pitfall: The Lost Expedition* for the Xbox runs as a program of its own
