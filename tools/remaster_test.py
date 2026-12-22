@@ -29,8 +29,8 @@ OUT, FILES = ROOT / "build" / "remaster-test", ROOT / "build" / "upscaler-files"
 MODELS = ["UltraSharp", "HDCube 3", "Remacri", "Nomos8kSC"]
 CASES = [*MODELS, "goes-on", "older", "offline", "damaged"]
 # From the first page to the choice of the model, and from there to the test's result.
-TO_CHOICE = ["until main", "wait 300", "click 546 392", "wait 200", "click 566 238", "wait 200", "click 566 146",
-             "wait 200", "key Tab"]
+TO_CHOICE = ["until main", "wait 300", "choose TOOLS", "until tools", "choose TEXTURES_PAGE", "until textures",
+             "choose REMASTER", "until remaster", "wait 200", "key Tab"]
 TO_RESULT = ["key Tab", "key Return", "wait 300", "until rested", "wait 300"]
 WORK = ["key Return", "wait 300", "until rested", "wait 300"]
 LACKS = 60      # textures of the pack that are to be made; for the rest empty files are there

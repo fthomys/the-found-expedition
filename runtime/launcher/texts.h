@@ -8,10 +8,10 @@
     X(T_RECOMPILATION, "Static recompilation of", "Statische Rekompilierung von") \
     X(T_WELCOME_TEXT, \
       "The Found Expedition plays Pitfall: The Lost Expedition from your own Xbox disc. " \
-      "Choose the image of your disc, an .iso file. The German, the European and the US version work.", \
+      "Choose the image of your disc, an .iso file. The German, French, European and US versions work.", \
       "The Found Expedition spielt Pitfall: The Lost Expedition von deiner eigenen Xbox-Disc. " \
-      "Wähle das Abbild deiner Disc, eine .iso-Datei. Es gehen die deutsche, die europäische " \
-      "und die US-Version.") \
+      "Wähle das Abbild deiner Disc, eine .iso-Datei. Es gehen die deutsche, die französische, " \
+      "die europäische und die US-Version.") \
     X(T_WELCOME_TIME, \
       "The game is then prepared for this computer. That takes some minutes, once for each disc, " \
       "and about 1.5 GB of space.", \
@@ -123,6 +123,8 @@
     X(T_ON, "On", "An") \
     X(T_LANGUAGE_CAPTION, "Language", "Sprache") \
     X(T_LANGUAGE_NAME, "English", "Deutsch") \
+    X(T_LANGUAGE_HINT, "The language of the launcher. The game speaks the one of its disc.", \
+      "Die Sprache des Launchers. Das Spiel spricht die seiner Disc.") \
     X(T_SAVES, "Saved games", "Spielstände") \
     X(T_SAVES_FILES, "Saved games", "Spielstände") \
     X(T_EMPTY, "empty", "leer") \

@@ -5,70 +5,119 @@
 
 #include <SDL3/SDL.h>
 
-/* The launcher's window and pen. Pages are drawn anew each frame, and an entry says it
- * was chosen as it is drawn. Positions are design pixels, scaled to the window. */
-#define UI_W 960
-#define UI_H 620
+#include "scene.h"
 
-/* Where the two pages of the notebook can be written on. */
-#define LEFT_X 84
-#define RIGHT_X 526
-#define PAGE_W 350
-#define PAGE_TOP 72
-#define PAGE_BOTTOM 548
+/* The launcher's window and pen. Pages are drawn anew each frame, and an entry says it was chosen as
+ * it is drawn. Positions are pixels of a stage of 1920x1080, scaled to the window, or of the paper
+ * that ui_paper() chose. */
 
-typedef enum { FONT_TEXT, FONT_SMALL, FONT_ENTRY, FONT_HEAD, FONT_PLAY, FONT_TITLE, FONT_COUNT } UiFont;
+/* Where a page on the card can be written on. */
+#define PAGE_X 404
+#define PAGE_W 1114
+#define PAGE_TOP 104
+#define PAGE_BOTTOM 984
+/* The same on the small card, which leaves the map in view. Its height is up to the page. */
+#define NOTE_X 680
+#define NOTE_W 640
+
+typedef enum {
+    FONT_TEXT, FONT_SMALL, FONT_NOTE, FONT_STEP,        /* by hand */
+    FONT_ENTRY, FONT_TAB, FONT_HEAD, FONT_PLAY,         /* the title's letters */
+    FONT_COUNT
+} UiFont;
 /* Red is for the one thing that matters on a page and for what the pointer is on. */
-typedef enum { INK, INK_PENCIL, INK_RED, INK_FADED, INK_COUNT } UiInk;
+typedef enum {
+    INK, INK_PENCIL, INK_RED, INK_FADED, INK_WHITE,
+    INK_THIN, INK_PAINT, INK_BLUE, INK_RING,            /* on the papers of the table */
+    INK_STAMP_RED, INK_STAMP_BLUE, INK_STAMP_GREEN, INK_STAMP_VIOLET,
+    INK_COUNT
+} UiInk;
 
-typedef struct {
-    float x, y;
-} UiPoint;
-
-bool ui_open(const char *title);
+/* `driver` is SDL's name of a graphics interface, or NULL for the first that works. */
+bool ui_open(const char *title, const char *driver);
 void ui_close(void);
 SDL_Window *ui_window(void);
-
+/* Gives the graphics card's memory back while the window is hidden, and takes it again. */
+void ui_rest(void);
+void ui_wake(void);
+/* Whether every frame is another picture. */
+bool ui_moves(void);
+/* While on, nothing takes time: pages are there at once. On in tests and where the system asks for it. */
+void ui_calm(bool on);
 void ui_event(const SDL_Event *event);
-void ui_begin(void);
+/* `way` is how much of the way on the map is red, `lamp` how bright the lamp burns. */
+void ui_begin(float way, float lamp);
 /* Another page follows: the keyboard starts at its first entry. */
 void ui_new_page(void);
-/* True when the frame reacted to something, so that the next one should follow at once. */
+/* True when the next frame should follow at once. */
 bool ui_end(void);
 /* Pressed since the last frame, and not taken by an entry. */
 bool ui_key(SDL_Keycode key);
-/* For test scripts: a click at a place, and the next frame saved as a BMP file. */
+
+/* For test scripts: the pointer or a click at a place, the entry with this label, and the next frame saved as a BMP file. */
+void ui_point(float x, float y);
 void ui_click(float x, float y);
+void ui_choose(const char *label);
+bool ui_choosing(void);
 void ui_shot(const char *path);
 /* While on, entries are faded and do nothing. */
 void ui_disabled(bool on);
 
-float ui_text_width(UiFont font, const char *text);
-/* x, y is the top left of the line. Returns its width. */
-float ui_text(UiFont font, float x, float y, UiInk ink, const char *text);
-/* Wrapped at width w; returns the height. */
-float ui_paragraph(UiFont font, float x, float y, float w, UiInk ink, const char *text);
+/* What follows lies on this paper, which is w x h. False while it cannot be seen. */
+bool ui_paper(TablePaper paper, float w, float h);
+/* What follows is where it says on the stage, and goes along with this paper when the table moves. */
+bool ui_beside(TablePaper paper);
+/* The same for what lies at this place of the table. */
+void ui_near(float x, float y);
+/* What follows starts at x, y, turned and scaled, on the paper that is chosen. */
+void ui_slip(float x, float y, float degrees, float scale);
+void ui_flat(void);
+/* The card with the clip, which comes in from below, and what follows lies on it. */
+void ui_card(void);
+/* The small one from `y` on, `h` high: the text begins at 0, 0. */
+void ui_small_card(float y, float h);
 
+float ui_text_width(UiFont font, const char *text);
+/* x is the left of the line, `middle` the height it stands at. Returns its width. */
+float ui_text(UiFont font, float x, float middle, UiInk ink, const char *text);
+/* The same in another size than the font has. */
+float ui_sized(UiFont font, float size, float x, float middle, UiInk ink, const char *text);
+/* Wrapped at width w, from its top on; returns the height. */
+float ui_paragraph(UiFont font, float x, float y, float w, UiInk ink, const char *text);
 /* A line and a ring drawn by hand, the same in every frame. */
 void ui_line(float x0, float y0, float x1, float y1, float width, UiInk ink);
 void ui_ring(float x, float y, float rx, float ry, float width, UiInk ink);
-/* A curve through the points. `done` from 0 to 1 is how much of it is drawn; with dashes
- * it is a route on a map. */
-void ui_curve(const UiPoint *points, int count, float width, UiInk ink, bool dashed, float done);
-/* Where that curve is after `done` of its length. */
-UiPoint ui_curve_at(const UiPoint *points, int count, float done);
-void ui_cross(float x, float y, float size, float width, UiInk ink);
+void ui_dark(float x, float y, float w, float h);
+/* A part of a sheet, printed in this ink where it is white: the light on the paper stays. */
+void ui_print(SceneSheet sheet, const SDL_FRect *part, float x, float y, float w, float h, UiInk ink);
 
 /* A line of writing to choose: with the mouse, or with Tab or the arrow keys and Enter. */
-bool ui_entry(UiFont font, float x, float y, const char *label);
+bool ui_entry(UiFont font, float x, float middle, const char *label);
+/* An area to choose. `pointed` says that the mouse or the keyboard is on it. */
+bool ui_area(float x, float y, float w, float h, const char *label, bool *pointed);
+/* A row of a list to choose, from y on. */
+enum { UI_ROW = 46, UI_SAVE = 74 };
+bool ui_row(float y, float h, const char *label);
 /* A setting with its value: 1 for the next value, -1 for the one before. With the mouse on
  * the value's halves, with the keyboard by Left, Right and Enter. */
-int ui_option(float x, float y, float w, const char *caption, const char *value, bool *pointed);
-/* The same as one of several, with a ring around the mark of the chosen one. */
-bool ui_choice(float x, float y, const char *label, bool chosen);
-/* A slip of paper taped onto the page, turned by `degrees`: a heading, a line in pencil and
- * an entry, which the whole slip answers to. x, y is its top left before it turns. */
-bool ui_note(float x, float y, float degrees, const char *head, const char *line, const char *label);
-float ui_note_width(const char *head, const char *line, const char *label);
+int ui_option(float y, const char *caption, const char *value, bool *pointed);
+/* One of several pages beside each other. */
+bool ui_tab(float *x, const char *label, bool shown);
+/* A thing on the table, which lights up, with a tag at x, y unless x is 0. */
+bool ui_thing(TableThing thing, const char *label, float x, float y, float degrees);
+/* A tag that only names something. */
+void ui_tag(const char *label, float x, float y, float degrees, bool hot);
+/* Lights a thing up that has its entries on it. */
+void ui_light(TableThing thing);
+/* A slip of paper laid over something. */
+void ui_note(float x, float y, float degrees, const char *label);
+/* The telegram, which comes in from the side, and what follows lies on it. */
+bool ui_telegram(const char *label);
+
+/* While on, the table comes to rest where the way down begins. */
+void ui_steady(bool on);
+/* The way down to the cross on the map, in place of the table: what follows is drawn into it. False once
+ * it is over. */
+bool ui_dive(float seconds);
 
 #endif

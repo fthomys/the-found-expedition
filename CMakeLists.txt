@@ -102,12 +102,15 @@ set(RUNTIME_SOURCES
     runtime/gpu/vertices.c
     runtime/gpu/video_memory.c
     runtime/gpu/wide.c
+    runtime/launcher/art.c
     runtime/launcher/checkpoint.c
     runtime/launcher/launcher.c
     runtime/launcher/pack_list.c
     runtime/launcher/remaster.c
     runtime/launcher/system_tools.c
+    runtime/launcher/table_places.c
     runtime/launcher/upscale.c
+    runtime/launcher/scene.c
     runtime/launcher/ui.c
     runtime/launcher/update.c
 )
@@ -151,10 +154,30 @@ endfunction()
 
 # The launcher's fonts, built in: it has to draw before anything else is there.
 set(fonts "")
-foreach(font hand title)
+foreach(font hand heading)
     embed(fonts font_${font} third_party/fonts/${font}.ttf)
 endforeach()
 file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/generated/fonts.h" CONTENT "${fonts}" @ONLY)
+
+# The launcher's pictures are too large for arrays in C: a resource on Windows, and what the
+# assembler's .incbin takes in elsewhere (runtime/launcher/art.c).
+set(art moon.jpg lamp.jpg fire.jpg normal.jpg colour.jpg depth.jpg things.png way.png card.jpg card.png
+    telegram.jpg telegram.png stamps.png dive.mjpeg)
+set(art_names "")
+set(art_resources "")
+set(art_files "")
+set(art_number 0)
+foreach(file ${art})
+    set(path "${CMAKE_CURRENT_SOURCE_DIR}/assets/launcher/${file}")
+    list(APPEND art_files "${path}")
+    math(EXPR art_number "${art_number} + 1")
+    string(MAKE_C_IDENTIFIER "${file}" name)
+    string(TOUPPER "${name}" name)
+    string(APPEND art_names "    ART(${name}, ${art_number}, \"${path}\") \\\n")
+    string(APPEND art_resources "${art_number} RCDATA \"${path}\"\n")
+endforeach()
+file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/generated/art_files.h" CONTENT "#define ART_FILES(ART) \\\n${art_names}\n" @ONLY)
+set_source_files_properties(runtime/launcher/art.c PROPERTIES OBJECT_DEPENDS "${art_files}")
 
 set(icons "#include <stddef.h>\ntypedef struct { const unsigned char *data; size_t size; } IconFile;\n")
 foreach(name launcher game)
@@ -179,7 +202,9 @@ target_link_libraries(${target} PRIVATE xboxrecomp SDL3::SDL3 glslang SPIRV
 # Outside Windows the library takes g_recomp_regs from the program by name.
 set_target_properties(${target} PROPERTIES ENABLE_EXPORTS ON)
 if(WIN32)
-    target_sources(${target} PRIVATE packaging/windows/the-found-expedition.rc
+    file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/generated/art.rc" CONTENT "${art_resources}" @ONLY)
+    set_source_files_properties("${CMAKE_BINARY_DIR}/generated/art.rc" PROPERTIES OBJECT_DEPENDS "${art_files}")
+    target_sources(${target} PRIVATE "${CMAKE_BINARY_DIR}/generated/art.rc" packaging/windows/the-found-expedition.rc
         packaging/windows/the-found-expedition.manifest)
     target_link_libraries(${target} PRIVATE d3d11 d3dcompiler dxgi dxguid winmm dbghelp shell32 ole32)
 endif()
