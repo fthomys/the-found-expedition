@@ -195,7 +195,7 @@ def printed(name, picture, rough=.88, way=False, bump=.25):
 
 
 def link(thing, parent=None):
-    bpy.context.collection.objects.link(thing)
+    (grove or bpy.context.collection).objects.link(thing)
     thing.parent = parent
     return thing
 
@@ -373,6 +373,7 @@ def lamp(kind, at, colour, power, size, look=None, group_="moon"):
 
 
 lamps = []
+grove = None        # the collection of what stands behind the table
 STAND = (math.pi / 2, 0, 0)     # a thing turned round z, now facing the player
 
 
@@ -650,6 +651,111 @@ def make_light(leaf):
         shade.visible_camera = shade.visible_diffuse = shade.visible_glossy = False
 
 
+def rough(x, y, seed, octaves=5):
+    """Smooth noise from 0 to 1 that repeats every 64 units."""
+    grid_, total, share = np.random.default_rng(seed).random((64, 64)), np.zeros_like(x), .5
+    for octave in range(octaves):
+        u, v = x * 2 ** octave % 64, y * 2 ** octave % 64
+        i, j = np.floor(u).astype(int) % 64, np.floor(v).astype(int) % 64
+        u, v = u - np.floor(u), v - np.floor(v)
+        u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
+        right, below = (i + 1) % 64, (j + 1) % 64
+        total += share * ((grid_[j, i] * (1 - u) + grid_[j, right] * u) * (1 - v)
+                          + (grid_[below, i] * (1 - u) + grid_[below, right] * u) * v)
+        share *= .5
+    return total
+
+
+def trunk(x, y, radius, low, high, seed, lean, material):
+    across, down = 260, 300
+    angle, t = np.meshgrid(np.linspace(0, 2 * np.pi, across, endpoint=False), np.linspace(0, 1, down))
+    z, foot = low + (high - low) * t, np.exp(-t * 6)
+    turn = angle / (2 * np.pi) * 64
+    reach = (radius * (1 + 1.2 * foot * (.5 + .5 * np.cos(angle * 5 + seed)) ** 2)
+             + radius * .30 * (rough(turn * .125, z * .12 + seed, seed) - .5)
+             + radius * .16 * (rough(turn * .5, z * .25, seed + 1) - .5))
+    points = np.stack([x + lean * t + reach * np.cos(angle), y + reach * np.sin(angle), z], -1)
+    mesh("trunk", points.reshape(-1, 3), grid(across, down, True), material)
+
+
+def bush(name, material, count, seed):
+    """Leaves all over a ball, for undergrowth and the roof of the jungle."""
+    own, leaf = random.Random(seed), broad_leaf("part", material, seed, .62, .45, .7)
+    corners = np.empty(len(leaf.vertices) * 3, "float32")
+    leaf.vertices.foreach_get("co", corners)
+    corners = corners.reshape(-1, 3)
+    faces = np.empty(len(leaf.loops), "int32")
+    leaf.loops.foreach_get("vertex_index", faces)
+    points, sides = [], []
+    for i in range(count):
+        up, angle = own.uniform(-.35, 1), own.uniform(0, 2 * math.pi)
+        out = Vector((math.cos(angle) * math.sqrt(1 - up * up), math.sin(angle) * math.sqrt(1 - up * up), up))
+        turned = np.array((out + Vector((0, 0, -.35))).to_track_quat("X", "Z").to_matrix())
+        points.append(corners @ turned.T + np.array(out) * own.uniform(.55, .95))
+        sides.append(faces.reshape(-1, 4) + i * len(corners))
+    return mesh(name, np.concatenate(points), np.concatenate(sides), material, vein=np.zeros(count * len(corners)), add=False)
+
+
+def liana(x, y, high, length, material, leaves):
+    steps = max(4, int(length))
+    points = [(x + .16 * math.sin(i * 1.3 + x), y + .1 * math.sin(i * .9), high - length * i / steps) for i in range(steps + 1)]
+    tube(points, .045, material)
+    for _ in range(int(length * 5)):
+        i = rng.random() * steps
+        a, b, share = points[int(i)], points[min(int(i) + 1, steps)], i % 1
+        put(rng.choice(leaves), [p + (q - p) * share for p, q in zip(a, b)],
+            (rng.uniform(-.8, .8), rng.uniform(.3, 1.2), rng.uniform(-3, 3)), rng.uniform(.10, .22))
+
+
+POST = (-5.55, 5.6)
+
+
+def make_grove(scene):
+    """The jungle behind the table, which the camera rises to for the pages. It has light of its own, so that the
+    table stays as it is."""
+    global grove, rng
+    grove, rng = bpy.data.collections.new("grove"), random.Random(77)
+    scene.collection.children.link(grove)
+    bark = wood("bark", (.048, .037, .021), (.135, .105, .056), .9, 2, .85, .9)
+    green = [leaf_green(f"wild{i}", (.018, .060, .014), (.085, .19, .035)) for i in range(2)]
+    ferns = [fern(f"wild fern{i}", green[0], droop=.95 + .22 * i, seed=i + 5) for i in range(3)]
+    bushes = [bush(f"bush{i}", green[i % 2], 170, i) for i in range(3)]
+    leaves = [broad_leaf(f"small{i}", green[1], i, 1, .4, .6) for i in range(2)]
+    for x, y, radius, lean in ((-9.4, 14, 1.25, .5), (-3.4, 19, .95, -.4), (3.4, 21, 1.15, .6), (8.6, 14.5, 1.35, -.7), (13.5, 19, 1.1, .3),
+                               (-14.5, 19, 1.4, .8), (5.9, 28, .9, -.3), (-.6, 29, .95, .4), (-7.2, 27, .9, .2), (17, 27, 1.2, 0)):
+        trunk(x, y, radius, -4.5, 22, int(x * 3) % 60 + 60, lean, bark)
+    for _ in range(95):
+        y = rng.uniform(10.5, 32)
+        put(rng.choice(bushes), (rng.uniform(-1, 1) * (8 + y * .55), y, rng.uniform(-3.6, -1.6) + y * .045),
+            (rng.uniform(-.3, .3), 0, rng.uniform(0, 6)), rng.uniform(1.5, 3.0))
+    for _ in range(46):
+        y = rng.uniform(9, 26)
+        put(rng.choice(bushes), (rng.uniform(-1, 1) * (8 + y * .5), y, 8.4 + y * .16 + rng.uniform(0, 2.6)),
+            (3.14 + rng.uniform(-.4, .4), 0, rng.uniform(0, 6)), rng.uniform(1.6, 3.0))
+    for i in range(22):
+        clump(ferns, (-15 + i * 1.45, rng.uniform(9.5, 13), rng.uniform(-2.2, -1.0)), 7, rng.uniform(1.0, 1.6), (.2, 1.0))
+    for x, y, length in ((-7.9, 8.6, 4.6), (-6.7, 9.5, 2.7), (-11.4, 10, 6), (6.9, 9, 3.4), (9.4, 9.8, 6.2), (11.2, 11, 4.4), (-2.6, 13, 4.2),
+                         (1.7, 14, 3.4), (4.9, 12, 5.0), (-4.9, 11, 5.6)):
+        liana(x, y, 11.5, length + 2, bark, leaves)
+    post = wood("post", (.12, .06, .025), (.32, .18, .08), .9, 2, .6, .9)
+    x, y = POST
+    lathe("post", [(.30, -3.2), (.26, 0), (.235, 4), (.215, 9.55), (.17, 9.72), (0, 9.78)], post, 40, at=(x, y, 0))
+    moon = Material("moon")
+    glowing = moon.n("Emission", i_Color=(.80, .92, 1, 1), i_Strength=moon.switch("moon"))
+    moon.tree.links.new(glowing.outputs[0], moon.n("OutputMaterial").inputs[0])
+    lathe("moon", [(0, 0), (2.5, 0)], moon.material, 64, at=MOON, smooth=False, turned=(math.pi / 2, 0, 0))
+    lit = [lamp("AREA", (1.5, 4.6, 1.2), (1.0, .50, .17), 1500, 1.4, (.5, 14, 6), "lamp"),
+           lamp("POINT", (-2.6, 5.2, 2.2), (1.0, .52, .18), 260, .5, group_="lamp"),
+           lamp("AREA", (-13, 9, 0), (1.0, .27, .05), 1500, 2.5, (-6, 15, 4), "fire"),
+           lamp("AREA", (-20, 34, 22), (.42, .74, 1.0), 5200, 9, (0, 14, 3)), lamp("AREA", (9, -6, 14), (.20, .42, .52), 900, 9, (2, 13, 4))]
+    for thing in lit:
+        thing.light_linking.receiver_collection = grove
+    grove, rng = None, random.Random(5)
+
+
+MOON = (-19.4, 62, 12.2)
+
+
 def materials():
     glass = Material("glass")
     edge = glass.math("ADD", .05, glass.math("MULTIPLY", glass.n("LayerWeight", i_Blend=.25).outputs[1], .55))
@@ -668,8 +774,8 @@ def materials():
 def light_only(shares):
     for thing, name, power in lamps:
         thing.data.energy = power * shares.get(name, 0)
-    for name, strength in (("lamp", 14), ("fire", .9)):
-        for node in switched[name]:
+    for name, strength in (("lamp", 14), ("fire", .9), ("moon", 3.2)):
+        for node in switched.get(name, ()):
             node.outputs[0].default_value = strength * shares.get(name, 0)
 
 
@@ -732,6 +838,161 @@ def places(scene, camera):
     return found
 
 
+# What hangs in front of the grove, each on a place of one sheet: left, top, width and height in pixels of
+# the stage. tools/launcher_art.py makes the table of the launcher from it.
+BOARDS_SIZE = (1310, 1010)
+PROPS = ["hammer", "disc", "brush", "cog", "folder", "book", "spyglass", "glass", "chest", "axe"]
+BOARDS = {**{f"plank {i}": (10, 10 + i * 96, 1290, 86) for i in range(4)},
+          **{f"arrow {i}": (10 + i % 2 * 440, 396 + i // 2 * 104, 430, 94) for i in range(4)},
+          "header": (10, 610, 760, 126), "rope": (1200, 396, 26, 256), "loop": (1130, 400, 56, 44), "nail": (1130, 460, 24, 24),
+          "peg": (1080, 400, 34, 86), **{f"{name}": (10 + i * 130, 750 + 0 * i, 120, 120) for i, name in enumerate(PROPS)}}
+
+
+def plank(wide, high, at, material, seed, arrow=False):
+    """A board seen from the front, with sawn ends or one cut to a point."""
+    across, down = 220, 40
+    u, v = np.meshgrid(np.linspace(-.5, .5, across), np.linspace(-.5, .5, down))
+    x, z = u * wide, v * high
+    if arrow:
+        z = z * (1 - .97 * np.clip((u - .5 + .45 * high / wide) / (.45 * high / wide), 0, 1))
+        ragged = u < -.47
+    else:
+        ragged = np.abs(u) > .485
+    x = x + np.sign(u) * ragged * .12 * (rough(v * 8 + seed, v * 0 + 3, seed + 2) - .5) * 2
+    z = z + .05 * (rough(u * wide * .8 + seed, v * 0 + seed, seed + 1) - .5) * np.sign(v) * (np.abs(v) > .3) * (np.abs(z) > .02)
+    edge = np.clip(np.minimum((.5 - np.abs(u)) * wide, np.abs(np.abs(z) - np.abs(z).max(0)[None, :])) / .06, 0, 1)
+    y = -.09 * np.sqrt(1 - (1 - edge) ** 2) - .025 * (rough(x * 1.2 + seed, z * 6 + seed, seed + 3) - .5)
+    cracks = rough(x * .55 + seed * 3, z * 9 + seed, seed + 7, 3)
+    y = y + .06 * np.clip((cracks - .70) * 9, 0, 1)
+    thing = mesh("plank", np.stack([x, y, z], -1).reshape(-1, 3), grid(across, down), material)
+    solid = thing.modifiers.new("solid", "SOLIDIFY")
+    solid.thickness, solid.offset = .12, -1
+    thing.location = at
+    return thing
+
+
+def make_boards(m):
+    """Seen straight from the front: x to the right, z up, one unit is 100 pixels."""
+    def middle(name):
+        left, top, wide, high = BOARDS[name]
+        return Vector(((left + wide / 2) / 100, 0, -(top + high / 2) / 100)), wide / 100, high / 100
+
+    old = [wood(f"old{i}", (.20 + .03 * i, .098 + .012 * i, .038), (.50 + .05 * i, .30 + .025 * i, .135), .55, 0, .62, 1.0) for i in range(3)]
+    rope = plain("rope", (.46, .33, .17), .9, 0, .5, 40, .8)
+    for i in range(4):
+        at, wide, high = middle(f"plank {i}")
+        plank(wide - .10, high - .12, at, old[i % 3], 11 + i * 5)
+        at, wide, high = middle(f"arrow {i}")
+        plank(wide - .10, high - .12, at, old[(i + 1) % 3], 41 + i * 7, True)
+    at, wide, high = middle("header")
+    plank(wide - .10, high - .12, at, old[2], 90)
+    at, wide, high = middle("rope")
+    # Three strands that are where they began after the height of the part, so that it can be repeated.
+    for strand in range(3):
+        turns = [2 * math.pi * (i / 48 * 4 + strand / 3) for i in range(-3, 52)]
+        tube([(at.x + .045 * math.cos(a), .045 * math.sin(a), at.z + high * (i / 48 - .5)) for i, a in zip(range(-3, 52), turns)],
+             .052, rope)
+    at, wide, high = middle("loop")
+    tube([(at.x + .19 * math.cos(a), -.04 * math.sin(a), at.z + .125 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 13)[:-1]], .062,
+         rope, closed=True)
+    lathe("hole", [(0, 0), (.12, 0)], plain("hole", (.012, .008, .005), 1, 0, 0), 24, None, at + Vector((0, .05, 0)), False, STAND)
+    lathe("nail", [(0, .05), (.05, .045), (.075, .02), (.08, 0)], m["steel"], 24, None, middle("nail")[0], turned=STAND)
+    at, wide, high = middle("peg")
+    pale = wood("pale", (.42, .27, .13), (.74, .55, .31), 1.2, 2, .6, .5)
+    for side in (-1, 1):
+        box("half", (.10, .10, .76), at + Vector((side * .065, 0, 0)), pale, None, .025, 2, (0, side * .05, 0))
+    box("spring", (.30, .13, .07), at + Vector((0, -.02, .06)), m["steel"], None, .02, 2)
+    make_props(m, {name: middle(name)[0] for name in PROPS}, pale)
+
+
+def make_props(m, at, pale):
+    """What hangs beside an entry, about one unit large."""
+    def turned(profile, material, place, degrees, steps=40):
+        """A lathe that lies in the picture, its axis turned from upright."""
+        return lathe("prop", profile, material, steps, None, place, turned=(0, math.radians(degrees), 0))
+
+    def flat(profile, material, place, steps=48):
+        return lathe("prop", profile, material, steps, None, place, turned=STAND)
+
+    place = at["hammer"]
+    turned([(0, -.50), (.055, -.50), (.065, -.2), (.045, .3), (0, .3)], pale, place + Vector((.03, 0, -.05)), 24)
+    box("head", (.52, .17, .19), place + Vector((.16, 0, .30)), m["steel"], None, .03, 3, (0, math.radians(24), 0))
+
+    place = at["disc"]
+    silver = Material("silver")
+    angle = silver.n("Mapping", i_Vector=silver.place()).outputs[0]
+    shine = silver.ramp(silver.noise(2.2, 2, .4, angle), [(.3, (.55, .62, .70)), (.5, (.74, .70, .60)), (.7, (.55, .72, .62))])
+    silver = silver.finish(shine, .22, 1.0)
+    flat([(.09, 0), (.09, .02), (.18, .02), (.19, .015), (.52, .015), (.53, 0)], silver, place)
+    flat([(.19, .022), (.205, .022)], m["dark leather"], place)
+
+    place = at["brush"]
+    turned([(0, -.08), (.05, -.08), (.036, .2), (.05, .42), (0, .47)], m["red"], place + Vector((.02, 0, .02)), 32)
+    direction = Vector((math.sin(math.radians(32)), 0, math.cos(math.radians(32))))
+    turned([(.07, -.13), (.08, 0), (.055, .06)], m["brass"], place + Vector((.02, 0, .02)) - direction * .08, 32)
+    turned([(0, -.34), (.02, -.30), (.09, -.16), (.075, 0), (0, 0)], plain("bristle", (.20, .10, .04), .8, 0, .6, 40, 1), place + Vector((.02, 0, .02)) - direction * .17, 32)
+
+    place = at["cog"]
+    flat([(.11, -.04), (.11, .05), (.36, .05), (.37, .04), (.37, -.04)], m["brass"], place)
+    for i in range(10):
+        a = i * math.pi / 5
+        box("tooth", (.15, .10, .13), place + Vector((.42 * math.cos(a), 0, .42 * math.sin(a))), m["brass"], None, .02, 2, (0, -a, 0))
+    for i in range(5):
+        a = i * 2 * math.pi / 5 + .3
+        flat([(0, .051), (.055, .052)], m["black"], place + Vector((.24 * math.cos(a), 0, .24 * math.sin(a))), 20)
+
+    place = at["folder"]
+    box("back", (.92, .05, .66), place + Vector((0, .05, .02)), m["leather"], None, .04, 3)
+    box("tab", (.34, .05, .16), place + Vector((-.26, .05, .36)), m["leather"], None, .03, 3)
+    box("sheet", (.80, .03, .60), place + Vector((.02, 0, .06)), m["cream"], None, .01, 1, (0, .03, 0))
+    box("front", (.94, .06, .56), place + Vector((0, -.06, -.06)), m["leather"], None, .05, 3)
+    flat([(0, .05), (.05, .045), (.06, 0)], m["brass"], place + Vector((0, -.08, .10)), 24)
+
+    place = at["book"]
+    box("cover", (.66, .16, .90), place, m["dark leather"], None, .05, 4, (0, .10, 0))
+    box("strap", (.10, .19, .92), place + Vector((.15, 0, 0)), m["leather"], None, .02, 2, (0, .10, 0))
+    box("plate", (.30, .19, .18), place + Vector((-.10, 0, .18)), m["brass"], None, .02, 2, (0, .10, 0))
+
+    place = at["spyglass"]
+    for low, high, radius in ((-.52, -.12, .085), (-.14, .20, .115), (.18, .54, .145)):
+        turned([(0, low), (radius, low), (radius, high - .06), (radius + .022, high - .06), (radius + .022, high), (0, high)],
+               m["brass"] if low != -.14 else m["leather"], place, 52)
+
+    place = at["glass"]
+    direction = Vector((math.sin(math.radians(40)), 0, math.cos(math.radians(40))))
+    ring_at = place + direction * .16
+    tube([ring_at + Vector((.29 * math.cos(a), 0, .29 * math.sin(a))) for a in np.linspace(0, 2 * math.pi, 17)[:-1]], .045, m["brass"], closed=True)
+    flat([(0, 0), (.27, 0)], plain("pane", (.30, .42, .44), .12, .2, .1), ring_at + Vector((0, .02, 0)))
+    turned([(0, -.36), (.055, -.35), (.065, -.2), (.04, 0), (0, 0)], m["dark leather"], ring_at - direction * .32, 40)
+
+    place = at["chest"]
+    box("body", (.92, .30, .46), place + Vector((0, 0, -.14)), pale, None, .03, 2)
+    box("lid", (.96, .34, .24), place + Vector((0, 0, .20)), pale, None, .09, 5)
+    for x in (-.32, .32):
+        box("band", (.09, .37, .74), place + Vector((x, 0, .0)), m["steel"], None, .02, 2)
+    box("lock", (.16, .40, .20), place + Vector((0, 0, .04)), m["brass"], None, .03, 3)
+
+    place = at["axe"]
+    turned([(0, -.52), (.05, -.52), (.055, -.3), (.04, .3), (.045, .46), (0, .46)], pale, place, -18)
+    blade = [(-.02, .02, .30), (-.02, .02, .08), (.36, 0, -.06), (.42, 0, .18), (.36, 0, .42), (-.02, -.06, .30), (-.02, -.06, .08)]
+    mesh("blade", [tuple(place + Vector((x - .12, y, z + .10))) for x, y, z in blade],
+         [(0, 1, 2, 3), (0, 3, 4, 4), (5, 3, 2, 6), (5, 4, 3, 3), (0, 4, 5, 5), (1, 6, 2, 2)], m["steel"], False)
+
+
+# Where the camera looks at the grove from.
+RISEN, RISEN_LOOK = Vector((0, -10.4, 6.4)), Vector((0, 10, 4.6))
+
+
+def rise(camera, t):
+    """The camera between the table, 0, and the grove, 1."""
+    t = t * t * (3 - 2 * t)
+    camera.rotation_mode = "QUATERNION"
+    camera.location = CAMERA.lerp(RISEN, t)
+    camera.rotation_quaternion = (LOOK - CAMERA).to_track_quat("-Z", "Y").slerp((RISEN_LOOK - RISEN).to_track_quat("-Z", "Y"), t)
+    camera.data.dof.focus_distance = 16.7 * (1 - t) + 11.5 * t
+    camera.data.dof.aperture_fstop = 3.0 * (1 - t) + 1.5 * t
+
+
 def fly(scene, camera, frame, count):
     """The camera on its way down to the cross; frame 0 is where it always is."""
     x, y = (CROSS[0] - .5) * MAP_SIZE[0], (.5 - CROSS[1]) * MAP_SIZE[1]
@@ -768,7 +1029,17 @@ def main():
     data.lens, data.dof.use_dof, data.dof.focus_distance, data.dof.aperture_fstop = LENS, True, 16.7, 3.0
     scene.camera = camera
 
-    if MODE == "light":
+    if MODE == "boards":
+        boards(scene, camera, m)
+        return
+    if MODE in ("grove", "rise", "look"):
+        make_grove(scene)
+    if MODE == "look":
+        scene.render.resolution_percentage, scene.cycles.samples = 50, 40
+        light_only(SHARES)
+        rise(camera, float(ARGUMENTS[3]))
+        render(scene, "look", ("Depth",))
+    elif MODE == "light":
         for name in ("moon", "lamp", "fire"):
             light_only({name: 1})
             render(scene, name, ("Normal", "colour", "Depth") if name == "moon" else ())
@@ -791,6 +1062,27 @@ def main():
     elif MODE == "dive":
         first, end, count = map(int, ARGUMENTS[3:6])
         dive(scene, camera, first, end, count)
+
+
+def boards(scene, camera, m):
+    """The sheet of BOARDS in the light of the moon and in that of the lamp, which stands below."""
+    for thing in list(scene.objects):
+        if thing is not camera:
+            bpy.data.objects.remove(thing, do_unlink=True)
+    lamps.clear()
+    make_boards(m)
+    wide, high = (part / 100 for part in BOARDS_SIZE)
+    scene.render.resolution_x, scene.render.resolution_y = (round(part * 1.25) for part in BOARDS_SIZE)
+    scene.render.film_transparent = True
+    camera.data.type, camera.data.ortho_scale, camera.data.dof.use_dof = "ORTHO", wide, False
+    camera.location, camera.rotation_euler = (wide / 2, -20, -high / 2), (math.pi / 2, 0, 0)
+    for name, angle, colour, power in (("moon", (52, 0, -38), (.46, .72, 1.0), 2.6), ("moon", (20, 0, 30), (.34, .52, .62), .8),
+                                       ("lamp", (128, 0, 16), (1.0, .55, .22), 4.4), ("lamp", (80, 0, -20), (1.0, .62, .30), 1.1)):
+        thing = lamp("SUN", (0, 0, 0), colour, power, .10, group_=name)
+        thing.rotation_euler = [math.radians(part) for part in angle]
+    for name in ("moon", "lamp"):
+        light_only({name: 1})
+        render(scene, f"boards-{name}")
 
 
 def make_sheets(scene, camera, telegram, m):
