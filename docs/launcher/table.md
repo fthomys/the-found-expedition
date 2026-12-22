@@ -9,7 +9,8 @@ picture, and adds it up in every frame. Nothing of it comes from the game.
 | `moon.jpg`, `lamp.jpg`, `fire.jpg` | the table in the light of each group of lamps, linear light to the power of 1/2.2 |
 | `normal.jpg`, `colour.jpg` | which way everything faces and its colour, for the light of the pointer |
 | `depth.jpg` | how near everything is, for the small shift when the pointer moves |
-| `things.png` | the number of the thing at each place, times 20: what the pointer is on, and the edge that lights up |
+| `things.png` | the number of the thing at each place, times 20: what the pointer is on |
+| `outlines.png` | how far it is to the edge of each thing, for a smooth line around the one that is marked at any size of the window. Where each one is on it, is in `table_places.c` |
 | `way.png` | the way on the map in red, how far along it is in green, the cross in blue |
 | `grove-*.jpg` | the jungle behind the table, where the [boards](boards.md) hang: the same six pictures as for the table. The moon's has the blue air between the trunks in it |
 | `card`, `telegram` | the sheets that come and go, as `.jpg` with what is solid of them as `.png` |

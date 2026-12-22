@@ -16,9 +16,9 @@
 #include "art.h"
 
 /* What the shader reads, in the order of its samplers. The last two are only on the table. */
-enum { PLATE_DEPTH = 5, PLATE_WAY, PLATE_THINGS, PLATES };
+enum { PLATE_DEPTH = 5, PLATE_WAY, PLATE_OUTLINES, PLATES };
 static const ArtFile plates[PLACES][PLATES] = {
-    { ART_MOON_JPG, ART_LAMP_JPG, ART_FIRE_JPG, ART_NORMAL_JPG, ART_COLOUR_JPG, ART_DEPTH_JPG, ART_WAY_PNG, ART_THINGS_PNG },
+    { ART_MOON_JPG, ART_LAMP_JPG, ART_FIRE_JPG, ART_NORMAL_JPG, ART_COLOUR_JPG, ART_DEPTH_JPG, ART_WAY_PNG, ART_OUTLINES_PNG },
     { ART_GROVE_MOON_JPG, ART_GROVE_LAMP_JPG, ART_GROVE_FIRE_JPG, ART_GROVE_NORMAL_JPG, ART_GROVE_COLOUR_JPG,
       ART_GROVE_DEPTH_JPG }
 };
@@ -26,7 +26,7 @@ static const ArtFile plates[PLACES][PLATES] = {
 static SDL_Renderer *renderer;
 static SDL_GPUDevice *device;
 static SDL_GPUTexture *textures[PLACES][PLATES], *target;
-static SDL_GPUSampler *samplers[2];      /* smooth, exact */
+static SDL_GPUSampler *sampler;
 static SDL_GPUGraphicsPipeline *pipeline;
 static SDL_Texture *picture, *sheets[SHEET_COUNT], *screen, *spot;
 static int picture_w, picture_h;
@@ -65,11 +65,13 @@ static const char light_source[] =
     "layout(set = 2, binding = 4) uniform sampler2D colours;\n"
     "layout(set = 2, binding = 5) uniform sampler2D depth;\n"
     "layout(set = 2, binding = 6) uniform sampler2D way;\n"
-    "layout(set = 2, binding = 7) uniform sampler2D things;\n"
+    "layout(set = 2, binding = 7) uniform sampler2D outlines;\n"
     "layout(std140, set = 3, binding = 0) uniform State {\n"
     "    vec4 light;\n"         /* time, lamp, 1 in the grove, way */
     "    vec4 pointer;\n"       /* x, y, thing, glow */
     "    vec4 shift;\n"         /* how much it shifts */
+    "    vec4 box;\n"           /* where the outline of the thing is on the stage */
+    "    vec4 from;\n"          /* and on its sheet, and how large that is */
     "};\n"
     "const vec2 stage = vec2(1920.0, 1080.0);\n"
     "vec3 linear(vec3 c, float scale) { return pow(c, vec3(2.2)) * scale; }\n"
@@ -84,9 +86,10 @@ static const char light_source[] =
     "    for (int i = 0; i < 5; i++) { sum += share * noise(p); p = p * 2.03 + 17.1; share *= 0.5; }\n"
     "    return sum;\n"
     "}\n"
-    "float is_thing(vec2 uv) {\n"
-    "    ivec2 pixel = clamp(ivec2(uv * stage), ivec2(0), ivec2(1919, 1079));\n"
-    "    return abs(texelFetch(things, pixel, 0).r * 255.0 - pointer.z * 20.0) < 5.0 ? 1.0 : 0.0;\n"
+    /* Pixels of the stage to the edge of the thing, below 0 on it. */
+    "float to_edge(vec2 uv) {\n"
+    "    vec2 on_sheet = from.xy + clamp(uv * stage - box.xy, vec2(0.5), box.zw - 0.5);\n"
+    "    return (textureLod(outlines, on_sheet / from.zw, 0.0).r * 255.0 - 128.0) / " OUTLINE_STEPS ";\n"
     "}\n"
     "void main() {\n"
     "    float time = light.x, burning = light.y, grove = light.z, table = 1.0 - grove;\n"
@@ -106,12 +109,10 @@ static const char light_source[] =
     "    vec3 around = linear(textureLod(lamp, uv, 5.0).rgb, " LAMP_SCALE ") * flicker + 0.05;\n"
     "    c = mix(c, vec3(1.5, 0.105, 0.03) * around, red * 0.95);\n"
     "    if (pointer.z > 0.5) {\n"
-    "        float inside = 0.0, beside = 0.0;\n"
-    "        for (int i = 0; i < 12; i++) {\n"
-    "            vec2 step = vec2(cos(float(i) * 0.5236), sin(float(i) * 0.5236)) / stage;\n"
-    "            inside += is_thing(uv + step * 1.2) / 12.0;\n"
-    "            beside = max(beside, max(is_thing(uv + step * 5.0), is_thing(uv + step * 9.0) * 0.5));\n"
-    "        }\n"
+    "        float soft = max(fwidth(px.x), 0.8), inside = 1.0 - smoothstep(-soft, soft, to_edge(uv));\n"
+    /* The line shifts with what is around it, or it would be torn wherever something near ends. */
+    "        float beyond = to_edge(at + towards * shift.x * (textureLod(depth, at, 4.0).r - 0.5) * vec2(0.013, 0.010));\n"
+    "        float beside = max(1.0 - smoothstep(5.0 - soft, 5.0 + soft, beyond), 0.5 - 0.5 * smoothstep(4.0, 14.0, beyond));\n"
     "        c += (colour * vec3(1.0, 0.72, 0.40) * 0.26 + c * 0.45) * inside * pointer.w;\n"
     "        c += vec3(1.0, 0.50, 0.12) * beside * (1.0 - inside) * 0.8 * pointer.w;\n"
     "    }\n"
@@ -253,11 +254,8 @@ static bool open_shader(void)
             .target_info = { .color_target_descriptions = &output, .num_color_targets = 1 } });
     SDL_ReleaseGPUShader(device, corner);
     SDL_ReleaseGPUShader(device, light);
-    samplers[0] = SDL_CreateGPUSampler(device, &smooth);
-    smooth.min_filter = smooth.mag_filter = SDL_GPU_FILTER_NEAREST;
-    smooth.mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_NEAREST;
-    samplers[1] = SDL_CreateGPUSampler(device, &smooth);
-    if (pipeline && samplers[0] && samplers[1])
+    sampler = SDL_CreateGPUSampler(device, &smooth);
+    if (pipeline && sampler)
         return true;
     log_line(LOG_WARN, "launcher", "no light from the graphics card: %s", SDL_GetError());
     return false;
@@ -483,11 +481,10 @@ void scene_close(void)
     screen = spot = NULL;
     if (device) {
         SDL_ReleaseGPUGraphicsPipeline(device, pipeline);
-        SDL_ReleaseGPUSampler(device, samplers[0]);
-        SDL_ReleaseGPUSampler(device, samplers[1]);
+        SDL_ReleaseGPUSampler(device, sampler);
     }
     pipeline = NULL;
-    samplers[0] = samplers[1] = NULL;
+    sampler = NULL;
     stbi_image_free(things);
     things = NULL;
     for (int i = 0; i < PLACES; i++) {
@@ -593,8 +590,10 @@ static bool fit_picture(int w, int h)
 
 static void light_on_card(const SceneState *state)
 {
-    const float uniforms[12] = {
-        state->time, state->lamp, state->place == PLACE_GROVE, state->way, state->x, state->y, (float)state->thing, state->glow, state->sway
+    const short *outline = thing_outlines[state->thing];
+    const float uniforms[20] = {
+        state->time, state->lamp, state->place == PLACE_GROVE, state->way, state->x, state->y, (float)state->thing, state->glow,
+        state->sway, 0, 0, 0, outline[0], outline[1], outline[2], outline[3], outline[4], outline[5], OUTLINES_W, OUTLINES_H
     };
     const SDL_GPUColorTargetInfo output = {
         .texture = target, .load_op = SDL_GPU_LOADOP_DONT_CARE, .store_op = SDL_GPU_STOREOP_STORE, .cycle = true
@@ -609,7 +608,7 @@ static void light_on_card(const SceneState *state)
         return;
     for (int i = 0; i < PLATES; i++)
         bindings[i] = (SDL_GPUTextureSamplerBinding){
-            textures[textures[state->place][i] ? state->place : PLACE_TABLE][i], samplers[i == PLATE_THINGS]
+            textures[textures[state->place][i] ? state->place : PLACE_TABLE][i], sampler
         };
     pass = SDL_BeginGPURenderPass(commands, &output, 1, NULL);
     SDL_BindGPUGraphicsPipeline(pass, pipeline);

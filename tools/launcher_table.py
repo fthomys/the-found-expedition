@@ -1446,13 +1446,17 @@ def main():
             light_only({name: 1})
             extra = ("Normal", "colour", "Depth", *(("Mist", "way") if MODE == "grove" else ()))
             render(scene, name if MODE == "light" else f"grove-{name}", extra if name == "moon" else ())
-    elif MODE == "ids":
+    elif MODE in ("ids", "outlines"):
         # One sample exactly in the middle of each pixel: a mixed number would name another thing.
         scene.cycles.samples, scene.cycles.use_denoising, camera.data.dof.use_dof = 1, False, False
         scene.render.filter_size = .01
         for number, thing in enumerate(things.values(), 1):
             for part in (thing, *thing.children_recursive):
                 part.pass_index = number
+        if MODE == "outlines":
+            scene.render.resolution_percentage = 200
+            render(scene, "outlines", ("Index",))
+            return
         render(scene, "ids", ("Index", "way"))
         with open(os.path.join(OUT, "places.json"), "w", encoding="ascii") as file:
             dive_count, rise_count = map(int, ARGUMENTS[3:5])

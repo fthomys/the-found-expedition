@@ -83,4 +83,11 @@ typedef enum {
 #define BOARDS_H 1390
 extern const short board_parts[BOARD_COUNT][4];
 
+/* How far it is to the edge of each thing: left, top, width and height on the stage, left and top on
+ * outlines.png. There 128 is the edge, more is outside, and so many numbers are one pixel of the stage. */
+#define OUTLINE_STEPS "7.4"
+#define OUTLINES_W 2048
+#define OUTLINES_H 1280
+extern const short thing_outlines[THING_COUNT][6];
+
 #endif

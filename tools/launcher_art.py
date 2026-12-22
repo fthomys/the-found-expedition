@@ -1,7 +1,7 @@
 """Make the launcher's pictures: python tools/launcher_art.py
 
     python tools/launcher_art.py                    everything, some minutes with a fast graphics card
-    python tools/launcher_art.py light sheets       only these parts: photos, papers, light, ids, sheets, dive, grove, rise, boards
+    python tools/launcher_art.py light sheets       only these parts: photos, papers, light, ids, outlines, sheets, dive, grove, rise, boards
     python tools/launcher_art.py --convert boards   only turn what is rendered into assets/launcher/
 
 The photos are scenes of tools/launcher_photos.py, papers are drawn by tools/launcher_papers.py, the table is rendered
@@ -11,6 +11,7 @@ by tools/launcher_table.py. Into assets/launcher/:
     normal.jpg, colour.jpg            for the light of the pointer
     depth.jpg                         how near everything is, for the shift when the pointer moves
     things.png                        which thing is where, 20 a number
+    outlines.png                      how far it is to the edge of each thing, for the light around it
     way.png                           the way on the map: red, how far along green, the cross blue
     card, telegram                    .jpg and what is solid of them, .png
     stamps.png                        the four stamps in white
@@ -144,6 +145,57 @@ def convert_ids():
     # The progress reaches past the line, so that the soft edge of the line has one too.
     Image.merge("RGB", (way[0].filter(ImageFilter.GaussianBlur(.7)), way[1].filter(ImageFilter.MaxFilter(5)),
                         way[2].filter(ImageFilter.GaussianBlur(.7)))).save(ASSETS / "way.png", optimize=True)
+
+
+# How far around a thing its outline is known, in pixels of the stage, and how many numbers of outlines.png one of them is.
+AROUND, STEPS = 17, 7.4
+
+
+def distance(solid, reach):
+    """From each pixel to the nearest one that is solid, up to `reach`."""
+    down = np.where(solid, 0, reach + 1).astype("float32")
+    for y in range(1, len(down)):
+        down[y] = np.minimum(down[y], down[y - 1] + 1)
+    for y in range(len(down) - 2, -1, -1):
+        down[y] = np.minimum(down[y], down[y + 1] + 1)
+    wide = np.pad(down, ((0, 0), (reach, reach)), constant_values=reach + 1) ** 2
+    nearest = np.min([wide[:, reach + x:wide.shape[1] - reach + x] + x * x for x in range(-reach, reach + 1)], 0)
+    return np.minimum(np.sqrt(nearest), reach + 1)
+
+
+def outline(number, index):
+    """The distance to the edge of one thing, below 0 inside of it, and where that is on the stage. From a picture of twice
+    the size, so that it is smooth."""
+    pad = 2 * AROUND + 2
+    solid = np.pad(index == number, pad, mode="edge")
+    rows, columns = np.where(solid.any(1))[0], np.where(solid.any(0))[0]
+    top, left = max(0, rows[0] - pad) // 2 * 2, max(0, columns[0] - pad) // 2 * 2
+    solid = solid[top:rows[-1] + pad, left:columns[-1] + pad]
+    solid = solid[:len(solid) // 2 * 2, :solid.shape[1] // 2 * 2]
+    # What peeps out behind something else is too small to have a light of its own.
+    solid &= distance(distance(~solid, 4) > 2.5, 14) < 14
+    away = np.where(solid, .5 - distance(~solid, 2 * AROUND), distance(solid, 2 * AROUND) - .5) / 2
+    away = sum(np.roll(away, (y, x), (0, 1)) for y in (-1, 0, 1) for x in (-1, 0, 1)) / 9
+    away = away.reshape(len(away) // 2, 2, -1, 2).mean((1, 3))
+    return away, ((left - pad) // 2, (top - pad) // 2)
+
+
+def convert_outlines():
+    """All of them on one sheet, and beside it where each one is on the stage and there."""
+    index, names = load("outlines")["Index"].round().astype(int), places()["things"]
+    found = {name: outline(i, index) for i, name in enumerate(names, 1)}
+    wide, x, y, row, boxes = 2048, 0, 0, 0, {}
+    for name in sorted(names, key=lambda name: -found[name][0].shape[0]):
+        high, across = found[name][0].shape
+        if x + across > wide:
+            x, y, row = 0, y + row, 0
+        boxes[name] = [*map(int, found[name][1]), across, high, x, y]
+        x, row = x + across, max(row, high)
+    sheet = np.full((y + row, wide), 255, "uint8")
+    for name, (_, _, across, high, x, y) in boxes.items():
+        sheet[y:y + high, x:x + across] = np.clip(128 + STEPS * found[name][0], 0, 255).round()
+    Image.fromarray(sheet).save(ASSETS / "outlines.png", optimize=True)
+    (RENDER / "outlines.json").write_text(json.dumps({"size": sheet.shape[::-1], "boxes": [boxes[name] for name in names]}), encoding="ascii")
 
 
 def rise(low, high, x):
@@ -353,7 +405,7 @@ def way_places():
 
 def write_places(boxes):
     begin, way = way_places()
-    found, boards = places(), json.loads((RENDER / "boards.json").read_text(encoding="ascii"))
+    found, boards, outlines = places(), *(json.loads((RENDER / f"{name}.json").read_text(encoding="ascii")) for name in ("boards", "outlines"))
     papers = list(found["dive"][0])
     lines = ["#ifndef FOUND_EXPEDITION_TABLE_PLACES_H", "#define FOUND_EXPEDITION_TABLE_PLACES_H", "",
              "/* Written by tools/launcher_art.py: where everything on the launcher's table is, in a picture of",
@@ -378,7 +430,11 @@ def write_places(boxes):
               "/* What hangs in the grove, and where it is on its sheet: left, top, width, height. */",
               "typedef enum {", *[f"    BOARD_{name.upper().replace(' ', '_')}," for name in boards["parts"]], "    BOARD_COUNT", "} BoardPart;",
               "", f"#define BOARDS_W {boards['size'][0]}", f"#define BOARDS_H {boards['size'][1]}",
-              "extern const short board_parts[BOARD_COUNT][4];", "", "#endif", ""]
+              "extern const short board_parts[BOARD_COUNT][4];", "",
+              "/* How far it is to the edge of each thing: left, top, width and height on the stage, left and top on",
+              " * outlines.png. There 128 is the edge, more is outside, and so many numbers are one pixel of the stage. */",
+              f'#define OUTLINE_STEPS "{STEPS}"', f"#define OUTLINES_W {outlines['size'][0]}", f"#define OUTLINES_H {outlines['size'][1]}",
+              "extern const short thing_outlines[THING_COUNT][6];", "", "#endif", ""]
     (ROOT / "runtime" / "launcher" / "table_places.h").write_text("\n".join(lines), encoding="ascii", newline="\n")
     lines = ['#include "table_places.h"', "", "/* Written by tools/launcher_art.py. */",
              *table_of("dive_papers", found["dive"], papers), *table_of("rise_papers", found["rise"], papers),
@@ -386,6 +442,8 @@ def write_places(boxes):
              *[f"    {{ {x}, {y} }}," for x, y in way], "};", "",
              "const short board_parts[BOARD_COUNT][4] = {"]
     lines += [f"    {{ {', '.join(map(str, box))} }}," for box in boards["parts"].values()]
+    lines += ["};", "", "const short thing_outlines[THING_COUNT][6] = {", "    { 0 },"]
+    lines += [f"    {{ {', '.join(map(str, box))} }}," for box in outlines["boxes"]]
     lines += ["};", ""]
     (ROOT / "runtime" / "launcher" / "table_places.c").write_text("\n".join(lines), encoding="ascii", newline="\n")
 
@@ -398,7 +456,7 @@ def render_parts(wanted):
     if "papers" in wanted:
         subprocess.run([sys.executable, ROOT / "tools" / "launcher_papers.py", PAPERS], check=True)
     jobs = [(part, str(FRAMES), str(RISE)) if part == "ids" else (part,)
-            for part in ("light", "ids", "sheets", "grove", "boards") if part in wanted]
+            for part in ("light", "ids", "outlines", "sheets", "grove", "boards") if part in wanted]
     for part, count in (("dive", FRAMES), ("rise", RISE)):
         if part in wanted:
             jobs += [(part, "0", str(count // 2), str(count)), (part, str(count // 2), str(count), str(count))]
@@ -408,7 +466,7 @@ def render_parts(wanted):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parts = ["photos", "papers", "light", "ids", "sheets", "dive", "grove", "rise", "boards"]
+    parts = ["photos", "papers", "light", "ids", "outlines", "sheets", "dive", "grove", "rise", "boards"]
     parser.add_argument("parts", nargs="*", metavar="PART", help=", ".join(parts))
     parser.add_argument("--convert", action="store_true")
     args = parser.parse_args()
@@ -422,7 +480,8 @@ def main():
     if args.convert and "photos" in wanted:
         for number in range(1, 5):
             develop_photo(number)
-    steps = {"light": convert_light, "grove": lambda: convert_light("grove-"), "ids": convert_ids, "boards": convert_boards,
+    steps = {"light": convert_light, "grove": lambda: convert_light("grove-"), "ids": convert_ids, "outlines": convert_outlines,
+             "boards": convert_boards,
              "dive": lambda: convert_film("dive", dive_frame, FRAMES), "rise": lambda: convert_film("rise", rise_frame, RISE)}
     for part, step in steps.items():
         if part in wanted:

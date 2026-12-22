@@ -164,7 +164,7 @@ file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/generated/fonts.h" CONTENT "${fonts}"
 
 # The launcher's pictures are too large for arrays in C: a resource on Windows, and what the
 # assembler's .incbin takes in elsewhere (runtime/launcher/art.c).
-set(art moon.jpg lamp.jpg fire.jpg normal.jpg colour.jpg depth.jpg things.png way.png card.jpg card.png
+set(art moon.jpg lamp.jpg fire.jpg normal.jpg colour.jpg depth.jpg things.png outlines.png way.png card.jpg card.png
     telegram.jpg telegram.png stamps.png dive.mjpeg grove-moon.jpg grove-lamp.jpg grove-fire.jpg grove-normal.jpg
     grove-colour.jpg grove-depth.jpg rise.mjpeg boards-moon.jpg boards-lamp.jpg boards.png)
 set(art_names "")
