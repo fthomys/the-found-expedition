@@ -45,6 +45,7 @@
   <b><a href="https://github.com/fthomys/the-found-expedition/releases">Releases</a></b> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="docs/roadmap.md">Roadmap</a> ·
+  <a href="KNOWN_ISSUES.md">Known issues</a> ·
   <a href="docs/README.md">Docs</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
   <a href="CREDITS.md">Credits</a> ·
@@ -93,9 +94,9 @@ The `.zip` for Windows and the `.tar.gz` for Linux run from any folder.
 
 ## Something went wrong?
 
-Choose **Tools**, **Open the log** in the launcher and send that file with a few
-words on what happened, as an
-[issue](https://github.com/fthomys/the-found-expedition/issues/new) or on
+Have a look at the [known issues](KNOWN_ISSUES.md) first. If it is not there, choose
+**Tools**, **Open the log** in the launcher and send that file with a few words on what
+happened, as an [issue](https://github.com/fthomys/the-found-expedition/issues/new) or on
 [Discord](https://discord.gg/8hA4rgVzBG). If it happens again and again, set **Log level**
 to Trace before the next try. Never attach files of the game.
 
