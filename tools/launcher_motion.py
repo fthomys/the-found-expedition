@@ -92,8 +92,9 @@ def grove():
     for i, shot in enumerate(small):
         sheet.paste(shot, (i % 4 * 480, i // 4 * 270))
     sheet.save(folder / "sheet.png")
-    away = np.abs(np.asarray(small[0], float) - np.asarray(small[-1], float)).mean()
-    high = np.abs(np.asarray(small[0], float) - np.asarray(small[17], float)).mean()
+    before, up, after = (np.asarray(small[i], float) for i in (0, 17, -1))
+    # The lamp flickers, so one of them may be darker as a whole.
+    away, high = (np.abs(before * (before * other).sum() / (before ** 2).sum() - other).mean() for other in (after, up))
     fine = away < 4 < high
     print(f"up to the grove and back: {'the table is as it was' if fine else f'NOT AS IT WAS, {away:.1f} of {high:.1f}'}")
     return fine
