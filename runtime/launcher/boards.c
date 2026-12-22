@@ -268,7 +268,7 @@ static void draw_face(const Board *board, const Face *face, const UiTouch *touch
         light *= 0.72f;
     switch (face->kind) {
     case KIND_HEAD:
-        wood(BOARD_HEADER, 0, 0, w, h, light, extra + 0.12f);
+        wood(BOARD_TITLE, 0, 0, w, h, light, extra + 0.12f);
         paint(FONT_PLAY, 62, w / 2, h / 2, w - 130, 0.5f, INK_CREAM, face->label);
         break;
     case KIND_OPTION:

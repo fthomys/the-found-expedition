@@ -231,7 +231,26 @@ def table_of(name, frames, papers):
     return [*lines, "};", ""]
 
 
+WAY_PLACES = 65
+
+
+def way_places():
+    """Where the end of the red line is while it grows, in equal steps from 0 to 1, and from which on it is seen."""
+    way = load("ids")["way"]
+    solid = way[..., 0] > .6
+    progress, (y, x) = way[..., 1][solid], np.nonzero(solid)
+    # The line has gaps and begins under the compass: only what is seen counts, the rest lies between.
+    steps = np.round(progress * (WAY_PLACES - 1)).astype(int)
+    seen = [step for step in range(WAY_PLACES) if (steps == step).sum() > 12]
+    cross_y, cross_x = (part.mean() for part in np.nonzero(way[..., 2] > .5))
+    xs, ys = ([float(part[steps == step].mean()) for step in seen] for part in (x, y))
+    at = [step / (WAY_PLACES - 1) for step in seen]
+    return at[0], [[round(np.interp(i / (WAY_PLACES - 1), [*at, 1], [*line, end])) for line, end in ((xs, cross_x), (ys, cross_y))]
+            for i in range(WAY_PLACES)]
+
+
 def write_places(boxes):
+    begin, way = way_places()
     found, boards = places(), json.loads((RENDER / "boards.json").read_text(encoding="ascii"))
     papers = list(found["dive"][0])
     lines = ["#ifndef FOUND_EXPEDITION_TABLE_PLACES_H", "#define FOUND_EXPEDITION_TABLE_PLACES_H", "",
@@ -250,6 +269,10 @@ def write_places(boxes):
               " * left. Zeros for a paper behind the camera. */",
               "extern const float dive_papers[DIVE_FRAMES][PAPER_COUNT][8];",
               "extern const float rise_papers[RISE_FRAMES][PAPER_COUNT][8];", "",
+              f"#define WAY_PLACES {WAY_PLACES}", "/* Before this much of it the red way on the map is still under the compass. */",
+              f"#define WAY_BEGIN {begin:.3f}f", "",
+              "/* Where the end of the red way is while it grows, in equal steps from none of it to all. */",
+              "extern const short way_places[WAY_PLACES][2];", "",
               "/* What hangs in the grove, and where it is on its sheet: left, top, width, height. */",
               "typedef enum {", *[f"    BOARD_{name.upper().replace(' ', '_')}," for name in boards["parts"]], "    BOARD_COUNT", "} BoardPart;",
               "", f"#define BOARDS_W {boards['size'][0]}", f"#define BOARDS_H {boards['size'][1]}",
@@ -257,6 +280,8 @@ def write_places(boxes):
     (ROOT / "runtime" / "launcher" / "table_places.h").write_text("\n".join(lines), encoding="ascii", newline="\n")
     lines = ['#include "table_places.h"', "", "/* Written by tools/launcher_art.py. */",
              *table_of("dive_papers", found["dive"], papers), *table_of("rise_papers", found["rise"], papers),
+             "const short way_places[WAY_PLACES][2] = {",
+             *[f"    {{ {x}, {y} }}," for x, y in way], "};", "",
              "const short board_parts[BOARD_COUNT][4] = {"]
     lines += [f"    {{ {', '.join(map(str, box))} }}," for box in boards["parts"].values()]
     lines += ["};", ""]

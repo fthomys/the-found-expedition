@@ -9,6 +9,8 @@
     grove                   the jungle behind the table, as `light` does the table
     rise FIRST END COUNT    these of the COUNT pictures on the way up to it
     boards                  what hangs in front of it: planks, signs, tools, photos
+    look T [L T R B ...]    to try things: the way up at T, 0 to 1, in half the size, or only the parts between
+                            these shares of the picture in full size
 
 tools/launcher_art.py calls it with all of them and turns the results into assets/launcher/.
 """
@@ -162,7 +164,7 @@ def plain(name, colour, rough=.6, metal=0.0, spots=.4, scale=6, bump=.3, distanc
     return m.finish(dark, rough, metal, m.bump(noise, bump, distance))
 
 
-def wood(name, dark, light, scale=1.0, along=0, rough=.62, bump=.5):
+def wood(name, dark, light, scale=1.0, along=0, rough=.62, bump=.5, knots=False):
     m = Material(name)
     stretch = [7 * scale] * 3
     stretch[along] = .5 * scale
@@ -171,6 +173,14 @@ def wood(name, dark, light, scale=1.0, along=0, rough=.62, bump=.5):
     colour = m.ramp(grain, [(.28, tuple(x * .4 for x in dark)), (.48, dark), (.72, light)])
     colour = m.mix(m.spread(fine, .45, .7, 0, .5), colour, tuple(x * .45 for x in dark))
     colour = m.mix(m.spread(m.noise(.7, 3, .5), .4, .7, 0, .5), colour, tuple(x * .6 for x in dark))
+    if knots:
+        squeeze = [1.25] * 3
+        squeeze[along] = .42
+        spot = m.n("TexVoronoi", i_Vector=m.n("Mapping", i_Vector=m.place(), i_Scale=tuple(squeeze)).outputs[0], i_Scale=1.0).outputs["Distance"]
+        spot = m.math("ADD", spot, m.math("MULTIPLY", m.math("SUBTRACT", grain, .5), .10))
+        ring_ = m.math("ABSOLUTE", m.math("SUBTRACT", spot, .19))
+        colour = m.mix(m.spread(ring_, 0, .035, .55, 0), colour, tuple(x * .45 for x in dark))
+        colour = m.mix(m.spread(spot, .07, .13, .85, 0), colour, tuple(x * .3 for x in dark))
     return m.finish(colour, rough, 0, m.bump(m.math("ADD", grain, m.math("MULTIPLY", fine, .5)), bump, .03))
 
 
@@ -300,6 +310,58 @@ def ring(x, y, z, radius, thick, material, parent, count=16):
     return tube([(x + radius * math.cos(a), y + radius * math.sin(a), z) for a in angles], thick, material, parent, True)
 
 
+def dome(radius, high=.5, steps=10):
+    """The head of a rivet or a nail, for many()."""
+    rings = [(radius * math.cos(a), radius * high * math.sin(a)) for a in np.linspace(0, math.pi / 2 - .15, 4)]
+    angle = np.linspace(0, 2 * np.pi, steps, endpoint=False)
+    points = [(r * math.cos(a), r * math.sin(a), z) for r, z in rings for a in angle]
+    top = len(points) - steps
+    return points, [*map(tuple, grid(steps, len(rings), True)), *[(top, top + i, top + i + 1, top + i + 1) for i in range(1, steps - 1)]]
+
+
+def brick(x, y, z):
+    return [(a * x / 2, b * y / 2, c * z / 2) for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)], BOX
+
+
+def many(name, shape, places, material, parent=None):
+    """One mesh of the same small thing at all these places, each a point and how it is turned."""
+    points, faces = np.array(shape[0], float), np.array(shape[1])
+    turned = [points @ np.array(Euler(angles).to_matrix()).T + np.array(at) for at, angles in places]
+    return mesh(name, np.concatenate(turned), np.concatenate([faces + i * len(points) for i in range(len(places))]), material,
+                len(points) > 8, parent=parent)
+
+
+def letters(text, size, material, parent, at, turned=(0, 0, 0), deep=.004):
+    curve = bpy.data.curves.new(text, "FONT")
+    curve.body, curve.font = text, bpy.data.fonts.load(os.path.join(FONTS, "title.ttf"), check_existing=True)
+    curve.size, curve.align_x, curve.align_y, curve.extrude = size, "CENTER", "CENTER", deep
+    curve.materials.append(material)
+    written = link(bpy.data.objects.new(text, curve), parent)
+    written.location, written.rotation_euler = at, turned
+    return written
+
+
+def twisted(path, radius, material, turns, parent=None):
+    """A rope of three strands along a line through many points."""
+    path = np.array(path, float)
+    ahead = np.gradient(path, axis=0)
+    ahead /= np.linalg.norm(ahead, axis=1)[:, None]
+    beside = np.cross(ahead, [0, 0, 1])
+    beside /= np.linalg.norm(beside, axis=1)[:, None]
+    over = np.cross(beside, ahead)
+    for strand in range(3):
+        angle = 2 * np.pi * (np.linspace(0, turns, len(path)) + strand / 3)[:, None]
+        points = path + radius * .52 * (np.cos(angle) * beside + np.sin(angle) * over)
+        curve = bpy.data.curves.new("rope", "CURVE")
+        curve.dimensions, curve.bevel_depth, curve.bevel_resolution = "3D", radius * .56, 3
+        line = curve.splines.new("POLY")
+        line.points.add(len(points) - 1)
+        line.points.foreach_set("co", np.concatenate([points, np.ones((len(points), 1))], 1).astype("float32").ravel())
+        line.use_smooth = True
+        curve.materials.append(material)
+        link(bpy.data.objects.new("rope", curve), parent)
+
+
 def fern(name, material, length=2.6, pairs=32, width=.6, droop=1.1, seed=1):
     """A frond along x that rises and bends over, with two rows of folded leaflets."""
     own, points, faces, vein = random.Random(seed), [], [], []
@@ -393,6 +455,11 @@ def make_table():
         points = [(x, b, z) for x in (-9.5, 9.5) for b in (y + .018, y + 1.25) for z in (-.35, rng.uniform(-.012, .008))]
         bevel = mesh("board", points, BOX, board, False).modifiers.new("bevel", "BEVEL")
         bevel.width, bevel.segments = .035, 3
+    # Numbers of its own, here and in what follows, so that the leaves stay where they are.
+    own = random.Random(3)
+    heads = [((x + own.uniform(-.06, .06), -6.4 + i * 1.27 + down, .004), (own.uniform(-.2, .2), own.uniform(-.2, .2), 0))
+             for i in range(9) for x in (-7.15, 7.3) for down in (.27, 1.0)]
+    many("nails", dome(.05, .45), heads, plain("nail", (.10, .085, .07), .45, 1, .6, 30, .5))
 
 
 def rod(start, end, profile, material, parent, steps=24):
@@ -458,6 +525,16 @@ def make_papers(m):
     tube([(.05, 2.05, .22), (.10, .6, .24), (.02, -1.0, .22), (.12, -2.05, .20), (.32, -2.55, .05), (.28, -2.95, .03)],
          .028, m["red"], book)
 
+    along, down = np.arange(-2.52, 2.53, .168), np.arange(-1.60, 1.61, .168)
+    stitches = [((x, side * 2.05, .092), (0, 0, 0)) for x in along for side in (-1, 1)]
+    stitches += [((side * 2.972, y, .092), (0, 0, math.pi / 2)) for y in down for side in (-1, 1)]
+    many("stitches", brick(.095, .016, .012), stitches, m["cream"], book)
+    for across in (-1, 1):
+        for up in (-1, 1):
+            corner = [(across * x, up * y, z) for z in (-.004, .104) for x, y in ((3.068, 2.143), (2.58, 2.143), (3.068, 1.655))]
+            mesh("corner", corner, [(0, 1, 2, 2), (3, 5, 4, 4), (0, 3, 4, 1), (0, 2, 5, 3), (1, 4, 5, 2)], m["brass"], False, parent=book)
+            many("pin", dome(.030, .6), [((across * 2.95, up * 2.03, .104), (0, 0, 0))], m["steel"], book)
+
     make_dividers(m, book, opened)
 
     visas = group("visas", (-4.95, -2.35, .05), 11, "discs")
@@ -465,6 +542,9 @@ def make_papers(m):
     sheet("passport", 3.55, 2.42, printed("passport", "passport", .85), (0, 0, 0), 0,
           lambda x, y: .07 + .09 * np.sin(np.clip(np.abs(x) / 1.8, 0, 1) ** .6 * np.pi) - .05 * np.exp(-np.abs(x) / .05),
           120, 60, visas)
+
+    clip = [(0, 0), (0, .30), (.05, .35), (.10, .30), (.10, -.06), (.05, -.12), (-.01, -.06), (-.01, .22)]
+    tube([(1.32 + x, 1.02 + y, .165 - .05 * (y > .2)) for x, y in clip], .011, m["steel"], visas)
 
     photos = group("photos", (5.15, -1.75, .05), 0, "saves")
     for i, (x, y, degrees) in enumerate(((.95, .55, -16), (-.62, .62, 9), (.62, -1.0, -7), (-.85, -.72, 14))):
@@ -502,6 +582,19 @@ def make_compass(m):
     lathe("glass", [(0, .262), (.4, .262), (.69, .25)], m["glass"], parent=compass)
     lathe("lid", [(0, .03), (.45, .03), (.70, .04), (.78, .09), (.80, .15), (.77, .15), (.74, .10), (.4, .07), (0, .07)],
           m["brass"], parent=compass, at=(0, .93, .30), turned=(math.radians(66), 0, 0))
+    lid = {"parent": compass, "at": (0, .93, .30), "turned": (math.radians(66), 0, 0)}
+    for reach in (.62, .54):
+        lathe("groove", [(reach - .012, .068), (reach - .008, .078), (reach + .008, .078), (reach + .012, .068)], m["brass"], **lid)
+    # A rose engraved in the lid: eight points, each folded along its middle.
+    rose = [(0, 0, .082)]
+    for i in range(16):
+        reach = .10 if i % 2 else .46 if i % 4 == 0 else .30
+        rose.append((reach * math.cos(i * math.pi / 8), reach * math.sin(i * math.pi / 8), .071))
+    star = mesh("rose", rose, [(0, i + 1, (i + 1) % 16 + 1, (i + 1) % 16 + 1) for i in range(16)], m["brass"], False, parent=compass)
+    star.location, star.rotation_euler = lid["at"], lid["turned"]
+    many("knurls", brick(.018, .030, .085), [((.822 * math.cos(a), .822 * math.sin(a), .15), (0, 0, a))
+                                             for a in np.linspace(0, 2 * math.pi, 72, endpoint=False)], m["brass"], compass)
+    rod((0, -.80, .14), (0, -.92, .14), [(0, 0), (.055, 0), (.075, .15), (.075, .85), (.05, 1), (0, 1)], m["brass"], compass)
     tube([(-.14, .82, .2), (.14, .82, .2)], .05, m["brass"], compass)
     ring(0, -.98, .12, .11, .025, m["brass"], compass, 12)
 
@@ -527,6 +620,22 @@ def make_radio(m):
     for x in (.44, 1.04):
         lathe("knob", [(0, .20), (.12, .20), (.15, .17), (.16, 0)], m["bakelite"], 24, radio, (x, -.65, .56), False, STAND)
         lathe("collar", [(.17, .03), (.19, .03), (.20, 0)], m["brass"], 24, radio, (x, -.65, .56), turned=STAND)
+        many("grip", brick(.022, .16, .022), [((x + .152 * math.cos(a), -.75, .56 + .152 * math.sin(a)), (0, -a, 0))
+                                              for a in np.linspace(0, 2 * math.pi, 18, endpoint=False)], m["bakelite"], radio)
+        box("mark", (.018, .012, .075), (x + .03, -.853, .625), m["cream"], radio, 0, turned=(0, math.radians(25), 0))
+    for size, at in (((1.50, .05, .035), (-.60, -.675, 1.675)), ((1.50, .05, .035), (-.60, -.675, .365)),
+                     ((.035, .05, 1.34), (-1.335, -.675, 1.02)), ((.035, .05, 1.34), (.135, -.675, 1.02))):
+        box("trim", size, at, m["brass"], radio, .008, 2)
+    screws = [(x, z) for x in (-1.36, 1.36) for z in (.245, 1.755)]
+    many("screws", dome(.036, .5), [((x, -.65, z), STAND) for x, z in screws], m["brass"], radio)
+    many("slots", brick(.05, .012, .009), [((x, -.669, z), (0, i * .7 + .3, 0)) for i, (x, z) in enumerate(screws)], m["black"], radio)
+    lathe("band", [(.27, 0), (.275, .004), (.285, .004), (.29, 0)], m["black"], parent=radio, at=(.74, -.668, 1.30), turned=STAND)
+    for number, degrees in (("160", -8), ("120", 40), ("90", 90), ("70", 140), ("55", 188)):
+        a = math.radians(degrees)
+        letters(number, .075, m["black"], radio, (.74 + .205 * math.cos(a), -.674, 1.30 + .185 * math.sin(a)), STAND, .001)
+    box("plate", (.52, .02, .10), (.74, -.655, .335), m["brass"], radio, .012, 2)
+    letters("EXPEDITION", .065, m["black"], radio, (.74, -.667, .335), STAND, .001)
+    lathe("socket", [(.07, 0), (.07, .05), (.04, .07), (.03, .16), (0, .16)], m["brass"], 20, radio, (1.25, .35, 1.93))
     tube([(1.25, .35, 1.9), (1.45, .55, 3.2), (1.62, .72, 4.6)], .018, m["steel"], radio)
 
 
@@ -555,6 +664,22 @@ def make_camera(m):
     box("window", (.26, .02, .13), (0, .14, 1.57), lens, camera, .01)
     for x in (-.75, .78):
         lathe("knob", [(0, .14), (.15, .14), (.17, .11), (.17, 0)], m["steel"], 32, camera, (x, .32, 1.46))
+    for z in (.075, 1.425):
+        box("strip", (2.17, .64, .035), (0, .35, z), m["steel"], camera, .012, 2)
+    for x in (-1, 1):
+        box("lug", (.05, .16, .16), (x * 1.09, .35, 1.25), m["steel"], camera, .02, 2)
+    many("rivets", dome(.022, .6), [((x, .005, z), STAND) for x in (-.93, .93) for z in (.18, 1.32)], m["steel"], camera)
+    many("stops", brick(.010, .010, .034), [((.292 * math.cos(a), -1.042, .78 + .292 * math.sin(a)), (0, math.pi / 2 - a, 0))
+                                            for a in np.linspace(.3, 2.84, 11)], m["cream"], camera)
+    letters("EXPEDITION", .10, m["brass"], camera, (0, .002, 1.325), STAND, .003)
+    tube([(.26, -.95, 1.03), (.36, -.98, 1.14), (.40, -1.0, 1.17)], .016, m["steel"], camera)
+    many("lever", dome(.034, 1), [((.40, -1.0, 1.165), (0, 0, 0))], m["brass"], camera)
+    tube([(-.30, -.95, .98), (-.52, -1.0, .95), (-.60, -.98, .62), (-.50, -.98, .24)], .013, m["black"], camera)
+    for x, wide in ((-.145, .02), (.145, .02)):
+        box("sight", (wide, .025, .17), (x, .135, 1.57), m["steel"], camera, 0)
+    for z in (1.495, 1.645):
+        box("sight", (.31, .025, .02), (0, .135, z), m["steel"], camera, 0)
+    lathe("release", [(0, .13), (.045, .13), (.055, .11), (.055, .03), (.09, .02), (.09, 0)], m["brass"], 24, camera, (.42, .32, 1.44))
     tube([(-1.06, .35, 1.25), (-1.45, .1, .75), (-1.35, -.55, .10), (-.6, -1.45, .05), (.55, -1.55, .05), (1.4, -.8, .06),
           (1.42, 0, .7), (1.06, .35, 1.25)], .045, m["leather"], camera)
 
@@ -574,6 +699,17 @@ def make_lantern(m):
     for z, radius in ((1.12, .60), (1.72, .62)):
         ring(0, 0, z, radius, .016, m["steel"], lantern)
     tube([(-.86, 0, 1.9), (-.95, .25, 2.9), (0, .42, 3.45), (.95, .25, 2.9), (.86, 0, 1.9)], .022, m["steel"], lantern)
+    for z, reach in ((.115, .822), (.385, .806)):
+        ring(0, 0, z, reach, .013, m["red"], lantern, 24)
+    lathe("filler", [(0, .15), (.10, .15), (.125, .13), (.125, .04), (.15, .03), (.15, 0)], m["brass"], 24, lantern,
+          (.44, -.42, .56), turned=(.18, .18, 0))
+    tube([(.44, -.42, .72), (.58, -.34, .74), (.70, -.20, .62), (.68, -.04, .56)], .012, m["steel"], lantern)
+    rod((.14, -.10, .86), (.56, -.40, .86), [(0, 0), (.018, 0), (.018, .86), (.085, .87), (.085, .97), (.06, 1), (0, 1)], m["brass"], lantern)
+    many("vents", brick(.055, .03, .085), [((.325 * math.cos(a), .325 * math.sin(a), 2.31), (0, 0, a + math.pi / 2))
+                                            for a in np.linspace(0, 2 * math.pi, 14, endpoint=False)], m["black"], lantern)
+    many("rivets", dome(.035, .6), [((x * .885, -.055, z), STAND) for x in (-1, 1) for z in (.62, 1.95)], m["brass"], lantern)
+    box("plate", (.40, .03, .17), (0, -.812, .25), m["brass"], lantern, .02, 2)
+    letters("T.F.E.", .11, m["black"], lantern, (0, -.829, .25), STAND, .001)
     burning = Material("flame")
     light = burning.n("Emission", i_Color=(1, .55, .16, 1), i_Strength=burning.switch("lamp"))
     burning.tree.links.new(light.outputs[0], burning.n("OutputMaterial").inputs[0])
@@ -597,6 +733,15 @@ def make_small_things(m):
     tube([(-.5, -.1, 1.38), (-.45, -.1, 1.62), (.45, -.1, 1.62), (.5, -.1, 1.38)], .05, m["steel"], tools)
     for x in (-.85, .85):
         box("latch", (.24, .07, .46), (x, -.76, 1.08), m["steel"], tools, .02)
+    guards = [(x * 1.30, y, z) for x in (-1, 1) for y in (-.70, .70) for z in (.12, 1.28)]
+    for at in guards:
+        box("guard", (.20, .16, .22), at, m["steel"], tools, .03, 2)
+    many("rivets", dome(.028, .6), [((x, -.752, 1.24), STAND) for x in np.linspace(-1.05, 1.05, 9)]
+         + [((x, y, 1.372), (0, 0, 0)) for x in np.linspace(-1.05, 1.05, 9) for y in (-.62, .62)], m["steel"], tools)
+    for x in (-.5, .5):
+        box("bracket", (.16, .22, .05), (x, -.1, 1.385), m["steel"], tools, .015, 2)
+    letters("T.F.E.", .30, m["cream"], tools, (0, .18, 1.374), (0, 0, 0), .001)
+    lathe("face", [(0, .06), (.10, .06), (.125, .03), (.125, 0), (.10, -.02)], m["steel"], 24, tools, (-2.27, -.9, .14), turned=(0, -math.pi / 2, 0))
     box("hammer", (.62, .24, .24), (-1.95, -.9, .14), m["steel"], tools)
     tube([(-1.95, -.85, .14), (-1.75, -2.2, .10)], .075, wood("handle", (.25, .13, .05), (.5, .32, .16), 2, 1), tools)
 
@@ -613,19 +758,40 @@ def make_small_things(m):
 
     mug, enamel = group("mug", (-6.75, .35, 0), 0), plain("enamel", (.60, .58, .50), .3, 0, .5, 3, .1)
     lathe("mug", [(0, .03), (.50, .03), (.56, .08), (.58, 1.02), (.60, 1.06), (.55, 1.05), (.53, .80)], enamel, parent=mug)
+    dark = plain("dark enamel", (.012, .016, .035), .3, 0, .3, 20, .1)
+    ring(0, 0, 1.055, .578, .030, dark, mug, 24)
+    for degrees, z, size in ((-62, .93, .050), (-68, .86, .026), (-112, .30, .036), (-24, .12, .045)):
+        a = math.radians(degrees)
+        chip = lathe("chip", [(0, .012), (size * .7, .011), (size, 0)], dark, 9, mug, (.575 * math.cos(a), .575 * math.sin(a), z),
+                     turned=(0, math.pi / 2, a))
+        chip.scale = (1.5, 1, 1)
     coffee = plain("coffee", (.05, .02, .008), .08, 0, .1)
     lathe("coffee", [(0, .80), (.54, .80)], coffee, parent=mug)
     tube([(.56, 0, .85), (.92, 0, .80), (.95, 0, .40), (.57, 0, .28)], .06, coffee, mug)
 
     rope = plain("rope", (.42, .30, .16), .9, 0, .5, 40, .8)
-    for i in range(4):
-        tube([(-7.6 + (.95 - .04 * i) * math.cos(a), -1.9 + (.8 - .03 * i) * math.sin(a), .10 + .10 * i + .02 * math.sin(3 * a))
-              for a in np.linspace(0, 6.28, 40)], .085, rope)
+    turn = np.linspace(0, 4 * 2 * np.pi, 1400)
+    coil = np.stack([-7.6 + (.95 - .012 * turn / 2) * np.cos(turn), -1.9 + (.80 - .010 * turn / 2) * np.sin(turn), .10 + .145 * turn / (2 * np.pi)], -1)
+    twisted(coil, .105, rope, 62)
+
+    for x, y, z, tilt in ((2.62, -4.93, .035, 0), (2.90, -4.80, .055, .10), (3.34, -5.02, .035, 0)):
+        coin = group("coin", (x, y, z), x * 90)
+        coin.rotation_euler.x = tilt
+        lathe("coin", [(0, .012), (.115, .012), (.125, .024), (.155, .024), (.165, .012), (.165, -.02), (.15, -.03)], m["gold"], 40, coin)
+        many("beads", dome(.010, .8, 6), [((.138 * math.cos(a), .138 * math.sin(a), .022), (0, 0, 0))
+                                          for a in np.linspace(0, 2 * math.pi, 26, endpoint=False)], m["gold"], coin)
+        many("sun", brick(.055, .012, .012), [((.062 * math.cos(a), .062 * math.sin(a), .014), (0, 0, a))
+                                              for a in np.linspace(0, 2 * math.pi, 9)[:-1]], m["gold"], coin)
 
     pencil = group("pencil", (-1.6, -4.75, .06), -6)
-    tube([(-1.0, 0, 0), (.85, 0, 0)], .055, plain("pencil", (.62, .12, .02), .45, 0, .3), pencil)
-    lathe("tip", [(0, .24), (.055, 0)], m["cream"], 12, pencil, (.85, 0, 0), turned=(0, math.pi / 2, 0))
-    lathe("ferrule", [(.06, 0), (.06, .14)], m["brass"], 12, pencil, (-1.12, 0, 0), turned=(0, math.pi / 2, 0))
+    lying = (0, math.pi / 2, 0)
+    lathe("shaft", [(.060, 0), (.060, 1.85)], plain("pencil", (.62, .12, .02), .45, 0, .3), 6, pencil, (-1.0, 0, 0), False, lying)
+    lathe("tip", [(.020, .19), (.057, 0)], m["cream"], 24, pencil, (.85, 0, 0), turned=lying)
+    lathe("lead", [(0, .07), (.020, 0)], m["black"], 16, pencil, (1.04, 0, 0), turned=lying)
+    lathe("ferrule", [(.062, 0), (.066, .02), (.060, .035), (.066, .05), (.060, .065), (.066, .08), (.060, .095), (.062, .14)], m["brass"], 24,
+          pencil, (-1.12, 0, 0), turned=lying)
+    lathe("rubber", [(0, 0), (.045, .004), (.056, .03), (.056, .13)], plain("rubber", (.50, .16, .12), .8, 0, .4, 20, .3), 24, pencil,
+          (-1.24, 0, 0), turned=lying)
 
 
 def make_jungle():
@@ -718,10 +884,11 @@ def liana(x, y, high, length, material, leaves):
 POST = (-5.55, 5.6)
 
 
-def make_grove(scene):
+def make_grove(scene, m):
     """The jungle behind the table, which the camera rises to for the pages. It has light of its own, so that the
     table stays as it is."""
     global grove, rng
+    m_gold, m_iron = m["gold"], plain("iron", (.10, .09, .08), .5, 1, .6, 18, .6)
     before = [thing for thing in scene.objects if thing.type not in ("LIGHT", "EMPTY", "CAMERA")]
     grove, rng = bpy.data.collections.new("grove"), random.Random(77)
     scene.collection.children.link(grove)
@@ -746,8 +913,36 @@ def make_grove(scene):
     for x, y, length in ((-7.9, 8.6, 4.6), (-6.7, 9.5, 2.7), (-11.4, 10, 6), (6.9, 9, 3.4), (9.4, 9.8, 6.2), (11.2, 11, 4.4), (-2.6, 13, 4.2),
                          (1.7, 14, 3.4), (4.9, 12, 5.0), (-4.9, 11, 5.6)):
         liana(x, y, 11.5, length + 2, bark, leaves)
+    # Shelves of fungus, ivy and some flowers, for the pages that leave the jungle in view.
+    fungus, petal = plain("fungus", (.62, .34, .13), .7, 0, .55, 5, .4), plain("petal", (.80, .30, .24), .6, 0, .3, 3, .1)
+    for x, y, radius, at in ((-3.4, 19, .95, ((-70, 3.1, .42), (-88, 3.6, .30), (-58, 4.2, .24))),
+                             (3.4, 21, 1.15, ((-104, 2.6, .46), (-118, 3.3, .34), (-96, 3.9, .26))),
+                             (8.6, 14.5, 1.35, ((-128, 3.4, .36), (-112, 3.9, .28), (-140, 4.4, .24), (-120, 1.9, .40)))):
+        for degrees, z, size in at:
+            a = math.radians(degrees)
+            shelf = lathe("fungus", [(0, .30), (.55, .26), (.92, .12), (1, 0), (.88, -.06), (0, -.16)], fungus, 28,
+                          None, (x + radius * 1.10 * math.cos(a), y + radius * 1.10 * math.sin(a), z))
+            shelf.scale = (size, size * .8, size * 1.05)
+    for x, y, radius, first, wide in ((-9.4, 14, 1.25, -66, 20), (8.6, 14.5, 1.35, -84, 24), (3.4, 21, 1.15, -72, 18)):
+        for i in range(70):
+            z, a = i * .13 - 1.0, math.radians(first + wide * math.sin(i * .16) + rng.uniform(-14, 14))
+            put(rng.choice(leaves), (x + radius * (1.10 - .015 * z) * math.cos(a), y + radius * (1.10 - .015 * z) * math.sin(a), z),
+                (rng.uniform(-.5, .5), rng.uniform(.5, 1.2), a + rng.uniform(-.8, .8)), rng.uniform(.28, .46) * (1.15 - z * .06))
+    petals = broad_leaf("petal", petal, 3, 1, .42, .5)
+    for x, y, z in ((-6.2, 9.4, .55), (-5.0, 9.8, .15), (4.7, 9.2, .35), (6.3, 9.0, -.1), (5.6, 10.2, .9), (-1.9, 10.4, .4), (9.0, 9.6, .8)):
+        turn = rng.uniform(0, 1)
+        for i in range(6):
+            put(petals, (x, y - .2, z), (0, -.75, turn + i * math.pi / 3), .27)
+        put(rng.choice(leaves), (x, y - .2, z - .1), (0, .3, -1.6 + turn), .5)
+        many("stamen", dome(.055, 1), [((x, y - .25, z + .06), (.6, 0, 0))], m_gold, None)
     post = wood("post", (.12, .06, .025), (.32, .18, .08), .9, 2, .6, .9)
     x, y = POST
+    turn = np.linspace(0, 5 * 2 * np.pi, 700)
+    twisted(np.stack([x + .315 * np.cos(turn), y + .315 * np.sin(turn), 3.55 + .125 * turn / (2 * np.pi)], -1), .062, plain("cord", (.40, .28, .15), .9, 0, .5, 40, .8), 38)
+    for z in (1.55, 6.9):
+        lathe("band", [(.262, -.09), (.285, -.08), (.285, .08), (.262, .09)], m_iron, 40, at=(x, y, z))
+        many("rivets", dome(.035, .6), [((x + .285 * math.cos(a), y + .285 * math.sin(a), z), (math.pi / 2, 0, a + math.pi / 2))
+                                        for a in np.linspace(-math.pi, 0, 5)], m_iron)
     lathe("post", [(.30, -3.2), (.26, 0), (.235, 4), (.215, 9.55), (.17, 9.72), (0, 9.78)], post, 40, at=(x, y, 0))
     moon = Material("moon")
     glowing = moon.n("Emission", i_Color=(.80, .92, 1, 1), i_Strength=moon.switch("moon"))
@@ -867,13 +1062,13 @@ def places(scene, camera):
 
 # What hangs in front of the grove, each on a place of one sheet: left, top, width and height in pixels of
 # the stage. tools/launcher_art.py makes the table of the launcher from it.
-BOARDS_SIZE = (1310, 1250)
+BOARDS_SIZE = (1310, 1390)
 PROPS = ["hammer", "disc", "brush", "cog", "folder", "book", "spyglass", "glass", "chest", "axe"]
 BOARDS = {**{f"plank {i}": (10, 10 + i * 96, 1290, 86) for i in range(4)},
           **{f"arrow {i}": (10 + i % 2 * 440, 396 + i // 2 * 104, 430, 94) for i in range(4)},
           "header": (10, 610, 760, 126), "rope": (1200, 396, 26, 256), "loop": (1130, 400, 56, 44), "nail": (1130, 460, 24, 24),
           "peg": (1080, 400, 34, 86), **{name: (10 + i * 130, 750, 120, 120) for i, name in enumerate(PROPS)},
-          **{f"photo {i}": (10 + i * 310, 885, 300, 351) for i in range(4)}}
+          **{f"photo {i}": (10 + i * 310, 885, 300, 351) for i in range(4)}, "title": (10, 1250, 760, 126)}
 
 
 def plank(wide, high, at, material, seed, arrow=False):
@@ -904,7 +1099,7 @@ def make_boards(m):
         left, top, wide, high = BOARDS[name]
         return Vector(((left + wide / 2) / 100, 0, -(top + high / 2) / 100)), wide / 100, high / 100
 
-    old = [wood(f"old{i}", (.115 + .015 * i, .062 + .007 * i, .030), (.33 + .03 * i, .205 + .015 * i, .108), .55, 0, .68, 1.0) for i in range(3)]
+    old = [wood(f"old{i}", (.115 + .015 * i, .062 + .007 * i, .030), (.33 + .03 * i, .205 + .015 * i, .108), .55, 0, .68, 1.0, True) for i in range(3)]
     rope = plain("rope", (.46, .33, .17), .9, 0, .5, 40, .8)
     for i in range(4):
         at, wide, high = middle(f"plank {i}")
@@ -913,6 +1108,15 @@ def make_boards(m):
         plank(wide - .10, high - .12, at, old[(i + 1) % 3], 41 + i * 7, True)
     at, wide, high = middle("header")
     plank(wide - .10, high - .12, at, old[2], 90)
+    at, wide, high = middle("title")
+    plank(wide - .10, high - .12, at, old[1], 97)
+    # Ivy over two of its corners, inside its place on the sheet.
+    ivy, own = [broad_leaf(f"ivy{i}", leaf_green(f"ivy{i}", (.022, .062, .014), (.10, .20, .035)), i + 4, 1, .46, .35) for i in range(2)], random.Random(12)
+    for side, count in ((-1, 13), (1, 8)):
+        for i in range(count):
+            x = side * (wide / 2 - .42 - .10 * i - .06 * own.random())
+            put(own.choice(ivy), at + Vector((x, -.20 - .015 * i, high / 2 - .10 - .26 * own.random() * (1 - i / count))),
+                (own.uniform(-.6, .6), own.uniform(.6, 1.5), -math.pi / 2 + own.uniform(-1.3, 1.3)), own.uniform(.24, .46) * (1 - .035 * i))
     at, wide, high = middle("rope")
     # Three strands that are where they began after the height of the part, so that it can be repeated.
     for strand in range(3):
@@ -949,6 +1153,7 @@ def make_props(m, at, pale):
     place = at["hammer"]
     turned([(0, -.50), (.055, -.50), (.065, -.2), (.045, .3), (0, .3)], pale, place + Vector((.03, 0, -.05)), 24)
     box("head", (.52, .17, .19), place + Vector((.16, 0, .30)), m["steel"], None, .03, 3, (0, math.radians(24), 0))
+    box("wedge", (.05, .06, .05), place + Vector((.205, 0, .405)), pale, None, .01, 2, (0, math.radians(24), 0))
 
     place = at["disc"]
     silver = Material("silver")
@@ -983,6 +1188,9 @@ def make_props(m, at, pale):
     box("sheet", (.80, .03, .60), place + Vector((.02, 0, .06)), m["cream"], None, .01, 1, (0, .03, 0))
     box("front", (.94, .06, .56), place + Vector((0, -.06, -.06)), m["leather"], None, .05, 3)
     flat([(0, .05), (.05, .045), (.06, 0)], m["brass"], place + Vector((0, -.08, .10)), 24)
+    seam = [(place + Vector((x, -.095, -.30)), (0, 0, 0)) for x in np.arange(-.41, .42, .062)]
+    seam += [(place + Vector((x, -.095, z)), (0, math.pi / 2, 0)) for x in (-.43, .43) for z in np.arange(-.26, .19, .062)]
+    many("seam", brick(.036, .008, .008), seam, m["cream"])
 
     place = at["book"]
     box("cover", (.66, .16, .90), place, m["dark leather"], None, .05, 4, (0, .10, 0))
@@ -1007,6 +1215,8 @@ def make_props(m, at, pale):
     for x in (-.32, .32):
         box("band", (.09, .37, .74), place + Vector((x, 0, .0)), m["steel"], None, .02, 2)
     box("lock", (.16, .40, .20), place + Vector((0, 0, .04)), m["brass"], None, .03, 3)
+    many("keyhole", dome(.028, .3), [(place + Vector((0, -.20, .05)), STAND)], m["black"])
+    many("rivets", dome(.022, .7), [(place + Vector((x, -.19, z)), STAND) for x in (-.32, .32) for z in (-.32, -.12, .10, .26)], m["steel"])
 
     place = at["axe"]
     turned([(0, -.52), (.05, -.52), (.055, -.3), (.04, .3), (.045, .46), (0, .46)], pale, place, -18)
@@ -1076,12 +1286,18 @@ def main():
 
     camera = add_camera(scene)
     if MODE in ("grove", "rise", "look"):
-        make_grove(scene)
+        make_grove(scene, m)
     if MODE == "look":
-        scene.render.resolution_percentage, scene.cycles.samples = 50, 40
+        scene.cycles.samples = 40
         light_only(SHARES)
         rise(camera, float(ARGUMENTS[3]))
-        render(scene, "look", ("Depth",))
+        for first in range(4, max(5, len(ARGUMENTS)), 4):
+            region = [float(share) for share in ARGUMENTS[first:first + 4]] or [0, 0, 1, 1]
+            scene.render.resolution_percentage = 100 if ARGUMENTS[4:] else 50
+            scene.render.use_border = scene.render.use_crop_to_border = bool(ARGUMENTS[4:])
+            scene.render.border_min_x, scene.render.border_max_x = region[0], region[2]
+            scene.render.border_min_y, scene.render.border_max_y = 1 - region[3], 1 - region[1]
+            render(scene, "-".join(["look", ARGUMENTS[3], *ARGUMENTS[first:first + 4]]), ("Mist", "way"))
     elif MODE in ("light", "grove"):
         if MODE == "grove":
             rise(camera, 1)
@@ -1124,7 +1340,7 @@ def boards(scene, camera, m):
     wide, high = (part / 100 for part in BOARDS_SIZE)
     scene.render.resolution_x, scene.render.resolution_y = (round(part * 1.25) for part in BOARDS_SIZE)
     scene.render.film_transparent = True
-    camera.data.type, camera.data.ortho_scale, camera.data.dof.use_dof = "ORTHO", wide, False
+    camera.data.type, camera.data.ortho_scale, camera.data.dof.use_dof = "ORTHO", max(wide, high), False
     camera.location, camera.rotation_euler = (wide / 2, -20, -high / 2), (math.pi / 2, 0, 0)
     for name, angle, colour, power in (("moon", (52, 0, -38), (.46, .72, 1.0), 2.6), ("moon", (20, 0, 30), (.34, .52, .62), .8),
                                        ("lamp", (128, 0, 16), (1.0, .55, .22), 4.4), ("lamp", (80, 0, -20), (1.0, .62, .30), 1.1)):

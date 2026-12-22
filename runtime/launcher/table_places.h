@@ -23,7 +23,6 @@ typedef enum {
 } TablePaper;
 
 /* Left, top, width, height. */
-#define TABLE_CARD_BOX { 298, 0, 1324, 1056 }
 #define TABLE_TELEGRAM_BOX { 1519, 798, 401, 224 }
 
 /* The brightest number in each picture of light. */
@@ -39,6 +38,13 @@ typedef enum {
  * left. Zeros for a paper behind the camera. */
 extern const float dive_papers[DIVE_FRAMES][PAPER_COUNT][8];
 extern const float rise_papers[RISE_FRAMES][PAPER_COUNT][8];
+
+#define WAY_PLACES 65
+/* Before this much of it the red way on the map is still under the compass. */
+#define WAY_BEGIN 0.203f
+
+/* Where the end of the red way is while it grows, in equal steps from none of it to all. */
+extern const short way_places[WAY_PLACES][2];
 
 /* What hangs in the grove, and where it is on its sheet: left, top, width, height. */
 typedef enum {
@@ -69,11 +75,12 @@ typedef enum {
     BOARD_PHOTO_1,
     BOARD_PHOTO_2,
     BOARD_PHOTO_3,
+    BOARD_TITLE,
     BOARD_COUNT
 } BoardPart;
 
 #define BOARDS_W 1310
-#define BOARDS_H 1250
+#define BOARDS_H 1390
 extern const short board_parts[BOARD_COUNT][4];
 
 #endif
