@@ -112,6 +112,7 @@ about are in [coverage.md](../coverage.md#functions-the-analysis-cannot-see).
 | 0x002EBB00 | 0x002EE1D0 | the methods of the game's film class begin |
 | 0x002EC000 | 0x002EE6D0 | asks for the next picture, once a frame |
 | 0x003D2702 | 0x003D52A2 | the XDK's decoder |
+| 0x00366F30 | 0x00369AD0 | Direct3D's `GetDisplayFieldStatus`, with the count of vertical blanks; only the decoder calls it |
 | 0x002E5E80 | 0x002E8550 | copies the picture into the back buffer |
 
 ## Frame time

@@ -70,7 +70,7 @@ run, and listed in `config/<version>.seeds.json`:
 | five of them answered by us: TV standard, console settings, new threads, opening files, halting the console | `runtime/console.c`, `runtime/guest_threads.c`, `runtime/files.c`, `runtime/imports.c` |
 | GPU, sound chip, USB controllers | `xboxrecomp/src/` (see [runtime.md](architecture/runtime.md#hardware)) |
 
-Our hooks run before 13 of the game's functions and in the place of nine
+Our hooks run before 13 of the game's functions and in the place of ten
 ([runtime.md](architecture/runtime.md#hooks)).
 
 Everything here is what the analysis reached, not what a run has

@@ -128,8 +128,8 @@ Right after it:
       "Display", each frame counted as long as it took, and VSync that can be switched off
 - [x] The game's millisecond clock counts every millisecond, as on the console (patch
       0018). On the 15.6 ms steps of Windows the German disc ran 16 % too fast at 50 Hz
-- [ ] Havok's objects, films and scenes checked above 60 frames a second; so far
-      Harry's running and jumping and the game's clock ([frame-time.md](game-notes/frame-time.md))
+- [ ] Havok's objects and scenes checked above 60 frames a second; so far films
+      (`tools/films.py`), Harry's running and jumping and the game's clock ([frame-time.md](game-notes/frame-time.md))
 - [x] A folder for texture packs, and the game's textures written out by name to make
       them from ([texture-packs.md](architecture/texture-packs.md)). Seen with a test pack
       in `a05` on the US disc. Open: packs compressed on the card. The PC version has no

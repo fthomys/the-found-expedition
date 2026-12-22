@@ -60,6 +60,15 @@ static void frame_measured(void)
     frame_pace_measured(&pace);
 }
 
+/* The film decoder asks Direct3D how many blanks the screen has had. */
+static void field_status(void)
+{
+    const uint32_t status = MEM32(g_esp + 4);
+
+    library_original(0x00366F30);
+    frame_pace_field_status(status);
+}
+
 /* A camera works out its level-of-detail scale, after a new projection or by itself. */
 static void lod_scale(void)
 {
@@ -123,6 +132,7 @@ static const DiscHook hooks[] = {
     HOOK_ENTER(0x0036B930, device_made),
     HOOK_ENTER(0x00277300, frame_ends),
     HOOK_ENTER(0x00277190, frame_measured),
+    HOOK_REPLACE(0x00366F30, field_status),
     HOOK_REPLACE(0x002AEB10, widescreen_answer),
     HOOK_ENTER(0x0029BEA0, widescreen_projection_set),
     HOOK_ENTER(0x0028A120, widescreen_projection_set),

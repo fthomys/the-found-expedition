@@ -106,5 +106,9 @@ that into the back buffer with `CopyRects`, which uses the GPU's 2D blitter:
 | 3 | 0x62, two surfaces | 0x300 format, 0x304 pitches (source low, target high), 0x308 source, 0x30C target |
 | 2 | 0x9F, image blit | 0x300 source point, 0x304 target point, 0x308 size, which starts the copy |
 
+The decoder's clock is Direct3D's count of vertical blanks (0x00366F30), taken as 50 or 60 a
+second. With more of them it hands out pictures early, eight in a row, and then stops for
+300 ms until the sound has caught up.
+
 The XDK's own player, which would use the video overlay, is in the program
 but never called. The files are described in [archives.md](archives.md#moviesarc).

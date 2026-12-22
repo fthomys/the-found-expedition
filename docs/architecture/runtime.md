@@ -40,7 +40,7 @@ The renderer in `runtime/gpu/` is in [renderer.md](renderer.md), the launcher in
 | `gamepads.c` | controllers through SDL3, in place of the toolkit's XInput and SDL2; off without a window, so that tests do not follow someone else's controller. Tells `button_pictures.c` what the lowest face button of the one on port 1 is labelled |
 | `widescreen.c` | answers the game's question for the shape of the screen, and keeps its cameras up to date when the window changes |
 | `detail.c` | detail in the distance: makes a camera's level-of-detail scale smaller, after the game worked it out ([graphics.md](../game-notes/graphics.md#camera-and-shape-of-the-screen)) |
-| `frame_pace.c` | at the rate `frame-rate` names, 60 to 1000: the blank at that rate through patch 0017, and each frame measured to the nanosecond in place of the game's whole milliseconds, with the shortest frame time set to it ([frame-time.md](../game-notes/frame-time.md)) |
+| `frame_pace.c` | at the rate `frame-rate` names, 60 to 1000: the blank at that rate through patch 0017, and each frame measured to the nanosecond in place of the game's whole milliseconds, with the shortest frame time set to it, while films keep a clock at the disc's rate ([frame-time.md](../game-notes/frame-time.md)) |
 
 ### Menus and writing in the game
 
@@ -110,13 +110,14 @@ guest thread is a thread of the system.
 
 A hook runs our code before a function of the game or in its place; what it replaces can
 still be called (`library_original()`). `runtime/manual_<version>.c` holds the hooks of a
-disc with their addresses. Nine of them replace a function, five of those only to do
+disc with their addresses. Ten of them replace a function, six of those only to do
 something right before or after the original:
 
 | Replaced | By |
 |---|---|
 | level-of-detail scale of a camera, two functions | the original, then `detail.c` |
 | the title screen's draw function | the original, then `credit.c` |
+| Direct3D's count of vertical blanks | the original, then `frame_pace.c` |
 | the end of a frame | `frame_rate.c` and `notice.c`, then the original |
 | writing `save.dat` | the original, then `saves.c` |
 | the shape of the screen | `widescreen.c` |

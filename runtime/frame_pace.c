@@ -53,6 +53,27 @@ void frame_pace_measured(const FramePaceAddresses *game)
     MEMF(game->shortest_frame) = SDL_min(took, own_shortest());
 }
 
+void frame_pace_field_status(uint32_t status)
+{
+    enum { COUNT = 4 };
+    static int rate;
+    static uint32_t told, from, since;
+    const int now = SDL_GetAtomicInt(&pace);
+    const uint32_t counted = MEM32(status + COUNT);
+
+    /* The rate can change during a film, which must not see its clock jump. */
+    if (now != rate) {
+        from = told;
+        since = counted;
+        rate = now;
+    }
+    /* Taken from the blanks and not from the time, or a picture would fall now before and now
+     * after the frame it is due in. */
+    told = from + (rate ? (uint32_t)((uint64_t)(counted - since) * (unsigned)disc->refresh / (unsigned)rate)
+                        : counted - since);
+    MEM32(status + COUNT) = told;
+}
+
 int frame_pace_rate(void)
 {
     const int rate = SDL_GetAtomicInt(&pace);

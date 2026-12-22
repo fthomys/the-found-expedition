@@ -450,6 +450,7 @@ void surface_written(Surface *surface, uint32_t x, uint32_t y, uint32_t width, u
     const SDL_GPUBlitRegion source = { .x = x, .y = y, .w = width, .h = height };
     uint32_t size;
     const uint8_t *data = memory_behind(surface, &size);
+    uint64_t hash;
     uint32_t *room;
 
     if (!data || surface->bytes == 1)
@@ -468,7 +469,10 @@ void surface_written(Surface *surface, uint32_t x, uint32_t y, uint32_t width, u
     surface->uploaded = commands_number();
     blit(surface->upload, source, surface_picture_to_change(surface),
          written_area(surface, x, y, width, height));
-    surface->hash = hash_bytes(data, size, 0);
+    hash = hash_bytes(data, size, 0);
+    if (hash != surface->hash)
+        timing_moment(MOMENT_FILM, timing_start());
+    surface->hash = hash;
     surface->checked = frame;
 }
 

@@ -74,7 +74,7 @@ void timing_moment(Moment what, uint64_t start)
         SDL_SetInitialized(&opened, true);
     }
     if (file)
-        fprintf(file, "%c %.3f %.3f %u\n", "gds"[what], milliseconds(start),
+        fprintf(file, "%c %.3f %.3f %u\n", "gdsf"[what], milliseconds(start),
                 milliseconds(SDL_GetTicksNS()), xbox_VblankCount());
 }
 

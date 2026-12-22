@@ -17,6 +17,10 @@ void frame_pace_frame(const FramePaceAddresses *game);
  * milliseconds; above the disc's rate ours to the nanosecond takes its place. */
 void frame_pace_measured(const FramePaceAddresses *game);
 
+/* After Direct3D filled in a D3DFIELD_STATUS. Only the film decoder asks for it: the count of
+ * blanks in it is its clock, at the disc's rate whatever the game is paced at. */
+void frame_pace_field_status(uint32_t status);
+
 /* The frames a second the game is paced at now. Any thread. */
 int frame_pace_rate(void);
 

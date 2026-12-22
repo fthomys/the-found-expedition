@@ -25,6 +25,7 @@ in `orig/`. The pictures show the game's artwork: look at them, never commit the
 | stutters | `slow_frames.py`, below |
 | two builds against each other | `speed.py`: they run in turns; frame rate and processor time |
 | the game's speed at high frame rates | `pace.py` |
+| whether films run evenly | `films.py`, at each frame rate; `--start` for the logos and the film before the title |
 | what shaders new to the driver cost | `first_start.py`, and making them all ahead |
 | how long Harry takes to turn round | `turning.py`, without and with the fix `quick-turn` |
 | the sound | `sound.py`, below |
@@ -123,6 +124,7 @@ It reads the file of `FE_FRAME_TIMES`, one line each time something is done:
 | `g` | the game's loop is done with a frame |
 | `d` | the renderer hands a frame over |
 | `s` | the window gives it to the screen |
+| `f` | a film has its next picture, which `films.py` reads |
 
 Behind the letter are the beginning and the end in milliseconds and the number of
 vertical blanks so far. With an even rhythm every frame is one blank after the last.

@@ -18,7 +18,8 @@ typedef enum {
 typedef enum {
     MOMENT_GAME,                /* the game is done with a frame */
     MOMENT_DRAWN,               /* the renderer hands it over */
-    MOMENT_SHOWN                /* the window gives it to the screen */
+    MOMENT_SHOWN,               /* the window gives it to the screen */
+    MOMENT_FILM                 /* a film has its next picture */
 } Moment;
 
 /* What the renderer did in the last whole second, for the frame rate's lines. */
