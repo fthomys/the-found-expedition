@@ -1,0 +1,126 @@
+Keep what the front end has selected for each thread
+
+A title sends the sound chip two writes for a setting: one selects the voice, the
+next is the setting. The chip remembers one voice, and DirectSound keeps the two
+together by raising the IRQL, which on one CPU keeps everyone else out. Here DPCs
+run on a thread of their own beside the title's threads. DirectSound's DPC selected
+the voice of the music, a game thread selected the voice of a sound effect right
+after it, and the settings landed on the wrong one. When it was the format of the
+effect, the music's voice was no stream any more and stayed silent until the title
+started the music again.
+
+One title, one level: 41 of 2.1 million methods went to the wrong voice. With time
+added between the two writes the music stopped for good in 2 of 3 runs of 50 s
+before, and in none of 15 after.
+
+The list page, the voice before a new one, the buffer entries and the HRTF entry are
+selected in the same way and kept in the same way. A thread that has selected nothing
+yet uses what was selected last, as before. A method that waits while the front end is
+trapped carries its thread's selections with it, as another thread runs it.
+
+--- a/src/apu/apu_vp.c
++++ b/src/apu/apu_vp.c
+@@ -634,7 +634,38 @@
+  * one step against the trap being set and the queue being drained. */
+ #define FE_QUEUE_MAX 4096
+ static SRWLOCK  s_fe_lock = SRWLOCK_INIT;
+-static uint32_t s_feq[FE_QUEUE_MAX][2];
++
++/* What a thread selected: the voice, list page, buffer entry and so on that
++ * the methods after it are for. The hardware keeps one of each, and a title
++ * selects and uses it at raised IRQL, where one CPU runs nothing else. Here a
++ * DPC runs beside the title's threads and each got settings meant for the
++ * other's voice. So every thread keeps its own, put in place again before its
++ * methods run. */
++static const uint32_t s_fe_selects[] = {
++    NV1BA0_PIO_SET_ANTECEDENT_VOICE,
++    NV1BA0_PIO_SET_CURRENT_VOICE,
++    NV1BA0_PIO_SET_CURRENT_HRTF_ENTRY,
++    NV1BA0_PIO_SET_CURRENT_SSL,
++    NV1BA0_PIO_SET_CURRENT_INBUF_SGE,
++    NV1BA0_PIO_SET_CURRENT_OUTBUF_SGE,
++};
++#define FE_SELECTS ((int)(sizeof(s_fe_selects) / sizeof(s_fe_selects[0])))
++
++typedef struct {
++    bool     made[FE_SELECTS];   /* false: whatever was selected last counts */
++    uint32_t argument[FE_SELECTS];
++} FeSelection;
++
++#if defined(_MSC_VER)
++static __declspec(thread) FeSelection t_fe_selection;
++#else
++static __thread FeSelection t_fe_selection;
++#endif
++
++static struct {
++    uint32_t    method, argument;
++    FeSelection selection;       /* of the thread that sent it */
++} s_feq[FE_QUEUE_MAX];
+ static int      s_feq_n;
+ static unsigned s_feq_total, s_feq_peak;
+ 
+@@ -644,13 +675,25 @@
+            == NV_PAPU_FECTL_FEMETHMODE_TRAPPED;
+ }
+ 
++/* Run a title's method on what its thread selected. Call with s_fe_lock held. */
++static void fe_run(MCPXAPUState *d, const FeSelection *selection,
++                   uint32_t method, uint32_t argument)
++{
++    int i;
++
++    for (i = 0; i < FE_SELECTS; i++)
++        if (selection->made[i])
++            fe_method(d, s_fe_selects[i], selection->argument[i]);
++    fe_method(d, method, argument);
++}
++
+ /* Run the queued methods, in order. Call with s_fe_lock held. */
+ static void fe_drain(MCPXAPUState *d)
+ {
+     int i;
+ 
+     for (i = 0; i < s_feq_n; i++)
+-        fe_method(d, s_feq[i][0], s_feq[i][1]);
++        fe_run(d, &s_feq[i].selection, s_feq[i].method, s_feq[i].argument);
+     s_feq_n = 0;
+ }
+ 
+@@ -658,7 +701,15 @@
+                         unsigned int size)
+ {
+     MCPXAPUState *d = (MCPXAPUState *)opaque;
++    int i;
+     (void)size;
++
++    for (i = 0; i < FE_SELECTS; i++) {
++        if (addr == s_fe_selects[i]) {
++            t_fe_selection.made[i] = true;
++            t_fe_selection.argument[i] = (uint32_t)val;
++        }
++    }
+ 
+     AcquireSRWLockExclusive(&s_fe_lock);
+     /* The FECTL write stores "running" before mcpx_apu_fe_resumed takes the
+@@ -667,8 +718,9 @@
+     if (s_feq_n && !fe_trapped(d))
+         fe_drain(d);
+     if (fe_trapped(d) && s_feq_n < FE_QUEUE_MAX) {
+-        s_feq[s_feq_n][0] = (uint32_t)addr;
+-        s_feq[s_feq_n][1] = (uint32_t)val;
++        s_feq[s_feq_n].method = (uint32_t)addr;
++        s_feq[s_feq_n].argument = (uint32_t)val;
++        s_feq[s_feq_n].selection = t_fe_selection;
+         s_feq_n++;
+         s_feq_total++;
+         if ((unsigned)s_feq_n > s_feq_peak)
+@@ -680,7 +732,7 @@
+                 fprintf(stderr, "[APU] front end trapped with %d methods queued;"
+                                 " running the rest at once\n", s_feq_n);
+         }
+-        fe_method(d, (uint32_t)addr, (uint32_t)val);
++        fe_run(d, &t_fe_selection, (uint32_t)addr, (uint32_t)val);
+     }
+     ReleaseSRWLockExclusive(&s_fe_lock);
+ }

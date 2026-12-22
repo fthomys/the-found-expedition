@@ -155,8 +155,8 @@ Right after it:
       buffer without several samples a pixel, and colours per level
 - [x] Reverb that fits the place, on the page "Sound": heard in a recording of `c09`
       on the US disc, where the quiet seconds get 1.5 to 2 dB louder with "Strong"
-- [ ] The music stops now and then. The cause is found, the repair is not:
-      [open.md](open.md#the-music-stops)
+- [x] The music no longer stops now and then. A rare gap of 2 s is left, seen only when
+      provoked: [open.md](open.md#a-packet-of-the-music-entered-twice)
 - [x] The cheats as switches on a page "Cheats", and the developers' values for running,
       jumping, falling damage and the camera on "Gameplay". Nicole seen in `a05`;
       the values are written, how they play has not been seen yet

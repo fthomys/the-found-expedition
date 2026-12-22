@@ -6,9 +6,8 @@ into something that is not here, please
 
 ## In the game
 
-- [ ] **The music or a background sound stops** now and then, for a moment or until the next
-      level. The game goes on as usual. The cause is found
-      ([details](docs/open.md#the-music-stops)).
+- [x] The music or a background sound stops now and then, for a moment or until the next
+      level. Repaired after v1.0.1.
 - [ ] **The controller does nothing after the start.** Seen once, in a test on a computer at
       full load. If it happens to you, start the game again.
 - [x] Films stutter at frame rates such as 120. Repaired in v1.0.1.

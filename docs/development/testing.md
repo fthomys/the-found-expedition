@@ -29,6 +29,7 @@ in `orig/`. The pictures show the game's artwork: look at them, never commit the
 | what shaders new to the driver cost | `first_start.py`, and making them all ahead |
 | how long Harry takes to turn round | `turning.py`, without and with the fix `quick-turn` |
 | the sound | `sound.py`, below |
+| whether the music goes on | `music.py`; with `--jobs 9 --threads 12` on a computer with more to do than processors, where faults between threads show |
 
 | To check | Tool |
 |---|---|
