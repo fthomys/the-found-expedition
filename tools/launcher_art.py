@@ -1,0 +1,216 @@
+"""Make the launcher's pictures: python tools/launcher_art.py
+
+    python tools/launcher_art.py                    everything, some minutes with a fast graphics card
+    python tools/launcher_art.py light sheets       only these parts: papers, light, ids, sheets, dive
+    python tools/launcher_art.py --convert          only turn what is rendered into assets/launcher/
+
+Papers are drawn by tools/launcher_papers.py, the table is rendered by tools/launcher_table.py. Into
+assets/launcher/:
+
+    moon.jpg, lamp.jpg, fire.jpg      the table in the light of each, added up by the launcher
+    normal.jpg, colour.jpg            for the light of the pointer
+    depth.jpg                         how near everything is, for the shift when the pointer moves
+    things.png                        which thing is where, 20 a number
+    way.png                           the way on the map: red, how far along green, the cross blue
+    card, telegram                    .jpg and what is solid of them, .png
+    stamps.png                        the four stamps in white
+    dive.mjpeg                        the way down to the cross, JPEG pictures one after the other
+
+and runtime/launcher/table_places.h and .c, where on the table everything is. Needs Blender 5 (on the path,
+or named by BLENDER), Pillow and numpy. Only for changing the pictures; the build reads the files.
+"""
+
+import argparse
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageFilter
+
+ROOT = Path(__file__).resolve().parent.parent
+WORK, ASSETS = ROOT / "build" / "launcher-art", ROOT / "assets" / "launcher"
+PAPERS, RENDER = WORK / "papers", WORK / "render"
+FRAMES = 48
+# The brightest number each file can hold; the shader multiplies by it.
+SCALES = {"moon": 1.0, "lamp": 4.0, "fire": 2.0}
+CAMERA, LOOK = np.array([0, -13.3, 11.3]), np.array([0, -.5, 0])
+
+
+def blender():
+    named = os.environ.get("BLENDER") or shutil.which("blender")
+    if named:
+        return named
+    found = sorted(Path("C:/Program Files/Blender Foundation").glob("Blender */blender.exe"))
+    if not found:
+        sys.exit("No Blender: put it on the path or name it with BLENDER")
+    return str(found[-1])
+
+
+def render(*arguments):
+    log = WORK / f"{'-'.join(arguments)}.log"
+    with open(log, "w", encoding="utf-8") as output:
+        code = subprocess.run([blender(), "-b", "--python-exit-code", "3", "-P", ROOT / "tools" / "launcher_table.py", "--",
+                               PAPERS, RENDER, *arguments], stdout=output, stderr=output).returncode
+    if code:
+        sys.exit(f"Blender ended with {code}, see {log}")
+    print("rendered", *arguments, flush=True)
+
+
+def tone(x):
+    """The development of runtime/launcher/scene.c."""
+    x = np.maximum(x, 0)
+    x = np.clip(x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14), 0, 1)
+    return np.where(x <= .0031308, x * 12.92, 1.055 * x ** (1 / 2.4) - .055)
+
+
+def bytes_of(x):
+    return (255 * np.clip(x, 0, 1) + .5).astype("uint8")
+
+
+def load(name):
+    return {key: value.astype("float32") for key, value in np.load(RENDER / f"{name}.npz").items()}
+
+
+def save(name, pixels, size=None, quality=88, fine=False):
+    picture = Image.fromarray(bytes_of(pixels))
+    if size:
+        picture = picture.resize(size, Image.LANCZOS)
+    options = {"quality": quality, "subsampling": 0 if fine else 2, "optimize": True} if name.endswith("jpg") else {"optimize": True}
+    picture.save(ASSETS / name, **options)
+
+
+def convert_light():
+    for name, size in (("moon", None), ("lamp", None), ("fire", (1280, 720))):
+        light = load(name)["Combined"][..., :3]
+        save(f"{name}.jpg", (np.maximum(light, 0) / SCALES[name]) ** (1 / 2.2), size)
+    moon = load("moon")
+    back = (CAMERA - LOOK) / np.linalg.norm(CAMERA - LOOK)
+    right = np.cross([0, 0, 1], back)
+    right /= np.linalg.norm(right)
+    # As seen by the camera, with y down as on the screen.
+    seen = np.stack([moon["Normal"] @ right, -(moon["Normal"] @ np.cross(back, right)), moon["Normal"] @ back], -1)
+    save("normal.jpg", seen * .5 + .5, (1280, 720), 90, True)
+    save("colour.jpg", np.maximum(moon["colour"], 0) ** (1 / 2.2), (1280, 720), 86)
+    depth = moon["Depth"]
+    near, far = np.percentile(depth, 1), np.percentile(depth[depth < 1e4], 99)
+    save("depth.jpg", 1 - np.clip((depth - near) / (far - near), 0, 1), (960, 540), 90)
+
+
+def convert_ids():
+    found = load("ids")
+    Image.fromarray((found["Index"] * 20).astype("uint8")).save(ASSETS / "things.png", optimize=True)
+    way = [Image.fromarray(bytes_of(found["way"][..., i])) for i in range(3)]
+    # The progress reaches past the line, so that the soft edge of the line has one too.
+    Image.merge("RGB", (way[0].filter(ImageFilter.GaussianBlur(.7)), way[1].filter(ImageFilter.MaxFilter(5)),
+                        way[2].filter(ImageFilter.GaussianBlur(.7)))).save(ASSETS / "way.png", optimize=True)
+
+
+def rise(low, high, x):
+    t = np.clip((x - low) / (high - low), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def table_light(shape):
+    """What the shader does to a picture of the table besides adding up its lamps."""
+    y, x = np.mgrid[0:shape[0], 0:shape[1]] / np.array(shape[:2])[:, None, None]
+    return ((1 + 1.15 * rise(.5926, .9259, y)) * 1.02 * (1 - .55 * ((x - .5) ** 2 + (y - .5) ** 2)))[..., None]
+
+
+def convert_sheets():
+    """Returns where the card and the telegram lie in the picture."""
+    boxes = {}
+    for name in ("card", "telegram"):
+        pixels = load(name)["Combined"]
+        # The telegram lies on the table and gets its light, the card is held up in front of it.
+        light = 1.25 if name == "card" else table_light(pixels.shape)
+        solid = np.clip(pixels[..., 3], 0, 1)
+        rows, columns = np.where(solid.max(1) > .01)[0], np.where(solid.max(0) > .01)[0]
+        top, bottom, left, right = rows[0], rows[-1] + 1, columns[0], columns[-1] + 1
+        boxes[name] = (int(left), int(top), int(right - left), int(bottom - top))
+        colour = tone(pixels[..., :3] / np.maximum(solid[..., None], 1e-3) * light)
+        save(f"{name}.jpg", colour[top:bottom, left:right], fine=True)
+        save(f"{name}.png", solid[top:bottom, left:right])
+    stamps = Image.open(PAPERS / "stamps.png")
+    stamps.resize((stamps.width // 2, stamps.height // 2), Image.LANCZOS).save(ASSETS / "stamps.png", optimize=True)
+    return boxes
+
+
+def dive_frame(number):
+    found = load(f"dive-{number:03}")
+    colour, way = found["Combined"][..., :3], np.clip(np.maximum(found["way"][..., :1], found["way"][..., 2:]), 0, 1)
+    ink = np.array([.75, .055, .017]) * np.maximum(colour.max(-1, keepdims=True), .05)
+    colour = colour * (1 - .95 * way) + ink * .95 * way
+    y = np.mgrid[0:colour.shape[0], 0:1][0][..., None] / colour.shape[0]
+    colour = colour * (1 + 1.15 * rise(.5926, .9259, y) * (1 - number / (FRAMES - 1)))
+    file = io.BytesIO()
+    Image.fromarray(bytes_of(tone(colour * 1.02))).save(file, "JPEG", quality=80, optimize=True)
+    return file.getvalue()
+
+
+def convert_dive():
+    with ThreadPoolExecutor(max(1, (os.cpu_count() or 4) // 2)) as pool:
+        (ASSETS / "dive.mjpeg").write_bytes(b"".join(pool.map(dive_frame, range(FRAMES))))
+
+
+def write_places(boxes):
+    found = json.loads((RENDER / "places.json").read_text(encoding="ascii"))
+    index, names, frames = np.load(RENDER / "ids.npz")["Index"], found["things"], found["frames"]
+    papers = list(frames[0])
+    lines = ["#ifndef FOUND_EXPEDITION_TABLE_PLACES_H", "#define FOUND_EXPEDITION_TABLE_PLACES_H", "",
+             "/* Written by tools/launcher_art.py: where everything on the launcher's table is, in a picture of",
+             " * 1920x1080. The things are in the order of their numbers in assets/launcher/things.png. */",
+             "typedef enum {", f"    THING_NONE, {', '.join(f'THING_{name.upper()}' for name in names)},", "    THING_COUNT", "} TableThing;",
+             "", "typedef enum {", *[f"    PAPER_{name.upper().replace(' ', '_')}," for name in papers], "    PAPER_COUNT", "} TablePaper;",
+             "", "/* Left, top, width, height. */"]
+    lines += [f"#define TABLE_{name.upper()}_BOX {{ {', '.join(map(str, box))} }}" for name, box in boxes.items()]
+    lines += ["", "/* The brightest number in each picture of light. */"]
+    lines += [f'#define {name.upper()}_SCALE "{scale}"' for name, scale in SCALES.items()]
+    lines += ["", f"#define DIVE_FRAMES {FRAMES}", "",
+              "/* The corners of the papers in each picture of the dive, the first of which is the table as it always",
+              " * is: top left, top right, bottom right, bottom left. Zeros for a paper behind the camera. */",
+              "extern const float table_papers[DIVE_FRAMES][PAPER_COUNT][8];", "", "#endif", ""]
+    (ROOT / "runtime" / "launcher" / "table_places.h").write_text("\n".join(lines), encoding="ascii", newline="\n")
+    lines = ['#include "table_places.h"', "", "/* Written by tools/launcher_art.py. */",
+             "const float table_papers[DIVE_FRAMES][PAPER_COUNT][8] = {"]
+    for frame in frames:
+        lines.append("    {")
+        lines += [f"        {{ {', '.join(f'{number}f' for number in np.ravel(frame[name] or np.zeros(8)))} }}," for name in papers]
+        lines.append("    },")
+    lines += ["};", ""]
+    (ROOT / "runtime" / "launcher" / "table_places.c").write_text("\n".join(lines), encoding="ascii", newline="\n")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parts = ["papers", "light", "ids", "sheets", "dive"]
+    parser.add_argument("parts", nargs="*", metavar="PART", help=", ".join(parts))
+    parser.add_argument("--convert", action="store_true")
+    args = parser.parse_args()
+    if unknown := set(args.parts) - set(parts):
+        parser.error(f"no part {unknown.pop()}")
+    wanted = [] if args.convert else args.parts or parts
+    for folder in (RENDER, ASSETS):
+        folder.mkdir(parents=True, exist_ok=True)
+    if "papers" in wanted:
+        subprocess.run([sys.executable, ROOT / "tools" / "launcher_papers.py", PAPERS], check=True)
+    half = FRAMES // 2
+    jobs = [(part, str(FRAMES)) if part == "ids" else (part,) for part in ("light", "ids", "sheets") if part in wanted]
+    if "dive" in wanted:
+        jobs += [("dive", "0", str(half), str(FRAMES)), ("dive", str(half), str(FRAMES), str(FRAMES))]
+    with ThreadPoolExecutor(2) as pool:
+        list(pool.map(lambda job: render(*job), jobs))
+    convert_light()
+    convert_ids()
+    convert_dive()
+    write_places(convert_sheets())
+    print(f"{sum(file.stat().st_size for file in ASSETS.glob('*.*')) / 1e6:.1f} MB in {ASSETS}")
+
+
+if __name__ == "__main__":
+    main()
