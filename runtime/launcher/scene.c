@@ -528,6 +528,32 @@ TableThing scene_thing_at(const SceneState *state, float x, float y)
     return (TableThing)(things[(int)y * STAGE_W + (int)x] / 20);
 }
 
+SDL_FPoint scene_thing_middle(TableThing thing)
+{
+    static SDL_FPoint middles[THING_COUNT];
+    static bool known;
+
+    if (!known && things) {
+        double x[THING_COUNT] = { 0 }, y[THING_COUNT] = { 0 };
+        int seen[THING_COUNT] = { 0 };
+
+        for (int i = 0; i < STAGE_W * STAGE_H; i++) {
+            const int number = things[i] / 20;
+
+            if (!number || number >= THING_COUNT)
+                continue;
+            x[number] += i % STAGE_W;
+            y[number] += i / STAGE_W;
+            seen[number]++;
+        }
+        for (int i = 0; i < THING_COUNT; i++)
+            if (seen[i])
+                middles[i] = (SDL_FPoint){ (float)(x[i] / seen[i]), (float)(y[i] / seen[i]) };
+        known = true;
+    }
+    return middles[thing];
+}
+
 SDL_Texture *scene_sheet(SceneSheet sheet)
 {
     if (sheet != SHEET_BOARDS)

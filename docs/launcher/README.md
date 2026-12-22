@@ -29,6 +29,7 @@ The disc image is not needed any more afterwards.
 | `boards.c` | planks, signs, tools and photos: how they look, hang and turn over |
 | `scene.c` | the table and the jungle behind it: their light, what moves there, the flights between |
 | `ui.c` | the window, the papers and the pen everything is written with |
+| `pads.c` | the controllers: what their buttons ask for, a direction that is held. Lets go of them while the game runs |
 | `art.c` | the pictures of `assets/launcher/`, built into the program |
 | `table_places.c` | where everything on the table is, written by `tools/launcher_art.py` |
 | `texts.h` | the texts, English and German side by side |

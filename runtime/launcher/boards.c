@@ -51,6 +51,7 @@ static struct {
     float flicker;
     int rows, signs, last;      /* `last` is the plank above, or -1 */
     bool turned, fresh, photos;
+    int shown, asked;           /* the sign of the open page and the one a key or a shoulder button leads to, or -1 */
     Face text;
 } rack;
 
@@ -303,7 +304,8 @@ static void draw_face(const Board *board, const Face *face, const UiTouch *touch
         break;
     case KIND_BACK:
         wood(BOARD_ARROW_1, w, 0, -w, h, light, extra + 0.05f);
-        paint(FONT_ENTRY, 37, 104, h / 2, 280, 0, paint_of(face, INK_CREAM), face->label);
+        paint(FONT_ENTRY, 37, 104, h / 2, 240, 0, paint_of(face, INK_CREAM), face->label);
+        ui_button(UI_BACK, w - 50, h / 2);
         draw_nails(board);
         break;
     case KIND_PHOTO:
@@ -478,6 +480,10 @@ void boards_begin(const char *title)
     rack.fresh = !boards[HEAD].there;
     rack.turned = !rack.fresh && strcmp(rack.title, title);
     rack.flicker = ui_moves() ? 0.96f + 0.05f * sinf(ui_now() * 9.1f) * sinf(ui_now() * 5.3f + 1) : 0.96f;
+    rack.asked = rack.shown + ui_asked(UI_AFTER) - ui_asked(UI_BEFORE);
+    if (rack.shown < 0 || rack.asked == rack.shown)
+        rack.asked = -1;
+    rack.shown = -1;
     rack.rows = rack.signs = 0;
     rack.last = -1;
     rack.y = TOP;
@@ -513,6 +519,7 @@ int boards_option(const char *caption, const char *value, int at, int steps, boo
     SDL_strlcpy(face.label, caption, sizeof face.label);
     SDL_strlcpy(face.value, value, sizeof face.value);
     touch = present(board, &face, true);
+    ui_takes_sides();
     *pointed = touch.pointed || touch.focused;
     step = (touch.clicked && touch.x >= WIDE - CAPTION - VALUE && touch.x < WIDE - CAPTION - VALUE / 2.0f)
            || (touch.focused && ui_key(SDLK_LEFT)) ? -1 : touch.chosen || (touch.focused && ui_key(SDLK_RIGHT));
@@ -634,9 +641,11 @@ bool boards_sign(const char *label, bool shown)
     bool chosen;
 
     rack.signs++;
+    if (shown)
+        rack.shown = number;
     SDL_strlcpy(face.label, label, sizeof face.label);
     board->turn.at += turn;
-    chosen = present(board, &face, true).chosen;
+    chosen = present(board, &face, true).chosen || (number == rack.asked && !ui_is_disabled());
     board->turn.at -= turn;
     return chosen;
 }
@@ -651,9 +660,25 @@ bool boards_back(const char *label)
     return present(board, &face, true).chosen;
 }
 
+/* The shoulder buttons beside the page's name, where there is a sign to turn to. */
+static void draw_shoulders(void)
+{
+    const Board *head = &boards[HEAD];
+
+    if (rack.shown < 0 || boards[SIGNS].face.faded)
+        return;
+    for (int side = -1; side < 2; side += 2) {
+        const SDL_FPoint at = place_of(head, side * (head->w / 2 + 48), head->h / 2);
+
+        if (side < 0 ? rack.shown > 0 : rack.shown + 1 < rack.signs)
+            ui_button(side < 0 ? UI_BEFORE : UI_AFTER, at.x, at.y);
+    }
+}
+
 /* What the page no longer has folds up. */
 void boards_end(void)
 {
+    draw_shoulders();
     for (int i = 0; i < BOARDS; i++) {
         Board *board = &boards[i];
 
@@ -672,6 +697,7 @@ void boards_end(void)
 
 void boards_leave(void)
 {
+    rack.shown = -1;
     rack.passed = ui_passed();
     for (int i = 0; i < BOARDS; i++) {
         Board *board = &boards[i];

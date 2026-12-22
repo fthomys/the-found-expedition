@@ -44,9 +44,22 @@ ropes, the arrow signs on the post beside it lead to the pages next to it, and t
 | Settings | every setting of the game's own menu and a few that only the launcher has, each on a plank with its value and a dot for each choice. The board at the end explains the one that is pointed at. What they do is in [settings.md](../user/settings.md) |
 | Error | what went wrong in plain words, the exact reason, and the log |
 
-An entry is chosen with the mouse, or with Tab or the arrow keys and Enter; the keyboard draws a gold
-frame around it, or lights the thing up. The left half of a value takes the one before and the right half the
-next, as the keys Left and Right do. Escape goes back or quits.
+An entry is chosen with the mouse, the keyboard or a controller. The last two draw a gold frame around it, or light
+the thing up, until the mouse moves. The left half of a value takes the one before and the right half the next.
+
+| Controller | Keyboard | Does |
+|---|---|---|
+| directional pad, left stick | arrow keys | to the entry that lies in that direction; to the left and right on a setting another value |
+| | Tab, Shift and Tab | to the next entry and the one before |
+| A | Enter, Space | chooses |
+| B | Escape | back. On the table only Escape quits, and only Escape cancels a disc that is being prepared or a version that is fetched |
+| LB, RB | Page Up, Page Down | to the sign above or below on the post |
+| Start | Enter while nothing is marked | plays, from the table |
+
+The buttons are the ones at these places of an Xbox controller. While a controller is in use, its own signs for
+B, LB and RB are on the boards. Every controller that is connected works, and one that is there at the start has Play
+marked. Back on the table the thing that led away is marked. The dialog that asks for a file is the system's
+and needs mouse, touch or keyboard.
 
 The settings are the ones of the menu in the game and lie in the same
 `settings.ini`, so a change in one shows in the other.

@@ -107,6 +107,7 @@ set(RUNTIME_SOURCES
     runtime/launcher/checkpoint.c
     runtime/launcher/launcher.c
     runtime/launcher/pack_list.c
+    runtime/launcher/pads.c
     runtime/launcher/remaster.c
     runtime/launcher/system_tools.c
     runtime/launcher/table_places.c

@@ -190,6 +190,9 @@ Right after it:
       and a handheld
 - [x] Settings, tools and saved games of the launcher as boards on ropes in the jungle behind
       the table, with every setting of the game's own menu ([boards.md](launcher/boards.md))
+- [x] The launcher with a controller ([pages.md](launcher/pages.md)). Tried on Windows with
+      controllers made by SDL (`tools/launcher_pad.py`), not yet with a real one
+- [ ] Choosing a disc image or a saved game with a controller: the file dialog is the system's
 - [x] Settings in one place, kept for the next start, that take effect while the
       game runs. The first start has the good picture, not the Xbox's
 - [x] "Found Expedition" first on the game's options page, drawn by the game in

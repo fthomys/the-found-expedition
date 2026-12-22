@@ -68,16 +68,6 @@ static SHORT upward(SDL_Gamepad *gamepad, SDL_GamepadAxis axis)
     return (SHORT)(-1 - SDL_GetGamepadAxis(gamepad, axis));
 }
 
-/* Which pictures of buttons it should get, by what its lowest face button says. */
-static ButtonStyle style_of(SDL_Gamepad *gamepad)
-{
-    switch (SDL_GetGamepadButtonLabel(gamepad, SDL_GAMEPAD_BUTTON_SOUTH)) {
-    case SDL_GAMEPAD_BUTTON_LABEL_CROSS: return BUTTONS_PLAYSTATION;
-    case SDL_GAMEPAD_BUTTON_LABEL_B:     return BUTTONS_NINTENDO;
-    default:                             return BUTTONS_XBOX;
-    }
-}
-
 static void read_pad(SDL_Gamepad *gamepad, XBOX_GAMEPAD *out)
 {
     static const struct { SDL_GamepadButton button; WORD bit; } digital[] = {
@@ -145,7 +135,7 @@ DWORD xbox_InputGetState(DWORD port, XBOX_INPUT_STATE *state)
         state->dwPacketNumber = ++packets[port];
         read_pad(gamepad, &state->Gamepad);
         if (port == 0)
-            button_pictures_use(style_of(gamepad));
+            button_pictures_use(button_style_of(gamepad));
     }
     SDL_UnlockJoysticks();
     /* The keyboard keeps the game's own pictures: it has no buttons of its own yet. */

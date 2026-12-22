@@ -5,6 +5,7 @@
 
 #include <SDL3/SDL.h>
 
+#include "../button_pictures.h"
 #include "scene.h"
 
 /* The launcher's window and pen. Pages are drawn anew each frame, and an entry says it was chosen as
@@ -47,12 +48,35 @@ void ui_begin(float way, float lamp, ScenePlace place);
 /* Whether it is reached, and how much of the way to the grove is behind us, 0 to 1. */
 bool ui_there(void);
 float ui_risen(void);
-/* Another page follows: the keyboard starts at its first entry. */
-void ui_new_page(void);
+/* Another page follows: the keyboard and the controller start at this thing, or at the first entry for THING_NONE. */
+void ui_new_page(TableThing start);
+/* The thing that was chosen last. */
+TableThing ui_opened(void);
+/* What was drawn in this frame so far is only to be seen, not to be chosen. */
+void ui_forget_entries(void);
 /* True when the next frame should follow at once. */
 bool ui_end(void);
 /* Pressed since the last frame, and not taken by an entry. */
 bool ui_key(SDL_Keycode key);
+
+/* What keys and controllers both ask for. */
+typedef enum { UI_BACK, UI_PLAY, UI_BEFORE, UI_AFTER } UiWish;
+void ui_ask(UiWish wish);
+bool ui_asked(UiWish wish);
+/* On to the entry that lies in this direction. Where nothing is marked yet, and for 0, 0, only marks one.
+ * `held` is for a direction that is kept down: it does not run through the values of a setting. */
+void ui_go(int x, int y, bool held);
+/* Chooses the entry that is marked. */
+void ui_press(void);
+void ui_unmark(void);
+/* The label of the marked entry, or "". */
+const char *ui_marked(void);
+/* The signs of the controller that is in use. Counts until a key or the mouse is used. */
+void ui_controller(ButtonStyle style);
+/* Whether neither mouse nor keyboard was used yet. */
+bool ui_untouched(void);
+/* The button for a wish, as this controller has it. Nothing while none is in use. */
+void ui_button(UiWish wish, float x, float y);
 
 /* For test scripts: the pointer or a click at a place, the entry with this label, and the next frame saved as a BMP file. */
 void ui_point(float x, float y);
@@ -93,9 +117,9 @@ void ui_undeveloped(float x, float y, float w, float h, float developed);
 /* A part of a sheet, printed in this ink where it is white: the light on the paper stays. */
 void ui_print(SceneSheet sheet, const SDL_FRect *part, float x, float y, float w, float h, UiInk ink);
 
-/* A line of writing to choose: with the mouse, or with Tab or the arrow keys and Enter. */
+/* A line of writing to choose: with the mouse, the keyboard or a controller. */
 bool ui_entry(UiFont font, float x, float middle, const char *label);
-/* An area to choose. `pointed` says that the mouse or the keyboard is on it. */
+/* An area to choose. `pointed` says that the mouse is on it or that it is marked. */
 bool ui_area(float x, float y, float w, float h, const char *label, bool *pointed);
 /* A thing on the table, which lights up, with a tag at x, y unless x is 0. */
 bool ui_thing(TableThing thing, const char *label, float x, float y, float degrees);
@@ -117,8 +141,10 @@ typedef struct {
     float x, y;                 /* where the pointer is, or was for the click */
 } UiTouch;
 UiTouch ui_touch(float x, float y, float w, float h, const char *label);
+/* The entry drawn last has a use of its own for Left and Right: they come as keys. */
+void ui_takes_sides(void);
 bool ui_is_disabled(void);
-/* Around what the keyboard is on. */
+/* Around what the keyboard or the controller is on. */
 void ui_frame(float x, float y, float w, float h);
 void ui_shadow(float x, float y, float w, float h, float strength, float soft);
 /* Points to the left when `size` is below 0. */

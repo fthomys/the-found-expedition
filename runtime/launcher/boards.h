@@ -24,7 +24,8 @@ void boards_text_end(void);
 bool boards_photo(int number, float developed, bool can_choose, const char *label, const char *line, const char *second);
 /* A small board at the end. */
 void boards_hint(const char *text);
-/* An arrow on the post, from the top on, and the one at its foot that leads away. */
+/* An arrow on the post, from the top on, and the one at its foot that leads away. Page Up, Page Down and the
+ * shoulders of a controller lead to the arrow above and below the one that is shown. */
 bool boards_sign(const char *label, bool shown);
 bool boards_back(const char *label);
 void boards_end(void);

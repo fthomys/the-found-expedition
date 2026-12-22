@@ -21,6 +21,7 @@
 #include "../version.h"
 #include "boards.h"
 #include "pack_list.h"
+#include "pads.h"
 #include "remaster.h"
 #include "texts.h"
 #include "ui.h"
@@ -593,7 +594,7 @@ static void open_log(void)
 
 static bool leaves(LauncherText text)
 {
-    return boards_back(tr(text)) || ui_key(SDLK_ESCAPE);
+    return boards_back(tr(text)) || ui_asked(UI_BACK);
 }
 
 static void draw_offer(void)
@@ -860,6 +861,7 @@ static void draw_things(void)
         page = PAGE_TOOLS;
     if (ui_thing(THING_DISCORD, tr(T_DISCORD), 0, 0, 0))
         open_page(DISCORD);
+    /* Only Escape: the last of many presses to go back on a controller should not quit. */
     if (ui_thing(THING_QUIT, tr(T_QUIT), 1131, 308, -2) || ui_key(SDLK_ESCAPE))
         leaving = SDL_GetTicks();
 }
@@ -900,7 +902,7 @@ static void draw_main(void)
     draw_offer();
     draw_things();
     draw_build();
-    if (page == PAGE_MAIN && (plays || ui_key(SDLK_RETURN)))
+    if (page == PAGE_MAIN && !leaving && (plays || ui_key(SDLK_RETURN) || ui_asked(UI_PLAY)))
         play();
 }
 
@@ -1328,7 +1330,7 @@ static void end_remaster(void)
     SDL_snprintf(text, sizeof text, tr(T_PACK_READY), remaster_pack(remaster_model));
     boards_say(FONT_NOTE, INK_CREAM, text);
     boards_text_end();
-    if (boards_action(tr(T_OK)) || ui_key(SDLK_RETURN) || ui_key(SDLK_ESCAPE)) {
+    if (boards_action(tr(T_OK)) || ui_key(SDLK_RETURN) || ui_asked(UI_BACK)) {
         remaster_forget();
         find_discs();
     }
@@ -1425,7 +1427,7 @@ static void draw_remaster(void)
     const bool done = state == REMASTER_DONE || (state == REMASTER_READY && !report.all);
 
     if (state != before) {
-        ui_new_page();
+        ui_new_page(THING_NONE);
         if (done)
             switch_on_remaster();
     }
@@ -1644,7 +1646,7 @@ static void draw_delete_pack(void)
     if (deleting)
         return;
     /* The harmless one first, where the keyboard starts. */
-    if (boards_link(BOARD_CHEST, tr(T_KEEP), NULL, INK_CREAM) || ui_key(SDLK_ESCAPE))
+    if (boards_link(BOARD_CHEST, tr(T_KEEP), NULL, INK_CREAM) || ui_asked(UI_BACK))
         page = PAGE_PACK;
     if (boards_link(BOARD_AXE, tr(T_DELETE), NULL, INK_CREAM)) {
         pack_list_delete(pack_shown);
@@ -1862,6 +1864,23 @@ static void draw_all_papers(void)
     }
     draw_offer();
     ui_disabled(false);
+    ui_forget_entries();
+}
+
+/* Back on the table the thing that led away is marked, and after anything else the notebook. */
+static TableThing first_thing(Page before)
+{
+    if (page != PAGE_MAIN && page != PAGE_WELCOME)
+        return THING_NONE;
+    return in_grove(before) ? ui_opened() : page == PAGE_MAIN ? THING_PLAY : THING_NONE;
+}
+
+static void begin_page(Page before)
+{
+    ui_new_page(first_thing(before));
+    /* Cancel is all there is, and a second press on what led here should not reach it. */
+    if (page == PAGE_PREPARE || page == PAGE_UPDATE)
+        ui_unmark();
 }
 
 static void draw(bool *quit)
@@ -1870,7 +1889,7 @@ static void draw(bool *quit)
     static int settings_before;
 
     if (page != before || settings_page != settings_before) {
-        ui_new_page();
+        begin_page(before);
         hint = T_COUNT;
     }
     before = page;
@@ -1938,8 +1957,8 @@ static bool follow_update(void)
 }
 
 /* For tests: FE_LAUNCHER_SCRIPT names a file with a step a line, wait MS, choose ENTRY, point X Y, click X Y,
- * key NAME, shot FILE, answer FILE for the next dialog, motion, quit, or until with a page, "game", "looked"
- * (update) or "rested" (remaster). ENTRY is the name of its text in texts.h without T_, or the text. */
+ * key NAME, controller KIND, pad BUTTON, stick X Y, shot FILE, answer FILE for the next dialog, motion, quit, or until
+ * with a page, "game", "looked" (update) or "rested" (remaster). ENTRY is the name of its text in texts.h without T_, or the text. */
 static struct {
     char *text, *next;
     Uint64 ready;
@@ -1955,6 +1974,7 @@ static void load_script(void)
     if (!script.text)
         fprintf(stderr, "Cannot read %s: %s\n", path, SDL_GetError());
     ui_calm(true);
+    pads_only_made();
 }
 
 static const char *entry_named(const char *name)
@@ -1991,6 +2011,8 @@ static bool run_script(bool *quit)
         && (strcmp(rest, "rested") || remaster_working()))
         return false;
     script.next += length + strspn(script.next + length, "\r\n");
+    printf("script: %s, on page %s, at %s\n", line, now, ui_marked());
+    fflush(stdout);
     if (!strcmp(word, "wait"))
         script.ready = SDL_GetTicks() + (Uint64)atoi(rest);
     else if (!strcmp(word, "shot"))
@@ -2008,14 +2030,16 @@ static bool run_script(bool *quit)
 
         event.key.key = SDL_GetKeyFromName(rest);
         ui_event(&event);
-    } else if (!strcmp(word, "click") || !strcmp(word, "point")) {
+    } else if (!strcmp(word, "controller"))
+        pads_make(rest);
+    else if (!strcmp(word, "pad"))
+        pads_push(rest);
+    else if (!strcmp(word, "click") || !strcmp(word, "point") || !strcmp(word, "stick")) {
         float x = 0, y = 0;
 
         sscanf(rest, "%f %f", &x, &y);
-        (*word == 'c' ? ui_click : ui_point)(x, y);
+        (*word == 'c' ? ui_click : *word == 'p' ? ui_point : pads_tilt)(x, y);
     }
-    printf("script: %s, on page %s\n", line, now);
-    fflush(stdout);
     return true;
 }
 
@@ -2190,7 +2214,7 @@ static int pause_after(bool again, bool busy)
 
 int launcher_run(const char *home, const char *user)
 {
-    bool quit = false, again = true;
+    bool quit = false, again = true, drawn = false;
 
     open_folders(home, user);
     answer_lock = SDL_CreateMutex();
@@ -2213,12 +2237,15 @@ int launcher_run(const char *home, const char *user)
                           || page == PAGE_UPDATE || remaster_working() || SDL_GetAtomicInt(&all_textures.running);
         SDL_Event event;
 
+        /* Looking for controllers takes a moment, so the table is there before. */
+        pads_follow(drawn && !game.process);
         if (SDL_WaitEventTimeout(&event, pause_after(again, busy))) {
             do {
                 if ((event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
                     && !game.process)
                     quit = true;
                 ui_event(&event);
+                pads_event(&event);
             } while (SDL_PollEvent(&event));
         }
         follow_dialog();
@@ -2227,8 +2254,10 @@ int launcher_run(const char *home, const char *user)
         again = run_script(&quit);
         if (game.process && !diving)
             continue;
+        again |= pads_repeat();
         draw(&quit);
         again |= ui_end();
+        drawn = true;
     }
 
     if (preparing.process)

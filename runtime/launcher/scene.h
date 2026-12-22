@@ -37,6 +37,8 @@ void scene_draw(const SceneState *state, const SDL_FRect *stage);
  * pointer: what is near more than what is far. */
 SDL_FPoint scene_shift(const SceneState *state, float x, float y);
 TableThing scene_thing_at(const SceneState *state, float x, float y);
+/* The middle of all that is seen of it. */
+SDL_FPoint scene_thing_middle(TableThing thing);
 
 /* A picture of the way down to the cross on the map, or of the way up from the table to the grove.
  * `light` is 0 in the dark. False when there is none with this number. */

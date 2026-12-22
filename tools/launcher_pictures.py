@@ -42,7 +42,11 @@ PAGES = {
     "packs": ["choose TOOLS", "until tools", "choose PACKS", "until packs"],
     "pick": [*IMPORT, "until pick"], "place": [*IMPORT, "until pick", "key Tab", "key Return", "until saves", "point 1000 330"],
     "error": ["answer nothing.iso", "choose TOOLS", "until tools", "choose ADD", "until error"],
-    "keyboard": ["key Tab", "key Tab", "key Tab"], "update": ["choose INSTALL", "until update", "wait 900"],
+    "keyboard": ["key Tab", "key Tab", "key Tab"],
+    "controller": ["controller xbox", "wait 300", "pad dpright"],
+    "controller-xbox": ["controller xbox", "choose PICTURE", "until settings", "wait 300", "pad dpdown"],
+    "controller-playstation": ["controller playstation", "choose TOOLS", "until tools", "wait 300", "pad rightshoulder", "until textures", "pad dpdown"],
+    "controller-nintendo": ["controller nintendo", "choose SAVES", "until saves", "wait 300", "pad dpdown"], "update": ["choose INSTALL", "until update", "wait 900"],
     "prepare": ["choose TOOLS", "until tools", "choose PREPARE_AGAIN", "until prepare", "wait 700"],
 }
 

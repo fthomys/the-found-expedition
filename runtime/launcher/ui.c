@@ -88,15 +88,31 @@ static struct {
     bool held, released, taken;
     SDL_Keycode keys[16];
     int key_count;
+    unsigned wishes;            /* a bit for each UiWish */
+    float travel;               /* of the mouse in one go */
+    Uint64 moved;
+    bool used;
     char wanted[256];           /* the label a test script looks for */
 } input;
 
+/* Where an entry was drawn on the stage, for the way from one to the next. */
+typedef struct {
+    SDL_FRect at;
+    bool disabled, sideways;    /* `sideways`: has a use of its own for Left and Right */
+    char label[80];
+} Seen;
+
+enum { MOST_ENTRIES = 64 };
+
 /* Entries count in the order they are drawn. The ring around the focused one comes with
- * the keyboard and goes with the mouse. */
+ * the keyboard or a controller and goes with the mouse. */
 static struct {
     int focus, activated, count, last_count;
     bool shown, pointed, disabled;
-} entries;
+    TableThing start, opened;   /* where the focus goes once it is drawn, and what was chosen last */
+    ButtonStyle controller;     /* BUTTONS_2001 while none is in use */
+    Seen seen[MOST_ENTRIES];
+} entries = { .opened = THING_PLAY };
 
 static struct {
     float now, step;            /* seconds since the start, and since the last frame */
@@ -539,28 +555,189 @@ static void to_stage(float x, float y, float *out_x, float *out_y)
     *out_y = (y * density - top) / scale;
 }
 
+/* The pointer is out of the way until the mouse moves again. True when something was marked before. */
+static bool mark(void)
+{
+    const bool before = entries.shown;
+
+    entries.shown = true;
+    input.x = input.y = -1;
+    input.travel = 0;
+    SDL_HideCursor();
+    return before;
+}
+
+static void take_mouse(void)
+{
+    entries.shown = false;
+    entries.controller = BUTTONS_2001;
+    input.used = true;
+    SDL_ShowCursor();
+}
+
 static void move_focus(int step)
 {
     if (!entries.last_count)
         return;
-    if (entries.focus < 0)
+    entries.start = THING_NONE;
+    if (entries.focus < 0) {
         entries.focus = step > 0 ? 0 : entries.last_count - 1;
-    else if (entries.shown)
-        entries.focus = (entries.focus + step + entries.last_count) % entries.last_count;
-    entries.shown = true;
+        mark();
+    } else if (mark()) {
+        for (int i = 0; i < entries.last_count; i++) {
+            entries.focus = (entries.focus + step + entries.last_count) % entries.last_count;
+            if (!entries.seen[entries.focus].disabled)
+                break;
+        }
+    }
+}
+
+static void push_key(SDL_Keycode key)
+{
+    if (input.key_count < (int)SDL_arraysize(input.keys))
+        input.keys[input.key_count++] = key;
+}
+
+/* The nearest one in this direction, where what lies aside counts more than what lies ahead. */
+static int entry_towards(const Seen *from, int x, int y)
+{
+    float best = 0;
+    int found = -1;
+
+    for (int i = 0; i < entries.last_count; i++) {
+        const Seen *to = &entries.seen[i];
+        const float dx = to->at.x + to->at.w / 2 - from->at.x - from->at.w / 2;
+        const float dy = to->at.y + to->at.h / 2 - from->at.y - from->at.h / 2;
+        const float ahead = dx * x + dy * y, aside = fabsf(x ? dy : dx);
+        const float gap = SDL_max(aside - (x ? to->at.h + from->at.h : to->at.w + from->at.w) / 2, 0.0f);
+        const float cost = ahead + 2 * gap + aside / 2;
+
+        if (to == from || to->disabled || ahead < 8 || (gap > 0 && aside > 1.2f * ahead) || (found >= 0 && cost >= best))
+            continue;
+        best = cost;
+        found = i;
+    }
+    return found;
+}
+
+void ui_go(int x, int y, bool held)
+{
+    const Seen *from;
+    int to;
+
+    if (!mark() || (!x && !y) || !entries.last_count)
+        return;
+    if (entries.focus < 0) {
+        entries.focus = 0;
+        return;
+    }
+    from = &entries.seen[entries.focus];
+    if (x && from->sideways) {
+        if (!held)
+            push_key(x < 0 ? SDLK_LEFT : SDLK_RIGHT);
+        return;
+    }
+    to = entry_towards(from, x, y);
+    if (to >= 0)
+        entries.focus = to;
+}
+
+void ui_press(void)
+{
+    if (mark() && entries.focus >= 0)
+        entries.activated = entries.focus;
+}
+
+void ui_unmark(void)
+{
+    entries.shown = false;
+}
+
+const char *ui_marked(void)
+{
+    return entries.shown && entries.focus >= 0 && entries.focus < entries.last_count ? entries.seen[entries.focus].label : "";
+}
+
+void ui_controller(ButtonStyle style)
+{
+    entries.controller = style;
+}
+
+bool ui_untouched(void)
+{
+    return !input.used;
+}
+
+void ui_ask(UiWish wish)
+{
+    input.wishes |= 1u << wish;
+}
+
+bool ui_asked(UiWish wish)
+{
+    return input.wishes & 1u << wish;
+}
+
+static void take_key(const SDL_KeyboardEvent *key)
+{
+    input.used = true;
+    entries.controller = BUTTONS_2001;
+    switch (key->key) {
+    case SDLK_TAB:
+        move_focus(key->mod & SDL_KMOD_SHIFT ? -1 : 1);
+        return;
+    case SDLK_LEFT:
+    case SDLK_RIGHT:
+        ui_go(key->key == SDLK_LEFT ? -1 : 1, 0, false);
+        return;
+    case SDLK_UP:
+    case SDLK_DOWN:
+        ui_go(0, key->key == SDLK_UP ? -1 : 1, false);
+        return;
+    case SDLK_PAGEUP:
+    case SDLK_PAGEDOWN:
+        ui_ask(key->key == SDLK_PAGEUP ? UI_BEFORE : UI_AFTER);
+        return;
+    case SDLK_ESCAPE:
+        ui_ask(UI_BACK);
+        break;
+    case SDLK_RETURN:
+    case SDLK_KP_ENTER:
+    case SDLK_SPACE:
+        if (entries.shown && entries.focus >= 0) {
+            entries.activated = entries.focus;
+            return;
+        }
+        break;
+    default:
+        break;
+    }
+    push_key(key->key);
 }
 
 void ui_event(const SDL_Event *event)
 {
+    enum { JITTER = 12 };       /* a table that is bumped into moves the mouse too */
+
     switch (event->type) {
     case SDL_EVENT_MOUSE_MOTION:
+        if (event->motion.timestamp - input.moved > SDL_NS_PER_SECOND / 2)
+            input.travel = 0;
+        input.moved = event->motion.timestamp;
+        input.travel += fabsf(event->motion.xrel) + fabsf(event->motion.yrel);
+        if (entries.shown && input.travel < JITTER)
+            break;
+        if (input.travel >= JITTER)
+            take_mouse();
         to_stage(event->motion.x, event->motion.y, &input.x, &input.y);
         break;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
         if (event->button.button == SDL_BUTTON_LEFT) {
             to_stage(event->button.x, event->button.y, &input.down_x, &input.down_y);
+            input.x = input.down_x;
+            input.y = input.down_y;
             input.held = true;
-            entries.shown = false;
+            take_mouse();
         }
         break;
     case SDL_EVENT_MOUSE_BUTTON_UP:
@@ -578,28 +755,7 @@ void ui_event(const SDL_Event *event)
         fit_window();
         break;
     case SDL_EVENT_KEY_DOWN:
-        switch (event->key.key) {
-        case SDLK_TAB:
-            move_focus(event->key.mod & SDL_KMOD_SHIFT ? -1 : 1);
-            break;
-        case SDLK_DOWN:
-            move_focus(1);
-            break;
-        case SDLK_UP:
-            move_focus(-1);
-            break;
-        case SDLK_RETURN:
-        case SDLK_KP_ENTER:
-        case SDLK_SPACE:
-            if (entries.shown && entries.focus >= 0) {
-                entries.activated = entries.focus;
-                break;
-            }
-            SDL_FALLTHROUGH;
-        default:
-            if (input.key_count < (int)SDL_arraysize(input.keys))
-                input.keys[input.key_count++] = event->key.key;
-        }
+        take_key(&event->key);
         break;
     default:
         break;
@@ -616,6 +772,7 @@ bool ui_key(SDL_Keycode key)
 
 void ui_point(float x, float y)
 {
+    take_mouse();
     input.x = x;
     input.y = y;
 }
@@ -625,7 +782,7 @@ void ui_click(float x, float y)
     input.x = input.down_x = input.up_x = x;
     input.y = input.down_y = input.up_y = y;
     input.released = true;
-    entries.shown = false;
+    take_mouse();
 }
 
 void ui_choose(const char *label)
@@ -648,10 +805,39 @@ void ui_disabled(bool on)
     entries.disabled = on;
 }
 
-void ui_new_page(void)
+void ui_new_page(TableThing start)
 {
-    entries.focus = entries.shown ? 0 : -1;
+    entries.focus = entries.shown && start == THING_NONE ? 0 : -1;
     entries.activated = -1;
+    entries.start = start;
+}
+
+TableThing ui_opened(void)
+{
+    return entries.opened;
+}
+
+void ui_forget_entries(void)
+{
+    entries.count = 0;
+}
+
+/* Away from what is gone or does nothing. True when the mark moved. */
+static bool settle_focus(void)
+{
+    const int before = entries.focus;
+
+    if (!entries.count || entries.start != THING_NONE)
+        return false;
+    entries.focus = SDL_min(entries.focus, entries.count - 1);
+    if (!entries.shown || (entries.focus >= 0 && !entries.seen[entries.focus].disabled))
+        return false;
+    for (int i = 0; i < entries.count; i++)
+        if (!entries.seen[i].disabled) {
+            entries.focus = i;
+            break;
+        }
+    return entries.focus != before;
 }
 
 /* A part of the way towards the goal, all of it when nothing may take time. */
@@ -700,15 +886,23 @@ void ui_begin(float way, float lamp, ScenePlace place)
     const Uint64 now = SDL_GetTicksNS();
     const SDL_FRect all = { left, top, STAGE_W * scale, STAGE_H * scale };
     const bool inside = input.x >= 0 && input.y >= 0;
+    SDL_FPoint light = { inside ? input.x : STAGE_W / 2.0f, inside ? input.y : STAGE_H / 2.0f };
     int picture;
+
+    /* What is marked gets the light that goes along with the pointer. */
+    if (entries.shown && entries.focus >= 0 && entries.focus < entries.last_count) {
+        const SDL_FRect *at = &entries.seen[entries.focus].at;
+
+        light = (SDL_FPoint){ at->x + at->w / 2, at->y + at->h / 2 };
+    }
 
     motion.step = before ? SDL_min((float)(now - before) / 1e9f, 0.1f) : 0;
     before = now;
     motion.now += motion.step;
     motion.moving = false;
     go_to(place);
-    motion.mouse_x = towards(motion.mouse_x, inside ? input.x : STAGE_W / 2.0f, 9);
-    motion.mouse_y = towards(motion.mouse_y, inside ? input.y : STAGE_H / 2.0f, 9);
+    motion.mouse_x = towards(motion.mouse_x, light.x, 9);
+    motion.mouse_y = towards(motion.mouse_y, light.y, 9);
     scene.sway = towards(scene.sway, motion.there && !motion.steady, motion.there ? 18.0f : 45.0f);
     motion.glow = towards(motion.glow, motion.thing != THING_NONE, 9);
     if (motion.thing != THING_NONE)
@@ -772,8 +966,8 @@ static void draw_card(void);
 
 bool ui_end(void)
 {
-    bool reacted = input.released || input.key_count || entries.activated >= 0 || entries.count != entries.last_count
-                   || input.wanted[0];
+    bool reacted = input.released || input.key_count || input.wishes || entries.activated >= 0
+                   || entries.count != entries.last_count || input.wanted[0];
 
     if (!motion.card_used && motion.card > 0 && motion.risen <= 0) {
         ui_flat();
@@ -792,10 +986,10 @@ bool ui_end(void)
     SDL_SetCursor(entries.pointed ? hand : arrow);
     input.released = input.taken = false;
     input.key_count = 0;
+    input.wishes = 0;
     entries.activated = -1;
     entries.last_count = entries.count;
-    if (entries.focus >= entries.count)
-        entries.focus = entries.count - 1;
+    reacted |= settle_focus();
     return reacted || motion.moving;
 }
 
@@ -1025,7 +1219,6 @@ void ui_undeveloped(float x, float y, float w, float h, float developed)
         rectangle(x, y, w, h, (SDL_FColor){ 0.115f, 0.096f, 0.074f, 0.74f * (1 - developed) }, 0);
 }
 
-/* Around what the keyboard is on. */
 void ui_frame(float x, float y, float w, float h)
 {
     static const SDL_FColor gold = { 1, 0.827f, 0.478f, 1 };
@@ -1119,11 +1312,16 @@ static bool inside(float px, float py, float x, float y, float w, float h)
     return px >= x && px < x + w && py >= y && py < y + h;
 }
 
-/* `over` is where the pointer is, `from` and `to` where the button went down and up. */
-static bool entry(bool over, bool from, bool to, const char *label, bool *pointed, bool *focused)
+/* `over` is where the pointer is, `from` and `to` where the button went down and up, `at` its place on the stage. */
+static bool entry(bool over, bool from, bool to, SDL_FRect at, const char *label, bool *pointed, bool *focused)
 {
-    const int id = entries.count++;
+    const int id = entries.count < MOST_ENTRIES ? entries.count++ : MOST_ENTRIES - 1;
+    Seen *seen = &entries.seen[id];
 
+    seen->at = at;
+    seen->disabled = entries.disabled;
+    seen->sideways = false;
+    SDL_strlcpy(seen->label, label, sizeof seen->label);
     *pointed = over && !entries.disabled;
     *focused = entries.shown && entries.focus == id && !entries.disabled;
     if (entries.disabled)
@@ -1141,10 +1339,27 @@ static bool entry(bool over, bool from, bool to, const char *label, bool *pointe
     return true;
 }
 
+/* What this covers on the stage. */
+static SDL_FRect on_stage(float x, float y, float w, float h)
+{
+    float x0 = STAGE_W, y0 = STAGE_H, x1 = 0, y1 = 0;
+
+    for (int i = 0; i < 4; i++) {
+        float px, py;
+
+        through(surface.to, i & 1 ? x + w : x, i & 2 ? y + h : y, &px, &py);
+        x0 = SDL_min(x0, px);
+        y0 = SDL_min(y0, py);
+        x1 = SDL_max(x1, px);
+        y1 = SDL_max(y1, py);
+    }
+    return (SDL_FRect){ x0, y0, x1 - x0, y1 - y0 };
+}
+
 static bool entry_at(float x, float y, float w, float h, const char *label, bool *pointed, bool *focused)
 {
     return entry(inside(input.x, input.y, x, y, w, h), inside(input.down_x, input.down_y, x, y, w, h),
-                 inside(input.up_x, input.up_y, x, y, w, h), label, pointed, focused);
+                 inside(input.up_x, input.up_y, x, y, w, h), on_stage(x, y, w, h), label, pointed, focused);
 }
 
 bool ui_entry(UiFont font, float x, float middle, const char *label)
@@ -1183,6 +1398,12 @@ UiTouch ui_touch(float x, float y, float w, float h, const char *label)
     return touch;
 }
 
+void ui_takes_sides(void)
+{
+    if (entries.count)
+        entries.seen[entries.count - 1].sideways = !entries.disabled;
+}
+
 bool ui_is_disabled(void)
 {
     return entries.disabled;
@@ -1200,23 +1421,71 @@ void ui_arrow(float x, float y, float size, UiInk ink)
     }
 }
 
-void ui_dot(float x, float y, float radius, UiInk ink)
+/* Round, with a soft edge like that of rectangle(). */
+static void disc(float x, float y, float radius, SDL_FColor colour)
 {
-    enum { CORNERS = 12 };
-    const SDL_FColor colour = of_alpha(inks[ink], 1);
+    enum { CORNERS = 28 };
+    const SDL_FColor solid = of_alpha(colour, 1), clear = { 0 };
     int first;
 
-    need(atlas, OVER, CORNERS, 3 * (CORNERS - 2));
+    need(atlas, OVER, 2 * CORNERS, 3 * (CORNERS - 2) + 6 * CORNERS);
     first = vertex_count;
-    for (int i = 0; i < CORNERS; i++)
-        vertices[vertex_count++] = (SDL_Vertex){
-            on_screen(x + radius * cosf(i * 2 * PI / CORNERS), y + radius * sinf(i * 2 * PI / CORNERS)), colour, solid_at
-        };
+    for (int i = 0; i < 2 * CORNERS; i++) {
+        const float angle = i / 2 * 2 * PI / CORNERS, reach = i & 1 ? radius + 0.9f / scale : radius;
+
+        vertices[vertex_count++] = (SDL_Vertex){ on_screen(x + reach * cosf(angle), y + reach * sinf(angle)), i & 1 ? clear : solid, solid_at };
+    }
     for (int i = 1; i + 1 < CORNERS; i++) {
         indices[index_count++] = first;
-        indices[index_count++] = first + i;
-        indices[index_count++] = first + i + 1;
+        indices[index_count++] = first + 2 * i;
+        indices[index_count++] = first + 2 * i + 2;
     }
+    for (int i = 0; i < CORNERS; i++) {
+        const int now = first + 2 * i, next = first + 2 * ((i + 1) % CORNERS);
+
+        quad(now, now + 1, next, next + 1);
+    }
+}
+
+void ui_dot(float x, float y, float radius, UiInk ink)
+{
+    disc(x, y, radius, inks[ink]);
+}
+
+void ui_button(UiWish wish, float x, float y)
+{
+    static const char *const shoulders[][2] = {
+        [BUTTONS_XBOX] = { "LB", "RB" }, [BUTTONS_PLAYSTATION] = { "L1", "R1" }, [BUTTONS_NINTENDO] = { "L", "R" }
+    };
+    enum { RADIUS = 21, WIDE = 62, HIGH = 40, CORNER = 11, SIZE = 27 };
+    const ButtonStyle style = entries.controller;
+    const bool shoulder = wish == UI_BEFORE || wish == UI_AFTER;
+    const char *label = style == BUTTONS_NINTENDO ? "A" : "B";
+
+    if (style == BUTTONS_2001)
+        return;
+    for (int face = 0; face < 2; face++) {
+        const SDL_FColor colour = inks[face ? INK_CREAM : INK_BURNT];
+        const float down = face ? 0 : 3.0f, left_ = x - WIDE / 2.0f, top_ = y - HIGH / 2.0f + down;
+
+        if (!shoulder) {
+            disc(x, y + down, RADIUS, colour);
+            continue;
+        }
+        /* In one layer each, or the burnt edge would be darker where two parts overlap. */
+        rectangle(left_ + CORNER, top_, WIDE - 2 * CORNER, HIGH, colour, 0);
+        for (int i = 0; face && i < 4; i++)
+            disc(i & 1 ? left_ + WIDE - CORNER : left_ + CORNER, i & 2 ? top_ + HIGH - CORNER : top_ + CORNER, CORNER, colour);
+        if (face)
+            rectangle(left_, top_ + CORNER, WIDE, HIGH - 2 * CORNER, colour, 0);
+    }
+    if (shoulder)
+        label = shoulders[style][wish == UI_AFTER];
+    else if (style == BUTTONS_PLAYSTATION) {
+        ui_ring(x, y, 10, 10, 5, INK);
+        return;
+    }
+    ui_sized(FONT_ENTRY, SIZE, x - ui_text_width(FONT_ENTRY, label) * SIZE / 34 / 2, y + 1, INK, label);
 }
 
 enum { TAG_H = 44 };
@@ -1269,13 +1538,21 @@ bool ui_thing(TableThing thing, const char *label, float x, float y, float degre
 {
     const float points[3][2] = { { input.x, input.y }, { input.down_x, input.down_y }, { input.up_x, input.up_y } };
     const float w = tag_width(label);
+    const SDL_FPoint middle = scene_thing_middle(thing);
     bool pointed, focused, on[3], chosen;
 
+    if (entries.start == thing && !entries.disabled) {
+        entries.focus = entries.count;
+        entries.start = THING_NONE;
+    }
     ui_near(x, y - 20);
     for (int i = 0; i < 3; i++)
         on[i] = scene_thing_at(&scene, points[i][0], points[i][1]) == thing
                 || (x > 0 && inside(points[i][0], points[i][1], x - w / 2, y, w, TAG_H));
-    chosen = entry(on[0], on[1], on[2], label, &pointed, &focused);
+    /* As if all were of one size: the notebook would be in the way of what lies around it. */
+    chosen = entry(on[0], on[1], on[2], (SDL_FRect){ middle.x - 60, middle.y - 60, 120, 120 }, label, &pointed, &focused);
+    if (chosen)
+        entries.opened = thing;
     if (pointed || focused)
         ui_light(thing);
     if (x > 0)
