@@ -11,7 +11,7 @@ thirds of the screen's width, can be made larger and smaller, and keeps its shap
 | the photos | the saved games. The photo of an empty place is not developed yet; it develops once something is saved there |
 | the toolbox | Tools |
 | the telegram | a newer version, and there only while one is on offer. All of it installs the version |
-| the postcard | the Discord server |
+| the postcard, whose postmark is Discord's logo | the Discord server |
 | the lamp, or Escape | goes out, and the launcher closes |
 | the line at the bottom | the build, and the way to GitHub |
 

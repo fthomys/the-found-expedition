@@ -305,14 +305,104 @@ def draw_telegram():
     return print_on(sheet, mask, (30, 26, 24))
 
 
+# The outline of Discord's logo and its eyes, on a field of 24x24. It is their trademark: it stays in its own shape and
+# stands for nothing but the way to the Discord server (LEGAL.md).
+DISCORD = (
+    [(20.32, 4.37), (18.73, 3.72), (17.92, 3.45), (16.27, 3.02), (15.43, 2.85), (15.35, 2.89), (15.27, 3.04), (14.75, 4.14),
+     (13.36, 3.99), (11.99, 3.93), (10.62, 3.99), (9.26, 4.14), (8.72, 3.04), (8.64, 2.89), (8.56, 2.85), (6.89, 3.22),
+     (6.07, 3.45), (4.46, 4.03), (3.66, 4.38), (2.58, 6.14), (1.72, 7.86), (1.05, 9.58), (0.55, 11.29), (0.22, 12.99),
+     (0.04, 14.69), (0.0, 16.38), (0.1, 18.06), (0.13, 18.11), (0.9, 18.65), (1.66, 19.14), (3.16, 19.97), (4.65, 20.63),
+     (6.12, 21.14), (6.21, 21.12), (6.71, 20.39), (7.43, 19.12), (7.44, 19.06), (7.39, 19.02), (6.67, 18.72), (5.52, 18.12),
+     (5.48, 18.06), (5.51, 18.0), (5.92, 17.69), (7.45, 18.28), (8.96, 18.7), (10.48, 18.95), (12.01, 19.04), (13.54, 18.95),
+     (15.05, 18.7), (16.55, 18.28), (18.06, 17.69), (18.47, 18.0), (18.5, 18.06), (18.47, 18.12), (17.55, 18.61),
+     (16.55, 19.06), (16.69, 19.38), (17.29, 20.39), (17.78, 21.11), (17.86, 21.14), (19.34, 20.63), (20.83, 19.97),
+     (22.34, 19.14), (23.87, 18.11), (23.9, 18.06), (24.0, 16.15), (23.93, 14.3), (23.71, 12.51), (23.33, 10.78),
+     (22.79, 9.11), (22.12, 7.49), (21.3, 5.92)],
+    (8.02, 12.91, 2.16, 2.42), (15.995, 12.91, 2.16, 2.42))
+
+
+def postage():
+    """A postage stamp of our own: the temple in the evening, with a toothed edge."""
+    wide, high, tooth, fine = 300, 372, 33.0, 3
+    solid = Image.new("L", (wide * fine, high * fine), 255)
+    draw = ImageDraw.Draw(solid)
+    for length, across in ((wide, False), (high, True)):
+        count = round(length / tooth)
+        for i in range(count + 1):
+            for side in (0, high if not across else wide):
+                x, y = (side, i * length / count) if across else (i * length / count, side)
+                draw.ellipse([fine * v for v in (x - 9, y - 9, x + 9, y + 9)], fill=0)
+    stamp = paper(wide, high, (240, 230, 204), 77, .12, 0).resize(solid.size, Image.BICUBIC)
+    left, top, right, bottom = [fine * v for v in (26, 26, wide - 26, high - 26)]
+    sky = np.linspace(0, 1, bottom - top)[:, None, None]
+    evening = np.array([(214, 92, 44)]) * (1 - sky) + np.array([(246, 188, 84)]) * sky
+    stamp.paste(Image.fromarray(np.broadcast_to(evening, (bottom - top, right - left, 3)).astype("uint8")), (left, top))
+    picture, ground = Image.new("RGBA", solid.size, 0), fine * 268
+    draw = ImageDraw.Draw(picture)
+    middle, dark, darker = (left + right) // 2, (24, 84, 78, 255), (14, 50, 50, 255)
+    draw.ellipse((middle - fine * 74, fine * 72, middle + fine * 74, fine * 220), fill=(252, 226, 142, 255))
+    for i in range(5):
+        half = fine * (92 - 16 * i)
+        draw.rectangle((middle - half, ground - fine * 26 * (i + 1), middle + half, ground - fine * 26 * i + fine), fill=dark)
+    draw.rectangle((middle - fine * 20, ground - fine * 160, middle + fine * 20, ground - fine * 129), fill=dark)
+    draw.rectangle((middle - fine * 8, ground - fine * 152, middle + fine * 8, ground - fine * 129), fill=(252, 226, 142, 255))
+    draw.rectangle((middle - fine * 13, ground - fine * 128, middle + fine * 13, ground), fill=(214, 122, 60, 255))
+    draw.rectangle((left, ground, right, bottom), fill=darker)
+    for x, y, size in ((54, 276, 118), (246, 280, 92)):
+        crown = (fine * (x + (14 if x < 150 else -14)), fine * (y - size))
+        draw.line(curve([(fine * x, fine * y), (fine * x, fine * (y - size / 2)), crown]), fill=darker, width=fine * 8, joint="curve")
+        for k in range(7):
+            a = -math.pi * k / 6
+            end = (crown[0] + math.cos(a) * fine * 44, crown[1] + math.sin(a) * fine * 24 + fine * 18)
+            bend = ((crown[0] + end[0]) / 2, min(crown[1] - fine * 9, end[1]) - fine * 6)
+            draw.line(curve([crown, bend, end]), fill=darker, width=fine * 9, joint="curve")
+    draw.text((left + fine * 12, bottom - fine * 6), "5", font=font("heading", fine * 66), fill=(252, 226, 142, 255), anchor="ls")
+    draw.text((right - fine * 10, bottom - fine * 14), "POST", font=font("typewriter", fine * 40), fill=(252, 226, 142, 255), anchor="rs")
+    stamp.paste(picture, mask=picture)
+    stamp.putalpha(solid)
+    return stamp.resize((wide, high), Image.LANCZOS)
+
+
+def postmark(size):
+    """Discord's logo in two rings, and the waves beside it that make a stamp worthless. White is ink."""
+    fine, (wide, high) = 3, size
+    mask = Image.new("L", (wide * fine, high * fine), 0)
+    draw = ImageDraw.Draw(mask)
+    middle, radius = high * fine / 2, high * fine / 2 - 6
+    for share, thick in ((1, 13), (.87, 5)):
+        draw.ellipse([middle + side * radius * share for side in (-1, -1, 1, 1)], outline=255, width=thick * fine)
+    by, outline, *eyes = radius * 1.26 / 24, DISCORD[0], *DISCORD[1:]
+    draw.polygon([(middle + (x - 12) * by, middle + (y - 12) * by) for x, y in outline], fill=255)
+    for x, y, rx, ry in eyes:
+        x, y = middle + (x - 12) * by, middle + (y - 12) * by
+        draw.ellipse((x - rx * by, y - ry * by, x + rx * by, y + ry * by), fill=0)
+    for i in range(5):
+        y = middle + (i - 2) * radius * .30
+        begin = middle + math.sqrt(radius ** 2 - (y - middle) ** 2) + 9 * fine
+        line = [(x, y + 11 * fine * math.sin((x - middle) / fine / 23)) for x in np.arange(begin, wide * fine, 6)]
+        draw.line(line, fill=255, width=8 * fine, joint="curve")
+    return mask.resize(size, Image.LANCZOS)
+
+
 def draw_postcard():
-    sheet, mask = paper(1500, 900, (220, 196, 150), 90, .5, 2), Image.new("L", (1500, 900), 0)
+    size = (1500, 900)
+    sheet, mask = paper(*size, (220, 196, 150), 90, .5, 2), Image.new("L", size, 0)
     draw = ImageDraw.Draw(mask)
     draw.line((750, 120, 750, 800), fill=200, width=5)
-    draw.rectangle((1230, 110, 1400, 320), outline=255, width=8)
-    for i in range(4):
-        draw.line((840, 470 + i * 85, 1390, 470 + i * 85), fill=150, width=5)
-    return print_on(sheet, mask, (36, 40, 90))
+    for i in range(3):
+        draw.line((840, 600 + i * 85, 1390, 600 + i * 85), fill=150, width=5)
+    sheet = print_on(sheet, mask, (36, 40, 90))
+    stamp = postage().rotate(-3, Image.BICUBIC, expand=True)
+    at = (1446 - stamp.width, 58)
+    shadow = Image.new("L", size, 0)
+    shadow.paste(stamp.getchannel("A"), (at[0] + 5, at[1] + 7))
+    sheet = print_on(sheet, shadow.filter(ImageFilter.GaussianBlur(5)), (30, 20, 10), .55, wear=0)
+    sheet.paste(stamp, at, stamp)
+    ink, mark = Image.new("L", size, 0), postmark((690, 390)).rotate(7, Image.BICUBIC, expand=True)
+    ink.paste(mark, (758, 62))
+    # Ink goes into the paper: what is below shows through.
+    below = np.asarray(sheet, "float32") / 255
+    return print_on(sheet, ink, 255 * below * np.array([.30, .34, .92]), .95, 23, .55)
 
 
 def main():
