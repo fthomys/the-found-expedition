@@ -128,9 +128,13 @@ static void wood(BoardPart part, float x, float y, float w, float h, float light
     }
 }
 
+/* The rope is drawn thinner than it is on the sheet, and so is what belongs to it. */
+enum { ROPE_WIDTH = 19 };
+#define ROPE_SCALE (ROPE_WIDTH / 22.0f)
+
 static void rope(float x0, float y0, float x1, float y1)
 {
-    enum { WIDTH = 19 };
+    enum { WIDTH = ROPE_WIDTH };
     const float length = hypotf(x1 - x0, y1 - y0), nx = (y1 - y0) / length * WIDTH / 2, ny = -(x1 - x0) / length * WIDTH / 2;
     const float corners[8] = { x0 - nx, y0 - ny, x0 + nx, y0 + ny, x1 + nx, y1 + ny, x1 - nx, y1 - ny };
     const short *box = board_parts[BOARD_ROPE];
@@ -327,19 +331,56 @@ static void draw_tool(const Board *board, const Face *face)
     wood(face->tool, -SIZE / 2.0f, -10, SIZE, SIZE, face->faded ? 0.6f : 1.15f, 0.24f);
 }
 
-/* Where the ropes go through. */
-static void draw_holes(const Board *board)
+/* Whether its ropes come from out of the picture. Below the photos they come from the line. */
+static bool hangs_free(const Board *board)
 {
+    return board->ropes && board->above < 0 && !rack.photos;
+}
+
+/* The end of a rope from above in its hole, and nails where one runs along behind. */
+static void draw_fixings(const Board *board, float light, float extra)
+{
+    enum { NAIL = 23, EDGE = 17, HOLE_DOWN = 24 };
+    const bool last = board->face.kind == KIND_HEAD || board->face.kind == KIND_HINT;
+
     for (int side = -1; board->ropes && side < 2; side += 2) {
         const float x = board->w / 2 + side * board->ropes;
 
-        wood(BOARD_LOOP, x - 17, 2, 34, 27, 0.95f, 0);
-        if (board->face.kind != KIND_HEAD && board->face.kind != KIND_HINT)
-            wood(BOARD_LOOP, x - 17, board->h - 29, 34, 27, 0.95f, 0);
+        if (hangs_free(board))
+            wood(BOARD_END, x - 22 * ROPE_SCALE, HOLE_DOWN - 40 * ROPE_SCALE, 44 * ROPE_SCALE, 60 * ROPE_SCALE, light, extra);
+        else
+            wood(BOARD_NAIL, x - NAIL / 2.0f, EDGE - NAIL / 2.0f, NAIL, NAIL, light, extra + 0.1f);
+        if (!last)
+            wood(BOARD_NAIL, x - NAIL / 2.0f, board->h - EDGE - NAIL / 2.0f, NAIL, NAIL, light, extra + 0.1f);
     }
 }
 
-/* Where a place of a board is on the stage, near enough for the ropes. */
+/* The ropes from out of the picture, each with a knot above the board, for which there is no room above the name. */
+static void draw_ropes_above(const Board *board, float yaw, float size, float extra)
+{
+    enum { KNOT_LOW = 4 };
+    const bool knots = board->face.kind != KIND_HEAD;
+
+    if (!hangs_free(board))
+        return;
+    for (int side = -1; side < 2; side += 2) {
+        const float x = board->w / 2 + side * board->ropes;
+        SDL_FPoint low;
+
+        /* They do not turn over with the board. */
+        pose(board, 0, yaw, board->turn.at, size, 0);
+        low = ui_on_stage(x, knots ? -30.0f : 24 - 40 * ROPE_SCALE);
+        /* From below, where the strands have to go on into the hole, and a little over them. */
+        rope(low.x, low.y + 2, board->x + side * (board->ropes + 5), -30);
+        if (!knots)
+            continue;
+        pose(board, 0, yaw, board->turn.at, size, 0);
+        ui_shadow(x - 12, -4, 30, 8, 0.45f, 8);
+        wood(BOARD_KNOT, x - 28 * ROPE_SCALE, KNOT_LOW - 80 * ROPE_SCALE, 56 * ROPE_SCALE, 84 * ROPE_SCALE, 0.95f, extra);
+    }
+}
+
+/* Where a place of a board is on the stage, near enough for what is behind it. */
 static SDL_FPoint place_of(const Board *board, float x, float y)
 {
     const float turn = board->turn.at * SDL_PI_F / 180, down = y - board->h / 2;
@@ -348,24 +389,38 @@ static SDL_FPoint place_of(const Board *board, float x, float y)
                          board->top + board->drop.at + board->h / 2 + x * sinf(turn) + down * cosf(turn) };
 }
 
-static void draw_ropes(const Board *board)
+/* What a board hangs from: the one above it, or one further up when that is too narrow. */
+static const Board *holder_of(const Board *board)
 {
     const Board *above = board->above < 0 ? NULL : &boards[board->above];
 
-    /* Past one that is too narrow to hold them. */
-    while (above && fabsf(board->x - above->x) + board->ropes > above->w / 2 + 30)
+    while (above && fabsf(board->x - above->x) + board->ropes > above->w / 2)
         above = above->above < 0 ? NULL : &boards[above->above];
-    /* Those behind the photos are drawn with their line. */
-    if (!above && rack.photos)
-        return;
-    for (int side = -1; board->ropes && side < 2; side += 2) {
-        const SDL_FPoint low = place_of(board, side * board->ropes, 16);
-        /* A narrower board hangs from the wider one straight down. */
-        const SDL_FPoint high = above ? place_of(above, board->x + side * board->ropes - above->x, above->h - 16)
-                                      : (SDL_FPoint){ board->x + side * (board->ropes + 8), -30 };
+    return above;
+}
 
-        if (low.y > high.y)
-            rope(high.x, high.y, low.x, low.y);
+/* Down to what hangs from this board, behind both of them, so that neither can get away from its rope. Where
+ * that is, is known from the last frame. */
+static void draw_ropes_behind(const Board *board)
+{
+    /* On from the knot, which is seen while the board turns over. */
+    for (int side = -1; hangs_free(board) && side < 2; side += 2) {
+        const SDL_FPoint high = place_of(board, side * board->ropes, -14), low = place_of(board, side * board->ropes, board->h / 2);
+
+        rope(high.x, high.y, low.x, low.y);
+    }
+    for (int i = 0; i < SIGNS; i++) {
+        const Board *below = &boards[i];
+
+        if (!below->there || !below->ropes || holder_of(below) != board)
+            continue;
+        for (int side = -1; side < 2; side += 2) {
+            const SDL_FPoint high = place_of(board, below->x + side * below->ropes - board->x, board->h / 2);
+            const SDL_FPoint low = place_of(below, side * below->ropes, below->h / 2);
+
+            if (low.y > high.y)
+                rope(high.x, high.y, low.x, low.y);
+        }
     }
 }
 
@@ -398,17 +453,19 @@ static void draw(const Board *board, const UiTouch *touch)
     const Face *face = turns && !back ? &board->before : &board->face;
     const float light = 0.5f + 0.5f * cosf(tilt * SDL_PI_F / 180), extra = 0.17f * board->near.at;
     const float yaw = -2.2f * board->near.at * SDL_clamp((ui_pointer().x - board->x) / board->w, -0.5f, 0.5f) * 2;
+    const float size = 1 + 0.018f * board->near.at;
 
     if (fabsf(tilt) > 89 && !turns)
         return;
-    draw_ropes(board);
-    pose(board, tilt, yaw, board->turn.at, 1 + 0.018f * board->near.at, turns ? board->h / 2 : 0);
+    draw_ropes_behind(board);
+    pose(board, tilt, yaw, board->turn.at, size, turns ? board->h / 2 : 0);
     ui_shadow(14, 16, board->w - (face->kind == KIND_SIGN ? 80 : 28), board->h - 14, 0.32f * light, 20);
     draw_face(board, face, touch, light, extra);
-    draw_holes(board);
+    draw_fixings(board, light, extra);
     if (touch && touch->focused)
         ui_frame(6, 4, board->w - 12, board->h - 8);
     draw_tool(board, face);
+    draw_ropes_above(board, yaw, size, extra);
     ui_flat();
 }
 
@@ -585,7 +642,7 @@ static void draw_line(void)
     }
     for (int side = -1; below->there && side < 2; side += 2)
         if (below->top + below->drop.at > PHOTO_TOP)
-            rope(below->x + side * below->ropes, PHOTO_TOP - 22, below->x + side * below->ropes, below->top + 16 + below->drop.at);
+            rope(below->x + side * below->ropes, PHOTO_TOP - 22, below->x + side * below->ropes, below->top + below->h / 2 + below->drop.at);
     rack.photos = true;
     ui_flat();
 }
@@ -625,7 +682,8 @@ void boards_hint(const char *text)
     Face face = { .kind = KIND_HINT, .said = 1, .lines[0] = { wide ? FONT_TEXT : FONT_SMALL, INK_CREAM, "" } };
     Board *board = take(HINT, x, below, w, wide ? 104.0f : 158.0f);
 
-    board->ropes = w / 2 - 27;
+    /* Beside the lantern its left rope is the one of the planks. */
+    board->ropes = wide ? w / 2 - 50 : x - (MIDDLE - WIDE / 2.0f + HOLE);
     board->above = rack.last;
     SDL_strlcpy(face.lines[0].text, text, sizeof face.lines[0].text);
     present(board, &face, false);

@@ -1089,7 +1089,7 @@ BOARDS_SIZE = (1310, 1390)
 PROPS = ["hammer", "disc", "brush", "cog", "folder", "book", "spyglass", "glass", "chest", "axe"]
 BOARDS = {**{f"plank {i}": (10, 10 + i * 96, 1290, 86) for i in range(4)},
           **{f"arrow {i}": (10 + i % 2 * 440, 396 + i // 2 * 104, 430, 94) for i in range(4)},
-          "header": (10, 610, 760, 126), "rope": (1200, 396, 26, 256), "loop": (1130, 400, 56, 44), "nail": (1130, 460, 24, 24),
+          "header": (10, 610, 760, 126), "rope": (1200, 396, 26, 256), "knot": (900, 400, 56, 84), "end": (970, 400, 44, 60), "nail": (1130, 460, 24, 24),
           "peg": (1080, 400, 34, 86), **{name: (10 + i * 130, 750, 120, 120) for i, name in enumerate(PROPS)},
           **{f"photo {i}": (10 + i * 310, 885, 300, 351) for i in range(4)}, "title": (10, 1250, 760, 126)}
 
@@ -1141,15 +1141,28 @@ def make_boards(m):
             put(own.choice(ivy), at + Vector((x, -.20 - .015 * i, high / 2 - .10 - .26 * own.random() * (1 - i / count))),
                 (own.uniform(-.6, .6), own.uniform(.6, 1.5), -math.pi / 2 + own.uniform(-1.3, 1.3)), own.uniform(.24, .46) * (1 - .035 * i))
     at, wide, high = middle("rope")
+    a_turn = high / 4
     # Three strands that are where they began after the height of the part, so that it can be repeated.
     for strand in range(3):
         turns = [2 * math.pi * (i / 48 * 4 + strand / 3) for i in range(-3, 52)]
         tube([(at.x + .045 * math.cos(a), .045 * math.sin(a), at.z + high * (i / 48 - .5)) for i, a in zip(range(-3, 52), turns)],
              .052, rope)
-    at, wide, high = middle("loop")
-    tube([(at.x + .19 * math.cos(a), -.04 * math.sin(a), at.z + .125 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 13)[:-1]], .062,
-         rope, closed=True)
-    lathe("hole", [(0, 0), (.12, 0)], plain("hole", (.012, .008, .005), 1, 0, 0), 24, None, at + Vector((0, .05, 0)), False, STAND)
+    # The rope wound around itself, with both of its ends behind.
+    at, wide, high = middle("knot")
+    around = np.linspace(.5 * math.pi, 8.5 * math.pi, 420)
+    twisted(np.stack([at.x + .125 * np.cos(around), .125 * np.sin(around), at.z + .60 * np.linspace(.5, -.5, 420)], 1), .088, rope, 6)
+    # The end of the rope, which goes on from the part above where that is turned upside down, and into its hole.
+    at, wide, high = middle("end")
+    hole = at + Vector((0, 0, high / 2 - .40))
+    for strand in range(3):
+        line = []
+        for i in range(-3, 40):
+            down = i / 39 * .52
+            deep = max(0, down - .27)
+            a = math.pi + 2 * math.pi * (strand / 3 - down / a_turn)
+            line.append((at.x + .045 * math.cos(a), -.10 + 3.2 * deep ** 1.6 + .045 * math.sin(a), at.z + high / 2 - down + .35 * deep))
+        tube(line, .052, rope)
+    lathe("hole", [(0, 0), (.125, 0)], plain("hole", (.012, .008, .005), 1, 0, 0), 32, None, hole, False, STAND)
     lathe("nail", [(0, .05), (.05, .045), (.075, .02), (.08, 0)], m["steel"], 24, None, middle("nail")[0], turned=STAND)
     at, wide, high = middle("peg")
     pale = wood("pale", (.42, .27, .13), (.74, .55, .31), 1.2, 2, .6, .5)

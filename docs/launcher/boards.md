@@ -15,6 +15,17 @@ each frame, from the title down.
 | the small one at the end | what the setting or the page is about |
 | arrow signs on the post | the pages next to this one, a red cross on the one that is open; the one that points the other way leads back |
 
+## Ropes
+
+| Where | How the rope runs |
+|---|---|
+| from out of the picture to the first plank | in front of it, through a knot (`BOARD_KNOT`) and with its end in a hole (`BOARD_END`). They swing with the board but do not turn over with it |
+| to the board with the name | the same without the knot, for which there is no room |
+| from one board to the next | behind both, from middle to middle, and nails hold it. So a board that turns, leans or comes nearer never leaves its rope |
+| below the photos | from their line, behind what hangs there |
+
+The strands of `rope`, `knot` and `end` belong together: all three are drawn at `ROPE_SCALE`.
+
 ## What moves
 
 | When | What happens |

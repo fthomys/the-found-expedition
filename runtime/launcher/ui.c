@@ -278,6 +278,14 @@ SDL_FPoint ui_shift(float x, float y)
     return scene_shift(&scene, x, y);
 }
 
+SDL_FPoint ui_on_stage(float x, float y)
+{
+    SDL_FPoint out;
+
+    through(surface.to, x, y, &out.x, &out.y);
+    return out;
+}
+
 void ui_near(float x, float y)
 {
     const SDL_FPoint shift = ui_shift(x, y);

@@ -100,6 +100,8 @@ bool ui_beside(TablePaper paper);
 /* The same for what lies at this place of the table. */
 void ui_near(float x, float y);
 SDL_FPoint ui_shift(float x, float y);
+/* Where a place of the surface that is chosen is on the stage. */
+SDL_FPoint ui_on_stage(float x, float y);
 /* What follows starts at x, y, turned and scaled, on the paper that is chosen. */
 void ui_slip(float x, float y, float degrees, float scale);
 void ui_flat(void);
