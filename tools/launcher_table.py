@@ -768,108 +768,101 @@ def relief():
     return pixels.reshape(picture.size[1], picture.size[0], -1)[::-1, :, 0] * .45
 
 
-def machined(name, colour, rust=.35):
-    """Metal from inside a machine: old grease wherever little light gets to, and some rust."""
-    m = Material(name)
-    spots, hidden = m.noise(7, 6, .62), m.n("AmbientOcclusion", i_Distance=.09, samples=8).outputs["AO"]
-    grease = m.math("MULTIPLY", m.spread(hidden, .45, .92, 1, 0), m.spread(spots, .3, .6, .65, 1))
-    tone = m.mix(m.spread(spots, .38, .66, 0, .55), colour, tuple(part * .45 for part in colour))
-    tone = m.mix(m.spread(m.noise(3.1, 7, .7), .52, .70, 0, rust), tone, (.23, .085, .03))
-    tone = m.mix(grease, tone, (.020, .013, .008))
-    height = m.math("ADD", spots, m.math("MULTIPLY", m.noise(60, 3), .3))
-    return m.finish(tone, m.spread(grease, 0, 1, .40, .62), .62, m.bump(height, .35, .008), .5)
-
-
-def tooth_line(teeth, size):
-    """The outline of a cogwheel with involute teeth, as angles and distances. `size` is its module."""
-    middle, angles, reach = teeth * size / 2, [], []
-    base = middle * math.cos(math.radians(20))
-    for i in range(teeth):
-        half = []
-        for r in np.linspace(middle - 1.25 * size, middle + size, 5):
-            press = math.acos(min(1, base / r))
-            half.append((math.pi / 2 / teeth + .0149 - math.tan(press) + press, r))
-        half[0] = (half[0][0] * 1.16, half[0][1])
-        for side, points in ((-1, half), (1, half[::-1])):
-            angles += [2 * math.pi * i / teeth + side * a for a, _ in points]
-            reach += [r for _, r in points]
-    return np.array(angles), np.array(reach)
-
-
-def wheel(teeth, size, wide, bore, material, worn, parent, low=0.0, hub=0.0, web=0.0, holes=0, keyway=True):
-    """A cogwheel as it is cut from steel, round the z axis from `low` on, `web` being how deep it is hollowed out
-    between rim and hub. What rubs against something is worn bright."""
-    angle, reach = tooth_line(teeth, size)
-    edge, top, even = .10 * size + .004, low + wide, np.ones(len(angle))
-    rings = [(bore * even, low), (reach - edge, low), (reach, low + edge), (reach, top - edge), (reach - edge, top)]
-    bright = [1, 3]
-    if web:
-        rim = (teeth / 2 - 1.25) * size - 2.4 * size
-        rings += [((rim + .008) * even, top), (rim * even, top - .008), (rim * even, top - web), (hub * even, top - web),
-                  (hub * even, top + .035), ((hub - .012) * even, top + .047)]
-        bright += [5, 9]
-        top += .047
-    rings.append((bore * even, top))
-    points = np.concatenate([np.stack([r * np.cos(angle), r * np.sin(angle), np.full(len(angle), z)], -1) for r, z in rings])
-    thing = mesh("wheel", points, grid(len(angle), len(rings) + 1, True) % len(points), material, parent=parent)
-    thing.data.materials.append(worn)
-    thing.data.polygons.foreach_set("material_index", np.repeat([int(k in bright) for k in range(len(rings))], len(angle)))
-    cuts = []
-    for i in range(holes):
-        a = 2 * math.pi * (i + .5) / holes
-        away = (rim + hub) / 2
-        cuts.append(lathe("hole", [(0, low - .1), (.36 * (rim - hub), low - .1), (.36 * (rim - hub), top + .1), (0, top + .1)], material, 40, parent,
-                          (away * math.cos(a), away * math.sin(a), 0)))
-    if keyway:
-        cuts.append(box("key", (.055, .05, wide * 3), (0, bore + .008, low), material, parent, 0))
-    for cut in cuts:
-        cut.hide_render = True
-        cut.modifiers.clear()
-        away = thing.modifiers.new("cut", "BOOLEAN")
-        away.operation, away.object, away.solver = "DIFFERENCE", cut, "EXACT"
-    thing.modifiers.new("edges", "EDGE_SPLIT").split_angle = math.radians(24)
+def plate(outlines, thick, material, parent, at=(0, 0, 0), degrees=0, bevel=.006):
+    """A flat piece cut along the first outline, the others being holes in it."""
+    curve = bpy.data.curves.new("plate", "CURVE")
+    curve.dimensions, curve.fill_mode = "2D", "BOTH"
+    curve.extrude, curve.bevel_depth, curve.bevel_resolution = thick / 2 - bevel, bevel, 2
+    for outline in outlines:
+        line = curve.splines.new("POLY")
+        line.points.add(len(outline) - 1)
+        for point, (x, y) in zip(line.points, outline):
+            point.co = (x, y, 0, 1)
+        line.use_cyclic_u = True
+    curve.materials.append(material)
+    thing = link(bpy.data.objects.new("plate", curve), parent)
+    thing.location, thing.rotation_euler = at, (0, 0, math.radians(degrees))
     return thing
 
 
-def make_gears(m):
-    """What was taken out of a gearbox: its large wheel, a shaft with two more on it, a bearing, and a wheel of bronze."""
-    gears = group("gears", (7.42, 2.05, 0), 0, "settings")
-    steel, dark = machined("gear steel", (.58, .565, .54)), machined("dark gear steel", (.42, .41, .40), .2)
-    bronze = machined("bronze", (.74, .43, .15), .1)
-    worn = plain("worn steel", (.74, .73, .70), .33, .6, .35, 20, .3)
-    rubbed = plain("worn bronze", (.95, .66, .28), .33, .6, .3, 20, .3)
+def rounded(x0, x1, half, left=True, right=True, steps=14):
+    """The outline of a knife's handle between two places, round at the ends that are its own."""
+    def end(x, side):
+        turn = np.linspace(-math.pi / 2, math.pi / 2, steps) * side
+        return [(x + side * half * math.cos(a), half * math.sin(a)) for a in turn]
 
-    def part(name, at, turned=(0, 0, 0)):
-        empty = group(name, at, 0)
-        empty.parent, empty.rotation_euler = gears, turned
-        return empty
+    return [*(end(x1 - half, 1) if right else [(x1, -half), (x1, half)]), *(end(x0 + half, -1) if left else [(x0, half), (x0, -half)])]
 
-    wheel(44, .030, .17, .085, steel, worn, part("large", (0, 0, .004), (0, 0, .35)), 0, .20, .075, 6)
-    wheel(22, .024, .085, .06, bronze, rubbed, part("bronze", (.19, -.33, .222), (math.radians(-7), math.radians(3.5), .2)), 0, .13, .03, 0)
 
-    # The shaft lies on its two wheels, so it leans towards the smaller one.
-    size, apart = .030, .47
-    first, second = (24 / 2 + 1) * size, (14 / 2 + 1) * size
-    lean, way = math.atan2(first - second, apart), math.radians(-46)
-    along = Vector((math.cos(way) * math.cos(lean), math.sin(way) * math.cos(lean), -math.sin(lean)))
-    spindle = part("spindle", (-.90, -.50, first * math.cos(lean) + .004), along.to_track_quat("Z", "Y").to_euler())
-    wheel(24, size, .19, .068, dark, worn, spindle, -.095, .15, .05, 0, False)
-    wheel(14, size, .27, .068, steel, worn, spindle, apart - .135, keyway=False)
-    thread = [(.060 - .011 * (i % 2), .76 + .011 * i) for i in range(19)]
-    lathe("shaft", [(0, -.44), (.045, -.44), (.056, -.43), (.056, -.33), (.047, -.325), (.047, -.305), (.056, -.30), (.056, -.21), (.070, -.20),
-                    (.070, -.115), (.100, -.11), (.100, -.095)], worn, 48, spindle)
-    lathe("shaft", [(.070, .09), (.070, .70), (.060, .71), (.060, .75), *thread, (.050, .975), (0, .98)], worn, 48, spindle)
-    box("key", (.034, .026, .15), (0, .066, .22), dark, spindle, .008, 2)
+def blade(back, edge, thick, material, parent, at, degrees, ground=.45):
+    """A blade along x: `back` and `edge` are the heights of its spine and its cutting edge, which it is ground down to
+    over the lower part of its width."""
+    back, edge = np.array(back, float), np.array(edge, float)
+    middle = np.stack([back[:, 0], back[:, 1] + (edge[:, 1] - back[:, 1]) * ground], -1)
+    rows = [(back, .46), (middle, .5), (edge, .02), (edge, -.02), (middle, -.5), (back, -.46)]
+    points = np.stack([np.column_stack([line, np.full(len(line), z * thick)]) for line, z in rows], 1)
+    thing = mesh("blade", points.reshape(-1, 3), grid(len(rows), len(back), True), material, parent=parent)
+    thing.location, thing.rotation_euler = at, (0, 0, math.radians(degrees))
+    thing.modifiers.new("edges", "EDGE_SPLIT").split_angle = math.radians(12)
+    return thing
 
-    bearing = part("bearing", (.36, -.86, .003))
-    for profile in ([(.150, 0), (.205, 0), (.213, .008), (.213, .077), (.205, .085), (.158, .085), (.150, .077), (.150, 0)],
-                    [(.062, .008), (.062, .077), (.070, .085), (.098, .085), (.106, .077), (.106, 0), (.070, 0), (.062, .008)]):
-        lathe("race", profile, worn, 64, bearing)
-    ball = [(.030 * math.cos(a), .030 * math.sin(a)) for a in np.linspace(-1.5, 1.5, 9)]
-    for i in range(9):
-        a = 2 * math.pi * i / 9
-        lathe("ball", ball, worn, 20, bearing, (.128 * math.cos(a), .128 * math.sin(a), .046))
-    lathe("seal", [(.10, .025), (.155, .025)], dark, 48, bearing)
+
+def make_knife(m):
+    """A pocket knife with its tools out. Each turns around a pin between two brass plates, in one of two layers."""
+    knife = group("knife", (7.07, 1.58, .004), -19, "settings")
+    knife.scale = (.95,) * 3
+    # Duller than what else is of metal on the table: lying flat it would only mirror the dark.
+    steel = plain("blade steel", (.76, .76, .73), .38, .42, .30, 9, .18)
+    silver, brass = plain("nickel silver", (.66, .63, .55), .40, .42, .45, 8, .25), plain("dull brass", (.92, .62, .22), .42, .42, .35, 8, .2)
+    horn = wood("horn", (.17, .060, .022), (.66, .30, .11), 2.6, 0, .30, .35)
+    long, half, layers = .60, .150, (.108, .162)
+    for z in (.034, .236):
+        plate([rounded(-.36, .36, half, False, False)], .062, horn, knife, (0, 0, z), 0, .022)
+        for side in (-1, 1):
+            plate([rounded(*sorted((side * .365, side * long)), half, side < 0, side > 0)], .062, silver, knife, (0, 0, z), 0, .020)
+    for z in (.072, .135, .198):
+        plate([rounded(-long, long, half + .004)], .014, brass, knife, (0, 0, z), 0, .003)
+    # The springs along the back, which keep the tools where they are.
+    for z in layers:
+        plate([[(-.55, -.148), (.55, -.148), (.55, -.085), (-.55, -.085)]], .040, steel, knife, (0, 0, z), 0, .004)
+    pins = [(x, y, .266) for x, y in ((-.47, 0), (.47, 0), (-.27, -.07), (.27, -.07))]
+    many("pins", dome(.026, .5), [(at, (0, 0, 0)) for at in pins], brass, knife)
+    shield = [(.125 * math.cos(a), .058 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 41)[:-1]]
+    plate([shield], .012, brass, knife, (0, .012, .268), 0, .003)
+    letters("T.F.E.", .062, m["black"], knife, (0, .012, .2745), deep=.0008)
+
+    # The large blade, with the nick for a fingernail.
+    along = np.linspace(0, 1, 60)
+    length, wide = .98, .165
+    tip = -.012
+    back = np.stack([-.06 + along * length, wide * .42 + (tip - wide * .42) * np.clip((along - .60) / .40, 0, 1) ** 2.1], -1)
+    edge = np.stack([-.06 + along * length, -wide * .58 + (tip + wide * .58) * np.clip((along - .66) / .34, 0, 1) ** 2.4
+                     + .05 * np.clip((.10 - along) / .10, 0, 1)], -1)
+    edge[-1] = back[-1]
+    blade(back, edge, .036, steel, knife, (.47, 0, layers[1]), 54)
+    nick = [(.055 * math.cos(a), .011 * math.sin(a)) for a in np.linspace(0, math.pi, 12)]
+    turn = math.radians(54)
+    plate([nick], .002, m["black"], knife, (.47 + .44 * math.cos(turn) - .036 * math.sin(turn), .44 * math.sin(turn) + .036 * math.cos(turn), layers[1] + .0185), 54, .0005)
+
+    # The saw, whose teeth are cut into its edge.
+    along = np.linspace(0, 1, 65)
+    teeth = np.where(np.arange(65) % 4 < 2, 0, .046) * (along > .16) * (along < .97)
+    back = np.stack([-.05 + along * .84, .058 - .030 * along - .05 * np.clip((along - .94) / .06, 0, 1) ** 2], -1)
+    edge = np.stack([-.05 + along * .84, -.075 + .020 * along + teeth], -1)
+    blade(back, edge, .030, steel, knife, (-.47, 0, layers[0]), 80, .55)
+
+    # Screwdriver, with the hook that opens bottles.
+    driver = [(-.05, -.055), (.13, -.062), (.165, -.012), (.20, -.012), (.215, -.062), (.30, -.062), (.44, -.040), (.52, -.040), (.52, .040), (.44, .040),
+              (.32, .062), (-.05, .060)]
+    plate([driver], .036, steel, knife, (-.47, 0, layers[1]), 124, .005)
+
+    # The corkscrew folds out of the middle of the back.
+    down = -math.pi / 2
+    turns = np.linspace(0, 1, 46)
+    twist = [(.02 + .046 * min(1, 5 * s) * math.cos(9 * math.pi * s), -.24 - .38 * s, layers[0] + .046 * min(1, 5 * s) * math.sin(9 * math.pi * s)) for s in turns]
+    tube([(.02, -.10, layers[0]), (.02, -.17, layers[0]), *twist], .0165, steel, knife)
+    ring(-.50, -.195, layers[0], .060, .013, steel, knife, 14)
+    return knife
 
 
 def make_small_things(m):
@@ -1436,7 +1429,7 @@ def main():
     make_camera(m)
     make_lantern(m)
     make_small_things(m)
-    make_gears(m)
+    make_knife(m)
     make_light(make_jungle())
     telegram = sheet("telegram", 2.35, 1.62, printed("telegram", "telegram", .9), (3.50, -4.66, .10), -7,
                      lambda x, y: .05 + .10 * np.clip(x / 1.2, 0, 1) ** 2 + .02 * np.sin(y * 3), 50, 30, thick=.006)

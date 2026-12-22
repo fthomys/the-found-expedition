@@ -146,7 +146,7 @@ def buttons(show):
     check("LB turns back", [*picture, "pad leftshoulder"], ("settings", "Display mode"))
     check("LB stops at the first sign", [*picture, *["pad leftshoulder", settle] * 4], ("settings", "Display mode"))
     check("B leads back to the thing that led there", [*picture, "pad b", "until main"], ("main", "Graphics"))
-    check("the gears lead to all settings", [pad, settle, "choose SETTINGS", "until settings", settle], ("settings", "Display mode"))
+    check("the pocket knife leads to all settings", [pad, settle, "choose SETTINGS", "until settings", settle], ("settings", "Display mode"))
     check("B does not quit", [*picture, *["pad b", settle] * 4], ("main", "Graphics"))
     check("a short tilt is one step", [*picture, "stick 0 1", "wait 40", "stick 0 0"], ("settings", "Resolution"))
     check("a held one goes on to the end", [*picture, "stick 0 1", "wait 1800", "stick 0 0"], ("settings", "Texture packs"))
