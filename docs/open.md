@@ -37,6 +37,10 @@ silence.
    instead of one for all, in `mcpx_apu_vp_write` of the toolkit's `apu_vp.c`. Commands that
    wait in its queue need their voice with them. It takes the cause in the first table away
    and changes no timing. It does not help against the packet that is entered twice.
+   Five more selections there are shared by all threads in the same way, read in the code and
+   not seen to fail: the list and the voice before a new one (`NV_PAPU_FEAV`), the page of the
+   segment lists (`ssl_base_page`), the entries of the input and output buffers
+   (`inbuf_sge_handle`, `outbuf_sge_handle`) and the HRTF entry (`hrtf.current_entry`).
 2. If that is not enough: a lock only for DirectSound, where it raises the IRQL
    (0x003AB62C) and around its DPC (0x003B45DB). Not tried. The DPC can wait for the sound
    chip's thread, so that thread must never wait for the lock.
