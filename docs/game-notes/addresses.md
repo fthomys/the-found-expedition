@@ -37,6 +37,8 @@ about are in [coverage.md](../coverage.md#functions-the-analysis-cannot-see).
 | 0x002C2910 | 0x002C5010 | waits on a queue of its own |
 | 0x00347E2D | 0x0034A4FD | the XDK's multimedia timers |
 | 0x0030D0F0 | 0x0030F7C0 | whether the caller is the loader |
+| 0x0030D1F0 | 0x0030F8C0 | makes an engine thread |
+| 0x0043EF98 | 0x004421C0 | the six priorities it chooses from |
 
 ## Direct3D
 
@@ -212,6 +214,16 @@ about are in [coverage.md](../coverage.md#functions-the-analysis-cannot-see).
 | 0x003B534E | 0x003B7EEE | puts a packet's segments into a list |
 | 0x003B54B1 | 0x003B8051 | gives a list to the sound chip |
 | 0x003B5886 | 0x003B8426 | takes a finished list off |
+| 0x004641C0 | 0x004674B8 | the game's own six streams, 0x74 bytes each |
+| 0x002F0450 | 0x002F2B20 | the scheduler's walk through them |
+| 0x002F03B0 | 0x002F2A80 | looks after one of them |
+| 0x002EFB00 | 0x002F21D0 | reads its next packet |
+| 0x002EFC70 | 0x002F2340 | hands a packet to DirectSound |
+| 0x002F00B0 | 0x002F2780 | starts a stream |
+| 0x00310D10 | 0x003133E0 | looks for finished reads and calls their answers |
+| 0x002EFF60 | 0x002F2630 | the answer for a stream: sets it up |
+| 0x002EF800 | 0x002F1ED0 | stops a stream |
+| 0x002EF770 | 0x002F1E40 | gives back what a slot holds |
 
 ## Saved games
 

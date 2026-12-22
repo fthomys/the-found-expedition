@@ -10,6 +10,9 @@ into something that is not here, please
       level. Repaired after v1.0.1.
 - [x] The picture stands still for good, mostly at the start, on a computer that is very
       busy. Repaired after v1.0.1; until then start the game again.
+- [ ] **The game can end when the music changes**, such as on the way into the next level.
+      Seen only in tests so far, on a computer at full load and with a very slow drive. The
+      cause is found ([details](docs/open.md#the-game-ends-when-the-music-changes)).
 - [ ] **The controller does nothing after the start.** Seen once, in a test on a computer at
       full load. If it happens to you, start the game again.
 - [x] Films stutter at frame rates such as 120. Repaired in v1.0.1.

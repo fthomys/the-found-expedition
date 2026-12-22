@@ -65,13 +65,14 @@ The title screen, 0x0006C200:
 
 ## Threads
 
-| Start | Job |
-|---|---|
-| 0x002C3910 | the game |
-| 0x002E4770 | sends the frame to Direct3D |
-| 0x002B1570 | loader, takes requests from a queue |
-| 0x002C99E0, 0x002C2910 | wait on queues of their own; the first one uses DirectSound |
-| 0x00347E2D | the XDK's multimedia timers (`timeSetEvent`) |
+| Start | The game's name for it | Priority | Job |
+|---|---|---|---|
+| 0x002C3910 | | 0 | the game |
+| 0x002E4770 | `Renderer` | 2 | sends the frame to Direct3D |
+| 0x002B1570 | `Resource Loader` | 1 | takes requests from a queue |
+| 0x002C2910 | `Resource Prefetcher` | 1 | waits on a queue of its own |
+| 0x002C99E0 | `Scheduler` | 15, the highest | waits on a queue of its own; looks after the [streams](sound.md#the-games-streams) |
+| 0x00347E2D | | | the XDK's multimedia timers (`timeSetEvent`) |
 
 An engine function that needs the loader asks 0x0030D0F0 whether it runs on
 it already. That compares the id the kernel returned when the thread was

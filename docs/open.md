@@ -3,6 +3,40 @@
 What was looked into and is not solved, so that the next attempt starts here and not at
 the beginning. A problem that is solved leaves this page.
 
+## The game ends when the music changes
+
+Rare, and in v1.0.1 as well. The log ends with `[ICALL] target 0x00000000 is not code`; the
+call comes from 0x002EFB00, which reads the next packet of a stream.
+
+### The cause
+
+Nothing locks the game's own streams ([sound.md](game-notes/sound.md#the-games-streams)). The
+scheduler looks after them, and the game's thread stops one and starts the next in the same
+slot. On the console the scheduler has the highest priority, which keeps the game's thread out
+while it works. Here both run at the same time, and two things hold the scheduler up in the
+middle of a stream: a computer without a free processor, and a slow drive, as the toolkit
+reads the file within the call that on the console only starts the read. It then goes on with
+a file object that was given back meanwhile.
+
+| Test | Ended this way |
+|---|---|
+| nine games on 12 threads | 1 of 45 starts |
+| eight levels one after the other, each read of the music 60 ms late | 1 of 6 runs, in a build from before patches 0019 and 0020 |
+| all 90 levels of each disc, six games at once | none |
+
+### Next
+
+1. A lock of our own around the four functions that touch a slot: the walk (0x002F0450), the
+   start (0x002F00B0), the answer to the read (0x002EFF60) and the stop (0x002EF800). They are
+   hooks that take it and call the original. DirectSound's own lock is taken inside them, so
+   ours always comes first. New hooks mean that a player's disc is
+   [prepared again](architecture/game-library.md#when-a-disc-is-prepared-again) with that update.
+2. Reads that go on in the background, as on the console, need no new library. They help with a
+   slow drive and not with a busy computer.
+
+To provoke it: 60 ms of waiting in `bridge_NtReadFile` for reads of 18,432 bytes, which are the
+music's, and a new level every few seconds.
+
 ## A packet of the music entered twice
 
 DirectSound protects itself by raising the IRQL, which on one processor keeps everyone else

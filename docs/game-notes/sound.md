@@ -36,6 +36,33 @@ The sound effects are mono. DirectSound spreads each over 2, 6, 7, 8 and 9
 by where it is; the game uses no voice below 64, so none of the chip's
 own 3D filters.
 
+## The game's streams
+
+The game plays the streams of `audiostr.xwb` from a table of six slots at 0x004641C0, 0x74
+bytes each:
+
+| Offset | What |
+|---|---|
+| +0x00 | the object that reads the file, 0 without one |
+| +0x04 | DirectSound's stream |
+| +0x14 | the buffer, two packets long |
+| +0x40 | bytes left to read |
+| +0x48 | bytes in a packet |
+| +0x50 | 1 until the stream is set up; the walk passes it by |
+| +0x54 | 1 when the slot is free |
+| +0x58 | a byte, 1 while the beginning of the stream is being read |
+| +0x59 | a byte, 1 when it begins again at its end |
+
+| Step | Thread |
+|---|---|
+| 0x002F00B0 takes a free slot and asks for the beginning of the stream | the game |
+| 0x00310D10 finds the read finished and calls 0x002EFF60, which makes both objects | the game |
+| 0x002F0450 walks through the slots, reads the next packets and hands them to DirectSound | the scheduler |
+| 0x002EF800 stops one, and 0x002EF770 gives back what it holds | the game |
+
+No lock is involved. The scheduler has the highest [priority](program.md#threads), which is
+enough on the console's one processor.
+
 ## Streams
 
 The music plays on voice 116 of the sound chip, in the menu and in `a100` on all three

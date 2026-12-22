@@ -157,6 +157,8 @@ Right after it:
       on the US disc, where the quiet seconds get 1.5 to 2 dB louder with "Strong"
 - [x] The music no longer stops now and then. A rare gap of 2 s is left, seen only when
       provoked: [open.md](open.md#a-packet-of-the-music-entered-twice)
+- [ ] The game does not end when the music changes on a busy computer or a slow drive. The
+      cause is found: [open.md](open.md#the-game-ends-when-the-music-changes)
 - [x] The cheats as switches on a page "Cheats", and the developers' values for running,
       jumping, falling damage and the camera on "Gameplay". Nicole seen in `a05`;
       the values are written, how they play has not been seen yet
