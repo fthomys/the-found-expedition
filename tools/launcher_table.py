@@ -23,7 +23,7 @@ import sys
 
 import bpy
 import numpy as np
-from mathutils import Euler, Matrix, Vector
+from mathutils import Euler, Vector
 
 ARGUMENTS = sys.argv[sys.argv.index("--") + 1:]
 PAPERS, OUT, MODE = ARGUMENTS[:3]
@@ -751,72 +751,108 @@ def relief():
     return pixels.reshape(picture.size[1], picture.size[0], -1)[::-1, :, 0] * .45
 
 
-TOOTH = .052        # the size all teeth have, or the wheels would not run together: twice the radius for each of them
+def machined(name, colour, rust=.35):
+    """Metal from inside a machine: old grease wherever little light gets to, and some rust."""
+    m = Material(name)
+    spots, hidden = m.noise(7, 6, .62), m.n("AmbientOcclusion", i_Distance=.09, samples=8).outputs["AO"]
+    grease = m.math("MULTIPLY", m.spread(hidden, .45, .92, 1, 0), m.spread(spots, .3, .6, .65, 1))
+    tone = m.mix(m.spread(spots, .38, .66, 0, .55), colour, tuple(part * .45 for part in colour))
+    tone = m.mix(m.spread(m.noise(3.1, 7, .7), .52, .70, 0, rust), tone, (.23, .085, .03))
+    tone = m.mix(grease, tone, (.020, .013, .008))
+    height = m.math("ADD", spots, m.math("MULTIPLY", m.noise(60, 3), .3))
+    return m.finish(tone, m.spread(grease, 0, 1, .40, .62), .62, m.bump(height, .35, .008), .5)
 
 
-def gear(teeth, high, material, parent, hole, spokes, first=0.0):
-    """A cogwheel that lies flat, its middle in that of the parent, with a tooth at the angle `first`."""
-    radius = teeth * TOOTH / 2
-    foot, tip, inside = radius - 1.2 * TOOTH, radius + TOOTH, radius - 1.2 * TOOTH - max(.05, .17 * radius)
-    tall, low, wide = high / 2, TOOTH * .92, TOOTH * .46
-    points = [(x, side * half * (1 if z < tall - .012 else .86), z) for x, half in ((foot - .02, low), (radius, TOOTH * .74), (tip - .012, wide), (tip, wide * .7))
-              for z in (-tall, tall - .012, tall) for side in (-1, 1)]
-    faces = []
-    for k in range(3):
-        a, b = 6 * k, 6 * k + 6
-        faces += [(a, b, b + 2, a + 2), (a + 2, b + 2, b + 4, a + 4), (a + 4, b + 4, b + 5, a + 5), (a + 5, b + 5, b + 3, a + 3),
-                  (a + 3, b + 3, b + 1, a + 1), (a + 1, b + 1, b, a)]
-    faces += [(18, 19, 21, 20), (20, 21, 23, 22)]
-    many("teeth", (points, faces), [((0, 0, tall), (0, 0, first + 2 * math.pi * i / teeth)) for i in range(teeth)], material, parent)
-    lathe("rim", [(inside, 0), (inside, high - .02), (inside + .015, high), (foot - .012, high), (foot, high - .012), (foot, 0)], material, 96, parent)
-    hub = hole + max(.05, .16 * radius)
-    if spokes:
-        for i in range(spokes):
-            a = first + 2 * math.pi * i / spokes
-            middle = (hub + inside) / 2
-            box("spoke", (inside - hub + .06, .17 * radius, high * .56), (middle * math.cos(a), middle * math.sin(a), high * .36), material, parent,
-                .018, 3, (0, 0, a))
-    else:
-        lathe("web", [(hole, high * .72), (inside + .01, high * .72)], material, 64, parent)
-    lathe("hub", [(hole, 0), (hole, high * 1.22), (hole + .012, high * 1.3), (hub - .012, high * 1.3), (hub, high * 1.22), (hub, 0)], material, 48, parent)
-    return radius
+def tooth_line(teeth, size):
+    """The outline of a cogwheel with involute teeth, as angles and distances. `size` is its module."""
+    middle, angles, reach = teeth * size / 2, [], []
+    base = middle * math.cos(math.radians(20))
+    for i in range(teeth):
+        half = []
+        for r in np.linspace(middle - 1.25 * size, middle + size, 5):
+            press = math.acos(min(1, base / r))
+            half.append((math.pi / 2 / teeth + .0149 - math.tan(press) + press, r))
+        half[0] = (half[0][0] * 1.16, half[0][1])
+        for side, points in ((-1, half), (1, half[::-1])):
+            angles += [2 * math.pi * i / teeth + side * a for a, _ in points]
+            reach += [r for _, r in points]
+    return np.array(angles), np.array(reach)
+
+
+def wheel(teeth, size, wide, bore, material, worn, parent, low=0.0, hub=0.0, web=0.0, holes=0, keyway=True):
+    """A cogwheel as it is cut from steel, round the z axis from `low` on, `web` being how deep it is hollowed out
+    between rim and hub. What rubs against something is worn bright."""
+    angle, reach = tooth_line(teeth, size)
+    edge, top, even = .10 * size + .004, low + wide, np.ones(len(angle))
+    rings = [(bore * even, low), (reach - edge, low), (reach, low + edge), (reach, top - edge), (reach - edge, top)]
+    bright = [1, 3]
+    if web:
+        rim = (teeth / 2 - 1.25) * size - 2.4 * size
+        rings += [((rim + .008) * even, top), (rim * even, top - .008), (rim * even, top - web), (hub * even, top - web),
+                  (hub * even, top + .035), ((hub - .012) * even, top + .047)]
+        bright += [5, 9]
+        top += .047
+    rings.append((bore * even, top))
+    points = np.concatenate([np.stack([r * np.cos(angle), r * np.sin(angle), np.full(len(angle), z)], -1) for r, z in rings])
+    thing = mesh("wheel", points, grid(len(angle), len(rings) + 1, True) % len(points), material, parent=parent)
+    thing.data.materials.append(worn)
+    thing.data.polygons.foreach_set("material_index", np.repeat([int(k in bright) for k in range(len(rings))], len(angle)))
+    cuts = []
+    for i in range(holes):
+        a = 2 * math.pi * (i + .5) / holes
+        away = (rim + hub) / 2
+        cuts.append(lathe("hole", [(0, low - .1), (.36 * (rim - hub), low - .1), (.36 * (rim - hub), top + .1), (0, top + .1)], material, 40, parent,
+                          (away * math.cos(a), away * math.sin(a), 0)))
+    if keyway:
+        cuts.append(box("key", (.055, .05, wide * 3), (0, bore + .008, low), material, parent, 0))
+    for cut in cuts:
+        cut.hide_render = True
+        cut.modifiers.clear()
+        away = thing.modifiers.new("cut", "BOOLEAN")
+        away.operation, away.object, away.solver = "DIFFERENCE", cut, "EXACT"
+    thing.modifiers.new("edges", "EDGE_SPLIT").split_angle = math.radians(24)
+    return thing
 
 
 def make_gears(m):
-    """Three wheels from some machine: two of them run into each other, the third leans on the rim of the largest."""
-    gears = group("gears", (7.40, 2.0, 0), 0, "settings")
-    # Dull with age: polished metal would only mirror the dark around the table.
-    brass, copper, iron = (plain(name, colour, .46, .60, .6, 7, .4) for name, colour in (
-        ("old brass", (.84, .48, .14)), ("old copper", (.80, .28, .12)), ("old steel", (.50, .50, .49))))
-    high = .15
-    towards = math.radians(-75)
-    large = group("large", (0, 0, 0), 0)
-    large.parent = gears
-    radius = gear(24, high, brass, large, .075, 5, towards)
-    many("bolts", dome(.022, .6), [((.150 * math.cos(a), .150 * math.sin(a), high * 1.28), (0, 0, 0)) for a in np.linspace(0, 2 * math.pi, 7)[:-1]],
-         m["steel"], large)
+    """What was taken out of a gearbox: its large wheel, a shaft with two more on it, a bearing, and a wheel of bronze."""
+    gears = group("gears", (7.42, 2.05, 0), 0, "settings")
+    steel, dark = machined("gear steel", (.58, .565, .54)), machined("dark gear steel", (.42, .41, .40), .2)
+    bronze = machined("bronze", (.74, .43, .15), .1)
+    worn = plain("worn steel", (.74, .73, .70), .33, .6, .35, 20, .3)
+    rubbed = plain("worn bronze", (.95, .66, .28), .33, .6, .3, 20, .3)
 
-    small = group("small", (0, 0, 0), 0)
-    small.parent = gears
-    other = 11 * TOOTH / 2
-    small.location = ((radius + other) * math.cos(towards), (radius + other) * math.sin(towards), 0)
-    # A gap where the large one has a tooth.
-    gear(11, high, copper, small, .05, 0, towards + math.pi + math.pi / 11)
-    lathe("shaft", [(0, .46), (.036, .46), (.05, .445), (.05, .33), (.042, .325), (.042, .30), (.05, .295), (.05, 0)], m["steel"], 32, small)
+    def part(name, at, turned=(0, 0, 0)):
+        empty = group(name, at, 0)
+        empty.parent, empty.rotation_euler = gears, turned
+        return empty
 
-    steel = group("steel", (0, 0, 0), 0)
-    steel.parent = gears
-    away, lean = math.radians(214), math.radians(12.5)
-    reach = 16 * TOOTH / 2 + TOOTH
-    apart = radius + TOOTH + reach - .19
-    steel.location = (apart * math.cos(away), apart * math.sin(away), reach * math.sin(lean) + .002)
-    steel.rotation_euler = Matrix.Rotation(lean, 3, Vector((-math.sin(away), math.cos(away), 0))).to_euler()
-    gear(16, .11, iron, steel, .06, 4, .3)
+    wheel(44, .030, .17, .085, steel, worn, part("large", (0, 0, .004), (0, 0, .35)), 0, .20, .075, 6)
+    wheel(22, .024, .085, .06, bronze, rubbed, part("bronze", (.19, -.33, .222), (math.radians(-7), math.radians(3.5), .2)), 0, .13, .03, 0)
 
-    # What has fallen off them.
-    for x, y, turned in ((-.62, .62, .4), (.72, -.62, 1.1)):
-        nut = lathe("nut", [(.036, 0), (.036, .05), (.045, .058), (.072, .058), (.082, .046), (.082, 0)], m["steel"], 6, gears, (x, y, .004), False)
-        nut.rotation_euler.z = turned
+    # The shaft lies on its two wheels, so it leans towards the smaller one.
+    size, apart = .030, .47
+    first, second = (24 / 2 + 1) * size, (14 / 2 + 1) * size
+    lean, way = math.atan2(first - second, apart), math.radians(-46)
+    along = Vector((math.cos(way) * math.cos(lean), math.sin(way) * math.cos(lean), -math.sin(lean)))
+    spindle = part("spindle", (-.90, -.50, first * math.cos(lean) + .004), along.to_track_quat("Z", "Y").to_euler())
+    wheel(24, size, .19, .068, dark, worn, spindle, -.095, .15, .05, 0, False)
+    wheel(14, size, .27, .068, steel, worn, spindle, apart - .135, keyway=False)
+    thread = [(.060 - .011 * (i % 2), .76 + .011 * i) for i in range(19)]
+    lathe("shaft", [(0, -.44), (.045, -.44), (.056, -.43), (.056, -.33), (.047, -.325), (.047, -.305), (.056, -.30), (.056, -.21), (.070, -.20),
+                    (.070, -.115), (.100, -.11), (.100, -.095)], worn, 48, spindle)
+    lathe("shaft", [(.070, .09), (.070, .70), (.060, .71), (.060, .75), *thread, (.050, .975), (0, .98)], worn, 48, spindle)
+    box("key", (.034, .026, .15), (0, .066, .22), dark, spindle, .008, 2)
+
+    bearing = part("bearing", (.36, -.86, .003))
+    for profile in ([(.150, 0), (.205, 0), (.213, .008), (.213, .077), (.205, .085), (.158, .085), (.150, .077), (.150, 0)],
+                    [(.062, .008), (.062, .077), (.070, .085), (.098, .085), (.106, .077), (.106, 0), (.070, 0), (.062, .008)]):
+        lathe("race", profile, worn, 64, bearing)
+    ball = [(.030 * math.cos(a), .030 * math.sin(a)) for a in np.linspace(-1.5, 1.5, 9)]
+    for i in range(9):
+        a = 2 * math.pi * i / 9
+        lathe("ball", ball, worn, 20, bearing, (.128 * math.cos(a), .128 * math.sin(a), .046))
+    lathe("seal", [(.10, .025), (.155, .025)], dark, 48, bearing)
 
 
 def make_small_things(m):
