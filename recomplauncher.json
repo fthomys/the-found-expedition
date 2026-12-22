@@ -3,6 +3,7 @@
   "format": 1,
   "name": "The Found Expedition",
   "repo": "fthomys/the-found-expedition",
+  "handles_discord_presence": true,
   "inputs": [
     {
       "id": "game",
