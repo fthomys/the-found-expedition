@@ -4,8 +4,8 @@
     python tools/launcher_pictures.py --language de  only German
 
 A server on this computer stands in for GitHub (FE_UPDATE_URL), as in tools/update_test.py,
-and the launcher runs as a package with a window nobody sees. For the main page the disc
-played is linked into a scratch home, never copied; the player's folders are not touched.
+and the launcher runs as a package with a window nobody sees. For the main page the
+discs in orig/ are linked into a scratch home, never copied; the player's folders are not touched.
 """
 
 import argparse
@@ -15,7 +15,7 @@ import shutil
 import subprocess
 import sys
 
-from run import ROOT, read_bmp, version_here, write_png
+from run import ROOT, read_bmp, unpacked, write_png
 from update_test import NAME, OLD, GitHub
 
 OUT = ROOT / "build" / "launcher-pictures"
@@ -32,14 +32,15 @@ def offered(folder):
     return path
 
 
-def prepared_home(home, version):
-    """A home in which the launcher finds the disc ready, made of links to the real files."""
-    for part, name in (("gen", LIBRARY), ("orig", "default.xbe")):
-        source = ROOT / part / version / name
-        if not source.exists():
-            sys.exit(f"{source} is missing: prepare {version} first")
-        (home / part / version).mkdir(parents=True)
-        os.link(source, home / part / version / name)
+def prepared_home(home):
+    """A home in which the launcher finds every disc ready, made of links to the real files."""
+    for version in unpacked():
+        for part, name in (("gen", LIBRARY), ("orig", "default.xbe")):
+            source = ROOT / part / version / name
+            if not source.exists():
+                sys.exit(f"{source} is missing: prepare {version} first")
+            (home / part / version).mkdir(parents=True)
+            os.link(source, home / part / version / name)
 
 
 def picture(program, github, folder, language, page, name=None, steps=""):
@@ -83,7 +84,7 @@ def main():
     for language in args.language or sorted(LANGUAGES):
         picture(program, github, OUT / f"welcome-{language}", language, "welcome")
         folder = OUT / f"main-{language}"
-        prepared_home(folder / "home", version_here())
+        prepared_home(folder / "home")
         picture(program, github, folder, language, "main")
         # "Tools", the first entry under Play.
         picture(program, github, folder, language, "main", "tools", "click 546 392\nwait 300\n")

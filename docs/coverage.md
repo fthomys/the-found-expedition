@@ -6,8 +6,8 @@ does, register by register, and is not readable source.
 
 ## Translated code
 
-The German version. Europe and USA differ by 11 KiB in `.text` and reach
-the same shares.
+The German version. France has the same code, Europe and USA differ by
+11 KiB in `.text`, and all reach the same shares.
 
 | Section | Code | Functions | Claimed | Padding | Rest | Coverage |
 |---|---|---|---|---|---|---|

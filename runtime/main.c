@@ -28,6 +28,7 @@
 #include "threads.h"
 #include "version.h"
 #include "window.h"
+#include "xbe_form.h"
 
 extern ptrdiff_t g_xbox_mem_offset;
 
@@ -72,7 +73,7 @@ static int open_disc(const char *folder)
         fprintf(stderr, "Cannot read %s.\n", path);
         return 0;
     }
-    sha256_hex(xbe, xbe_size, digest);
+    xbe_known_hash(xbe, xbe_size, digest);
     disc = disc_by_sha256(digest);
     if (!disc)
         fprintf(stderr, "%s is of no disc this program knows (sha256 %s).\n", path, digest);

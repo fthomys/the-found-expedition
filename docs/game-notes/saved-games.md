@@ -11,14 +11,15 @@ the saved game's title.
 | 0x00400 | four places of 0x18000 bytes |
 | 0x60400 | 20 bytes of signature by the XDK (`XCalculateSignature`): HMAC-SHA1 over everything before it, with a key of the console's kernel. Then the file ends |
 
-| | Germany | Europe, USA |
-|---|---|---|
-| Version text | `1.0.12.16-1` | `1.0.12.4-1` |
-| Folder | `0C3AAFB99598` | `3E6C4D5C8AFF` |
+| | Germany | France | Europe, USA |
+|---|---|---|---|
+| Version text | `1.0.12.16-1` | the same | `1.0.12.4-1` |
+| Title | Spielstand | Partie sauvegardée | Saved Game |
+| Folder | `0C3AAFB99598` | `54DB679047B9` | `3E6C4D5C8AFF` |
 
-Only the version text keeps a German save from the other two versions. With
+Only the version text keeps a save from the other versions. With
 that word, the checksum and the signature made again, a place loads on all
-three.
+four.
 
 The percent comes from a function (0x000C0500) of the object that counts what is done. It
 returns 0 to 1 as a float, times 100 and cut off. It can be one more right after

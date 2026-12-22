@@ -22,8 +22,8 @@ into something that is not here, please
 
 - [x] It stays on the page that prepares the disc although it is done, on newer Linux
       systems. Repaired after v1.0.1; until then press Cancel, the disc is ready.
-- [ ] **"Remaster the textures" fails with "difference 127"** on a handheld with Linux. The
-      nightly builds have a repair that nobody tried on one yet.
+- [x] An untouched copy of a disc is refused as unknown, and so is the French version. Works
+      after v1.0.1.
 
 ## In the original too
 

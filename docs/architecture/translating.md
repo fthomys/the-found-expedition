@@ -29,7 +29,7 @@ its target up in a table of all functions.
 | Command | Files | What they do |
 |---|---|---|
 | `recomp prepare` | `prepare.c` | all of it for one disc image, or `--again` for a disc in `orig/`, with the lines below |
-| `recomp disc` | `disc.c`, `system.c` | recognises the version in a disc image by the sha256 of its `default.xbe` and unpacks the image, as the toolkit's `xiso` does |
+| `recomp disc` | `disc.c`, `system.c` | recognises the version in a disc image by the sha256 of its `default.xbe`, in which [changes of the usual tools](../game-notes/discs.md#copies) do not count, and unpacks the image, as the toolkit's `xiso` does |
 | `recomp parse` | `xbe.c`, `kernel_names.c` | the header of the XBE, as the toolkit's `xbe_parser` writes it. The names of the kernel's exports are the toolkit's, written to C by `tools/kernel_names.py` |
 | `recomp disasm` | `decode.c`, `functions.c`, `disasm.c` | the instructions, the passes of the toolkit's `functions.py` in the same order, the files |
 | `recomp lift` | `code.c`, `lift.c`, `translate.c` | the operands, each instruction as lines of C, then whole functions: blocks, flags from block to block and from caller to callee, the files |
@@ -38,7 +38,7 @@ its target up in a table of all functions.
 
 `image.c` holds the program's sections for all of them, `util.c` lists, maps, JSON and hashes.
 
-`recomp lift` knows what the three discs need and ends with an error at anything else.
+`recomp lift` knows what the four discs need and ends with an error at anything else.
 The toolkit also searches the code for further functions, which takes it a minute and
 finds none on our discs; that search is left out. So are its stages `func_id` and
 `abi_analysis`: what they find only goes into comments, and which functions have a frame

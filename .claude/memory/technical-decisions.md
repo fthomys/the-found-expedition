@@ -50,7 +50,7 @@ metadata:
   then chose it after the pros and cons were laid out, for 51 MB less and
   fewer parts that exist only for Python. The Python toolkit stays the
   reference, and every C copy of a toolkit stage has to write the same
-  files for all three discs (`tools/compare_stages.py`).
+  files for every disc (`tools/compare_stages.py`).
 
 **How to apply:** the current state is in `docs/architecture/`. Related:
 [[project-overview]].

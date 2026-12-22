@@ -65,6 +65,7 @@ set(RUNTIME_SOURCES
     runtime/log.c
     runtime/manual.c
     runtime/manual_europe.c
+    runtime/manual_france.c
     runtime/manual_germany.c
     runtime/manual_usa.c
     runtime/menu.c
@@ -83,6 +84,7 @@ set(RUNTIME_SOURCES
     runtime/version.c
     runtime/widescreen.c
     runtime/window.c
+    runtime/xbe_form.c
     runtime/gpu/commands.c
     runtime/gpu/known_shaders.c
     runtime/gpu/pipelines.c
@@ -119,7 +121,7 @@ add_custom_target(version_info
 
 # What config/<version>.json says about each disc, for runtime/manual_<version>.c.
 set(constants "")
-foreach(version germany europe usa)
+foreach(version germany europe usa france)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/config/${version}.json")
     file(READ "config/${version}.json" config)
     string(TOUPPER ${version} upper)
@@ -128,6 +130,11 @@ foreach(version germany europe usa)
         string(TOUPPER ${key} name)
         string(APPEND constants "#define ${upper}_${name} \"${value}\"\n")
     endforeach()
+    string(JSON value ERROR_VARIABLE none GET "${config}" also_sha256)
+    if(none)
+        set(value "")
+    endif()
+    string(APPEND constants "#define ${upper}_ALSO_SHA256 \"${value}\"\n")
     string(JSON value GET "${config}" refresh)
     string(APPEND constants "#define ${upper}_REFRESH ${value}\n")
 endforeach()
@@ -207,7 +214,7 @@ add_custom_command(OUTPUT ${RECOMP_KEY_HEADER}
     COMMAND ${CMAKE_COMMAND} -DFOLDER=${CMAKE_SOURCE_DIR}/recomp -DOUT=${RECOMP_KEY_HEADER}
         -P ${CMAKE_SOURCE_DIR}/cmake/RecompKey.cmake
     DEPENDS ${RECOMP_SOURCES} ${CMAKE_SOURCE_DIR}/cmake/RecompKey.cmake)
-add_executable(recomp ${RECOMP_SOURCES} runtime/sha256.c ${RECOMP_KEY_HEADER})
+add_executable(recomp ${RECOMP_SOURCES} runtime/sha256.c runtime/xbe_form.c ${RECOMP_KEY_HEADER})
 target_include_directories(recomp PRIVATE "${CMAKE_BINARY_DIR}/recomp_key")
 target_link_libraries(recomp PRIVATE capstone SDL3::SDL3)
 if(WIN32)

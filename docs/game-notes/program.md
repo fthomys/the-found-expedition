@@ -16,7 +16,7 @@ descriptors and no vtable that points to one.
 
 ## Sections
 
-Sizes are the German version's; Europe and USA have 11 KiB more in `.text` and up to 2 KiB
+Sizes are the German version's, and nearly the French one's; Europe and USA have 11 KiB more in `.text` and up to 2 KiB
 more in `.rdata` and `.data`.
 
 | Section | Germany | Europe, USA | Size | What |

@@ -344,15 +344,17 @@ void window_close_game(void)
 
 static void next_pack(void)
 {
-    static const char *const words[][2] = {
-        { "Texture packs off", "Texturpakete aus" }, { "All texture packs", "Alle Texturpakete" },
-        { "Texture pack: ", "Texturpaket: " }, { "No texture packs", "Keine Texturpakete" }
+    static const char *const words[][LANGUAGES] = {
+        { "Texture packs off", "Texturpakete aus", "Sans packs de textures" },
+        { "All texture packs", "Alle Texturpakete", "Tous les packs de textures" },
+        { "Texture pack: ", "Texturpaket: ", "Pack de textures : " },
+        { "No texture packs", "Keine Texturpakete", "Aucun pack de textures" }
     };
     const int choice = packs_next();
     const char *name = packs_name(choice);
     char text[160];
 
-    SDL_snprintf(text, sizeof text, "%s%s", words[packs_choices() == 1 ? 3 : name ? 2 : choice != 0][disc->german],
+    SDL_snprintf(text, sizeof text, "%s%s", words[packs_choices() == 1 ? 3 : name ? 2 : choice != 0][disc->language],
                  name ? name : "");
     notice_show(text);
 }

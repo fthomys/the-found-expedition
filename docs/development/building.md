@@ -27,7 +27,7 @@ compiler, and with `recomp compile` a library with the code of each disc,
 `gen/<version>/game.dll` (`.so`, `.dylib`), with clang. Three quarters of the cores
 are used unless `JOBS` says otherwise.
 
-On a 16-thread machine, translating all three versions takes about 10 seconds once the discs
+On a 16-thread machine, translating three versions takes about 10 seconds once the discs
 are unpacked. The generated code is 110 MB of C per version, and compiling it takes 40
 seconds. After a new hook in `runtime/manual_<version>.c` only the sorting runs again, a
 second or two, and the file with the hooked function is compiled. A change elsewhere in

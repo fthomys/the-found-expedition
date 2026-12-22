@@ -23,7 +23,7 @@ runtime/, toolkit's src/, SDL3 ------> CMake --------------> the-found-expeditio
 
 | Folder | What |
 |---|---|
-| `config/` | one file per disc: sha256 of its `default.xbe`, entry point, and addresses the analysis needs to be told (`*.seeds.json`) |
+| `config/` | one file per disc: sha256 of its `default.xbe`, where known that of a changed copy (`also_sha256`), entry point, and addresses the analysis needs to be told (`*.seeds.json`) |
 | `recomp/` | our own translator in C, which takes over from the toolkit's stage by stage ([translating.md](translating.md)) |
 | `runtime/` | the program around the game ([runtime.md](runtime.md)) |
 | `runtime/launcher/` | the window that comes first ([launcher](../launcher/README.md)) |

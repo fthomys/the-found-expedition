@@ -42,16 +42,20 @@ def player_folder():
     return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "the-found-expedition"
 
 
+def unpacked():
+    """The versions whose disc is in orig/."""
+    return [v for v in VERSIONS if (ROOT / "orig" / v / "default.xbe").exists()]
+
+
 def version_here():
     """The disc the player plays, else the first one unpacked in orig/."""
-    unpacked = [v for v in VERSIONS if (ROOT / "orig" / v / "default.xbe").exists()]
     settings = player_folder() / "settings.ini"
-    played = re.search(r"^disc = ([123])$", settings.read_text(errors="replace"), re.M) if settings.is_file() else None
-    if played and VERSIONS[int(played[1]) - 1] in unpacked:
+    played = re.search(r"^disc = ([1-9])$", settings.read_text(errors="replace"), re.M) if settings.is_file() else None
+    if played and played[1] in [str(VERSIONS.index(v) + 1) for v in unpacked()]:
         return VERSIONS[int(played[1]) - 1]
-    if not unpacked:
+    if not unpacked():
         sys.exit("no disc in orig/: put an image there and run tools/recompile.py")
-    return unpacked[0]
+    return unpacked()[0]
 
 
 def take_version(words):

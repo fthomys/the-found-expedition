@@ -69,7 +69,7 @@ u32 entry count twice, then per entry u32 name hash, u32 offset, u32
 size, the name ended by a zero byte, and the file time (u64, Windows
 `FILETIME`). Offsets are multiples of 2048.
 
-| Film | Germany, Europe | USA |
+| Film | Germany, France, Europe | USA |
 |---|---|---|
 | `start_screen` | 640x448, 9.5 MiB | 640x448, 13.4 MiB |
 | `attract` | 640x448, 24.1 MiB | 640x480, 37.2 MiB |

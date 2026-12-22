@@ -22,13 +22,15 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from levels import Session, append_line
-from script_functions import VERSIONS, Program
+from run import unpacked
+from script_functions import Program
 
 ROOT = Path(__file__).resolve().parent.parent
 APPLICATION = re.search(r'define APPLICATION "(\d+)"',
                         (ROOT / "runtime" / "discord.c").read_text(encoding="utf-8"))[1]
 HANDSHAKE, FRAME = 0, 1
-MENU = {"germany": "Im Hauptmenü", "europe": "In the main menu", "usa": "In the main menu"}
+MENU = {"germany": "Im Hauptmenü", "europe": "In the main menu", "usa": "In the main menu",
+        "france": "Dans le menu principal"}
 
 
 class StandIn:
@@ -161,7 +163,7 @@ def session_level(version, name):
 
 
 def main():
-    versions = sys.argv[1:] or sorted(VERSIONS)
+    versions = sys.argv[1:] or unpacked()
     with ThreadPoolExecutor(len(versions)) as pool:
         whole = list(pool.map(check, versions))
     print(json.dumps(whole[0], indent=2, ensure_ascii=False))

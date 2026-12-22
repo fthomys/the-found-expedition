@@ -6,8 +6,9 @@ the order.
 
 ## 1. Translate and build: done
 
-- [x] Unpack the German, European and US disc and recognise them by hash
-- [x] Translate all three to C, every code section included
+- [x] Unpack the German, French, European and US disc and recognise them by hash, untouched
+      copies and those of the usual tools alike
+- [x] Translate all of them to C, every code section included
 - [x] Find functions that are reached only through a pointer (`tools/find_seeds.py`)
 - [x] Build on Windows with Visual Studio 2026
 - [x] One command for everything (`make`)
@@ -21,13 +22,15 @@ the order.
 - [x] Legal notice, company logos and the demo film
 - [x] The controller is found and the title screen comes up, at 60 frames a second
 - [x] Main menu, a new game, its first scene and the first level (US version)
-- [x] All three versions load the title screen
+- [x] All versions load the title screen
 
 ## 3. Playable from start to end
 
 - [x] Full speed: our own renderer on the graphics card (Vulkan, Direct3D 12)
 - [x] 50 Hz for the European discs
 - [x] Menu and first level on the German and European version
+- [x] The French version: all levels load, saving and loading, our pages in French. Not played
+      through
 - [x] Controls, played by the owner
 - [ ] The keyboard as a stand-in for the controller
 - [x] Even frames: each one waits for its own vertical blank

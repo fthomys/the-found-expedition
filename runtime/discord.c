@@ -306,7 +306,7 @@ static void add_text(char *json, size_t size, const char *name, const char *text
 static bool send_activity(Pipe pipe, const char *details, const char *state)
 {
     static unsigned number;
-    const char *const version = disc->german ? "Deutsche Version"
+    const char *const version = disc == &disc_germany ? "Deutsche Version" : disc == &disc_france ? "Version française"
                                 : disc == &disc_usa ? "US version" : "European version";
     char json[MESSAGE], lines[1024] = "", picture[128];
 

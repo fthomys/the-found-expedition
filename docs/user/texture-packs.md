@@ -86,8 +86,8 @@ A deleted pack is gone for good; the game's own textures stay.
    it are fine, four levels deep.
 4. Start the game.
 
-Transparent parts of a PNG stay transparent. The same names hold on the German, European
-and US disc, so a pack works with all three. The buttons that The Found Expedition makes
+Transparent parts of a PNG stay transparent. The same names hold on all four versions of
+the disc, so a pack works with each of them. The buttons that The Found Expedition makes
 for newer controllers can be changed too: `found_button_lb`, `found_button_rb`,
 `found_button_lt` and `found_button_rt`.
 

@@ -18,8 +18,9 @@ committing. Personal preferences and paths of one machine stay out of it.
 - The game's code is recompiled, not rewritten and not emulated. The Xbox
   kernel and the hardware (GPU, sound, USB) are native C in the runtime.
   An emulator such as xemu is fine for comparing.
-- All three discs have to work: Germany, Europe and USA. A change made for
-  one is applied to the others, with their own addresses.
+- All four discs have to work: Germany, France, Europe and USA. A change made
+  for one is applied to the others, with their own addresses. France has
+  Germany's code; its variables are 0x20 later.
 - Never commit the game or anything made from it: `orig/`, `gen/`,
   `build/`, no extracted assets, no screenshots, no recordings. Check
   `git status` before every commit.

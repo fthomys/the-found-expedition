@@ -1,7 +1,8 @@
 # Addresses
 
 Functions and variables of the program. Europe and USA have the same layout, so they
-share a column. What stands at an address is explained on the page named above each table,
+share a column. France has Germany's addresses for all code. Its texts are 24 bytes longer at
+the end of `.rdata`, so that every variable, from 0x0044BEC0 on, is 0x20 later there. What stands at an address is explained on the page named above each table,
 the fields of an object in [objects.md](objects.md). The functions the analysis had to be told
 about are in [coverage.md](../coverage.md#functions-the-analysis-cannot-see).
 

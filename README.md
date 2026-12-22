@@ -54,7 +54,7 @@
 
 > [!IMPORTANT]
 > **No game files are included.** You need an image of your own Xbox disc,
-> the German, European or US version. The launcher translates the game on
+> the German, French, European or US version. The launcher translates the game on
 > your computer.
 >
 > **This is not the original game.** The Found Expedition is an independent project, not

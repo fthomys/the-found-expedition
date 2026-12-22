@@ -1,6 +1,6 @@
 # Objects
 
-Fields of the game's objects in memory, the same in all three versions. Where the objects
+Fields of the game's objects in memory, the same in all four versions. Where the objects
 are is in [addresses.md](addresses.md). Records that come from a file of the disc are on the
 page of that file, such as [menus.md](menus.md).
 

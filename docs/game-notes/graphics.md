@@ -16,7 +16,7 @@ GPU stops and interrupts. The low five bits choose the job:
 
 ## A frame
 
-Surfaces as the GPU is told them (physical addresses, the same in all three
+Surfaces as the GPU is told them (physical addresses, the same in all four
 versions up to the first level; the last three seen in the US version):
 
 | Address | What |

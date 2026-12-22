@@ -23,10 +23,10 @@ from pathlib import Path
 
 from levels import Session
 from resource_names import name_hash
-from script_functions import Program
+from run import unpacked
+from script_functions import VERSIONS, Program
 
 ROOT = Path(__file__).resolve().parent.parent
-DISCS = ("germany", "europe", "usa")
 MUSIC_VOICE = 116   # docs/game-notes/sound.md
 
 
@@ -98,8 +98,8 @@ def main():
     parser.add_argument("--threads", type=int, help="processors all programs share (default: every one)")
     parser.add_argument("--env", action="append", default=[], metavar="NAME=VALUE")
     args = parser.parse_args()
-    discs = [name for name in args.names if name in DISCS] or DISCS
-    levels = [name for name in args.names if name not in DISCS] or ["a100", "a100"]
+    discs = [name for name in args.names if name in VERSIONS] or unpacked()
+    levels = [name for name in args.names if name not in VERSIONS] or ["a100", "a100"]
 
     wanted = [(disc, level) for level in levels for disc in discs]
     places, failed = threading.Semaphore(args.jobs), []

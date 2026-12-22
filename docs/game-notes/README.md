@@ -6,9 +6,9 @@ as one.
 
 | Page | What |
 |---|---|
-| [discs.md](discs.md) | the three discs, how they differ, language, TV standard, paths |
+| [discs.md](discs.md) | the four discs, how they differ, language, TV standard, paths |
 | [program.md](program.md) | what the program is made of, its sections, start-up, threads |
-| [addresses.md](addresses.md) | every known function and variable, for all three versions |
+| [addresses.md](addresses.md) | every known function and variable, for all four versions |
 | [objects.md](objects.md) | the fields of the game's objects in memory |
 | [graphics.md](graphics.md) | Direct3D, a frame, text, camera, films |
 | [frame-time.md](frame-time.md) | how the game measures time |

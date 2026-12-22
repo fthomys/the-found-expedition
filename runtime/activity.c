@@ -44,6 +44,8 @@ static int percent_now(const ActivityAddresses *game)
 
 void activity_frame(const ActivityAddresses *game)
 {
+    static const char *const words[LANGUAGES] = { "%d %% done", "%d %% geschafft", "%d %% accompli" };
+    static const char *const menu[LANGUAGES] = { "In the main menu", "Im Hauptmenü", "Dans le menu principal" };
     static uint64_t next;
     static uint32_t before;
     const uint64_t now = SDL_GetTicks();
@@ -57,10 +59,10 @@ void activity_frame(const ActivityAddresses *game)
     level = level_now(game->level);
     if (level) {
         title = saves_level_title(level);
-        snprintf(done, sizeof done, disc->german ? "%d %% geschafft" : "%d %% done", percent_now(game));
+        snprintf(done, sizeof done, words[disc->language], percent_now(game));
     }
     if (!level)
-        title = disc->german ? "Im Hauptmenü" : "In the main menu";
+        title = menu[disc->language];
     /* A report then says where it happened. */
     if (level != before) {
         fprintf(stderr, "[LEVEL] %08X %s\n", level, title ? title : "");

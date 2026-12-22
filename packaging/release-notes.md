@@ -2,8 +2,8 @@
 
 The Found Expedition plays Pitfall: The Lost Expedition from the original Xbox
 as a native program. The game is not included: you need the image of your own
-disc, the German, the European or the US version. This is not the original game but
-an independent project, not affiliated with or endorsed by Activision, Edge of
+disc, the German, the French, the European or the US version. This is not the
+original game but an independent project, not affiliated with or endorsed by Activision, Edge of
 Reality or Microsoft.
 
 | System | Take |

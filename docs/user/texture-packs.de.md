@@ -90,8 +90,8 @@ bleiben.
    gehen auch, bis vier Ebenen tief.
 4. Starte das Spiel.
 
-Durchsichtige Stellen einer PNG bleiben durchsichtig. Die Namen sind auf der deutschen,
-europäischen und amerikanischen Disc gleich, ein Paket passt also zu allen dreien. Auch
+Durchsichtige Stellen einer PNG bleiben durchsichtig. Die Namen sind auf allen vier
+Versionen der Disc gleich, ein Paket passt also zu jeder. Auch
 die Tasten, die The Found Expedition für neuere Controller macht, lassen sich ersetzen:
 `found_button_lb`, `found_button_rb`, `found_button_lt` und `found_button_rt`.
 

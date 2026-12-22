@@ -10,8 +10,8 @@ How to set up, build and test: [docs/development](docs/development/README.md).
 - The game's code is recompiled, not rewritten and not emulated. Fixes
   and features are small additions on top, switchable, with the original
   behaviour kept.
-- A change works on the German, European and US version, or says which
-  ones it was tested on.
+- A change works on the German, French, European and US version, or says
+  which ones it was tested on.
 - Never guess an address or a structure. Find it in the binary, write it
   into the [game notes](docs/game-notes/README.md), then use it. What belongs
   to one version goes into `config/` or `runtime/manual_<version>.c`.

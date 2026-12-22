@@ -1,5 +1,6 @@
 #include "recomp.h"
 #include "../runtime/sha256.h"
+#include "../runtime/xbe_form.h"
 
 #include <SDL3/SDL.h>
 #include <stdlib.h>
@@ -345,6 +346,13 @@ bool disc_unpack(Disc *disc, const char *folder, DiscProgress progress, void *da
     return done;
 }
 
+static bool has_text(const Json *config, const char *name, const char *text)
+{
+    const char *found = json_text(config, name);
+
+    return found && !strcmp(found, text);
+}
+
 const char *version_by_hash(const char *hash)
 {
     static char version[64];
@@ -363,7 +371,7 @@ const char *version_by_hash(const char *hash)
             continue;
         }
         config = json_read(path);
-        if (json_text(config, "xbe_sha256") && !strcmp(json_text(config, "xbe_sha256"), hash))
+        if (has_text(config, "xbe_sha256", hash) || has_text(config, "also_sha256", hash))
             snprintf(version, sizeof version, "%.*s", (int)(end - names[i]), names[i]);
         else if (json_text(config, "title"))
             length += (size_t)snprintf(supported + length, sizeof supported - length, "%s%s",
@@ -396,7 +404,7 @@ const char *disc_version(Disc *disc)
     free(xbe.path);
     if (!data)
         return NULL;
-    sha256_hex(data, xbe.size, hash);
+    xbe_known_hash(data, xbe.size, hash);
     free(data);
     return version_by_hash(hash);
 }

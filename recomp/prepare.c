@@ -1,5 +1,6 @@
 #include "recomp.h"
 #include "../runtime/sha256.h"
+#include "../runtime/xbe_form.h"
 #include "recomp_key.h"
 
 #include <SDL3/SDL.h>
@@ -541,7 +542,7 @@ static const char *installed_version(const char *home, const char *version)
     if (!is_file(path))
         fail("No disc of %s in %s/orig.", version, home);
     data = read_whole(path, &size);
-    sha256_hex(data, size, hash);
+    xbe_known_hash(data, size, hash);
     free(data);
     found = version_by_hash(hash);
     if (!found || strcmp(found, version))

@@ -25,8 +25,10 @@
     X(T_GERMANY, "Germany", "Deutschland") \
     X(T_EUROPE, "Europe", "Europa") \
     X(T_USA, "USA", "USA") \
+    X(T_FRANCE, "France", "Frankreich") \
     X(T_IN_GERMAN, "German", "Deutsch") \
     X(T_IN_ENGLISH, "English", "Englisch") \
+    X(T_IN_FRENCH, "French", "Französisch") \
     X(T_ADD, "Add a disc", "Disc hinzufügen") \
     X(T_PLAY, "Play", "Spielen") \
     X(T_SETTINGS, "Settings", "Einstellungen") \
@@ -177,10 +179,10 @@
       "This file is not the image of an Xbox disc. Images of a PC or PlayStation version do not work either.", \
       "Diese Datei ist kein Abbild einer Xbox-Disc. Auch Abbilder der PC- oder PlayStation-Version gehen nicht.") \
     X(T_UNKNOWN_DISC, \
-      "This is an Xbox disc, but not one of the three versions this program knows: Germany, Europe " \
-      "and USA. A changed copy does not work either.", \
-      "Das ist eine Xbox-Disc, aber keine der drei Versionen, die dieses Programm kennt: Deutschland, " \
-      "Europa und USA. Auch eine veränderte Kopie geht nicht.") \
+      "This is an Xbox disc, but not one of the four versions this program knows: Germany, France, Europe " \
+      "and USA. Most changed copies do not work either.", \
+      "Das ist eine Xbox-Disc, aber keine der vier Versionen, die dieses Programm kennt: Deutschland, " \
+      "Frankreich, Europa und USA. Auch die meisten veränderten Kopien gehen nicht.") \
     X(T_NO_SPACE, "There is not enough free space. 2 GB are needed.", \
       "Es ist nicht genug Platz frei. Gebraucht werden 2 GB.") \
     X(T_PREPARE_FAILED, "Preparing the disc stopped with an error. The log says more.", \

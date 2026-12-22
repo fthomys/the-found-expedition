@@ -65,7 +65,7 @@ enough on the console's one processor.
 
 ## Streams
 
-The music plays on voice 116 of the sound chip, in the menu and in `a100` on all three
+The music plays on voice 116 of the sound chip, in the menu and in `a100` on all four
 discs. A stream has two segment lists, A and B. While one plays, the other is filled with
 the next packet, 0.3 to 1.4 s of sound. When a list ends, the chip goes on with the other
 and interrupts; the DPC takes the finished list off, and the next packet comes 20 to 30 ms

@@ -169,7 +169,7 @@ static const DiscHook hooks[] = {
 };
 
 const Disc disc_germany = {
-    "germany", GERMANY_TITLE, GERMANY_XBE_SHA256, GERMANY_REFRESH, 1,
+    "germany", GERMANY_TITLE, GERMANY_XBE_SHA256, GERMANY_ALSO_SHA256, GERMANY_REFRESH, GERMAN,
     GERMANY_SAVE_FOLDER, GERMANY_SAVE_NAME, GERMANY_SAVE_VERSION,
     hooks, sizeof hooks / sizeof *hooks
 };

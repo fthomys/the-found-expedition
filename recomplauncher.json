@@ -8,7 +8,7 @@
     {
       "id": "game",
       "label": "Your disc of Pitfall: The Lost Expedition for the original Xbox (.iso), or its folder with default.xbe",
-      "help": "The German, European or US version.",
+      "help": "The German, French, European or US version.",
       "formats": [{"type": "file", "extensions": ["iso", "xiso"]}, {"type": "folder"}],
       "check": {"file": "default.xbe", "xdvdfs": "default.xbe"}
     }

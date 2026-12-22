@@ -13,7 +13,7 @@ The owner's standing decisions:
 
 - The Xbox version is the base because its x86 code and XDK libraries are
   what the toolkit translates. There is no PC version to build on.
-- The German, European and US discs all have to run, so players use the
+- The German, French, European and US discs all have to run, so players use the
   disc and the language they have. No version is the main one.
 - First the whole game as it was. Keyboard and mouse, higher render
   resolutions, an unlocked frame rate (120 and more) and other

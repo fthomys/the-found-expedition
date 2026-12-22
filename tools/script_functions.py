@@ -16,7 +16,8 @@ from pathlib import Path
 from resource_names import name_hash
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSIONS = ("germany", "europe", "usa")
+# In the order of discs[] in runtime/disc.c, which the setting `disc` counts in.
+VERSIONS = ("germany", "europe", "usa", "france")
 NAME = re.compile(rb"[A-Za-z_][A-Za-z0-9_]{2,63}\0")
 PARAMETERS = re.compile(rb"[0-9a-zA-Z*|]{1,16}\0")
 

@@ -8,6 +8,8 @@
 #include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_mutex.h>
 
+#include "disc.h"
+
 typedef struct {
     const char *name;
     int low, high;
@@ -28,7 +30,7 @@ static Setting settings[SETTINGS] = {
     [SETTING_QUICK_START] = { "quick-start", 0, 1, 1, 1, { 1 } },
     [SETTING_QUICK_TURN] = { "quick-turn", 0, 1, 0, 0, { 0 } },
     [SETTING_LANGUAGE] = { "launcher-language", 0, 2, 0, 0, { 0 } },
-    [SETTING_DISC] = { "disc", 0, 3, 0, 0, { 0 } },
+    [SETTING_DISC] = { "disc", 0, DISCS, 0, 0, { 0 } },
     [SETTING_GRAPHICS] = { "graphics", 0, 2, 0, 0, { 0 } },
     [SETTING_DISCORD] = { "discord", 0, 1, 1, 1, { 1 } },
     [SETTING_UPDATES] = { "updates", 0, 3, 0, 0, { 0 } },

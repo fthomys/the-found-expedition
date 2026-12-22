@@ -21,9 +21,10 @@ than 512. The rows go from the bottom of the picture to the top, palette and
 32-bit pixels swizzled as the GPU reads them, and the game copies them to
 memory unchanged: the hash of a first level in memory finds 127 of the textures
 of the menus and `a05` by name. 28 entries have the same first level as another.
-Between the discs, 1669 names are on all three. Europe and USA have them the same to
-the byte; Germany differs in two, the font `font_pitfall_harry_s24_p0` and `water 01`.
-The three legal screens carry the language in their names.
+Between the discs, 1697 of the 1700 names are on all four; the three legal screens carry the
+language in theirs. Europe and USA have them the same to the byte, and so have Germany and
+France, which differ from the others in two: the font `font_pitfall_harry_s24_p0` and
+`water 01`.
 
 736 textures have pixels with an alpha below 16. In 256 of them black or white is the commonest
 colour there; in the others the picture goes on under the transparency, and the game shows it

@@ -51,7 +51,6 @@ enum {
 #define VALUE_PREFIX "4" PREFIX
 #define VALUE_END "AdjustableValue"
 
-enum { ENGLISH, GERMAN, LANGUAGES };
 enum { MOST_VALUES = 9 };
 
 enum {
@@ -61,15 +60,15 @@ enum {
 /* A page is reached from the one above it, or from ours that the options open. */
 enum { START = -1 };
 static const struct { const char *name, *caption[LANGUAGES]; int above; } pages[PAGES] = {
-    [PAGE_OF_PICTURE] = { PREFIX "page.picture", { "PICTURE", "BILD" }, START },
-    [PAGE_OF_DISPLAY] = { PREFIX "page.display", { "DISPLAY", "ANZEIGE" }, PAGE_OF_PICTURE },
-    [PAGE_OF_GRAPHICS] = { PREFIX "page.graphics", { "GRAPHICS", "GRAFIK" }, PAGE_OF_PICTURE },
-    [PAGE_OF_EFFECTS] = { PREFIX "page.effects", { "EFFECTS", "EFFEKTE" }, PAGE_OF_PICTURE },
-    [PAGE_OF_SOUND] = { PREFIX "page.sound", { "SOUND", "TON" }, START },
-    [PAGE_OF_CONTROLS] = { PREFIX "page.controls", { "CONTROLS", "STEUERUNG" }, START },
-    [PAGE_OF_GAME] = { PREFIX "page.game", { "GAMEPLAY", "SPIEL" }, START },
-    [PAGE_OF_CHEATS] = { PREFIX "page.cheats", { "CHEATS", "CHEATS" }, START },
-    [PAGE_OF_SYSTEM] = { PREFIX "page.system", { "SYSTEM", "SYSTEM" }, START },
+    [PAGE_OF_PICTURE] = { PREFIX "page.picture", { "PICTURE", "BILD", "IMAGE" }, START },
+    [PAGE_OF_DISPLAY] = { PREFIX "page.display", { "DISPLAY", "ANZEIGE", "AFFICHAGE" }, PAGE_OF_PICTURE },
+    [PAGE_OF_GRAPHICS] = { PREFIX "page.graphics", { "GRAPHICS", "GRAFIK", "GRAPHISMES" }, PAGE_OF_PICTURE },
+    [PAGE_OF_EFFECTS] = { PREFIX "page.effects", { "EFFECTS", "EFFEKTE", "EFFETS" }, PAGE_OF_PICTURE },
+    [PAGE_OF_SOUND] = { PREFIX "page.sound", { "SOUND", "TON", "SON" }, START },
+    [PAGE_OF_CONTROLS] = { PREFIX "page.controls", { "CONTROLS", "STEUERUNG", "COMMANDES" }, START },
+    [PAGE_OF_GAME] = { PREFIX "page.game", { "GAMEPLAY", "SPIEL", "JEU" }, START },
+    [PAGE_OF_CHEATS] = { PREFIX "page.cheats", { "CHEATS", "CHEATS", "TRICHES" }, START },
+    [PAGE_OF_SYSTEM] = { PREFIX "page.system", { "SYSTEM", "SYSTEM", "SYSTEME" }, START },
 };
 
 typedef struct {
@@ -83,82 +82,130 @@ typedef struct {
 } Choice;
 
 static const Choice choices[] = {
-    { PAGE_OF_DISPLAY, PREFIX "fullscreen", SETTING_FULLSCREEN, { "Display Mode", "Anzeigemodus" }, 3,
+    { PAGE_OF_DISPLAY, PREFIX "fullscreen", SETTING_FULLSCREEN,
+      { "Display Mode", "Anzeigemodus", "Mode d'affichage" }, 3,
       { DISPLAY_WINDOW, DISPLAY_BORDERLESS, DISPLAY_FULLSCREEN },
-      { { "Window", "Borderless", "Full Screen" }, { "Fenster", "Randlos", "Vollbild" } } },
-    { PAGE_OF_DISPLAY, PREFIX "frame-rate", SETTING_FRAME_RATE, { "Frame Rate", "Bildrate" }, 6,
+      { { "Window", "Borderless", "Full Screen" }, { "Fenster", "Randlos", "Vollbild" },
+        { "Fen\xEAtre", "Sans bordure", "Plein \xE9" "cran" } } },
+    { PAGE_OF_DISPLAY, PREFIX "frame-rate", SETTING_FRAME_RATE, { "Frame Rate", "Bildrate", "Images/s" }, 6,
       { 0, 60, 120, 144, 240, FRAME_RATE_UNLIMITED },
       { { "Original", "60", "120", "144", "240", "Unlimited" },
-        { "Original", "60", "120", "144", "240", "Unbegrenzt" } } },
-    { PAGE_OF_DISPLAY, PREFIX "vsync", SETTING_VSYNC, { "VSync", "VSync" }, 2, { 0, 1 },
-      { { "Off", "On" }, { "Aus", "An" } } },
-    { PAGE_OF_DISPLAY, PREFIX "widescreen", SETTING_WIDESCREEN, { "Widescreen", "Breitbild" }, 2, { 0, 1 },
-      { { "Off", "On" }, { "Aus", "An" } } },
-    { PAGE_OF_DISPLAY, PREFIX "show-frame-rate", SETTING_SHOW_FRAME_RATE, { "Show Frame Rate", "Bildrate zeigen" }, 2,
-      { 0, 1 }, { { "Off", "On" }, { "Aus", "An" } } },
-    { PAGE_OF_GRAPHICS, PREFIX "picture", SETTINGS, { "Picture", "Bild" }, 4,
+        { "Original", "60", "120", "144", "240", "Unbegrenzt" },
+        { "Original", "60", "120", "144", "240", "Illimit\xE9" } } },
+    { PAGE_OF_DISPLAY, PREFIX "vsync", SETTING_VSYNC, { "VSync", "VSync", "VSync" }, 2, { 0, 1 },
+      { { "Off", "On" }, { "Aus", "An" },
+        { "Non", "Oui" } } },
+    { PAGE_OF_DISPLAY, PREFIX "widescreen", SETTING_WIDESCREEN,
+      { "Widescreen", "Breitbild", "Ecran large" }, 2, { 0, 1 },
+      { { "Off", "On" }, { "Aus", "An" },
+        { "Non", "Oui" } } },
+    { PAGE_OF_DISPLAY, PREFIX "show-frame-rate", SETTING_SHOW_FRAME_RATE,
+      { "Show Frame Rate", "Bildrate zeigen", "Voir images/s" }, 2,
+      { 0, 1 }, { { "Off", "On" }, { "Aus", "An" },
+        { "Non", "Oui" } } },
+    { PAGE_OF_GRAPHICS, PREFIX "picture", SETTINGS, { "Picture", "Bild", "Image" }, 4,
       { PICTURE_2004, PICTURE_GOOD, PICTURE_BEST, PICTURE_OWN },
       { { "Original", "Good", "Best", "Custom" },
-        { "Original", "Sch\xF6n", "Maximal", "Eigenes" } } },
-    { PAGE_OF_GRAPHICS, PREFIX "render-scale", SETTING_RENDER_SCALE, { "Resolution", "Aufl\xF6sung" }, 8,
+        { "Original", "Sch\xF6n", "Maximal", "Eigenes" },
+        { "Originale", "Belle", "Maximale", "Perso" } } },
+    { PAGE_OF_GRAPHICS, PREFIX "render-scale", SETTING_RENDER_SCALE,
+      { "Resolution", "Aufl\xF6sung", "R\xE9solution" }, 8,
       { 0, 1, 2, 3, 4, 5, 6, 8 },
       { { "Screen", "480", "960", "1440", "1920", "2400", "2880", "3840" },
-        { "Bildschirm", "480", "960", "1440", "1920", "2400", "2880", "3840" } } },
-    { PAGE_OF_GRAPHICS, PREFIX "anti-aliasing", SETTING_ANTI_ALIASING, { "Smooth Edges", "Glatte Kanten" }, 4,
+        { "Bildschirm", "480", "960", "1440", "1920", "2400", "2880", "3840" },
+        { "Ecran", "480", "960", "1440", "1920", "2400", "2880", "3840" } } },
+    { PAGE_OF_GRAPHICS, PREFIX "anti-aliasing", SETTING_ANTI_ALIASING,
+      { "Smooth Edges", "Glatte Kanten", "Bords lisses" }, 4,
       { 1, 2, 4, 8 },
-      { { "Off", "2x", "4x", "8x" }, { "Aus", "2x", "4x", "8x" } } },
-    { PAGE_OF_GRAPHICS, PREFIX "anisotropy", SETTING_ANISOTROPY, { "Sharp Textures", "Scharfe Texturen" }, 5,
+      { { "Off", "2x", "4x", "8x" }, { "Aus", "2x", "4x", "8x" },
+        { "Non", "2x", "4x", "8x" } } },
+    { PAGE_OF_GRAPHICS, PREFIX "anisotropy", SETTING_ANISOTROPY,
+      { "Sharp Textures", "Scharfe Texturen", "Textures nettes" }, 5,
       { 1, 2, 4, 8, 16 },
-      { { "Off", "2x", "4x", "8x", "16x" }, { "Aus", "2x", "4x", "8x", "16x" } } },
-    { PAGE_OF_GRAPHICS, PREFIX "detail", SETTING_DETAIL, { "Distant Detail", "Ferne Details" }, 3, { 0, 1, 2 },
-      { { "Normal", "More", "Most" }, { "Normal", "Mehr", "Maximal" } } },
-    { PAGE_OF_GRAPHICS, PREFIX "texture-packs", SETTING_TEXTURE_PACKS, { "Texture Packs", "Texturpakete" }, 3,
-      { 0 }, { { "Off", "All", "None" }, { "Aus", "Alle", "Keine" } } },     /* and the packs, see label() */
-    { PAGE_OF_EFFECTS, PREFIX "sharpen", SETTING_SHARPEN, { "Sharpening", "Sch\xE4rfe" }, 3, { 0, 1, 2 },
-      { { "Off", "Light", "Strong" }, { "Aus", "Leicht", "Stark" } } },
-    { PAGE_OF_EFFECTS, PREFIX "bloom", SETTING_BLOOM, { "Bloom", "Bloom" }, 3, { 0, 1, 2 },
-      { { "Off", "Soft", "Strong" }, { "Aus", "Sanft", "Stark" } } },
-    { PAGE_OF_EFFECTS, PREFIX "colors", SETTING_COLORS, { "Colors", "Farben" }, 3, { 0, 1, 2 },
-      { { "Normal", "Richer", "Vivid" }, { "Normal", "Kr\xE4" "ftiger", "Lebhaft" } } },
-    { PAGE_OF_SOUND, PREFIX "sound-mode", SETTING_SOUND_MODE, { "Sound Mode", "Tonmodus" }, 5,
+      { { "Off", "2x", "4x", "8x", "16x" }, { "Aus", "2x", "4x", "8x", "16x" },
+        { "Non", "2x", "4x", "8x", "16x" } } },
+    { PAGE_OF_GRAPHICS, PREFIX "detail", SETTING_DETAIL,
+      { "Distant Detail", "Ferne Details", "D\xE9tails au loin" }, 3, { 0, 1, 2 },
+      { { "Normal", "More", "Most" }, { "Normal", "Mehr", "Maximal" },
+        { "Normal", "Plus", "Maximum" } } },
+    { PAGE_OF_GRAPHICS, PREFIX "texture-packs", SETTING_TEXTURE_PACKS,
+      { "Texture Packs", "Texturpakete", "Packs de textures" }, 3,
+      { 0 }, { { "Off", "All", "None" }, { "Aus", "Alle", "Keine" },
+        { "Non", "Tous", "Aucun" } } },     /* and the packs, see label() */
+    { PAGE_OF_EFFECTS, PREFIX "sharpen", SETTING_SHARPEN,
+      { "Sharpening", "Sch\xE4rfe", "Nettet\xE9" }, 3, { 0, 1, 2 },
+      { { "Off", "Light", "Strong" }, { "Aus", "Leicht", "Stark" },
+        { "Non", "L\xE9g\xE8re", "Forte" } } },
+    { PAGE_OF_EFFECTS, PREFIX "bloom", SETTING_BLOOM, { "Bloom", "Bloom", "Halo" }, 3, { 0, 1, 2 },
+      { { "Off", "Soft", "Strong" }, { "Aus", "Sanft", "Stark" },
+        { "Non", "Doux", "Fort" } } },
+    { PAGE_OF_EFFECTS, PREFIX "colors", SETTING_COLORS, { "Colors", "Farben", "Couleurs" }, 3, { 0, 1, 2 },
+      { { "Normal", "Richer", "Vivid" }, { "Normal", "Kr\xE4" "ftiger", "Lebhaft" },
+        { "Normales", "Riches", "Vives" } } },
+    { PAGE_OF_SOUND, PREFIX "sound-mode", SETTING_SOUND_MODE, { "Sound Mode", "Tonmodus", "Mode sonore" }, 5,
       { SOUND_AUTOMATIC, SOUND_STEREO, SOUND_SURROUND, SOUND_PRO_LOGIC, SOUND_MONO },
       { { "Automatic", "Stereo", "Surround 5.1", "Pro Logic II", "Mono" },
-        { "Automatisch", "Stereo", "Surround 5.1", "Pro Logic II", "Mono" } } },
-    { PAGE_OF_SOUND, PREFIX "reverb", SETTING_REVERB, { "Reverb", "Hall" }, 3, { 0, 1, 2 },
-      { { "Off", "Of the Place", "Strong" }, { "Aus", "Wie der Ort", "Stark" } } },
-    { PAGE_OF_CONTROLS, PREFIX "button-pictures", SETTING_BUTTON_PICTURES, { "Buttons", "Tasten" }, 4,
+        { "Automatisch", "Stereo", "Surround 5.1", "Pro Logic II", "Mono" },
+        { "Automatique", "St\xE9r\xE9o", "Surround 5.1", "Pro Logic II", "Mono" } } },
+    { PAGE_OF_SOUND, PREFIX "reverb", SETTING_REVERB, { "Reverb", "Hall", "R\xE9verb\xE9ration" }, 3, { 0, 1, 2 },
+      { { "Off", "Of the Place", "Strong" }, { "Aus", "Wie der Ort", "Stark" },
+        { "Non", "Selon le lieu", "Forte" } } },
+    { PAGE_OF_CONTROLS, PREFIX "button-pictures", SETTING_BUTTON_PICTURES, { "Buttons", "Tasten", "Boutons" }, 4,
       { 0, 1, 2, 3 },
       { { "Controller", "Original", "Xbox", "PlayStation" },
-        { "Controller", "Original", "Xbox", "PlayStation" } } },
-    { PAGE_OF_CONTROLS, PREFIX "quick-turn", SETTING_QUICK_TURN, { "Turning Round", "Umdrehen" }, 2, { 0, 1 },
-      { { "Original", "At Once" }, { "Original", "Sofort" } } },
-    { PAGE_OF_GAME, PREFIX "run-speed", SETTING_RUN_SPEED, { "Running", "Laufen" }, 3, { 0, 1, 2 },
-      { { "Normal", "Faster", "Much Faster" }, { "Normal", "Schneller", "Viel schneller" } } },
-    { PAGE_OF_GAME, PREFIX "jump-height", SETTING_JUMP_HEIGHT, { "Jumping", "Springen" }, 3, { 0, 1, 2 },
-      { { "Normal", "Higher", "Much Higher" }, { "Normal", "H\xF6her", "Viel h\xF6her" } } },
-    { PAGE_OF_GAME, PREFIX "fall-damage", SETTING_FALL_DAMAGE, { "Falling Damage", "Fallschaden" }, 3,
-      { 0, 1, 2 }, { { "Normal", "Less", "None" }, { "Normal", "Weniger", "Keiner" } } },
-    { PAGE_OF_GAME, PREFIX "camera-distance", SETTING_CAMERA_DISTANCE, { "Camera", "Kamera" }, 3,
-      { 0, 1, 2 }, { { "Normal", "Farther", "Much Farther" }, { "Normal", "Weiter weg", "Viel weiter weg" } } },
-    { PAGE_OF_CHEATS, PREFIX "cheat-outfit", SETTING_CHEAT_OUTFIT, { "Outfit", "Kleidung" }, 4, { 0, 1, 2, 3 },
-      { { "Off", "Nicole", "Native", "Retro Harry" }, { "Aus", "Nicole", "Ureinwohner", "Retro-Harry" } } },
-    { PAGE_OF_CHEATS, PREFIX "cheat-speed", SETTING_CHEAT_SPEED, { "Game Speed", "Spieltempo" }, 4,
-      { 0, 1, 2, 3 }, { { "Off", "Slow", "Very Slow", "Fast" }, { "Aus", "Langsam", "Sehr langsam", "Schnell" } } },
-    { PAGE_OF_CHEATS, PREFIX "cheat-canteen", SETTING_CHEAT_CANTEEN, { "Canteen", "Feldflasche" }, 2, { 0, 1 },
-      { { "Off", "Bottomless" }, { "Aus", "Unersch\xF6pflich" } } },
-    { PAGE_OF_CHEATS, PREFIX "cheat-hyperpunch", SETTING_CHEAT_HYPERPUNCH, { "Hyperpunch", "Hyperschlag" }, 2,
-      { 0, 1 }, { { "Off", "On" }, { "Aus", "An" } } },
-    { PAGE_OF_CHEATS, PREFIX "cheat-stink-bombs", SETTING_CHEAT_STINK_BOMBS, { "Stink Bombs", "Stinkbomben" }, 2,
-      { 0, 1 }, { { "Off", "On" }, { "Aus", "An" } } },
-    { PAGE_OF_CHEATS, PREFIX "cheat-atari", SETTING_CHEAT_ATARI, { "Atari Games", "Atari-Spiele" }, 2, { 0, 1 },
-      { { "Off", "Unlocked" }, { "Aus", "Freigeschaltet" } } },
-    { PAGE_OF_SYSTEM, PREFIX "quick-start", SETTING_QUICK_START, { "Start", "Start" }, 2, { 0, 1 },
-      { { "Full", "Quick" }, { "Komplett", "Schnell" } } },
-    { PAGE_OF_SYSTEM, PREFIX "write-textures", SETTING_WRITE_TEXTURES, { "Save Textures", "Texturen speichern" },
-      2, { 0, 1 }, { { "Off", "On" }, { "Aus", "An" } } },
-    { PAGE_OF_SYSTEM, PREFIX "log-level", SETTING_LOG_LEVEL, { "Log Level", "Loglevel" }, 5,
+        { "Controller", "Original", "Xbox", "PlayStation" },
+        { "Manette", "Original", "Xbox", "PlayStation" } } },
+    { PAGE_OF_CONTROLS, PREFIX "quick-turn", SETTING_QUICK_TURN,
+      { "Turning Round", "Umdrehen", "Demi-tour" }, 2, { 0, 1 },
+      { { "Original", "At Once" }, { "Original", "Sofort" },
+        { "Original", "Imm\xE9" "diat" } } },
+    { PAGE_OF_GAME, PREFIX "run-speed", SETTING_RUN_SPEED, { "Running", "Laufen", "Course" }, 3, { 0, 1, 2 },
+      { { "Normal", "Faster", "Much Faster" }, { "Normal", "Schneller", "Viel schneller" },
+        { "Normale", "Plus rapide", "Tr\xE8s rapide" } } },
+    { PAGE_OF_GAME, PREFIX "jump-height", SETTING_JUMP_HEIGHT, { "Jumping", "Springen", "Saut" }, 3, { 0, 1, 2 },
+      { { "Normal", "Higher", "Much Higher" }, { "Normal", "H\xF6her", "Viel h\xF6her" },
+        { "Normal", "Plus haut", "Tr\xE8s haut" } } },
+    { PAGE_OF_GAME, PREFIX "fall-damage", SETTING_FALL_DAMAGE,
+      { "Falling Damage", "Fallschaden", "D\xE9g\xE2ts de chute" }, 3,
+      { 0, 1, 2 }, { { "Normal", "Less", "None" }, { "Normal", "Weniger", "Keiner" },
+        { "Normaux", "R\xE9" "duits", "Aucun" } } },
+    { PAGE_OF_GAME, PREFIX "camera-distance", SETTING_CAMERA_DISTANCE, { "Camera", "Kamera", "Cam\xE9ra" }, 3,
+      { 0, 1, 2 }, { { "Normal", "Farther", "Much Farther" }, { "Normal", "Weiter weg", "Viel weiter weg" },
+        { "Normale", "Plus loin", "Tr\xE8s loin" } } },
+    { PAGE_OF_CHEATS, PREFIX "cheat-outfit", SETTING_CHEAT_OUTFIT,
+      { "Outfit", "Kleidung", "Tenue" }, 4, { 0, 1, 2, 3 },
+      { { "Off", "Nicole", "Native", "Retro Harry" }, { "Aus", "Nicole", "Ureinwohner", "Retro-Harry" },
+        { "Non", "Nicole", "Indig\xE8ne", "Harry r\xE9tro" } } },
+    { PAGE_OF_CHEATS, PREFIX "cheat-speed", SETTING_CHEAT_SPEED, { "Game Speed", "Spieltempo", "Vitesse du jeu" }, 4,
+      { 0, 1, 2, 3 }, { { "Off", "Slow", "Very Slow", "Fast" }, { "Aus", "Langsam", "Sehr langsam", "Schnell" },
+        { "Non", "Lente", "Tr\xE8s lente", "Rapide" } } },
+    { PAGE_OF_CHEATS, PREFIX "cheat-canteen", SETTING_CHEAT_CANTEEN,
+      { "Canteen", "Feldflasche", "Gourde" }, 2, { 0, 1 },
+      { { "Off", "Bottomless" }, { "Aus", "Unersch\xF6pflich" },
+        { "Non", "In\xE9puisable" } } },
+    { PAGE_OF_CHEATS, PREFIX "cheat-hyperpunch", SETTING_CHEAT_HYPERPUNCH,
+      { "Hyperpunch", "Hyperschlag", "Hypercoup" }, 2,
+      { 0, 1 }, { { "Off", "On" }, { "Aus", "An" },
+        { "Non", "Oui" } } },
+    { PAGE_OF_CHEATS, PREFIX "cheat-stink-bombs", SETTING_CHEAT_STINK_BOMBS,
+      { "Stink Bombs", "Stinkbomben", "Boules puantes" }, 2,
+      { 0, 1 }, { { "Off", "On" }, { "Aus", "An" },
+        { "Non", "Oui" } } },
+    { PAGE_OF_CHEATS, PREFIX "cheat-atari", SETTING_CHEAT_ATARI,
+      { "Atari Games", "Atari-Spiele", "Jeux Atari" }, 2, { 0, 1 },
+      { { "Off", "Unlocked" }, { "Aus", "Freigeschaltet" },
+        { "Non", "D\xE9" "bloqu\xE9s" } } },
+    { PAGE_OF_SYSTEM, PREFIX "quick-start", SETTING_QUICK_START, { "Start", "Start", "D\xE9marrage" }, 2, { 0, 1 },
+      { { "Full", "Quick" }, { "Komplett", "Schnell" },
+        { "Complet", "Rapide" } } },
+    { PAGE_OF_SYSTEM, PREFIX "write-textures", SETTING_WRITE_TEXTURES,
+      { "Save Textures", "Texturen speichern", "Sauver textures" },
+      2, { 0, 1 }, { { "Off", "On" }, { "Aus", "An" },
+        { "Non", "Oui" } } },
+    { PAGE_OF_SYSTEM, PREFIX "log-level", SETTING_LOG_LEVEL, { "Log Level", "Loglevel", "Niveau du journal" }, 5,
       { LOG_TRACE, LOG_DEBUG, LOG_INFO, LOG_WARN, LOG_ERROR },
-      { { "Trace", "Debug", "Info", "Warn", "Error" }, { "Trace", "Debug", "Info", "Warn", "Error" } } },
+      { { "Trace", "Debug", "Info", "Warn", "Error" }, { "Trace", "Debug", "Info", "Warn", "Error" },
+        { "Trace", "Debug", "Info", "Warn", "Error" } } },
 };
 enum { CHOICES = sizeof choices / sizeof choices[0] };
 
@@ -175,9 +222,9 @@ static const struct {
      * game's, first for "", or at the end. */
     const char *after[GAME_PAGES];
 } entries[] = {
-    { PREFIX "exit", { "EXIT GAME", "SPIEL BEENDEN" },
+    { PREFIX "exit", { "EXIT GAME", "SPIEL BEENDEN", "QUITTER LE JEU" },
       COMMAND_ASK, LINK_TO_DIALOG, DIALOG_EXIT, { { 0.27f, 0.49f, 15.0f } }, { "front.main.load" } },
-    { PREFIX "open", { "FOUND EXPEDITION", "FOUND EXPEDITION" },
+    { PREFIX "open", { "FOUND EXPEDITION", "FOUND EXPEDITION", "FOUND EXPEDITION" },
       COMMAND_OPEN, LINK_TO_PAGE, PAGE_OURS, { [PAGE_OPTIONS] = { 0.305f, 0.2f, 12.0f } },
       { [PAGE_OPTIONS] = "" } },
 };
@@ -196,7 +243,7 @@ enum { MOVED = sizeof moved / sizeof moved[0] };
 /* A page of the notebook has room for six rows above the game's "Default Values".
  * A longer one is shown in parts of five, each with a row to the next part. */
 enum { ROWS = 6, PARTS = 3, PART_NAME = 48 };
-static const char *const next_part[LANGUAGES] = { "More", "Weiter" };
+static const char *const next_part[LANGUAGES] = { "More", "Weiter", "Suite" };
 static char part_names[PAGES][PARTS][PART_NAME], next_names[PAGES][PARTS][PART_NAME];
 
 /* Where our records are in the game's memory. */
@@ -233,7 +280,7 @@ static uint32_t entry_for(const Choice *choice, int value)
 
 static int language(void)
 {
-    return disc->german ? GERMAN : ENGLISH;
+    return disc->language;
 }
 
 static const char *text_at(uint32_t address)
@@ -513,8 +560,8 @@ static uint32_t write_links(int above, uint32_t options, uint32_t paper, uint32_
 
 static uint32_t write_question(uint32_t like)
 {
-    static const char *const question[LANGUAGES] = { "Exit the game?", "Spiel beenden?" };
-    static const char *const no[LANGUAGES] = { "No", "Nein" }, *const yes[LANGUAGES] = { "Yes", "Ja" };
+    static const char *const question[LANGUAGES] = { "Exit the game?", "Spiel beenden?", "Quitter le jeu ?" };
+    static const char *const no[LANGUAGES] = { "No", "Nein", "Non" }, *const yes[LANGUAGES] = { "Yes", "Ja", "Oui" };
     const uint32_t dialog = copy_of(like, DIALOG_SIZE), answers = write_list(2, ANSWER_SIZE);
 
     MEM32(answers + ANSWER_TEXT) = write_text(no[language()]);

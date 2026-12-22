@@ -14,6 +14,7 @@ The renderer in `runtime/gpu/` is in [renderer.md](renderer.md), the launcher in
 | `settings.c` | what the player can change, kept in `settings.ini`; read and changed on any thread |
 | `disc.c` | what differs from disc to disc, and which one it is |
 | `sha256.c` | the hash that recognises a disc, also used by `recomp` and the launcher |
+| `xbe_form.c` | hashes a `default.xbe` without the places that [copying tools change](../game-notes/discs.md#copies), so that an untouched one has the same hash; also used by `recomp` |
 | `library_host.c` | loads the game library, hands it our functions and sets the hooks |
 | `manual_<version>.c` | the hooks of a disc with their addresses |
 | `manual.c` | reports calls to unknown addresses and untranslated instructions |

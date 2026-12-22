@@ -15,6 +15,7 @@ import zlib
 from pathlib import Path
 
 from run import write_png
+from run import unpacked
 from script_functions import VERSIONS
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -43,7 +44,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("seconds", nargs="*", type=int)
-    parser.add_argument("--versions", nargs="+", choices=VERSIONS, default=VERSIONS)
+    parser.add_argument("--versions", nargs="+", choices=VERSIONS, default=unpacked())
     parser.add_argument("--files", nargs="+", type=Path, default=[])
     parser.add_argument("--columns", type=int)
     args = parser.parse_args()

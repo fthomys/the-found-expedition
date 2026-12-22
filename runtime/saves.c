@@ -745,8 +745,12 @@ void saves_to_console(const char *console_dir)
 
     /* XAPI knows the saved game by this name, in UTF-16 behind a byte order mark. */
     SDL_snprintf(text, sizeof text, "Name=%s\r\n", disc->save_name);
-    for (const char *c = text; *c; c++, length += 2)
-        meta[length] = (uint8_t)*c;
+    for (const char *c = text; *c; length += 2) {
+        const Uint32 letter = SDL_StepUTF8(&c, NULL);
+
+        meta[length] = (uint8_t)letter;
+        meta[length + 1] = (uint8_t)(letter >> 8);
+    }
     SDL_snprintf(path, sizeof path, "%s/SaveMeta.xbx", where);
     if (SDL_CreateDirectory(where) && write_file(path, (const void *const[]){ meta }, &length, 1)
         && write_file(console_file, (const void *const[]){ data }, (const size_t[]){ sizeof data }, 1)

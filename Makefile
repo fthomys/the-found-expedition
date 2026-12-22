@@ -15,7 +15,7 @@
 # Put the image of your disc into orig/ first; several versions can lie side
 # by side. On Windows this works from any shell.
 
-# germany, europe or usa; empty means every version found
+# germany, france, europe or usa; empty means every version found
 GAME ?=
 # A compiler can take several hundred MB on the larger generated files
 JOBS ?=

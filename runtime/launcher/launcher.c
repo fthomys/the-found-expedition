@@ -34,18 +34,19 @@ typedef enum {
 } Page;
 
 static const char *const texts[2][T_COUNT] = {
-#define ENGLISH(id, english, german) english,
-#define GERMAN(id, english, german) german,
-    { LAUNCHER_TEXTS(ENGLISH) },
-    { LAUNCHER_TEXTS(GERMAN) },
+#define IN_ENGLISH(id, english, german) english,
+#define IN_GERMAN(id, english, german) german,
+    { LAUNCHER_TEXTS(IN_ENGLISH) },
+    { LAUNCHER_TEXTS(IN_GERMAN) },
 };
-static const LauncherText disc_names[3] = { T_GERMANY, T_EUROPE, T_USA };
+static const LauncherText disc_names[DISCS] = { T_GERMANY, T_EUROPE, T_USA, T_FRANCE };
+static const LauncherText disc_languages[LANGUAGES] = { T_IN_ENGLISH, T_IN_GERMAN, T_IN_FRENCH };
 
 static Page page;
 static int settings_page;       /* of settings_pages[] */
 static int german;
 static char home_dir[1024], user_dir[1024], translator[1100];
-static bool installed[3];
+static bool installed[DISCS];
 static int chosen = -1;
 static struct {
     LauncherText text;
@@ -131,13 +132,21 @@ static const char *folder_of(int disc_index)
 /* The one played last, else one in the launcher's language, else any. */
 static int suits(int disc_index)
 {
-    return disc_index == setting(SETTING_DISC) - 1 ? 2 : !discs[disc_index]->german == !german;
+    return disc_index == setting(SETTING_DISC) - 1 ? 2 : discs[disc_index]->language == (german ? GERMAN : ENGLISH);
+}
+
+static bool all_installed(void)
+{
+    for (int i = 0; i < DISCS; i++)
+        if (!installed[i])
+            return false;
+    return true;
 }
 
 static void find_discs(void)
 {
     chosen = -1;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < DISCS; i++) {
         installed[i] = exists(library_of(i)) && exists(path_in(folder_of(i), "default.xbe"));
         if (installed[i] && (chosen < 0 || suits(i) > suits(chosen)))
             chosen = i;
@@ -256,7 +265,7 @@ static bool ended(Child *child, void (*take)(const char *line), int *code)
 
 static int disc_index(const char *name)
 {
-    for (int i = 0; i < 3; i++)
+    for (int i = 0; i < DISCS; i++)
         if (!strcmp(discs[i]->name, name))
             return i;
     return -1;
@@ -711,16 +720,16 @@ static void draw_main(bool *quit)
     draw_left_page(1);
     ui_text(FONT_HEAD, RIGHT_X, y, INK, tr(T_DISCS));
     y += 52;
-    for (int i = 0; i < 3; i++)
+    for (int i = 0; i < DISCS; i++)
         if (installed[i]) {
             if (ui_choice(RIGHT_X, y, tr(disc_names[i]), i == chosen)) {
                 chosen = i;
                 setting_change(SETTING_DISC, i + 1);
             }
-            ui_text(FONT_SMALL, RIGHT_X + 170, y + 8, INK_PENCIL, tr(discs[i]->german ? T_IN_GERMAN : T_IN_ENGLISH));
+            ui_text(FONT_SMALL, RIGHT_X + 170, y + 8, INK_PENCIL, tr(disc_languages[discs[i]->language]));
             y += 38;
         }
-    if (!(installed[0] && installed[1] && installed[2]) && ui_entry(FONT_TEXT, RIGHT_X + 32, y + 2, tr(T_ADD)))
+    if (!all_installed() && ui_entry(FONT_TEXT, RIGHT_X + 32, y + 2, tr(T_ADD)))
         ask_for_image();
 
     if (ui_entry(FONT_PLAY, RIGHT_X, 282, tr(T_PLAY)) || ui_key(SDLK_RETURN))
@@ -1418,7 +1427,7 @@ static void draw_tools(void)
         prepare(NULL, chosen);
         return;
     }
-    if (!(installed[0] && installed[1] && installed[2]) && ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_ADD)))
+    if (!all_installed() && ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_ADD)))
         ask_for_image();
     if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_TEXTURES_PAGE)))
         page = PAGE_TEXTURES;
@@ -1736,7 +1745,7 @@ static void log_facts(void)
 
 static void log_discs(void)
 {
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < DISCS; i++) {
         const bool unpacked = exists(path_in(folder_of(i), "default.xbe")), built = exists(library_of(i));
 
         log_line(LOG_INFO, "launcher", "%s: %s, %s", discs[i]->name, unpacked ? "unpacked" : "not unpacked",
@@ -1789,7 +1798,7 @@ static int unpacked_disc(void)
 {
     int found = -1;
 
-    for (int i = 0; i < 3; i++)
+    for (int i = 0; i < DISCS; i++)
         if (exists(path_in(folder_of(i), "default.xbe")) && (found < 0 || i == setting(SETTING_DISC) - 1))
             found = i;
     return found;
