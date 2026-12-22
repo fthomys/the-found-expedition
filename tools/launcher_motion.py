@@ -102,20 +102,20 @@ def grove():
 
 def dive():
     """The game is ended by its number: it is the launcher's only child."""
-    folder, launcher = start("dive", ["wait 800", "choose PLAY", *[step for i in range(1, 5) for step in ("wait 330", f"shot {i}")], "wait 60000"])
+    folder, launcher = start("dive", ["wait 800", "choose PLAY", *[step for i in range(1, 5) for step in ("wait 230", f"shot {i}")], "wait 60000"])
     try:
         time.sleep(9)
         log = (folder / "user" / f"{NAME}.log").read_text(encoding="utf-8", errors="replace")
         pictures(folder)
-        good = "[BOOT] " in log and (folder / "4.png").exists()
+        game, seen = "[BOOT] " in log, len(list(folder.glob("*.png")))
     finally:
         if sys.platform == "win32":
             subprocess.run(["taskkill", "/PID", str(launcher.pid), "/T", "/F"], capture_output=True)
         else:
             subprocess.run(["pkill", "-P", str(launcher.pid)])
             launcher.kill()
-    print(f"the game {'came up' if good else 'DID NOT COME UP'} behind the dive")
-    return good
+    print(f"the game {'came up' if game else 'DID NOT COME UP'} behind the dive, {seen} of 4 pictures of it")
+    return game and seen == 4
 
 
 def idle():
