@@ -24,6 +24,7 @@
 #include "settings.h"
 #include "sha256.h"
 #include "sound_mix.h"
+#include "streams.h"
 #include "threads.h"
 #include "version.h"
 #include "window.h"
@@ -134,6 +135,7 @@ static int boot(void)
     fprintf(stderr, "[BOOT] %s version, game %s, saves %s\n",
             disc->name, options.game_dir, saves_folder());
     settings_print();
+    streams_init();
     if (gpu_device())
         gpu_prepare(options.user_dir, options.game_dir, button_pictures_make);
     library_run();

@@ -78,6 +78,7 @@ set(RUNTIME_SOURCES
     runtime/tweaks.c
     runtime/sound_spatial.c
     runtime/startup.c
+    runtime/streams.c
     runtime/threads.c
     runtime/version.c
     runtime/widescreen.c

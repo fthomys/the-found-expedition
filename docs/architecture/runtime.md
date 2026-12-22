@@ -30,6 +30,7 @@ The renderer in `runtime/gpu/` is in [renderer.md](renderer.md), the launcher in
 | `guest_threads.c` | ids of the game's threads |
 | `files.c` | lets other programs read a file the game opened for itself alone |
 | `d3d.c` | tells the GPU where to report its progress |
+| `streams.c` | a lock around the game's [music streams](../game-notes/sound.md#the-games-streams), which have none: two of its threads work on them, and here both run at the same time |
 | `saves.c` | the saved games as files ([saved-games.md](saved-games.md)), and reading those of an Xbox and a PlayStation 2 |
 
 ### Window, controllers, screen
@@ -110,8 +111,8 @@ guest thread is a thread of the system.
 
 A hook runs our code before a function of the game or in its place; what it replaces can
 still be called (`library_original()`). `runtime/manual_<version>.c` holds the hooks of a
-disc with their addresses. Ten of them replace a function, six of those only to do
-something right before or after the original:
+disc with their addresses. 17 of them replace a function, 13 of those only to do
+something around the original:
 
 | Replaced | By |
 |---|---|
@@ -120,6 +121,7 @@ something right before or after the original:
 | Direct3D's count of vertical blanks | the original, then `frame_pace.c` |
 | the end of a frame | `frame_rate.c` and `notice.c`, then the original |
 | writing `save.dat` | the original, then `saves.c` |
+| the seven functions that touch a music stream | the original, with the lock of `streams.c` around it |
 | the shape of the screen | `widescreen.c` |
 | finding a menu record, reading and writing a menu's value | `menu.c`, which passes on what is not ours |
 

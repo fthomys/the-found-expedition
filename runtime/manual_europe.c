@@ -16,6 +16,7 @@
 #include "saves.h"
 #include "script.h"
 #include "startup.h"
+#include "streams.h"
 #include "tweaks.h"
 #include "widescreen.h"
 
@@ -125,6 +126,15 @@ static void write_save(void)
     saves_from_console();
 }
 
+/* Everything that touches one of the game's music streams. */
+STREAM_HOOK(stream_walk, 0x002F2B20)
+STREAM_HOOK(stream_start, 0x002F2780)
+STREAM_HOOK(stream_ready, 0x002F2630)
+STREAM_HOOK(stream_stop, 0x002F1ED0)
+STREAM_HOOK(stream_volume, 0x002F29A0)
+STREAM_HOOK(stream_pause, 0x002F2A00)
+STREAM_HOOK(stream_resume, 0x002F2A40)
+
 static const DiscHook hooks[] = {
     HOOK_REPLACE(0x0029E560, lod_scale),
     HOOK_REPLACE(0x0029ED10, lod_scale_projected),
@@ -149,6 +159,13 @@ static const DiscHook hooks[] = {
     HOOK_ENTER(0x0009A9B0, fix_quick_turn),
     HOOK_ENTER(0x0009C8A0, fix_quick_turn),
     HOOK_REPLACE(0x002C6C40, frame_drawn),
+    HOOK_REPLACE(0x002F2B20, stream_walk),
+    HOOK_REPLACE(0x002F2780, stream_start),
+    HOOK_REPLACE(0x002F2630, stream_ready),
+    HOOK_REPLACE(0x002F1ED0, stream_stop),
+    HOOK_REPLACE(0x002F29A0, stream_volume),
+    HOOK_REPLACE(0x002F2A00, stream_pause),
+    HOOK_REPLACE(0x002F2A40, stream_resume),
 };
 
 const Disc disc_europe = {
