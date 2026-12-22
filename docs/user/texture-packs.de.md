@@ -59,6 +59,10 @@ allen Texturen deiner Disc in vierfacher Größe. Das übernimmt eine KI auf dei
    wie lange es dauern wird.
 3. "Starten". Du kannst jederzeit abbrechen, beim nächsten Mal geht es dort weiter.
 
+Ein Paket aus einer älteren Version des Programms bringst du genauso auf den neuesten
+Stand. Neu gemacht werden nur die Texturen, die jetzt anders entstehen. Bilder, die du
+selbst geändert hast, gehören in ein eigenes Paket, sonst können sie dabei ersetzt werden.
+
 Du brauchst eine Grafikkarte mit Vulkan und 2 GB freien Platz. Auf einer RTX 4080 dauert ein
 Paket etwa fünf Minuten, auf kleinen Karten kann es eine Stunde und mehr sein. UltraSharp,
 HDCube 3 und Remacri sind nicht für kommerzielle Zwecke (CC BY-NC-SA 4.0), Nomos8kSC darf man

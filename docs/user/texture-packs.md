@@ -57,6 +57,10 @@ every texture of your disc four times as large. An AI does it on your graphics c
    both on your graphics card. It then says whether they work and how long it will take.
 3. "Start". You can cancel at any time; the next time goes on from there.
 
+A pack from an older version of the program is brought up to date in the same way. Only the
+textures that are made differently now are made again. Keep pictures you changed yourself
+in a pack of your own, or they may be replaced then.
+
 You need a graphics card with Vulkan and 2 GB of free space. On an RTX 4080 a pack takes about
 five minutes, on small cards it can take an hour and more. UltraSharp, HDCube 3 and
 Remacri are not for commercial use (CC BY-NC-SA 4.0); Nomos8kSC is free for any (CC BY 4.0).

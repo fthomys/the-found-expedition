@@ -67,6 +67,9 @@ static const Download model_files[REMASTER_MODELS][2] = {
 };
 /* The program knows how to treat a model only by this name, in a folder called models. */
 #define MODEL_NAME "realesrgan-x4plus"
+/* In the folder of a pack. */
+#define METHOD_FILE "remaster.txt"
+enum { METHOD = 2 };
 static const char *const model_ends[2] = { ".param", ".bin" };
 
 enum { TEST_PICTURES = 6, TEST_SIZE = 256, TEST_SECONDS = 180, STILL_SECONDS = 300, NAME = 80 };
@@ -85,6 +88,8 @@ static RemasterReport report;   /* written before the state that shows it */
 static char tools[1100], program_path[1300], model_folder[1300], work[1200], pack_folder[1200], game_folder[1200];
 static Item *items;
 static int item_count, item_room;
+static int again;               /* of them, those the pack has from an older method */
+static SDL_Time made_since;
 static double item_pixels, pixels_a_second;
 static int cards;
 static char said[400];          /* the upscaler's last complaint */
@@ -565,14 +570,58 @@ static void pack_path(char *path, size_t room, const char *name)
     SDL_snprintf(path, room, "%s/%s.png", pack_folder, name);
 }
 
+/* METHOD_FILE in the pack says how its textures were made and since when. Before method 2 what lies
+ * under a hole was painted over, so those with holes are made again. */
+static bool read_method(void)
+{
+    char path[1400], *text;
+    int method = 0;
+    long long since = 0;
+
+    SDL_snprintf(path, sizeof path, "%s/" METHOD_FILE, pack_folder);
+    text = exists(path) ? SDL_LoadFile(path, NULL) : NULL;
+    if (text && sscanf(text, "method %d since %lld", &method, &since) == 2 && method >= METHOD)
+        made_since = (SDL_Time)since;
+    else
+        made_since = SDL_MAX_TIME;
+    SDL_free(text);
+    return made_since != SDL_MAX_TIME;
+}
+
+static void write_method(void)
+{
+    char path[1400], text[80];
+
+    if (!SDL_GetCurrentTime(&made_since))
+        return;
+    /* Some disks keep the time of a file to two seconds. */
+    made_since -= SDL_SECONDS_TO_NS(2);
+    SDL_snprintf(path, sizeof path, "%s/" METHOD_FILE, pack_folder);
+    SDL_snprintf(text, sizeof text, "method %d since %lld\n", METHOD, (long long)made_since);
+    if (!SDL_SaveFile(path, text, strlen(text)))
+        log_line(LOG_WARN, "remaster", "cannot write %s: %s", path, SDL_GetError());
+}
+
+static bool is_to_do(const char *name, uint32_t width, uint32_t height, const uint32_t *pixels)
+{
+    char path[1400];
+    SDL_PathInfo info;
+
+    if (stays(name))
+        return false;
+    pack_path(path, sizeof path, name);
+    return !SDL_GetPathInfo(path, &info)
+           || (info.modify_time < made_since && upscale_has_holes(pixels, (int)width, (int)height));
+}
+
 static int count_one(void *unused, const char *name, uint32_t width, uint32_t height, uint32_t *pixels)
 {
     char path[1400];
 
     (void)unused;
-    (void)pixels;
-    pack_path(path, sizeof path, name);
-    if (!stays(name) && !exists(path)) {
+    if (is_to_do(name, width, height, pixels)) {
+        pack_path(path, sizeof path, name);
+        again += exists(path);
         item_count++;
         if (!without_upscaler(name, (int)width, (int)height)) {
             const uint32_t margin = SDL_clamp(SDL_min(width, height) / 4, 4, 32);
@@ -607,8 +656,7 @@ static int stage_one(void *unused, const char *name, uint32_t width, uint32_t he
     bool good;
 
     (void)unused;
-    pack_path(path, sizeof path, name);
-    if (stays(name) || exists(path))
+    if (!is_to_do(name, width, height, pixels))
         return !stopped();
     if (item_count == item_room) {
         Item *more = realloc(items, sizeof *items * (size_t)(item_room + 512));
@@ -728,12 +776,15 @@ static int SDLCALL get_ready(void *unused)
         return 0;
     item_count = 0;
     item_pixels = 0;
+    again = 0;
+    read_method();
     if (texture_packs_each(game_folder, count_one, NULL, &at, &of) < 0)
         return fail(REMASTER_NO_DISC, game_folder);
     if (stopped())
         return fail(REMASTER_ENDED, NULL);
     SDL_SetAtomicInt(&done, 0);
     SDL_SetAtomicInt(&all, item_count);
+    log_line(LOG_INFO, "remaster", "%d textures to make, %d of them once more", item_count, again);
     /* Reading, cutting and writing take their part as well. */
     SDL_SetAtomicInt(&seconds, (int)(item_pixels / pixels_a_second + item_count * 0.08));
     item_count = 0;
@@ -751,6 +802,8 @@ static int SDLCALL make_pack(void *unused)
     if (!empty_work())
         return 0;
     SDL_CreateDirectory(pack_folder);
+    if (!read_method())
+        write_method();
     if (texture_packs_each(game_folder, stage_one, NULL, &at, &of) < 0)
         fail(REMASTER_NO_DISC, game_folder);
     /* Once more for what is left when it ended early, as long as that brings something. */

@@ -5,7 +5,10 @@
 
 #include <SDL3/SDL_stdinc.h>
 
-enum { VISIBLE = 16 };          /* alpha from which on a pixel's colour counts */
+enum {
+    VISIBLE = 16,               /* alpha from which on a pixel is seen */
+    REACH = 3                   /* pixels that colour grows into a hole */
+};
 
 /* Where a place beside the picture is in it: again from the other side, or mirrored. */
 static int inside(int at, int size, bool wrap)
@@ -41,15 +44,45 @@ static bool tiles(const uint32_t *pixels, int width, int height)
            && down / (3.0 * width) < 1.6 * below / (3.0 * width * (height - 1)) + 2;
 }
 
-/* The colour of the pixels that are seen grows into the ones that are not, or their black
- * would come in as a dark seam. */
+bool upscale_has_holes(const uint32_t *pixels, int width, int height)
+{
+    for (size_t i = 0; i < (size_t)width * height; i++)
+        if (pixels[i] >> 24 < VISIBLE)
+            return true;
+    return false;
+}
+
+/* Black or white where most of what is not seen is just that. Any other colour there belongs to
+ * the texture: the game draws it where one ground goes over into another. */
+static void find_empty(const uint32_t *pixels, uint8_t *known, size_t count)
+{
+    size_t hidden = 0, black = 0, white = 0;
+
+    for (int pass = 0; pass < 2; pass++)
+        for (size_t i = 0; i < count; i++) {
+            const uint32_t r = pixels[i] >> 16 & 255, g = pixels[i] >> 8 & 255, b = pixels[i] & 255;
+            const bool is_black = SDL_max(SDL_max(r, g), b) <= 8, is_white = SDL_min(SDL_min(r, g), b) >= 247;
+
+            if (pass) {
+                known[i] = pixels[i] >> 24 >= VISIBLE
+                           || !((is_black && 5 * black >= 2 * hidden) || (is_white && 5 * white >= 2 * hidden));
+            } else if (pixels[i] >> 24 < VISIBLE) {
+                hidden++;
+                black += is_black;
+                white += is_white;
+            }
+        }
+}
+
+/* The colour beside an empty place grows a little into it, or its black would come in as a dark
+ * seam. Only a little: what shines is drawn without its transparency, and has to stay black there. */
 static void bleed(float *color, uint8_t *known, int width, int height, bool wrap)
 {
     const size_t count = (size_t)width * height;
     uint8_t *next = malloc(count);
     bool more = next && memchr(known, 0, count) && memchr(known, 1, count);
 
-    while (more) {
+    for (int ring = 0; more && ring < REACH; ring++) {
         more = false;
         memcpy(next, known, count);
         for (int y = 0; y < height; y++)
@@ -108,10 +141,10 @@ SDL_Surface *upscale_before(const uint32_t *pixels, int width, int height, Upsca
         color[3 * i] = (float)(pixels[i] >> 16 & 255);
         color[3 * i + 1] = (float)(pixels[i] >> 8 & 255);
         color[3 * i + 2] = (float)(pixels[i] & 255);
-        known[i] = alpha >= VISIBLE;
         whole += alpha == 255;
         none += alpha == 0;
     }
+    find_empty(pixels, known, count);
     bleed(color, known, width, height, wrap);
     if (whole < count) {
         plan->hard = (double)(whole + none) > 0.97 * (double)count;

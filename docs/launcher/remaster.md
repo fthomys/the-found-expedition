@@ -19,12 +19,14 @@ numbers into the form the program reads, and does not look at the instructions i
 | Step | What |
 |---|---|
 | Test | six pictures of our own go through the card. It has to answer within three minutes, and its pictures made small again must look like what went in, which a driver that computes wrong does not manage. The speed gives the time the work will take |
-| Before the upscaler (`upscale.c`) | a texture gets a margin, from its other side when its edges fit each other, else mirrored, so that no seam comes in; colour grows under what is transparent, or its black would come in as a dark edge |
+| Before the upscaler (`upscale.c`) | a texture gets a margin, from its other side when its edges fit each other, else mirrored, so that no seam comes in. Where only black or white lies under what is transparent, the colour beside it grows three pixels into it, or it would come in as a dark edge. Any other colour there stays: the game draws it where one ground goes over into another |
 | After it | the margin goes, and the transparency comes back, made larger apart from the colours. Cut out stays cut out |
 | Without the upscaler | lightmaps, which have no detail to find, and textures of 16 pixels and less, in which it only invents; both are made larger smoothly |
 | Left out | fonts and the legal notices, whose writing it makes unreadable |
 
-The pack is `Texture packs/Remaster <model>`. A texture goes there when it is done, so after
+The pack is `Texture packs/Remaster <model>`. `remaster.txt` in it says how it was made and since
+when; in a pack without it, or from an older method, the textures with transparency are made
+again. A texture goes there when it is done, so after
 Cancel the next time goes on from there, and at the end the pack is switched on. An upscaler
 that ends early is started again for what is left, as long as that brings something.
 

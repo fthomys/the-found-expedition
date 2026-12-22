@@ -3,7 +3,8 @@
     python tools/remaster_test.py                    everything, about a minute
     python tools/remaster_test.py UltraSharp offline only these
 
-Cases are the names of the models, `goes-on` after Cancel, `offline` and `damaged`. What the
+Cases are the names of the models, `goes-on` after Cancel, `older` for a pack from before textures
+with holes were made as they are now, `offline` and `damaged`. What the
 launcher downloads is fetched once into build/upscaler-files/, from the addresses in
 runtime/launcher/remaster.c. Each case has a scratch user folder in build/remaster-test/ with
 a picture of the last page.
@@ -18,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 import urllib.request
 
 from launcher_pictures import prepared_home
@@ -25,7 +27,7 @@ from run import ROOT, read_bmp, version_here, write_png
 
 OUT, FILES = ROOT / "build" / "remaster-test", ROOT / "build" / "upscaler-files"
 MODELS = ["UltraSharp", "HDCube 3", "Remacri", "Nomos8kSC"]
-CASES = [*MODELS, "goes-on", "offline", "damaged"]
+CASES = [*MODELS, "goes-on", "older", "offline", "damaged"]
 # From the first page to the choice of the model, and from there to the test's result.
 TO_CHOICE = ["until main", "wait 300", "click 546 392", "wait 200", "click 566 238", "wait 200", "click 566 146",
              "wait 200", "key Tab"]
@@ -61,7 +63,7 @@ def serve(folder):
     return f"http://127.0.0.1:{server.server_port}"
 
 
-def go(case, version, url, steps, model=None):
+def go(case, version, url, steps, model=None, older=False):
     """The user folder, and what the launcher's log says of the remaster."""
     folder = OUT / case.replace(" ", "-")
     shutil.rmtree(folder, ignore_errors=True)
@@ -75,8 +77,14 @@ def go(case, version, url, steps, model=None):
         pack = user / "Texture packs" / f"Remaster {model}"
         pack.mkdir(parents=True)
         names = [m[1].decode("latin-1") for m in re.finditer(rb"TXFL([^\0]{1,63})\0", arc.read_bytes())]
-        for name in names[LACKS:]:
-            (pack / (re.sub(r'[<>:"/\\|?*]', "_", name) + ".png")).touch()
+        files = [pack / (re.sub(r'[<>:"/\\|?*]', "_", name) + ".png") for name in names]
+        for file in files[0 if older else LACKS:]:
+            file.touch()
+        if older:       # the first ones are from before the pack's method
+            since = time.time() - 1000
+            for file in files[:LACKS]:
+                os.utime(file, (since - 1000, since - 1000))
+        (pack / "remaster.txt").write_text(f"method 2 since {int(since * 1e9) if older else 0}\n", encoding="ascii")
     shot, script = folder / "page.bmp", folder / "script.txt"
     script.write_text("\n".join([*steps, f"shot {shot.as_posix()}", "wait 200", "quit", ""]), encoding="utf-8")
     program = ROOT / "build" / "release" / "bin" / ("the-found-expedition" + (".exe" if sys.platform == "win32" else ""))
@@ -95,13 +103,16 @@ def try_case(case, version, good, bad):
         url, number = ("http://127.0.0.1:9", 1) if case == "offline" else (bad, 2)
         user, log = go(case, version, url, TO_CHOICE + TO_RESULT)
         return any(f"failed ({number})" in line for line in log) and not list(user.glob("Upscaler/*.*")), log
-    model = MODELS[0] if case == "goes-on" else case
+    model = MODELS[0] if case in ("goes-on", "older") else case
     steps = [*TO_CHOICE, *["key Right", "wait 100"] * MODELS.index(model), *TO_RESULT]
     if case == "goes-on":
         steps += ["key Return", "wait 3500", "key Escape", "until rested", "wait 300", *TO_RESULT]
-    user, log = go(case, version, good, steps + WORK, model)
+    user, log = go(case, version, good, steps + WORK, model, case == "older")
     pack = user / "Texture packs" / f"Remaster {model}"
-    whole = all(f.read_bytes().endswith(b"IEND\xaeB`\x82") for f in pack.iterdir() if f.stat().st_size)
+    made = [f for f in pack.glob("*.png") if f.stat().st_size]
+    whole = made and all(f.read_bytes().endswith(b"IEND\xaeB`\x82") for f in made)
+    if case == "older":
+        whole = whole and any(re.search(r"\] (\d+) textures to make, \1 of them once more", line) for line in log)
     cancelled = any(line.endswith("cancelled") for line in log)
     return (whole and any("is complete" in line for line in log) and cancelled == (case == "goes-on")
             and not (user / "Upscaler" / "work").exists()), log

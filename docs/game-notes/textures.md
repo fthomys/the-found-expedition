@@ -25,6 +25,10 @@ Between the discs, 1669 names are on all three. Europe and USA have them the sam
 the byte; Germany differs in two, the font `font_pitfall_harry_s24_p0` and `water 01`.
 The three legal screens carry the language in their names.
 
+736 textures have pixels with an alpha below 16. In 256 of them black or white is the commonest
+colour there; in the others the picture goes on under the transparency, and the game shows it
+where one ground goes over into another, such as `b_jj_grass` in `a03`.
+
 ## Button pictures
 
 The hints show shaders with a texture of the same name each, 32x32 with a
