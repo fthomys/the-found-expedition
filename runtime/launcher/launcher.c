@@ -400,6 +400,8 @@ enum { REST = 160 };
 static Uint64 diving;
 /* How much of the way on the map is red in the next picture. */
 static float way = 1;
+/* Where a card leaves all of it in view. */
+enum { BELOW_WAY = 540 };
 
 static void hide_for_game(void)
 {
@@ -890,16 +892,28 @@ static void draw_main(void)
         play();
 }
 
+/* The way on the map shows how far something is, and a sign at its end says it. */
+static void draw_way(float done)
+{
+    char now[16], all[16];
+
+    done = SDL_clamp(done, 0.0f, 1.0f);
+    way = WAY_BEGIN + (1 - WAY_BEGIN) * done;
+    SDL_snprintf(now, sizeof now, tr(T_PERCENT), (int)(100 * done));
+    SDL_snprintf(all, sizeof all, tr(T_PERCENT), 100);
+    ui_way_sign(now, all);
+}
+
 static void draw_update(void)
 {
     const UpdateState state = update_state();
     int loaded, all;
     char text[96];
 
-    if (state == UPDATE_LOADING)
-        way = update_progress(&loaded, &all);
     draw_papers();
-    ui_card(450, 480);
+    if (state == UPDATE_LOADING)
+        draw_way(update_progress(&loaded, &all));
+    ui_card(BELOW_WAY, 480);
     ui_text(FONT_HEAD, 0, 22, INK, tr(T_NEW_VERSION));
     ui_text(FONT_SMALL, 0, 72, INK_PENCIL, update_version());
     ui_text(FONT_STEP, 0, 136, INK_RED, tr(state == UPDATE_LOADING ? T_LOADING : T_INSTALLING));
@@ -1761,9 +1775,9 @@ static void draw_prepare(void)
 {
     char text[128];
 
-    way = progress.done;
     draw_papers();
-    ui_card(450, progress.again ? 500.0f : 380.0f);
+    draw_way(progress.done);
+    ui_card(BELOW_WAY, progress.again ? 480.0f : 380.0f);
     SDL_snprintf(text, sizeof text, progress.disc >= 0 ? "%s: %s" : "%s", tr(T_PREPARING), progress.disc >= 0 ? tr(disc_names[progress.disc]) : "");
     ui_sized(FONT_HEAD, 40, 0, 22, INK, text);
     ui_text(FONT_STEP, 0, 96, INK_RED, tr(progress.step));

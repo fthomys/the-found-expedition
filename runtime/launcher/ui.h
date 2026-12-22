@@ -100,6 +100,8 @@ bool ui_area(float x, float y, float w, float h, const char *label, bool *pointe
 bool ui_thing(TableThing thing, const char *label, float x, float y, float degrees);
 /* A tag that only names something. */
 void ui_tag(const char *label, float x, float y, float degrees, bool hot);
+/* A small sign on a stick at the end of the red way on the map, always as wide as `widest` needs. */
+void ui_way_sign(const char *label, const char *widest);
 /* Lights a thing up that has its entries on it. */
 void ui_light(TableThing thing);
 /* A slip of paper laid over something. */

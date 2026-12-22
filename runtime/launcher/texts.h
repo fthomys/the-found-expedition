@@ -188,6 +188,7 @@
     X(T_INSTALL, "Install", "Installieren") \
     X(T_LOADING, "Downloading", "Wird heruntergeladen") \
     X(T_INSTALLING, "Installing", "Wird installiert") \
+    X(T_PERCENT, "%d%%", "%d %%") \
     X(T_MEGABYTES, "%d of %d MB", "%d von %d MB") \
     X(T_STARTS_AGAIN, \
       "The Found Expedition restarts afterwards. Discs and saved games are kept.", \

@@ -3,11 +3,11 @@
     python tools/launcher_pictures.py                      every page in both languages, into build/launcher-pictures/
     python tools/launcher_pictures.py --language de main   only these
 
-A server on this computer stands in for GitHub (FE_UPDATE_URL), as in tools/update_test.py,
-and the launcher runs as a package with a window nobody sees. The discs in orig/ are linked into a
-scratch home, never copied; the player's folders are not touched. `main` has three of the discs and the
-saved games of --saves, a folder like `Saved games`. --software draws without the graphics card, --direct3d12 not with
-Vulkan.
+A server on this computer stands in for GitHub (FE_UPDATE_URL), as in tools/update_test.py, and a few lines of
+Python for the translator, so no disc is touched. The launcher runs as a package with a window nobody sees. The
+discs in orig/ are linked into a scratch home, never copied; the player's folders are not touched. `main` has three
+of the discs and the saved games of --saves, a folder like `Saved games`. --software draws without the graphics
+card, --direct3d12 not with Vulkan.
 """
 
 import argparse
@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import time
+import venv
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -42,7 +43,24 @@ PAGES = {
     "pick": [*IMPORT, "until pick"], "place": [*IMPORT, "until pick", "key Tab", "key Return", "until saves", "point 1000 330"],
     "error": ["answer nothing.iso", "choose TOOLS", "until tools", "choose ADD", "until error"],
     "keyboard": ["key Tab", "key Tab", "key Tab"], "update": ["choose INSTALL", "until update", "wait 900"],
+    "prepare": ["choose TOOLS", "until tools", "choose PREPARE_AGAIN", "until prepare", "wait 700"],
 }
+
+
+# What stands in for the translator: Python under its name, which takes its first argument, "prepare", for a script.
+PREPARE = """import sys
+if "--again" not in sys.argv:
+    sys.exit(print("@error no-file"))
+print("@disc germany\\n@step compile\\n@progress 0.62 130", flush=True)
+sys.stdin.read()
+"""
+
+
+def stand_in(folder):
+    venv.create(folder)
+    made = folder / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
+    (folder / "bin").mkdir(exist_ok=True)
+    shutil.copy2(made, folder / "bin" / f"recomp{made.suffix}", follow_symlinks=False)
 
 
 def offered(folder):
@@ -78,6 +96,7 @@ def picture(program, github, language, name, saves, software, direct3d12):
     steps = [step.replace("SAVE", str(save.resolve())) if step == "answer SAVE" else step for step in PAGES[name]]
     script.write_text("\n".join([f"until {first}", "until looked", "wait 300", *steps, "wait 200",
                                  f"shot {shot.as_posix()}", "wait 300", "quit", ""]), encoding="utf-8")
+    (folder / "prepare").write_text(PREPARE, encoding="utf-8")
     elsewhere = str(folder / "elsewhere")
     environment = {**os.environ, "FE_UPDATE_URL": github.url, "FE_HIDE_WINDOW": "1", "RECOMP_MUTE": "1",
                    "FE_LAUNCHER_SCRIPT": str(script), "LOCALAPPDATA": elsewhere, "XDG_DATA_HOME": elsewhere}
@@ -85,7 +104,7 @@ def picture(program, github, language, name, saves, software, direct3d12):
         environment["SDL_RENDER_DRIVER"] = "software"
     if sys.platform not in ("win32", "darwin"):
         environment["SDL_VIDEO_DRIVER"] = "dummy"
-    done = subprocess.run([program, "--user-dir", user, "--home", folder / "home"], env=environment, timeout=60,
+    done = subprocess.run([program, "--user-dir", user, "--home", folder / "home"], env=environment, timeout=60, cwd=folder,
                           capture_output=True, text=True, encoding="utf-8", errors="replace")
     if not shot.exists():
         return f"no picture of {name} in {language}:\n{done.stdout[-600:]}\n{done.stderr[-600:]}"
@@ -116,6 +135,7 @@ def main():
     shutil.copy2(built, program)
     # Only a package asks GitHub, and this one is older than what the stand-in offers.
     (package / "version.txt").write_text(OLD + "\n", encoding="utf-8")
+    stand_in(package / "translator")
     github = GitHub(offered(OUT))
     github.seconds = 6
     begin = time.monotonic()

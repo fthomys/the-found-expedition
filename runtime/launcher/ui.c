@@ -725,7 +725,8 @@ void ui_begin(float way, float lamp, ScenePlace place)
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
     scene = (SceneState){
-        .place = motion.risen >= 1 ? PLACE_GROVE : PLACE_TABLE, .time = calm ? 3 : motion.now, .lamp = lamp, .way = way,
+        .place = motion.risen >= 1 ? PLACE_GROVE : PLACE_TABLE, .time = calm ? 3 : motion.now, .lamp = lamp,
+        .way = motion.now > motion.step ? towards(scene.way, way, 4) : way,
         .x = motion.mouse_x, .y = motion.mouse_y, .sway = scene.sway, .thing = motion.glow > 0 ? motion.last_thing : THING_NONE,
         .glow = motion.glow
     };
@@ -1235,6 +1236,26 @@ void ui_tag(const char *label, float x, float y, float degrees, bool hot)
     rectangle(-1, -TAG_H / 2.0f - 13, 2, 15, (SDL_FColor){ 0.788f, 0.710f, 0.541f, 1 }, 0);
     rectangle(-w / 2, -TAG_H / 2.0f, w, TAG_H, hot ? (SDL_FColor){ 1, 0.941f, 0.769f, 1 } : (SDL_FColor){ 0.902f, 0.812f, 0.612f, 1 }, 0);
     ui_sized(FONT_SMALL, 27, -w / 2 + 14, 0, INK, label);
+    surface = before;
+}
+
+void ui_way_sign(const char *label, const char *widest)
+{
+    enum { STICK = 62, HIGH = 48 };
+    const float at = scene.way * (WAY_PLACES - 1), w = ui_text_width(FONT_ENTRY, widest) + 30;
+    const int from = SDL_min((int)at, WAY_PLACES - 2);
+    const float x = way_places[from][0] + (at - from) * (way_places[from + 1][0] - way_places[from][0]);
+    const float y = way_places[from][1] + (at - from) * (way_places[from + 1][1] - way_places[from][1]);
+    const Surface before = surface;
+
+    ui_near(x, y);
+    ui_slip(x, y, 0, 1);
+    ui_shadow(-STICK * 0.6f, -2, STICK * 0.6f, 3, 0.38f, 5);
+    rectangle(-2, -STICK, 4, STICK, (SDL_FColor){ 0.36f, 0.21f, 0.10f, 1 }, 0);
+    ui_slip(0, -STICK, -2, 1);
+    ui_shadow(-w / 2 + 2, -HIGH / 2 + 5, w - 4, HIGH - 2, 0.45f, 9);
+    rectangle(-w / 2, -HIGH / 2, w, HIGH, (SDL_FColor){ 0.945f, 0.870f, 0.680f, 1 }, 0);
+    ui_text(FONT_ENTRY, -ui_text_width(FONT_ENTRY, label) / 2, 2, INK_RED, label);
     surface = before;
 }
 

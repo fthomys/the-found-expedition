@@ -16,7 +16,7 @@ thirds of the screen's width, can be made larger and smaller, and keeps its shap
 | the line at the bottom | the build, and the way to GitHub |
 
 A thing lights up under the pointer. The red way on the map is the progress while a disc is prepared or a
-version is fetched. What goes on by itself lies on a card that is pushed in over the table. For everything
+version is fetched, and a small sign goes along at its end with the percentage. What goes on by itself lies on a card that is pushed in over the table. For everything
 else the camera rises to the jungle behind the table ([boards.md](boards.md)): the page is a rack of planks on
 ropes, the arrow signs on the post beside it lead to the pages next to it, and the one at the foot of the post back.
 
