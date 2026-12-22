@@ -35,7 +35,8 @@ no way between: the page is there at once.
 A board has two pictures, one in the light of the moon and one in that of the lantern. The first is the same
 everywhere; the second is brighter near the lantern at the lower edge and around the pointer, and flickers. Both
 are on one sheet (`SHEET_BOARDS`): the lower half of it has no alpha and so only adds light, and a whole board is
-drawn in one go.
+drawn in one go. The sheet has two pixels for each of the stage; up to a window of 2400 pixels it is drawn from a
+copy of half the size, because it would look scratched if it were scaled down so far.
 
 How the pictures are made is in [table.md](table.md#making-the-pictures). A new tool needs a place in `BOARDS` and
 its model in `make_props()` of `tools/launcher_table.py`.

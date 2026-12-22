@@ -287,13 +287,13 @@ def draw_stamps():
 
 
 def draw_photo(index):
-    sheet = paper(820, 960, (232, 222, 200), 60 + index, .2, 1)
+    sheet = paper(1640, 1920, (232, 222, 200), 60 + index, .2, 1)
     picture = np.asarray(Image.open(SOURCES / f"photo-{index + 1}.jpg").convert("RGB"), "float32") * .88 + 18
     grey = picture.mean(-1, keepdims=True)
     picture = (grey + (picture - grey) * .8) * np.array([1.05, 1, .86])
-    sheet.paste(Image.fromarray(np.clip(picture, 0, 255).astype("uint8")), (60, 60))
+    sheet.paste(Image.fromarray(np.clip(picture, 0, 255).astype("uint8")), (120, 120))
     mask = Image.new("L", sheet.size, 0)
-    ImageDraw.Draw(mask).text((66, 716), str(index + 1), font=font("heading", 170), fill=235)
+    ImageDraw.Draw(mask).text((132, 1432), str(index + 1), font=font("heading", 340), fill=235)
     return print_on(sheet, mask, (40, 28, 20))
 
 

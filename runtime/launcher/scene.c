@@ -156,8 +156,16 @@ typedef struct {
 } Reading;
 
 /* What the grove needs, which is read while the table is already there. */
-enum { BOARDS_MOON, BOARDS_LAMP, BOARDS_SOLID, BOARDS_PARTS };
-static Reading grove[PLATES], boards[BOARDS_PARTS];
+static Reading grove[PLATES];
+
+/* The sheet of boards as it is and in half its size: scaled down any further in one go it would look scratched. */
+enum { BOARDS_FULL, BOARDS_HALF, BOARDS_SIZES };
+static struct {
+    SDL_Thread *thread;
+    unsigned char *pixels[BOARDS_SIZES];
+    int w, h;
+    SDL_Texture *textures[BOARDS_SIZES];
+} boards;
 
 static int SDLCALL read_file(void *of)
 {
@@ -301,28 +309,69 @@ static void find_frames(SceneFilm film)
 }
 
 /* Both lights below each other, see SHEET_BOARDS. */
-static SDL_Texture *open_boards(void)
+static int SDLCALL make_boards(void *unused)
 {
-    const int w = boards[BOARDS_SOLID].w, h = boards[BOARDS_SOLID].h;
-    unsigned char *pixels = malloc((size_t)8 * w * h);
-    SDL_Texture *texture = NULL;
-    bool whole = pixels != NULL;
+    enum { MOON, LAMP, SOLID, PARTS };
+    static const ArtFile files[PARTS] = { ART_BOARDS_MOON_JPG, ART_BOARDS_LAMP_JPG, ART_BOARDS_PNG };
+    Reading parts[PARTS];
+    unsigned char *full, *half;
+    int w, h;
 
-    for (int i = 0; i < BOARDS_PARTS; i++)
-        whole &= boards[i].pixels && boards[i].w == w && boards[i].h == h;
-    for (size_t i = 0; whole && i < (size_t)2 * w * h; i++) {
-        const bool lamp = i >= (size_t)w * h;
-        const size_t at = lamp ? i - (size_t)w * h : i;
-        const unsigned char solid = boards[BOARDS_SOLID].pixels[at];
+    (void)unused;
+    for (int i = 0; i < PARTS; i++)
+        begin_reading(&parts[i], files[i], i == SOLID ? 1 : 3);
+    for (int i = 0; i < PARTS; i++)
+        wait_for(&parts[i]);
+    w = parts[SOLID].w;
+    h = parts[SOLID].h;
+    full = malloc((size_t)8 * w * h);
+    half = malloc((size_t)2 * w * h);
+    if (full && half && parts[MOON].pixels && parts[LAMP].pixels && parts[SOLID].pixels && parts[MOON].w == w && parts[LAMP].w == w
+        && parts[MOON].h == h && parts[LAMP].h == h) {
+        for (size_t i = 0; i < (size_t)2 * w * h; i++) {
+            const bool lamp = i >= (size_t)w * h;
+            const size_t at = lamp ? i - (size_t)w * h : i;
+            const unsigned char solid = parts[SOLID].pixels[at];
 
-        for (int k = 0; k < 3; k++)
-            pixels[4 * i + k] = (unsigned char)(boards[lamp ? BOARDS_LAMP : BOARDS_MOON].pixels[4 * at + k] * solid / 255);
-        pixels[4 * i + 3] = lamp ? 0 : solid;
+            for (int k = 0; k < 3; k++)
+                full[4 * i + k] = (unsigned char)(parts[lamp ? LAMP : MOON].pixels[3 * at + k] * solid / 255);
+            full[4 * i + 3] = lamp ? 0 : solid;
+        }
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < 4 * (w / 2); x++) {
+                const unsigned char *from = full + (size_t)8 * y * w + 2 * (x - x % 4) + x % 4;
+
+                half[(size_t)4 * y * (w / 2) + x] = (unsigned char)((from[0] + from[4] + from[4 * w] + from[4 * w + 4] + 2) / 4);
+            }
+        boards.w = w;
+        boards.h = h;
+        boards.pixels[BOARDS_FULL] = full;
+        boards.pixels[BOARDS_HALF] = half;
+        full = half = NULL;
     }
-    if (whole)
-        texture = texture_of(pixels, w, 2 * h);
-    free(pixels);
-    return texture;
+    free(full);
+    free(half);
+    for (int i = 0; i < PARTS; i++)
+        drop_reading(&parts[i]);
+    return 0;
+}
+
+/* Hands them over once they are made, or without `wait` one of them if they are. */
+static void take_boards(bool wait)
+{
+    if (!wait && boards.thread && SDL_GetThreadState(boards.thread) != SDL_THREAD_COMPLETE)
+        return;
+    SDL_WaitThread(boards.thread, NULL);
+    boards.thread = NULL;
+    for (int i = 0; i < BOARDS_SIZES; i++) {
+        if (!boards.pixels[i])
+            continue;
+        boards.textures[i] = texture_of(boards.pixels[i], boards.w >> i, 2 * boards.h >> i);
+        free(boards.pixels[i]);
+        boards.pixels[i] = NULL;
+        if (!wait)
+            return;
+    }
 }
 
 /* A soft dot for sparks, moths and fireflies. */
@@ -366,7 +415,6 @@ static void take_grove(bool wait)
 
 bool scene_open(SDL_Renderer *of, SDL_GPUDevice *with)
 {
-    static const ArtFile parts[BOARDS_PARTS] = { ART_BOARDS_MOON_JPG, ART_BOARDS_LAMP_JPG, ART_BOARDS_PNG };
     int w, h;
 
     renderer = of;
@@ -395,8 +443,9 @@ bool scene_open(SDL_Renderer *of, SDL_GPUDevice *with)
     for (int i = 0; device && i < PLATES; i++)
         if (plates[PLACE_GROVE][i])
             begin_reading(&grove[i], plates[PLACE_GROVE][i], 4);
-    for (int i = 0; i < BOARDS_PARTS; i++)
-        begin_reading(&boards[i], parts[i], i == BOARDS_SOLID ? 1 : 4);
+    boards.thread = SDL_CreateThread(make_boards, "boards", NULL);
+    if (!boards.thread)
+        make_boards(NULL);
     return depths[PLACE_TABLE].pixels && things && w == STAGE_W && h == STAGE_H && sheets[SHEET_CARD] && sheets[SHEET_TELEGRAM]
            && sheets[SHEET_STAMPS];
 }
@@ -415,8 +464,12 @@ void scene_close(void)
     drop_picture();
     for (int i = 0; i < PLATES; i++)
         drop_reading(&grove[i]);
-    for (int i = 0; i < BOARDS_PARTS; i++)
-        drop_reading(&boards[i]);
+    SDL_WaitThread(boards.thread, NULL);
+    for (int i = 0; i < BOARDS_SIZES; i++) {
+        SDL_DestroyTexture(boards.textures[i]);
+        free(boards.pixels[i]);
+    }
+    SDL_zero(boards);
     for (int i = 0; i < PLACES * PLATES && device; i++) {
         SDL_ReleaseGPUTexture(device, textures[i / PLATES][i % PLATES]);
         textures[i / PLATES][i % PLATES] = NULL;
@@ -477,14 +530,10 @@ TableThing scene_thing_at(const SceneState *state, float x, float y)
 
 SDL_Texture *scene_sheet(SceneSheet sheet)
 {
-    if (sheet == SHEET_BOARDS && !sheets[sheet] && boards[0].file) {
-        for (int i = 0; i < BOARDS_PARTS; i++)
-            wait_for(&boards[i]);
-        sheets[sheet] = open_boards();
-        for (int i = 0; i < BOARDS_PARTS; i++)
-            drop_reading(&boards[i]);
-    }
-    return sheets[sheet];
+    if (sheet != SHEET_BOARDS)
+        return sheets[sheet];
+    take_boards(true);
+    return boards.textures[picture_w * 4 > STAGE_W * 5 ? BOARDS_FULL : BOARDS_HALF];
 }
 
 static bool fit_picture(int w, int h)
@@ -694,6 +743,7 @@ void scene_draw(const SceneState *state, const SDL_FRect *stage)
 {
     if (!fit_picture((int)stage->w, (int)stage->h))
         return;
+    take_boards(false);
     if (device)
         light_on_card(state);
     else

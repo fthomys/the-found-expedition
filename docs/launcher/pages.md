@@ -8,7 +8,7 @@ thirds of the screen's width, can be made larger and smaller, and keeps its shap
 | the notebook, or Enter | playing. On its right page are the chosen disc, the newest saved game, and a line that leads to a pack in use that an [older remaster](remaster.md#an-older-pack) made |
 | the passport | the discs: a stamp for each one that is ready, a red ring around the chosen one, which is the one played last, else one in the launcher's language. The slip over the next free place adds another |
 | the radio, the camera, the compass | the settings, at the page Sound, Graphics or Controls |
-| the photos | the saved games. The photo of an empty place is black |
+| the photos | the saved games. The photo of an empty place is not developed yet; it develops once something is saved there |
 | the toolbox | Tools |
 | the telegram | a newer version, and there only while one is on offer. All of it installs the version |
 | the postcard | the Discord server |

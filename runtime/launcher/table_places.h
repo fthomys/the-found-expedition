@@ -18,7 +18,6 @@ typedef enum {
     PAPER_PHOTO_1,
     PAPER_PHOTO_2,
     PAPER_PHOTO_3,
-    PAPER_EAST,
     PAPER_COUNT
 } TablePaper;
 

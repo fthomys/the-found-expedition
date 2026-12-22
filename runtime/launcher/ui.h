@@ -88,7 +88,8 @@ float ui_paragraph(UiFont font, float x, float y, float w, UiInk ink, const char
 /* A line and a ring drawn by hand, the same in every frame. */
 void ui_line(float x0, float y0, float x1, float y1, float width, UiInk ink);
 void ui_ring(float x, float y, float rx, float ry, float width, UiInk ink);
-void ui_dark(float x, float y, float w, float h);
+/* Over a photo: at 0 its picture is only a hint, at 1 all of it is there. */
+void ui_undeveloped(float x, float y, float w, float h, float developed);
 /* A part of a sheet, printed in this ink where it is white: the light on the paper stays. */
 void ui_print(SceneSheet sheet, const SDL_FRect *part, float x, float y, float w, float h, UiInk ink);
 

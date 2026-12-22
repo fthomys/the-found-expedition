@@ -24,6 +24,7 @@ typedef struct {
     BoardPart tool;
     int at, steps, said;
     bool faded, shown;
+    float developed;            /* of a photo */
     struct { UiFont font; UiInk ink; char text[440]; } lines[MOST_SAID];
 } Face;
 
@@ -243,8 +244,7 @@ static void draw_photo(int number, const Face *face, float w, float h, float lig
     enum { TEXT = 72, ROOM = 206 };
 
     wood(BOARD_PHOTO_0 + number, 0, 0, w, h, light * 0.9f, extra + 0.15f);
-    if (!face->shown)
-        ui_dark(0.073f * w, 0.0625f * h, 0.854f * w, 0.6675f * h);
+    ui_undeveloped(0.073f * w, 0.0625f * h, 0.854f * w, 0.6675f * h, face->developed);
     write_on(face->label, 27, TEXT, h - 74, ROOM, INK);
     write_on(face->value, 24, TEXT, h - 47, ROOM, INK_PENCIL);
     write_on(face->note, 24, TEXT, h - 23, ROOM, INK_PENCIL);
@@ -583,11 +583,11 @@ static void draw_line(void)
     ui_flat();
 }
 
-bool boards_photo(int number, bool filled, bool can_choose, const char *label, const char *line, const char *second)
+bool boards_photo(int number, float developed, bool can_choose, const char *label, const char *line, const char *second)
 {
     static const float turns[4] = { -1.6f, 1.1f, -0.7f, 1.8f };
     const float t = (MIDDLE + (number - 1.5f) * PHOTO_PITCH - 470) / 1380;
-    Face face = { .kind = KIND_PHOTO, .shown = filled };
+    Face face = { .kind = KIND_PHOTO, .developed = developed };
     Board *board;
     UiTouch touch;
 

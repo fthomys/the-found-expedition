@@ -560,25 +560,44 @@ def make_compass(m):
     compass = group("compass", (-2.68, .72, .08), 13, "controls")
     lathe("case", [(0, 0), (.74, 0), (.80, .05), (.82, .16), (.80, .25), (.74, .28), (.70, .27), (.68, .20), (.68, .17)],
           m["brass"], parent=compass)
-    lathe("dial", [(0, .165), (.69, .165)], m["cream"], parent=compass, smooth=False)
-    for i in range(32):
-        angle, length = i * math.pi / 16, .13 if i % 8 == 0 else .08 if i % 4 == 0 else .045
-        reach = .61 - length * .3
-        box("tick", (length, .014 if i % 4 else .028, .006), (reach * math.cos(angle), reach * math.sin(angle), .170),
-            m["black"], compass, 0, turned=(0, 0, angle))
-    # The launcher writes the one in the east, which differs between its languages.
-    for name, degrees in (("N", 90), ("S", -90), ("W", 180)):
-        letter, angle = bpy.data.curves.new(name, "FONT"), math.radians(degrees)
-        letter.body, letter.font = name, bpy.data.fonts.load(os.path.join(FONTS, "title.ttf"))
-        letter.size, letter.align_x, letter.align_y, letter.extrude = .20, "CENTER", "CENTER", .004
-        letter.materials.append(m["black"])
-        written = link(bpy.data.objects.new(name, letter), compass)
-        written.location, written.rotation_euler = (.42 * math.cos(angle), .42 * math.sin(angle), .172), (0, 0, angle - math.pi / 2)
+    paper_, ink, red = plain("dial paper", (.74, .64, .43), .55, 0, .45, 3.2, .1), m["black"], plain("dial red", (.52, .035, .02), .5, 0, .2)
+    lathe("dial", [(0, .165), (.69, .165)], paper_, parent=compass, smooth=False)
+    # The scale at the rim, a tick for every five degrees, and numbers between the letters.
+    def ticks(count, inner, outer, wide, skip=0):
+        places_ = [(((inner + outer) / 2 * math.cos(a), (inner + outer) / 2 * math.sin(a), .1665), (0, 0, a))
+                   for a in (2 * math.pi * i / count for i in range(count) if not skip or i % skip)]
+        many("ticks", brick(outer - inner, wide, .004), places_, ink, compass)
+
+    ticks(72, .645, .680, .007, 6)
+    ticks(12, .610, .680, .016)
+    for reach in (.688, .600):
+        lathe("circle", [(reach - .005, .1655), (reach - .004, .1675), (reach + .003, .1675), (reach + .004, .1655)], ink, parent=compass)
+    for number in range(30, 360, 30):
+        if number % 90:
+            a = math.radians(90 - number)
+            letters(str(number), .070, ink, compass, (.548 * math.cos(a), .548 * math.sin(a), .1665), (0, 0, a - math.pi / 2), .001)
+    # The rose: each point has a dark half and a light one.
+    for size, first, z in ((.27, math.pi / 4, .1665), (.375, 0, .1685)):
+        for i in range(4):
+            a = first + i * math.pi / 2
+            tip = (size * math.cos(a), size * math.sin(a), z)
+            for side, material in ((1, red if size > .3 else ink), (-1, m["cream"])):
+                b = a + side * math.pi / 4
+                mesh("point", [(0, 0, z), tip, (.085 * math.cos(b), .085 * math.sin(b), z)], [(0, 1, 2, 2)] if side > 0 else [(0, 2, 1, 1)], material, False, parent=compass)
+            edge = [tip, (.085 * math.cos(a - math.pi / 4), .085 * math.sin(a - math.pi / 4), z), (0, 0, z)]
+            for start, end in zip(edge, edge[1:]):
+                tube([start, end], .0035, ink, compass)
+    for reach in (.215, .235):
+        lathe("circle", [(reach - .004, .1655), (reach - .003, .1672), (reach + .003, .1672), (reach + .004, .1655)], ink, parent=compass)
+    for name, degrees in (("N", 90), ("E", 0), ("S", -90), ("W", 180)):
+        a = math.radians(degrees)
+        letters(name, .20, red if name == "N" else ink, compass, (.485 * math.cos(a), .485 * math.sin(a), .168), (0, 0, a - math.pi / 2))
     for side, material in ((1, m["red"]), (-1, m["steel"])):
-        points = [(0, .05, .205), (0, -.05, .205), (side * .35, 0, .20), (0, 0, .232)]
+        points = [(0, .062, .212), (0, -.062, .212), (side * .43, 0, .206), (0, 0, .240)]
         needle = mesh("needle", points, [(0, 3, 2, 2), (3, 1, 2, 2)], material, False, parent=compass)
-        needle.rotation_euler = (0, 0, math.radians(96))
-    lathe("pin", [(0, .25), (.03, .245), (.045, .22), (.04, .17)], m["brass"], parent=compass)
+        needle.rotation_euler = (0, 0, math.radians(104))
+    lathe("pin", [(0, .262), (.028, .257), (.040, .240), (.062, .236), (.066, .228), (.050, .17)], m["brass"], parent=compass)
+    lathe("jewel", [(0, .268), (.014, .264), (.020, .256)], red, 16, compass)
     lathe("glass", [(0, .262), (.4, .262), (.69, .25)], m["glass"], parent=compass)
     # The lid hangs on the case by its rim and is open so far that its inside faces the player.
     open_, hinge = math.radians(44), Vector((0, .885, .215))
@@ -1057,8 +1076,6 @@ def places(scene, camera):
         across, down = thing["across"], thing["down"]
         found[name] = [thing.matrix_world @ thing.data.vertices[
             round((1 - v) * (down - 1)) * across + round(u * (across - 1))].co for u, v in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
-    compass = scene.objects["compass"].matrix_world
-    found["east"] = [compass @ Vector((.42 + x, y, .176)) for x, y in ((-.1, -.12), (-.1, .12), (.1, .12), (.1, -.12))]
     for name, corners in found.items():
         seen = [world_to_camera_view(scene, camera, corner) for corner in corners]
         found[name] = [] if min(at.z for at in seen) < .3 else [
@@ -1344,7 +1361,7 @@ def boards(scene, camera, m):
     """The sheet of BOARDS in the light of the moon and in that of the lamp, which stands below."""
     make_boards(m)
     wide, high = (part / 100 for part in BOARDS_SIZE)
-    scene.render.resolution_x, scene.render.resolution_y = (round(part * 1.25) for part in BOARDS_SIZE)
+    scene.render.resolution_x, scene.render.resolution_y = (part * 2 for part in BOARDS_SIZE)
     scene.render.film_transparent = True
     camera.data.type, camera.data.ortho_scale, camera.data.dof.use_dof = "ORTHO", max(wide, high), False
     camera.location, camera.rotation_euler = (wide / 2, -20, -high / 2), (math.pi / 2, 0, 0)
@@ -1409,4 +1426,5 @@ def dive(scene, camera, first, end, count):
         render(scene, f"dive-{frame:03}", ("way",))
 
 
-main()
+if __name__ == "__main__":
+    main()

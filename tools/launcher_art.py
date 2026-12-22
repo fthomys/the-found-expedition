@@ -1,11 +1,11 @@
 """Make the launcher's pictures: python tools/launcher_art.py
 
     python tools/launcher_art.py                    everything, some minutes with a fast graphics card
-    python tools/launcher_art.py light sheets       only these parts: papers, light, ids, sheets, dive, grove, rise, boards
+    python tools/launcher_art.py light sheets       only these parts: photos, papers, light, ids, sheets, dive, grove, rise, boards
     python tools/launcher_art.py --convert boards   only turn what is rendered into assets/launcher/
 
-Papers are drawn by tools/launcher_papers.py, the table is rendered by tools/launcher_table.py. Into
-assets/launcher/:
+The photos are scenes of tools/launcher_photos.py, papers are drawn by tools/launcher_papers.py, the table is rendered
+by tools/launcher_table.py. Into assets/launcher/:
 
     moon.jpg, lamp.jpg, fire.jpg      the table in the light of each, added up by the launcher
     normal.jpg, colour.jpg            for the light of the pointer
@@ -18,6 +18,8 @@ assets/launcher/:
     grove-*.jpg                       the jungle behind the table, the same as the table's
     rise.mjpeg                        the way up to it
     boards-moon, boards-lamp, .png    what hangs there in both lights, and what is solid of it
+
+    sources/photo-1.jpg to 4          the photos, which are printed on the papers
 
 and runtime/launcher/table_places.h and .c, where on the table everything is. Needs Blender 5 (on the path,
 or named by BLENDER), Pillow and numpy. Only for changing the pictures; the build reads the files.
@@ -57,10 +59,10 @@ def blender():
     return str(found[-1])
 
 
-def render(*arguments):
+def render(*arguments, script="launcher_table.py"):
     log = WORK / f"{'-'.join(arguments)}.log"
     with open(log, "w", encoding="utf-8") as output:
-        code = subprocess.run([blender(), "-b", "--python-exit-code", "3", "-P", ROOT / "tools" / "launcher_table.py", "--",
+        code = subprocess.run([blender(), "-b", "--python-exit-code", "3", "-P", ROOT / "tools" / script, "--",
                                PAPERS, RENDER, *arguments], stdout=output, stderr=output).returncode
     if code:
         sys.exit(f"Blender ended with {code}, see {log}")
@@ -216,7 +218,7 @@ def convert_boards():
         found = load(f"boards-{name}")["Combined"]
         solid = np.clip(found[..., 3:], 0, 1)
         colour = Image.fromarray(bytes_of(tone(found[..., :3] / np.maximum(solid, 1e-3) * BOARD_LIGHT[name]) * (solid > .5)))
-        spread = colour.filter(ImageFilter.MaxFilter(5))
+        spread = colour.filter(ImageFilter.MaxFilter(7))
         colour.paste(spread, mask=Image.fromarray(bytes_of(solid[..., 0] <= .5)))
         colour.save(ASSETS / f"boards-{name}.jpg", quality=88, optimize=True)
     save("boards.png", solid[..., 0])
@@ -232,6 +234,106 @@ def table_of(name, frames, papers):
 
 
 WAY_PLACES = 65
+
+
+def noise(shape, cell, seed, stretch=1.0, octaves=5):
+    """Clouds from 0 to 1, `stretch` times as wide as high."""
+    rng, total, share, (h, w) = np.random.default_rng(seed), np.zeros(shape, "float32"), .5, shape
+    for _ in range(octaves):
+        grid = rng.random((int(h / cell) + 3, int(w / cell / stretch) + 3)).astype("float32")
+        total, share, cell = total + share * np.asarray(Image.fromarray(grid).resize((w, h), Image.BICUBIC)), share / 2, max(cell / 2, 2)
+    return total
+
+
+def blend(low, high, share):
+    return np.array(low) * (1 - share[..., None]) + np.array(high) * share[..., None]
+
+
+def mountains(sky, x, y, base, tall, seed, colour):
+    """A range of them across the picture, with a soft edge."""
+    line = sum(tall / 2 ** k * np.interp(x[0] * 6 * 2 ** k, np.arange(400), np.random.default_rng(seed + k).random(400)) for k in range(5))
+    solid = np.clip((y - (base - line)[None]) * 260, 0, 1)
+    return sky * (1 - solid[..., None]) + np.array(colour) * solid[..., None]
+
+
+def photo_picture(number):
+    """Puts the sky and the air behind what was rendered, in linear light."""
+    found = load(f"photo-{number}")
+    front, solid = found["Combined"][..., :3], np.clip(found["Combined"][..., 3:], 0, 1)
+    # At the edge of something the distance is mixed with that of the sky, which is taken out again.
+    far = np.clip((found["Mist"] - (1 - solid[..., 0])) / np.maximum(solid[..., 0], .05), 0, 1) * 120
+    shape = far.shape
+    y, x = np.mgrid[0:shape[0], 0:shape[1]] / np.array([shape[0], shape[1]])[:, None, None]
+    wide = shape[1] / shape[0]
+    if number == 1:
+        sun = np.hypot((x - .93) * wide, y - .50)
+        sky = blend((.035, .080, .19), (1.05, .40, .11), rise(.0, .66, y)) + np.array([1.5, .62, .20]) * np.exp(-sun / .16)[..., None]
+        clouds = rise(.50, .70, noise(shape, shape[0] / 5, 4, 4.5) + .10 * (.5 - np.abs(y - .28)))
+        sky = sky * (1 - .55 * clouds[..., None]) + np.array([1.0, .36, .16]) * (clouds * (.25 + .9 * np.exp(-sun / .5)))[..., None]
+        sky = mountains(sky, x, y, .66, .20, 5, (.36, .17, .13))
+        sky = mountains(sky, x, y, .72, .16, 9, (.20, .10, .085))
+        air = 1 - np.exp(-np.maximum(far - 20, 0) / 34)
+        front = air[..., None] * np.array([.55, .23, .10]) * solid + front * (1 - air)[..., None]
+        sx, sy = json.loads((RENDER / "photo-1.json").read_text(encoding="ascii"))["smoke"]
+        up = np.clip((sy - y) / sy, 0, 1)
+        bend = sx + .05 * up + .20 * up ** 2 + .05 * (noise(shape, shape[0] / 4, 21) - .5) * (1 + 3 * up)
+        plume = np.exp(-((x - bend) / (.022 + .115 * up ** .8)) ** 2) * rise(0, .06, sy - y) * (1 - .55 * up)
+        plume = np.clip(plume * (.30 + 1.5 * rise(.32, .68, noise(shape, shape[0] / 9, 22))), 0, .93)
+        lit = rise(.35, .75, noise(shape, shape[0] / 9, 22)) * rise(-.03, .06, x - bend)
+        smoke = blend((.030, .026, .030), (.62, .26, .11), lit * .75)
+        sky = sky * (1 - plume[..., None]) + smoke * plume[..., None]
+        # In front of what is further away than the aeroplane.
+        behind = rise(17.6, 21, far) * plume
+        front = front * (1 - behind[..., None]) + smoke * behind[..., None] * solid
+    elif number == 2:
+        moon = np.hypot((x - .20) * wide, y - .10)
+        sky = blend((.05, .13, .085), (.012, .030, .020), rise(0, .55, moon)) + np.array([.20, .34, .24]) * np.exp(-moon / .10)[..., None]
+        air = 1 - np.exp(-np.maximum(far - 9, 0) / 9)
+        front = front * (1 - air[..., None]) + sky * solid * air[..., None] * (.72 + .5 * noise(shape, shape[0] / 4, 31, 3))[..., None]
+    elif number == 3:
+        sun = np.hypot((x - .515) * wide, y - .43)
+        sky = blend((.30, .085, .075), (1.15, .46, .12), rise(-.1, .62, y)) + np.array([1.3, .55, .16]) * np.exp(-sun / .20)[..., None]
+        streaks = rise(.52, .70, noise(shape, shape[0] / 7, 41, 7))
+        sky = sky * (1 - .45 * streaks[..., None]) + np.array([.85, .22, .10]) * (streaks * .45)[..., None]
+        sky = mountains(sky, x, y, .66, .16, 45, (.62, .22, .085))
+        sky = mountains(sky, x, y, .74, .14, 48, (.36, .13, .065))
+        air = 1 - np.exp(-np.maximum(far - 19, 0) / 24)
+        air = np.where(far > 95, 0, np.clip(air + .55 * rise(.55, 1.0, y) * (far > 22), 0, .92))
+        front = front * (1 - air[..., None]) + np.array([.80, .34, .13]) * solid * air[..., None]
+        spray = rise(.62, 1.02, y)[..., None] * .75
+        sky = sky * (1 - spray) + np.array([.95, .48, .24]) * spray
+    else:
+        sky, down = np.zeros((*shape, 3)), y / .56
+        beam = np.exp(-((x - .385 - .11 * down) / (.030 + .060 * down)) ** 2) * (1 - rise(.75, 1.12, down))
+        # It falls behind the idol's face, which is bright enough of its own.
+        near = Image.fromarray(bytes_of(rise(22, 19.5, far))).filter(ImageFilter.MedianFilter(9))
+        idol = np.asarray(near.filter(ImageFilter.GaussianBlur(shape[0] / 300)), "float32") / 255
+        beam = beam * (1 - .85 * idol)
+        front = front * (1 - .30 * idol * (np.abs(x - .5) < .11) * (y < .57))[..., None]
+        front = front + (beam * (.12 + .22 * noise(shape, shape[0] / 7, 51)))[..., None] * np.array([1.0, .80, .50])
+    return front + sky * (1 - solid)
+
+
+def develop_photo(number):
+    """An old film: soft lights that bleed, faded shadows, grain, a dark edge, and light that got into the camera."""
+    colour = photo_picture(number)
+    h, w = colour.shape[:2]
+    y, x = np.mgrid[0:h, 0:w] / np.array([h, w])[:, None, None]
+    bright = Image.fromarray(bytes_of(np.clip(colour - .75, 0, 1.5) / 1.5))
+    glow = sum(np.asarray(bright.filter(ImageFilter.GaussianBlur(h * part)), "float32") / 255 * 1.5 for part in (.012, .045))
+    colour = colour * {1: 1.0, 2: 1.25, 3: .92, 4: 1.0}[number] + glow * .45 * np.array([1, .72, .48])
+    seen = tone(colour)
+    seen = seen + .38 * (rise(0, 1, seen) - seen)
+    grey = seen.mean(-1, keepdims=True)
+    seen = (grey + (seen - grey) * .92) * np.array([1.03, 1.0, .93]) * .95 + np.array([.040, .030, .024])
+    seen = seen * (1 - .95 * ((x - .5) ** 2 + (y - .5) ** 2) ** 1.25)[..., None]
+    leaks = {1: (-.05, .75, .30), 2: (1.06, .18, .22), 3: (1.04, .85, .30), 4: (-.04, .10, .22)}[number]
+    leak = np.exp(-(((x - leaks[0]) / .20) ** 2 + ((y - leaks[1]) / .55) ** 2)) * leaks[2] * (.6 + .8 * noise((h, w), h / 3, 60 + number))
+    seen = 1 - (1 - seen) * (1 - leak[..., None] * np.array([1.0, .38, .10]))
+    rng = np.random.default_rng(number)
+    seen = seen + (rng.normal(0, .022, (h, w, 1)) + rng.normal(0, .008, (h, w, 3))) * (1.2 - grey)
+    picture = Image.fromarray(bytes_of(seen))
+    picture.resize((1400, 1280), Image.LANCZOS).save(ASSETS / "sources" / f"photo-{number}.jpg", quality=92, optimize=True)
 
 
 def way_places():
@@ -289,6 +391,10 @@ def write_places(boxes):
 
 
 def render_parts(wanted):
+    if "photos" in wanted:
+        with ThreadPoolExecutor(2) as pool:
+            list(pool.map(lambda number: render(str(number), script="launcher_photos.py"), range(1, 5)))
+            list(pool.map(develop_photo, range(1, 5)))
     if "papers" in wanted:
         subprocess.run([sys.executable, ROOT / "tools" / "launcher_papers.py", PAPERS], check=True)
     jobs = [(part, str(FRAMES), str(RISE)) if part == "ids" else (part,)
@@ -302,7 +408,7 @@ def render_parts(wanted):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parts = ["papers", "light", "ids", "sheets", "dive", "grove", "rise", "boards"]
+    parts = ["photos", "papers", "light", "ids", "sheets", "dive", "grove", "rise", "boards"]
     parser.add_argument("parts", nargs="*", metavar="PART", help=", ".join(parts))
     parser.add_argument("--convert", action="store_true")
     args = parser.parse_args()
@@ -313,6 +419,9 @@ def main():
         folder.mkdir(parents=True, exist_ok=True)
     if not args.convert:
         render_parts(wanted)
+    if args.convert and "photos" in wanted:
+        for number in range(1, 5):
+            develop_photo(number)
     steps = {"light": convert_light, "grove": lambda: convert_light("grove-"), "ids": convert_ids, "boards": convert_boards,
              "dive": lambda: convert_film("dive", dive_frame, FRAMES), "rise": lambda: convert_film("rise", rise_frame, RISE)}
     for part, step in steps.items():

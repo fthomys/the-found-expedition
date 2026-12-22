@@ -672,12 +672,26 @@ static const struct { float x, y, degrees; UiInk ink; float at_x, at_y, w, h, tu
     { 1406, 352, 5, INK_STAMP_GREEN, 400, 622, 176, 82, -4 }, { 1416, 890, -8, INK_STAMP_VIOLET, 406, 720, 190, 82, -10 }
 };
 
-/* What is on the papers whatever page is open: the stamps, the photos of empty places, and the east, which
- * is another letter in German. */
+/* How much of a place's photo is to be seen. It develops when something is saved there. */
+static float developed(int place)
+{
+    enum { SECONDS = 3 };
+    static float share[SAVE_PLACES];
+    static bool known;
+    const float passed = ui_passed();
+
+    for (int i = 0; !known && i < SAVE_PLACES; i++)
+        share[i] = filled[i];
+    known = true;
+    share[place] = !filled[place] ? 0 : passed < 0 ? 1 : SDL_min(1.0f, share[place] + passed / SECONDS);
+    if (share[place] > 0 && share[place] < 1)
+        ui_stir();
+    return share[place];
+}
+
+/* What is on the papers whatever page is open: the stamps, and how much of the photos is to be seen. */
 static void draw_lasting(void)
 {
-    const char *letter = german ? "O" : "E";
-
     for (int i = 0; i < DISCS; i++) {
         const SDL_FRect part = { i % 2 * 0.5f, i / 2 * 0.5f, 0.5f, 0.5f };
 
@@ -687,10 +701,8 @@ static void draw_lasting(void)
         ui_print(SHEET_STAMPS, &part, -380, -280, 760, 560, stamps[i].ink);
     }
     for (int i = 0; i < SAVE_PLACES; i++)
-        if (!filled[i] && ui_paper((TablePaper)(PAPER_PHOTO_0 + i), 100, 100))
-            ui_dark(-1.5f, -1.5f, 103, 103);
-    if (ui_paper(PAPER_EAST, 100, 100))
-        ui_sized(FONT_STEP, 100, 50 - 0.5f * ui_text_width(FONT_STEP, letter) * 100 / 44, 50, INK, letter);
+        if (ui_paper((TablePaper)(PAPER_PHOTO_0 + i), 100, 100))
+            ui_undeveloped(-1.5f, -1.5f, 103, 103, developed(i));
     ui_flat();
 }
 
@@ -1713,7 +1725,7 @@ static void draw_saves(void)
             save_line(save, false, line, sizeof line);
             save_date(save, date, sizeof date);
         }
-        if (!boards_photo(i, filled[i], picked != NULL, title_of(save), line, date))
+        if (!boards_photo(i, developed(i), picked != NULL, title_of(save), line, date))
             continue;
         if (saves_put(picked, i))
             open_saves();

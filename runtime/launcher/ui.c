@@ -1019,9 +1019,10 @@ void ui_shadow(float x, float y, float w, float h, float strength, float soft)
     rectangle(x, y, w, h, (SDL_FColor){ 0, 0, 0, strength }, soft);
 }
 
-void ui_dark(float x, float y, float w, float h)
+void ui_undeveloped(float x, float y, float w, float h, float developed)
 {
-    rectangle(x, y, w, h, (SDL_FColor){ 0.03f, 0.022f, 0.016f, 0.96f }, 0);
+    if (developed < 1)
+        rectangle(x, y, w, h, (SDL_FColor){ 0.115f, 0.096f, 0.074f, 0.74f * (1 - developed) }, 0);
 }
 
 /* Around what the keyboard is on. */

@@ -48,9 +48,10 @@ python tools/launcher_art.py --convert boards # without rendering it again
 
 | Tool | Does |
 |---|---|
+| `tools/launcher_photos.py` | builds and renders the scenes of the four photos: the crash, the crocodile, the swing over the gorge, the treasure |
 | `tools/launcher_papers.py` | draws map, notebook, passport, stamps, photos, telegram and postcard |
 | `tools/launcher_table.py` | builds the scene inside Blender and renders it |
-| `tools/launcher_art.py` | runs both, and turns the results into `assets/launcher/` and `table_places.c` |
+| `tools/launcher_art.py` | runs them all, and turns the results into `assets/launcher/` and `table_places.c` |
 
 Needs Blender 5, Pillow and numpy. The strengths of the lamps are in three places that belong together:
 `light_source` and `still_light()` in `scene.c`, and `SHARES` in `launcher_table.py`, which both flights
