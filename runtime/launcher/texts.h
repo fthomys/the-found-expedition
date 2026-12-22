@@ -198,7 +198,42 @@
       "nach einer neuen Version suchen.") \
     X(T_PREPARE_AGAIN, "Prepare the disc again", "Disc neu vorbereiten") \
     X(T_OPEN_USER_FOLDER, "Open the user folder", "Benutzerordner öffnen") \
-    X(T_OPEN_PACKS, "Open the texture packs", "Texturpakete öffnen") \
+    X(T_MANAGE_PACKS, "Manage texture packs", "Texturpakete verwalten") \
+    X(T_MANAGE_TEXT, "Choose a pack to switch it on or off, bring it up to date or delete it.", \
+      "Wähle ein Paket, um es ein- oder auszuschalten, aufzufrischen oder zu löschen.") \
+    X(T_NO_PACKS_YET, "There is no texture pack yet. \"Remaster the textures\" makes one, and a folder with " \
+      "pictures of your own is one as well.", \
+      "Es gibt noch kein Texturpaket. \"Texturen remastern\" macht eins, und auch ein Ordner mit eigenen " \
+      "Bildern ist eins.") \
+    X(T_PACK, "Texture pack", "Texturpaket") \
+    X(T_COUNTING, "Being counted", "Wird gezählt") \
+    X(T_PICTURES, "%d pictures", "%d Bilder") \
+    X(T_ONE_PICTURE, "1 picture", "1 Bild") \
+    X(T_IS_ON, "on", "an") \
+    X(T_OLDER_VERSION, "older version", "ältere Version") \
+    X(T_NOT_FINISHED, "not finished", "nicht fertig") \
+    X(T_OLDER_TEXT, "%d textures are from an older version and look better when they are made again. The others " \
+      "stay as they are.", \
+      "%d Texturen sind aus einer älteren Version und sehen neu gemacht besser aus. Die anderen bleiben, wie sie " \
+      "sind.") \
+    X(T_MISSING_TEXT, "%d textures of the disc are not in it yet.", "%d Texturen der Disc fehlen noch darin.") \
+    X(T_BRING_UP_TO_DATE, "Bring it up to date", "Auffrischen") \
+    X(T_GO_ON, "Go on with it", "Weitermachen") \
+    X(T_SWITCH_ON, "Switch it on", "Einschalten") \
+    X(T_ONLY_THIS, "Switch on only this one", "Nur dieses einschalten") \
+    X(T_SWITCH_OFF, "Switch it off", "Ausschalten") \
+    X(T_DELETE, "Delete", "Löschen") \
+    X(T_DELETE_PACK, "Delete this pack?", "Paket löschen?") \
+    X(T_DELETE_TEXT, "It goes for good, with all pictures in its folder. The game's own textures stay.", \
+      "Es wird endgültig gelöscht, mit allen Bildern in seinem Ordner. Die Texturen des Spiels bleiben.") \
+    X(T_KEEP, "Keep it", "Behalten") \
+    X(T_DELETING, "Being deleted", "Wird gelöscht") \
+    X(T_NOT_DELETED, "A part of the pack is still there. Close programs that have a picture of it open and try again.", \
+      "Ein Teil des Pakets ist noch da. Schließe Programme, in denen ein Bild daraus offen ist, und versuche es " \
+      "noch einmal.") \
+    X(T_MORE, "More", "Weitere") \
+    X(T_OK, "OK", "OK") \
+    X(T_OLDER_PACK, "Bring your texture pack up to date", "Texturpaket auffrischen") \
     X(T_TEXTURES_PAGE, "Textures", "Texturen") \
     X(T_TEXTURES_TEXT, "Make a sharper texture pack from your disc, or save its textures and change them yourself.", \
       "Aus deiner Disc ein schärferes Texturpaket machen, oder ihre Texturen speichern und selbst ändern.") \

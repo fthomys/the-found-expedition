@@ -121,13 +121,18 @@ static bool fail(RemasterProblem problem, const char *detail)
     return false;
 }
 
+static void folder_of_pack(char *folder, size_t room, const char *user_dir, int which)
+{
+    SDL_snprintf(folder, room, "%s/Texture packs/%s", user_dir, remaster_pack(which));
+}
+
 static void set_paths(const char *user_dir)
 {
     SDL_snprintf(tools, sizeof tools, "%s/Upscaler", user_dir);
     SDL_snprintf(program_path, sizeof program_path, "%s/%s", tools, PROGRAM);
     SDL_snprintf(model_folder, sizeof model_folder, "%s/models/%s", tools, remaster_models[model].name);
     SDL_snprintf(work, sizeof work, "%s/work", tools);
-    SDL_snprintf(pack_folder, sizeof pack_folder, "%s/Texture packs/%s", user_dir, remaster_pack(model));
+    folder_of_pack(pack_folder, sizeof pack_folder, user_dir, model);
 }
 
 static void model_path(char *path, size_t room, int part)
@@ -137,10 +142,12 @@ static void model_path(char *path, size_t room, int part)
 
 const char *remaster_pack(int which)
 {
-    static char name[64];
+    static const char *const names[REMASTER_MODELS] = {
+        [REMASTER_ULTRASHARP] = "Remaster UltraSharp", [REMASTER_HDCUBE] = "Remaster HDCube 3",
+        [REMASTER_REMACRI] = "Remaster Remacri", [REMASTER_NOMOS] = "Remaster Nomos8kSC"
+    };
 
-    SDL_snprintf(name, sizeof name, "Remaster %s", remaster_models[which].name);
-    return name;
+    return names[which];
 }
 
 int remaster_missing(int which, const char *user_dir)
@@ -620,21 +627,19 @@ static void pack_path(char *path, size_t room, const char *name)
 }
 
 /* METHOD_FILE in the pack says how its textures were made and since when. Before method 2 what lies
- * under a hole was painted over, so those with holes are made again. */
-static bool read_method(void)
+ * under a hole was painted over, so those with holes are made again. SDL_MAX_TIME for an older pack. */
+static SDL_Time method_since(const char *folder)
 {
     char path[1400], *text;
     int method = 0;
     long long since = 0;
+    bool good;
 
-    SDL_snprintf(path, sizeof path, "%s/" METHOD_FILE, pack_folder);
+    SDL_snprintf(path, sizeof path, "%s/" METHOD_FILE, folder);
     text = exists(path) ? SDL_LoadFile(path, NULL) : NULL;
-    if (text && sscanf(text, "method %d since %lld", &method, &since) == 2 && method >= METHOD)
-        made_since = (SDL_Time)since;
-    else
-        made_since = SDL_MAX_TIME;
+    good = text && sscanf(text, "method %d since %lld", &method, &since) == 2 && method >= METHOD;
     SDL_free(text);
-    return made_since != SDL_MAX_TIME;
+    return good ? (SDL_Time)since : SDL_MAX_TIME;
 }
 
 static void write_method(void)
@@ -651,26 +656,77 @@ static void write_method(void)
         log_line(LOG_WARN, "remaster", "cannot write %s: %s", path, SDL_GetError());
 }
 
-static bool is_to_do(const char *name, uint32_t width, uint32_t height, const uint32_t *pixels)
+typedef enum { TEXTURE_GOOD, TEXTURE_MISSING, TEXTURE_OLDER } InPack;
+
+static InPack look_up(const char *folder, SDL_Time since, const char *name, uint32_t width, uint32_t height,
+                      const uint32_t *pixels)
 {
     char path[1400];
     SDL_PathInfo info;
 
     if (stays(name))
+        return TEXTURE_GOOD;
+    SDL_snprintf(path, sizeof path, "%s/%s.png", folder, name);
+    if (!SDL_GetPathInfo(path, &info))
+        return TEXTURE_MISSING;
+    return info.modify_time < since && upscale_has_holes(pixels, (int)width, (int)height) ? TEXTURE_OLDER : TEXTURE_GOOD;
+}
+
+int remaster_model_of(const char *pack)
+{
+    for (int i = 0; i < REMASTER_MODELS; i++)
+        if (!strcmp(remaster_pack(i), pack))
+            return i;
+    return -1;
+}
+
+bool remaster_pack_is_older(int which, const char *user_dir)
+{
+    char folder[1200];
+
+    folder_of_pack(folder, sizeof folder, user_dir, which);
+    return exists(folder) && method_since(folder) == SDL_MAX_TIME;
+}
+
+typedef struct {
+    char folder[1200];
+    SDL_Time since;
+    SDL_AtomicInt *stop;
+    int missing, older;
+} Comparison;
+
+static int compare_one(void *data, const char *name, uint32_t width, uint32_t height, uint32_t *pixels)
+{
+    Comparison *with = data;
+    const InPack found = look_up(with->folder, with->since, name, width, height, pixels);
+
+    with->missing += found == TEXTURE_MISSING;
+    with->older += found == TEXTURE_OLDER;
+    return !SDL_GetAtomicInt(with->stop);
+}
+
+bool remaster_compare(int which, const char *user_dir, const char *game_dir, SDL_AtomicInt *stop, int *missing,
+                      int *older)
+{
+    SDL_AtomicInt at = { 0 }, of = { 0 };
+    Comparison with = { .stop = stop };
+
+    folder_of_pack(with.folder, sizeof with.folder, user_dir, which);
+    with.since = method_since(with.folder);
+    if (texture_packs_each(game_dir, compare_one, &with, &at, &of) < 0 || SDL_GetAtomicInt(stop))
         return false;
-    pack_path(path, sizeof path, name);
-    return !SDL_GetPathInfo(path, &info)
-           || (info.modify_time < made_since && upscale_has_holes(pixels, (int)width, (int)height));
+    *missing = with.missing;
+    *older = with.older;
+    return true;
 }
 
 static int count_one(void *unused, const char *name, uint32_t width, uint32_t height, uint32_t *pixels)
 {
-    char path[1400];
+    const InPack found = look_up(pack_folder, made_since, name, width, height, pixels);
 
     (void)unused;
-    if (is_to_do(name, width, height, pixels)) {
-        pack_path(path, sizeof path, name);
-        again += exists(path);
+    if (found != TEXTURE_GOOD) {
+        again += found == TEXTURE_OLDER;
         item_count++;
         if (!without_upscaler(name, (int)width, (int)height)) {
             const uint32_t margin = SDL_clamp(SDL_min(width, height) / 4, 4, 32);
@@ -705,7 +761,7 @@ static int stage_one(void *unused, const char *name, uint32_t width, uint32_t he
     bool good;
 
     (void)unused;
-    if (!is_to_do(name, width, height, pixels))
+    if (look_up(pack_folder, made_since, name, width, height, pixels) == TEXTURE_GOOD)
         return !stopped();
     if (item_count == item_room) {
         Item *more = realloc(items, sizeof *items * (size_t)(item_room + 512));
@@ -826,7 +882,7 @@ static int SDLCALL get_ready(void *unused)
     item_count = 0;
     item_pixels = 0;
     again = 0;
-    read_method();
+    made_since = method_since(pack_folder);
     if (texture_packs_each(game_folder, count_one, NULL, &at, &of) < 0)
         return fail(REMASTER_NO_DISC, game_folder);
     if (stopped())
@@ -851,7 +907,8 @@ static int SDLCALL make_pack(void *unused)
     if (!empty_work())
         return 0;
     SDL_CreateDirectory(pack_folder);
-    if (!read_method())
+    made_since = method_since(pack_folder);
+    if (made_since == SDL_MAX_TIME)
         write_method();
     if (texture_packs_each(game_folder, stage_one, NULL, &at, &of) < 0)
         fail(REMASTER_NO_DISC, game_folder);

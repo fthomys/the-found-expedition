@@ -59,14 +59,22 @@ allen Texturen deiner Disc in vierfacher Größe. Das übernimmt eine KI auf dei
    wie lange es dauern wird.
 3. "Starten". Du kannst jederzeit abbrechen, beim nächsten Mal geht es dort weiter.
 
-Ein Paket aus einer älteren Version des Programms bringst du genauso auf den neuesten
-Stand. Neu gemacht werden nur die Texturen, die jetzt anders entstehen. Bilder, die du
-selbst geändert hast, gehören in ein eigenes Paket, sonst können sie dabei ersetzt werden.
+Ein Update des Programms ändert deine Pakete nie. Lässt sich ein Paket aus einer älteren
+Version verbessern, steht das im Launcher unter Spielen und auf der Seite des Pakets:
+"Auffrischen" macht nur die Texturen neu, die jetzt anders entstehen. Bilder, die du selbst
+geändert hast, gehören in ein eigenes Paket, sonst können sie dabei ersetzt werden.
 
 Du brauchst eine Grafikkarte mit Vulkan und 2 GB freien Platz. Auf einer RTX 4080 dauert ein
 Paket etwa fünf Minuten, auf kleinen Karten kann es eine Stunde und mehr sein. UltraSharp,
 HDCube 3 und Remacri sind nicht für kommerzielle Zwecke (CC BY-NC-SA 4.0), Nomos8kSC darf man
 für alles nutzen (CC BY 4.0).
+
+## Pakete verwalten
+
+"Texturpakete verwalten", unter Werkzeuge und dann Texturen, zeigt deine Pakete mit ihrer
+Größe. Wähle eins, um es ein- oder auszuschalten, ein unfertiges weiterzumachen, seinen Ordner
+zu öffnen oder es zu löschen. Ein gelöschtes Paket ist endgültig weg, die Texturen des Spiels
+bleiben.
 
 ## Selbst ein Paket machen
 

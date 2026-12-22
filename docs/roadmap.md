@@ -139,6 +139,8 @@ Right after it:
 - [x] A remaster from the player's own disc in the launcher, with a choice of models that are
       downloaded, a test of the graphics card and the model before it, and going on after
       Cancel ([remaster.md](launcher/remaster.md)). Tried on Windows with an RTX 4080 only
+- [x] Texture packs managed in the launcher: size, on and off, deleting, and bringing one from an
+      older remaster up to date
 - [ ] Sharp shadows: the shadow texture, 64x64, drawn larger than the rest
 - [x] Full detail in the distance, "Distant Detail" on the page "Graphics"; "Good"
       takes "More", "Best" "Most". Measured in `a05` on the US disc as more draws

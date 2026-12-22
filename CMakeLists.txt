@@ -101,6 +101,7 @@ set(RUNTIME_SOURCES
     runtime/gpu/wide.c
     runtime/launcher/checkpoint.c
     runtime/launcher/launcher.c
+    runtime/launcher/pack_list.c
     runtime/launcher/remaster.c
     runtime/launcher/system_tools.c
     runtime/launcher/upscale.c

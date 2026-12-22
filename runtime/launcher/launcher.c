@@ -19,6 +19,7 @@
 #include "../saves.h"
 #include "../settings.h"
 #include "../version.h"
+#include "pack_list.h"
 #include "remaster.h"
 #include "texts.h"
 #include "ui.h"
@@ -29,7 +30,7 @@
 
 typedef enum {
     PAGE_WELCOME, PAGE_MAIN, PAGE_PREPARE, PAGE_ERROR, PAGE_TOOLS, PAGE_SETTINGS, PAGE_SAVES, PAGE_PICK, PAGE_UPDATE,
-    PAGE_TEXTURES, PAGE_REMASTER
+    PAGE_TEXTURES, PAGE_REMASTER, PAGE_PACKS, PAGE_PACK, PAGE_DELETE_PACK
 } Page;
 
 static const char *const texts[2][T_COUNT] = {
@@ -658,6 +659,51 @@ static void draw_welcome(bool *quit)
     draw_github();
 }
 
+/* The pages about the texture packs, and the one that is looked at there. */
+static int pack_shown = -1, first_pack;
+/* Where the remaster was asked for. */
+static Page remaster_from = PAGE_TEXTURES;
+
+static void open_packs(void)
+{
+    pack_list_open(user_dir, chosen >= 0 && installed[chosen] ? folder_of(chosen) : NULL);
+    pack_shown = -1;
+    page = PAGE_PACKS;
+}
+
+/* The remaster's pack from an older version that the game draws, -1 when there is none. */
+static int older_pack(void)
+{
+    const int packs = setting(SETTING_ORIGINAL_PICTURE) ? 0 : setting(SETTING_TEXTURE_PACKS);
+
+    for (int i = 0; packs && i < REMASTER_MODELS; i++)
+        if ((packs == TEXTURE_PACKS_ALL || packs == texture_pack_key(remaster_pack(i)))
+            && remaster_pack_is_older(i, user_dir))
+            return i;
+    return -1;
+}
+
+static void draw_older_pack(float y)
+{
+    static Uint64 looked;
+    static int older = -1;
+    PackEntry pack;
+
+    /* Not in every frame: it looks into files. */
+    if (!looked || SDL_GetTicks() - looked > 1000) {
+        looked = SDL_GetTicks();
+        older = older_pack();
+    }
+    if (older < 0 || !ui_entry(FONT_SMALL, RIGHT_X, y, tr(T_OLDER_PACK)))
+        return;
+    open_packs();
+    for (int i = 0; pack_list_get(i, &pack); i++)
+        if (pack.model == older) {
+            pack_shown = i;
+            page = PAGE_PACK;
+        }
+}
+
 static void draw_main(bool *quit)
 {
     float y = PAGE_TOP - 8;
@@ -679,6 +725,8 @@ static void draw_main(bool *quit)
 
     if (ui_entry(FONT_PLAY, RIGHT_X, 282, tr(T_PLAY)) || ui_key(SDLK_RETURN))
         play();
+    if (update_state() != UPDATE_OFFERED)
+        draw_older_pack(350);
 
     y = 382;
     if (ui_entry(FONT_TEXT, RIGHT_X, y, tr(T_TOOLS)))
@@ -996,16 +1044,16 @@ static void draw_textures(void)
     draw_left_page(1.0f);
     ui_paragraph(FONT_SMALL, LEFT_X, PAGE_TOP + 114, PAGE_W, INK_PENCIL, tr(T_TEXTURES_TEXT));
     ui_text(FONT_HEAD, RIGHT_X, PAGE_TOP - 8, INK, tr(T_TEXTURES_PAGE));
-    if (disc && ui_entry(FONT_ENTRY, RIGHT_X, y, tr(T_REMASTER)))
+    if (disc && ui_entry(FONT_ENTRY, RIGHT_X, y, tr(T_REMASTER))) {
+        remaster_from = PAGE_TEXTURES;
         page = PAGE_REMASTER;
+    }
+    if (ui_entry(FONT_ENTRY, RIGHT_X, y += disc ? 46 : 0, tr(T_MANAGE_PACKS)))
+        open_packs();
     if (disc)
         y += 46 + write_all_option(y + 46);
     if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_OPEN_WRITTEN))) {
         SDL_snprintf(folder, sizeof folder, "%s/Textures of the game", user_dir);
-        open_folder(folder);
-    }
-    if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_OPEN_PACKS))) {
-        SDL_snprintf(folder, sizeof folder, "%s/Texture packs", user_dir);
         open_folder(folder);
     }
     if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_BACK)) || ui_key(SDLK_ESCAPE))
@@ -1046,6 +1094,19 @@ static void draw_remaster_choice(float y)
         remaster_test(remaster_model, user_dir, folder_of(chosen));
 }
 
+/* The end of the way: from here on the pack is used, so OK leads to Play. */
+static void draw_remaster_done(float y)
+{
+    char text[200];
+
+    SDL_snprintf(text, sizeof text, tr(T_PACK_READY), remaster_pack(remaster_model));
+    y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, text) + 26;
+    if (ui_entry(FONT_ENTRY, RIGHT_X, y, tr(T_OK)) || ui_key(SDLK_RETURN) || ui_key(SDLK_ESCAPE)) {
+        remaster_forget();
+        page = PAGE_MAIN;
+    }
+}
+
 static void draw_remaster_ready(float y, const RemasterReport *report)
 {
     char text[200], time[64];
@@ -1055,8 +1116,7 @@ static void draw_remaster_ready(float y, const RemasterReport *report)
     SDL_snprintf(text, sizeof text, "%s: %s", remaster_models[remaster_model].name, tr(T_WORKS));
     y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, text) + 26;
     if (!report->all) {
-        SDL_snprintf(text, sizeof text, tr(T_PACK_READY), remaster_pack(remaster_model));
-        ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, text);
+        draw_remaster_done(y);
         return;
     }
     time_left(time, sizeof time, report->seconds, T_ABOUT_MINUTES, T_ABOUT_A_MINUTE);
@@ -1127,10 +1187,10 @@ static void draw_remaster(void)
     RemasterReport report;
     const RemasterState state = remaster_state(&report);
     const bool working = remaster_working();
+    const bool done = state == REMASTER_DONE || (state == REMASTER_READY && !report.all);
     const float y = PAGE_TOP + 62;
-    char text[200];
 
-    if (state != before && (state == REMASTER_DONE || (state == REMASTER_READY && !report.all)))
+    if (state != before && done)
         switch_on_remaster();
     before = state;
     hint_on_left = true;
@@ -1147,17 +1207,200 @@ static void draw_remaster(void)
         draw_remaster_ready(y, &report);
     } else if (state == REMASTER_FAILED) {
         draw_remaster_problem(y, &report);
-    } else if (state == REMASTER_DONE) {
-        SDL_snprintf(text, sizeof text, tr(T_PACK_READY), remaster_pack(remaster_model));
-        ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, text);
+    } else if (done) {
+        draw_remaster_done(y);
     } else {
         draw_remaster_choice(y);
     }
-    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_BACK)) || ui_key(SDLK_ESCAPE)) {
-        /* From a result back to the choice, from there to the page before. */
-        if (state == REMASTER_IDLE || state == REMASTER_CANCELLED)
-            page = PAGE_TEXTURES;
+    if (!done && (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_BACK)) || ui_key(SDLK_ESCAPE))) {
+        /* From a result back to the choice, from there to the page before. A pack has no choice. */
         remaster_forget();
+        if (remaster_from == PAGE_PACKS)
+            open_packs();
+        else if (state == REMASTER_IDLE || state == REMASTER_CANCELLED)
+            page = PAGE_TEXTURES;
+    }
+}
+
+static void size_text(char *text, size_t room, Sint64 bytes)
+{
+    const double megabytes = (double)bytes / (1 << 20);
+
+    if (megabytes < 1024) {
+        SDL_snprintf(text, room, "%.0f MB", megabytes < 1 && bytes ? 1.0 : megabytes);
+        return;
+    }
+    SDL_snprintf(text, room, "%.1f GB", megabytes / 1024);
+    if (german && strchr(text, '.'))
+        *strchr(text, '.') = ',';
+}
+
+/* A folder may have any name: cut to what fits. */
+static const char *fitting(UiFont font, const char *name, float width)
+{
+    static char text[sizeof(((PackEntry *)0)->name) + 4];
+    size_t length = strlen(name);
+
+    SDL_strlcpy(text, name, sizeof text);
+    while (length && ui_text_width(font, text) > width) {
+        /* A letter can have several bytes. */
+        do
+            length--;
+        while (length && ((unsigned char)name[length] & 0xC0) == 0x80);
+        SDL_strlcpy(text + length, "...", sizeof text - length);
+    }
+    return text;
+}
+
+static bool pack_is_on(const PackEntry *pack)
+{
+    const int packs = setting(SETTING_ORIGINAL_PICTURE) ? 0 : setting(SETTING_TEXTURE_PACKS);
+
+    return packs == TEXTURE_PACKS_ALL || packs == texture_pack_key(pack->name);
+}
+
+/* In pencil what is in it, and in red what is to be done about it. */
+static void pack_line(float x, float y, const PackEntry *pack)
+{
+    char size[32], pictures[48], text[120];
+
+    if (!pack->counted) {
+        ui_text(FONT_SMALL, x, y, INK_PENCIL, tr(T_COUNTING));
+        return;
+    }
+    size_text(size, sizeof size, pack->bytes);
+    SDL_snprintf(pictures, sizeof pictures, tr(pack->pictures == 1 ? T_ONE_PICTURE : T_PICTURES), pack->pictures);
+    SDL_snprintf(text, sizeof text, "%s, %s%s%s", pictures, size, pack_is_on(pack) ? ", " : "",
+                 pack_is_on(pack) ? tr(T_IS_ON) : "");
+    x += ui_text(FONT_SMALL, x, y, INK_PENCIL, text) + 12;
+    if (pack->older || pack->missing)
+        ui_text(FONT_SMALL, x, y, INK_RED, tr(pack->older ? T_OLDER_VERSION : T_NOT_FINISHED));
+}
+
+static void draw_packs(void)
+{
+    enum { ON_PAGE = 6 };
+    float y = PAGE_TOP + 46;
+    char folder[1100];
+    PackEntry pack;
+
+    hint_on_left = true;
+    draw_left_page(1.0f);
+    ui_paragraph(FONT_SMALL, LEFT_X, PAGE_TOP + 114, PAGE_W, INK_PENCIL, tr(T_MANAGE_TEXT));
+    ui_text(FONT_HEAD, RIGHT_X, PAGE_TOP - 8, INK, tr(T_PACKS));
+    if (!pack_list_count())
+        ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, tr(T_NO_PACKS_YET));
+    if (first_pack >= pack_list_count())
+        first_pack = 0;
+    for (int i = first_pack; i < first_pack + ON_PAGE && pack_list_get(i, &pack); i++, y += 60) {
+        if (ui_entry(FONT_TEXT, RIGHT_X, y, fitting(FONT_TEXT, pack.name, PAGE_W))) {
+            pack_shown = i;
+            page = PAGE_PACK;
+        }
+        pack_line(RIGHT_X, y + 31, &pack);
+    }
+    if (pack_list_count() > ON_PAGE && ui_entry(FONT_TEXT, RIGHT_X + 230, PAGE_BOTTOM - 46, tr(T_MORE)))
+        first_pack += ON_PAGE;
+    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 46, tr(T_FOLDER))) {
+        SDL_snprintf(folder, sizeof folder, "%s/Texture packs", user_dir);
+        open_folder(folder);
+    }
+    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_BACK)) || ui_key(SDLK_ESCAPE))
+        page = PAGE_TEXTURES;
+}
+
+static void switch_pack(const PackEntry *pack, bool on)
+{
+    setting_change(SETTING_TEXTURE_PACKS, on ? texture_pack_key(pack->name) : 0);
+    if (on)
+        setting_change(SETTING_ORIGINAL_PICTURE, 0);
+}
+
+static void draw_pack_entries(float y, const PackEntry *pack)
+{
+    const bool all = !setting(SETTING_ORIGINAL_PICTURE) && setting(SETTING_TEXTURE_PACKS) == TEXTURE_PACKS_ALL;
+    const bool on = pack_is_on(pack);
+    char text[240], folder[1300];
+
+    if (pack->older || pack->missing) {
+        SDL_snprintf(text, sizeof text, tr(pack->older ? T_OLDER_TEXT : T_MISSING_TEXT),
+                     pack->older ? pack->older : pack->missing);
+        y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, text) + 14;
+        if (ui_entry(FONT_ENTRY, RIGHT_X, y, tr(pack->older ? T_BRING_UP_TO_DATE : T_GO_ON))) {
+            remaster_from = PAGE_PACKS;
+            remaster_model = pack->model;
+            page = PAGE_REMASTER;
+            remaster_test(remaster_model, user_dir, folder_of(chosen));
+        }
+        y += 46;
+    }
+    if (ui_entry(FONT_ENTRY, RIGHT_X, y, tr(all ? T_ONLY_THIS : on ? T_SWITCH_OFF : T_SWITCH_ON)))
+        switch_pack(pack, all || !on);
+    if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_FOLDER))) {
+        SDL_snprintf(folder, sizeof folder, "%s/Texture packs/%s", user_dir, pack->name);
+        open_folder(folder);
+    }
+    if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_DELETE)))
+        page = PAGE_DELETE_PACK;
+}
+
+static void draw_pack(void)
+{
+    const float y = PAGE_TOP + 46;
+    PackEntry pack;
+
+    if (!pack_list_get(pack_shown, &pack)) {
+        page = PAGE_PACKS;
+        return;
+    }
+    hint_on_left = true;
+    draw_left_page(1.0f);
+    ui_paragraph(FONT_SMALL, LEFT_X, PAGE_TOP + 114, PAGE_W, INK_PENCIL, tr(T_MANAGE_TEXT));
+    ui_text(FONT_HEAD, RIGHT_X, PAGE_TOP - 8, INK, tr(T_PACK));
+    ui_text(FONT_ENTRY, RIGHT_X, y, INK, fitting(FONT_ENTRY, pack.name, PAGE_W));
+    pack_line(RIGHT_X, y + 36, &pack);
+    /* What is offered depends on the count, and nothing should move under the pointer. */
+    if (pack.counted)
+        draw_pack_entries(y + 78, &pack);
+    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_BACK)) || ui_key(SDLK_ESCAPE))
+        page = PAGE_PACKS;
+}
+
+static void draw_delete_pack(void)
+{
+    static bool asked;
+    const bool deleting = pack_list_deleting();
+    float y = PAGE_TOP + 46;
+    PackEntry pack;
+
+    pack_list_get(pack_shown, &pack);
+    if (asked && !deleting) {
+        asked = false;
+        if (pack_list_deleted() && setting(SETTING_TEXTURE_PACKS) == texture_pack_key(pack.name))
+            switch_pack(&pack, false);
+        open_packs();
+        if (!pack_list_deleted())
+            fail(T_NOT_DELETED, 0, pack.name);
+        return;
+    }
+    hint_on_left = true;
+    draw_left_page(1.0f);
+    ui_paragraph(FONT_SMALL, LEFT_X, PAGE_TOP + 114, PAGE_W, INK_PENCIL, tr(T_MANAGE_TEXT));
+    ui_text(FONT_HEAD, RIGHT_X, PAGE_TOP - 8, INK, tr(T_DELETE_PACK));
+    ui_text(FONT_ENTRY, RIGHT_X, y, INK, fitting(FONT_ENTRY, pack.name, PAGE_W));
+    pack_line(RIGHT_X, y + 36, &pack);
+    y += 78;
+    if (deleting) {
+        ui_text(FONT_ENTRY, RIGHT_X, y, INK_RED, tr(T_DELETING));
+        return;
+    }
+    y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, tr(T_DELETE_TEXT)) + 26;
+    /* The harmless one first, where the keyboard starts. */
+    if (ui_entry(FONT_ENTRY, RIGHT_X, y, tr(T_KEEP)) || ui_key(SDLK_ESCAPE))
+        page = PAGE_PACK;
+    if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_DELETE))) {
+        pack_list_delete(pack_shown);
+        asked = true;
     }
 }
 
@@ -1390,6 +1633,9 @@ static void draw(bool *quit)
     case PAGE_UPDATE: draw_update(); break;
     case PAGE_TEXTURES: draw_textures(); break;
     case PAGE_REMASTER: draw_remaster(); break;
+    case PAGE_PACKS: draw_packs(); break;
+    case PAGE_PACK: draw_pack(); break;
+    case PAGE_DELETE_PACK: draw_delete_pack(); break;
     }
 }
 
@@ -1431,7 +1677,8 @@ static bool run_script(bool *quit)
     static const char *const pages[] = {
         [PAGE_WELCOME] = "welcome", [PAGE_MAIN] = "main", [PAGE_PREPARE] = "prepare", [PAGE_ERROR] = "error",
         [PAGE_TOOLS] = "tools", [PAGE_SETTINGS] = "settings", [PAGE_SAVES] = "saves", [PAGE_PICK] = "pick",
-        [PAGE_UPDATE] = "update", [PAGE_TEXTURES] = "textures", [PAGE_REMASTER] = "remaster"
+        [PAGE_UPDATE] = "update", [PAGE_TEXTURES] = "textures", [PAGE_REMASTER] = "remaster",
+        [PAGE_PACKS] = "packs", [PAGE_PACK] = "pack", [PAGE_DELETE_PACK] = "delete"
     };
     const char *now = game.process ? "game" : pages[page];
     char line[2100], word[32] = "", rest[2048] = "";
@@ -1676,6 +1923,7 @@ int launcher_run(const char *home, const char *user)
     }
     update_close();
     remaster_close();
+    pack_list_close();
     ui_close();
     return 0;
 }

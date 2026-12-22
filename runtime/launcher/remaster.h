@@ -3,6 +3,8 @@
 
 #include <stdbool.h>
 
+#include <SDL3/SDL_atomic.h>
+
 /* Makes a texture pack from the disc's own textures, four times as large, with Real-ESRGAN and a model
  * of the player's choice, both downloaded. A test first tells whether the graphics card can do it. */
 
@@ -12,6 +14,15 @@ typedef struct {
 } RemasterModel;
 enum { REMASTER_ULTRASHARP, REMASTER_HDCUBE, REMASTER_REMACRI, REMASTER_NOMOS, REMASTER_MODELS };
 extern const RemasterModel remaster_models[REMASTER_MODELS];
+
+/* The model that made the pack with this name, -1 for any other pack. */
+int remaster_model_of(const char *pack);
+/* Whether the model's pack is there and was begun with an older method. Quick. */
+bool remaster_pack_is_older(int which, const char *user_dir);
+/* How many textures of the disc its pack lacks, and has from an older method. Takes a moment, on any
+ * thread; false when the disc cannot be read or `stop` is set. */
+bool remaster_compare(int which, const char *user_dir, const char *game_dir, SDL_AtomicInt *stop, int *missing,
+                      int *older);
 
 typedef enum {
     REMASTER_IDLE,
