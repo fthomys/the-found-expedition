@@ -195,7 +195,7 @@ int main(int argc, char **argv)
     if (options.test_library[0])
         return library_test(options.test_library);
     /* Linux finds the desktop entry, and with it the icon, under this name. */
-    SDL_SetAppMetadata("The Found Expedition", NULL, "the-found-expedition");
+    SDL_SetAppMetadata("The Found Expedition", NULL, "io.github.fthomys.the_found_expedition");
     if (options.prepare)
         return launcher_prepare(options.home_dir, options.user_dir, options.game_dir);
     if (options.play)

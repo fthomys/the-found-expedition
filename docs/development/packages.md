@@ -11,6 +11,11 @@ with `sound-check`, and packs it with `tools/package.py`:
 | Linux x86_64 and arm64 | AppImage and tar.gz, built on Ubuntu 22.04 for an old glibc |
 | macOS arm64 | the app in a DMG and a zip for macOS 11 or newer, signed only ad hoc. `dmgbuild` makes the DMG |
 
+In `packaging/linux/` are the AppImage's desktop entry and its description for software
+centers. `appstreamcli` checks both on the CI, where a warning stops the package. Their name,
+the id in them and the one `runtime/main.c` gives the window have to be the same, or Linux
+shows the window without its icon.
+
 At the top of the zips, the tar.gz and the AppImage lies `recomplauncher.json`
 ([recomplauncher.md](../launcher/recomplauncher.md)).
 

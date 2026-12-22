@@ -27,6 +27,8 @@ import translator
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGING = ROOT / "packaging"
 NAME = "the-found-expedition"
+# How Linux knows the program: the desktop entry, its description and the window (runtime/main.c).
+APP_ID = "io.github.fthomys.the_found_expedition"
 TITLE = "The Found Expedition"
 SOURCE = "https://github.com/fthomys/the-found-expedition"
 # How RecompLauncher sets the game up and starts it; it looks at the top of each package.
@@ -145,7 +147,9 @@ def pack_linux(dist, folder, base, version):
     run_script.write_text('#!/bin/sh\nhere="$(dirname "$(readlink -f "$0")")"\n'
                           f'exec "$here/usr/bin/{NAME}" "$@"\n', encoding="utf-8")
     run_script.chmod(run_script.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-    shutil.copyfile(PACKAGING / "linux" / f"{NAME}.desktop", appdir / f"{NAME}.desktop")
+    for part, end in (("", "desktop"), ("usr/share/applications", "desktop"), ("usr/share/metainfo", "appdata.xml")):
+        (appdir / part).mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(PACKAGING / "linux" / f"{APP_ID}.{end}", appdir / part / f"{APP_ID}.{end}")
     shutil.copyfile(ROOT / "assets" / "launcher-256.png", appdir / f"{NAME}.png")
     run(tool, appdir, dist / f"{base}.AppImage", env={**os.environ, "ARCH": arch()})
     shutil.rmtree(appdir)

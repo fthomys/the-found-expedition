@@ -6,3 +6,4 @@ Exec=the-found-expedition
 Icon=the-found-expedition
 Terminal=false
 Categories=Game;
+StartupWMClass=io.github.fthomys.the_found_expedition

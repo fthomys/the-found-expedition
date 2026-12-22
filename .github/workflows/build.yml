@@ -113,6 +113,9 @@ jobs:
       - name: Package
         run: |
           if [[ $RUNNER_OS == Linux ]]; then
+            # appimagetool checks the program's description with it; its links are not looked up
+            sudo apt-get install -y --no-install-recommends appstream
+            export AS_VALIDATE_NONET=1
             curl -fsSL --retry 3 -o appimagetool \
               https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${{ matrix.appimagetool }}.AppImage
             chmod +x appimagetool
