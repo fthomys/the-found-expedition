@@ -167,7 +167,9 @@ def work(number, version, levels, args, xbe, names, results):
         except queue.Empty:
             break
         if session is None:
-            session = Session(version, folder / f"program-{number}", xbe, args.arg)
+            # The log of a start that failed stays.
+            again = f"-{failed_starts}" if failed_starts else ""
+            session = Session(version, folder / f"program-{number}{again}", xbe, args.arg)
             if not session.begin_game():
                 print(f"program {number} never reached a level", flush=True)
                 session.close()
