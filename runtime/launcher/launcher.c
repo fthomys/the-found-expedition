@@ -834,23 +834,10 @@ static void draw_papers(void)
 static void draw_build(void)
 {
     char build[160];
-    float w;
 
     version_short_line(build, sizeof build);
-    w = ui_text_width(FONT_SMALL, build) + 30 + ui_text_width(FONT_SMALL, "GitHub");
     ui_near(STAGE_W / 2.0f, 1057);
-    ui_text(FONT_SMALL, STAGE_W / 2.0f - w / 2, 1057, INK_WHITE, build);
-    ui_disabled(false);
-    {
-        const float x = STAGE_W / 2.0f + w / 2 - ui_text_width(FONT_SMALL, "GitHub");
-        bool pointed;
-
-        if (ui_area(x - 8, 1036, ui_text_width(FONT_SMALL, "GitHub") + 16, 42, "GitHub", &pointed))
-            open_page(GITHUB);
-        ui_text(FONT_SMALL, x, 1057, INK_WHITE, "GitHub");
-        if (pointed)
-            ui_line(x - 2, 1073, x + ui_text_width(FONT_SMALL, "GitHub") + 2, 1073, 3, INK_WHITE);
-    }
+    ui_text(FONT_SMALL, STAGE_W / 2.0f - ui_text_width(FONT_SMALL, build) / 2, 1057, INK_WHITE, build);
 }
 
 /* The lamp goes out before the window closes. */
@@ -885,6 +872,8 @@ static void draw_things(void)
         page = PAGE_TOOLS;
     if (ui_thing(THING_DISCORD, tr(T_DISCORD), 0, 0, 0))
         open_page(DISCORD);
+    if (ui_thing(THING_GITHUB, "GitHub", 0, 0, 0))
+        open_page(GITHUB);
     /* Only Escape: the last of many presses to go back on a controller should not quit. */
     if (ui_thing(THING_QUIT, tr(T_QUIT), 1131, 308, -2) || ui_key(SDLK_ESCAPE))
         leaving = SDL_GetTicks();
@@ -918,12 +907,12 @@ static void draw_main(void)
     bool plays;
 
     draw_papers();
-    /* The page before the notebook that it is in, so that an entry on it goes first. */
+    /* Before the notebook what lies on it, so that an entry there goes first. */
     draw_right_page();
+    draw_offer();
     plays = ui_thing(THING_PLAY, tr(T_PLAY), 0, 0, 0);
     draw_passport();
     ui_tag(tr(T_DISCS), 300, 528, -4, false);
-    draw_offer();
     draw_things();
     draw_build();
     if (page == PAGE_MAIN && !leaving && (plays || ui_key(SDLK_RETURN) || ui_asked(UI_PLAY)))

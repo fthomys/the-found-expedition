@@ -1,5 +1,5 @@
 """The papers on the launcher's table, drawn by us: the map, the notebook, the passport and its
-stamps, the photos, the telegram and the postcard.
+stamps, the photos, the telegram, the postcard and the leaf from the fire.
 
     python tools/launcher_papers.py FOLDER
 
@@ -405,12 +405,78 @@ def draw_postcard():
     return print_on(sheet, ink, 255 * below * np.array([.30, .34, .92]), .95, 23, .55)
 
 
+# GitHub's mark on a field of 24x24, as the lines of an SVG path: from the first point on, each part is three points
+# further. It is their trademark: it stays in its own shape and stands for nothing but the way to the repository (LEGAL.md).
+GITHUB = ((12, .297), (
+    (-6.63, 0, -12, 5.373, -12, 12), (0, 5.303, 3.438, 9.8, 8.205, 11.385), (.6, .113, .82, -.258, .82, -.577),
+    (0, -.285, -.01, -1.04, -.015, -2.04), (-3.338, .724, -4.042, -1.61, -4.042, -1.61), (-.546, -1.385, -1.335, -1.755, -1.335, -1.755),
+    (-1.087, -.744, .084, -.729, .084, -.729), (1.205, .084, 1.838, 1.236, 1.838, 1.236), (1.07, 1.835, 2.809, 1.305, 3.495, .998),
+    (.108, -.776, .417, -1.305, .76, -1.605), (-2.665, -.3, -5.466, -1.332, -5.466, -5.93), (0, -1.31, .465, -2.38, 1.235, -3.22),
+    (-.135, -.303, -.54, -1.523, .105, -3.176), (0, 0, 1.005, -.322, 3.3, 1.23), (.96, -.267, 1.98, -.399, 3, -.405),
+    (1.02, .006, 2.04, .138, 3, .405), (2.28, -1.552, 3.285, -1.23, 3.285, -1.23), (.645, 1.653, .24, 2.873, .12, 3.176),
+    (.765, .84, 1.23, 1.91, 1.23, 3.22), (0, 4.61, -2.805, 5.625, -5.475, 5.92), (.42, .36, .81, 1.096, .81, 2.22),
+    (0, 1.606, -.015, 2.896, -.015, 3.286), (0, .315, .21, .69, .825, .57), (4.755, -1.593, 8.19, -6.093, 8.19, -11.388),
+    (0, -6.627, -5.373, -12, -12, -12)))
+
+
+def github_mark(x, y, size):
+    """Its outline as points, `size` large around x, y."""
+    at, line, t = np.array(GITHUB[0], float), [], np.linspace(0, 1, 13)[1:, None]
+    for part in GITHUB[1]:
+        a, b, c = (at + part[i:i + 2] for i in (0, 2, 4))
+        line += list((1 - t) ** 3 * at + 3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t * t * b + t ** 3 * c)
+        at = c
+    return [(x + (px - 12) * size / 24, y + (py - 12.1) * size / 24) for px, py in line]
+
+
+def draw_burnt():
+    """A leaf that somebody pulled out of the fire: what is left of it, and where it still glows."""
+    size = 1100
+    sheet, mask = paper(size, size, (226, 206, 164), 131, .25, 1), Image.new("L", (3 * size, 3 * size), 0)
+    draw = ImageDraw.Draw(mask)
+    draw.polygon([(3 * x, 3 * y) for x, y in github_mark(440, 560, 500)], fill=255)
+    draw.text((3 * 440, 3 * 905), "GitHub", font=font("typewriter", 3 * 128), fill=255, anchor="mm")
+    sheet = print_on(sheet, mask.resize(sheet.size, Image.LANCZOS), (30, 24, 22), .95, 137, .30)
+
+    # How far the fire is from each place, in pixels: it came from one corner and ate into the other edges.
+    y, x = np.mgrid[0:size, 0:size].astype("float32")
+    rough, fine = clouds(size, size, 300, 141) - .48, clouds(size, size, 46, 142, 4) - .48
+    corner = np.hypot(x - 1130, y + 60) - 560 + 330 * rough + 90 * fine
+    # A flake that came off there would hang in the air, because the corner curls up.
+    corner -= 160 * np.exp(-((x - 795) ** 2 + (y - 325) ** 2) / 7000)
+    rim = np.minimum(np.minimum(x, size - x), np.minimum(y, size - y)) - 26 - 190 * np.maximum(rough, 0) + 60 * fine
+    hole = np.hypot(x - 150, y - 250) - 34 + 120 * rough + 50 * fine
+    left = np.minimum(np.minimum(corner, rim), hole)
+
+    def between(low, high, value):
+        share = np.clip((value - low) / (high - low), 0, 1)
+        return (share * share * (3 - 2 * share))[..., None]
+
+    colour = np.asarray(sheet, "float32")
+    scorched = left + 30 * fine
+    colour = colour * (1 - (1 - between(30, 190, scorched)) * (1 - np.array([.62, .40, .22])))
+    colour = colour * between(12, 66, scorched) + np.array([26, 19, 15]) * (1 - between(12, 66, scorched))
+    # Ash along the very edge, in flakes.
+    ash = (1 - between(4, 20, left)) * between(.02, .16, fine + .5 * rough)
+    colour = colour * (1 - .6 * ash) + np.array([120, 112, 104]) * .6 * ash
+    solid = between(-1.5, 1.5, left)[..., 0]
+    burnt = np.dstack([colour, 255 * solid]).clip(0, 255).astype("uint8")
+
+    # Only the corner still burns, in patches along its edge and in a few sparks behind it.
+    patches = between(-.10, .10, clouds(size, size, 120, 143, 3) - .46)[..., 0]
+    line = np.exp(-((corner - 7) / 8) ** 2) * (.25 + .75 * patches)
+    sparks = between(.17, .24, clouds(size, size, 16, 144, 2) - .38)[..., 0] * np.exp(-np.maximum(corner - 10, 0) / 26) * patches
+    glow = np.clip(line + .7 * sparks, 0, 1) * (corner <= np.minimum(rim, hole) + 6) * solid
+    return Image.fromarray(burnt, "RGBA"), Image.fromarray((255 * glow).astype("uint8"))
+
+
 def main():
     folder = Path(sys.argv[1])
     folder.mkdir(parents=True, exist_ok=True)
     pictures = {"map": draw_map(), "way": draw_way(), "notebook": draw_notebook(), "passport": draw_passport(),
                 "telegram": draw_telegram(), "postcard": draw_postcard(), "stamps": draw_stamps(),
                 "card": paper(1900, 1460, (224, 202, 156), 101, .42, 3)}
+    pictures["burnt"], pictures["glow"] = draw_burnt()
     for name, picture in pictures.items():
         picture.save(folder / f"{name}.png")
     for index in range(4):

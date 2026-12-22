@@ -554,6 +554,28 @@ def make_papers(m):
     card = sheet("postcard", 2.15, 1.29, printed("postcard", "postcard", .7), (-4.5, -4.75, .05), 7,
                  lambda x, y: .04 + .03 * (x / 1.1) ** 2, 40, 20, thick=.012)
     things["discord"] = card
+    things["github"] = make_burnt()
+
+
+def make_burnt():
+    """The leaf from the fire. Its corner curls up where it still glows, and lights what is around it."""
+    m = Material("burnt")
+    uv = m.n("TexCoord").outputs["UV"]
+    leaf, glow = m.n("TexImage", i_Vector=uv), m.n("TexImage", i_Vector=uv)
+    leaf.image, glow.image = (bpy.data.images.load(os.path.join(PAPERS, name + ".png")) for name in ("burnt", "glow"))
+    glow.image.colorspace_settings.name = "Non-Color"
+    embers = m.ramp(glow.outputs[0], [(0, (1, .10, .01)), (.55, (1, .24, .03)), (1, (1, .52, .14))])
+    m.finish(leaf.outputs[0], .9, 0, m.bump(m.math("ADD", m.noise(3), m.math("MULTIPLY", m.noise(60, 3), .15)), .3, .05), .2, Alpha=leaf.outputs["Alpha"],
+             Emission_Color=embers, Emission_Strength=m.math("MULTIPLY", m.math("MULTIPLY", glow.outputs[0], m.switch("fire")), 9))
+    size, at = 1.46, Vector((5.23, -4.66, .012))
+
+    def height(x, y):
+        towards = (x + y) / size
+        return .20 * np.clip(towards + .22, 0, 1) ** 2 + .016 * np.sin(x * 5 + 1) * np.sin(y * 4) + .016
+
+    thing = sheet("burnt", size, size, m.material, at, 5, height, 60, 60, thick=.006)
+    lamp("POINT", at + Vector((.30, .30, .30)), (1.0, .32, .06), 5, .16, group_="fire")
+    return thing
 
 
 def make_compass(m):
@@ -1421,7 +1443,7 @@ def main():
     make_small_things(m)
     make_gears(m)
     make_light(make_jungle())
-    telegram = sheet("telegram", 2.35, 1.62, printed("telegram", "telegram", .9), (4.95, -4.66, .10), -7,
+    telegram = sheet("telegram", 2.35, 1.62, printed("telegram", "telegram", .9), (3.50, -4.66, .10), -7,
                      lambda x, y: .05 + .10 * np.clip(x / 1.2, 0, 1) ** 2 + .02 * np.sin(y * 3), 50, 30, thick=.006)
     telegram.hide_render = True
 

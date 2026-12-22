@@ -91,6 +91,15 @@ static const char light_source[] =
     "    vec2 on_sheet = from.xy + clamp(uv * stage - box.xy, vec2(0.5), box.zw - 0.5);\n"
     "    return (textureLod(outlines, on_sheet / from.zw, 0.0).r * 255.0 - 128.0) / " OUTLINE_STEPS ";\n"
     "}\n"
+    /* What rises from `from`, `size` wide and high. */
+    "float steam(vec2 px, vec2 from, vec2 size, float time) {\n"
+    "    vec2 s = (px - from) / size;\n"
+    "    if (abs(s.x) > 0.95 || abs(s.y) > 1.0) return 0.0;\n"
+    "    float dense = clouds(vec2(s.x * 1.8 + 0.6 * sin(s.y * 3.0 + time * 0.5), s.y * 2.4 + time * 0.55))\n"
+    "                * (1.0 - smoothstep(0.1, 0.75, abs(s.x + 0.15 * sin(s.y * 4.0 + time * 0.7))))\n"
+    "                * smoothstep(-1.0, -0.35, s.y) * (1.0 - smoothstep(-0.25, 0.08, s.y));\n"
+    "    return dense * dense;\n"
+    "}\n"
     "void main() {\n"
     "    float time = light.x, burning = light.y, grove = light.z, table = 1.0 - grove;\n"
     "    vec2 px = at * stage, towards = pointer.xy / stage - 0.5;\n"
@@ -116,12 +125,9 @@ static const char light_source[] =
     "        c += (colour * vec3(1.0, 0.72, 0.40) * 0.26 + c * 0.45) * inside * pointer.w;\n"
     "        c += vec3(1.0, 0.50, 0.12) * beside * (1.0 - inside) * 0.8 * pointer.w;\n"
     "    }\n"
-    /* Steam over the mug, and the glow around the lamp. */
-    "    vec2 s = (px - vec2(112.0, 372.0)) / vec2(64.0, 230.0);\n"
-    "    float steam = clouds(vec2(s.x * 1.8 + 0.6 * sin(s.y * 3.0 + time * 0.5), s.y * 2.4 + time * 0.55))\n"
-    "                * smoothstep(0.75, 0.1, abs(s.x + 0.15 * sin(s.y * 4.0 + time * 0.7)))\n"
-    "                * smoothstep(-1.0, -0.35, s.y) * smoothstep(0.08, -0.25, s.y);\n"
-    "    c += vec3(0.55, 0.42, 0.30) * steam * steam * 0.55 * (0.3 + 0.7 * burning) * table;\n"
+    /* Steam over the mug, smoke over the burnt leaf, and the glow around the lamp. */
+    "    c += vec3(0.55, 0.42, 0.30) * steam(px, vec2(112.0, 372.0), vec2(64.0, 230.0), time) * 0.55 * (0.3 + 0.7 * burning) * table;\n"
+    "    c += vec3(0.42, 0.36, 0.33) * steam(px, vec2(1800.0, 916.0), vec2(74.0, 250.0), time * 0.8 + 40.0) * 0.5 * table;\n"
     /* Air that drifts between the trunks. */
     "    if (grove > 0.5) {\n"
     "        float drift = clouds(vec2(at.x * 4.0 + time * 0.045, at.y * 6.0)) * clouds(vec2(at.x * 2.3 - time * 0.03, at.y * 3.5 + 5.0));\n"
@@ -737,7 +743,8 @@ static void draw_spot(const SDL_FRect *stage, float x, float y, float size, cons
 /* Fireflies in the leaves, moths around the lamp and dust in its light. Where each one is follows from the time. */
 static void draw_life(const SceneState *state, const SDL_FRect *stage)
 {
-    enum { MOTHS = 3, DUST = 22 };
+    enum { MOTHS = 3, DUST = 22, SPARKS = 7 };
+    static const SDL_FColor ember = { 1, 0.42f, 0.10f, 1 };
     static const SDL_FColor green = { 0.72f, 1, 0.35f, 1 }, pale = { 1, 0.84f, 0.6f, 1 }, warm = { 1, 0.74f, 0.42f, 1 };
     static const struct { float lamp_x, lamp_y, flies_y, flies_h; int flies, dust; } lives[PLACES] = {
         { 1131, 118, 80, 60, 9, DUST }, { 1190, 1010, 420, 520, 26, 0 }
@@ -761,6 +768,15 @@ static void draw_life(const SceneState *state, const SDL_FRect *stage)
 
         draw_spot(stage, 640 + 900 * chance(i + 100) + 40 * sinf(t * 0.4f + i), 620 - 300 * chance(i + 120) - 60 * age,
                   2 + 2 * chance(i + 140), &warm, state->lamp * 0.5f * sinf(age * SDL_PI_F));
+    }
+    /* From the edge that still burns, each on a way of its own and with a pause after it. */
+    for (int i = 0; state->place == PLACE_TABLE && i < SPARKS; i++) {
+        const float turns = t / (2.6f + 2 * chance(i + 180)) + chance(i + 200), age = part(turns) * 1.7f;
+        const float from = chance(i + 220 + 7 * ((int)turns % 31));
+
+        if (age < 1)
+            draw_spot(stage, 1735 + 130 * from + 26 * sinf(age * 5 + i) * age, 880 + 55 * from - 130 * age, 3.5f - 1.5f * age, &ember,
+                      (1 - age) * (0.6f + 0.4f * sinf(t * 31 + i)));
     }
 }
 

@@ -111,6 +111,7 @@ static struct {
     int focus, activated, count, last_count;
     bool shown, pointed, disabled;
     bool again;                 /* shown again on the next page */
+    bool covered;               /* the pointer is on a paper that lies on the things */
     TableThing start, opened;   /* where the focus goes once it is drawn, and what was chosen last */
     ButtonStyle controller;     /* BUTTONS_2001 while none is in use */
     Seen seen[MOST_ENTRIES];
@@ -939,7 +940,7 @@ void ui_begin(float way, float lamp, ScenePlace place)
     motion.card_used = motion.telegram_used = false;
     motion.papers = NULL;
     entries.count = 0;
-    entries.pointed = false;
+    entries.pointed = entries.covered = false;
     ui_flat();
     /* The margins of a window of another shape. */
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
@@ -1574,7 +1575,7 @@ bool ui_thing(TableThing thing, const char *label, float x, float y, float degre
     }
     ui_near(x, y - 20);
     for (int i = 0; i < 3; i++)
-        on[i] = scene_thing_at(&scene, points[i][0], points[i][1]) == thing
+        on[i] = (scene_thing_at(&scene, points[i][0], points[i][1]) == thing && !(entries.covered && !i))
                 || (x > 0 && inside(points[i][0], points[i][1], x - w / 2, y, w, TAG_H));
     /* As if all were of one size: the notebook would be in the way of what lies around it. */
     chosen = entry(on[0], on[1], on[2], (SDL_FRect){ middle.x - 60, middle.y - 60, 120, 120 }, label, &pointed, &focused);
@@ -1613,6 +1614,7 @@ bool ui_telegram(const char *label)
     picture(scene_sheet(SHEET_TELEGRAM), OVER, &whole, box[0], box[1], box[2], box[3], as_it_is);
     lay_on(dive_papers[0][PAPER_TELEGRAM], 780, 540);
     chosen = entry_at(0, 0, 780, 540, label, &pointed, &focused);
+    entries.covered = pointed;
     if (pointed || focused) {
         const Surface paper = surface;
 

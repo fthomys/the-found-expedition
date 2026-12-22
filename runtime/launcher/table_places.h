@@ -4,7 +4,7 @@
 /* Written by tools/launcher_art.py: where everything on the launcher's table is, in a picture of
  * 1920x1080. The things are in the order of their numbers in assets/launcher/things.png. */
 typedef enum {
-    THING_NONE, THING_PLAY, THING_DISCS, THING_SAVES, THING_DISCORD, THING_CONTROLS, THING_SOUND, THING_PICTURE, THING_QUIT, THING_TOOLS, THING_SETTINGS,
+    THING_NONE, THING_PLAY, THING_DISCS, THING_SAVES, THING_DISCORD, THING_GITHUB, THING_CONTROLS, THING_SOUND, THING_PICTURE, THING_QUIT, THING_TOOLS, THING_SETTINGS,
     THING_COUNT
 } TableThing;
 
@@ -22,7 +22,7 @@ typedef enum {
 } TablePaper;
 
 /* Left, top, width, height. */
-#define TABLE_TELEGRAM_BOX { 1528, 833, 392, 231 }
+#define TABLE_TELEGRAM_BOX { 1315, 833, 390, 231 }
 
 /* The brightest number in each picture of light. */
 #define MOON_SCALE "1.0"
