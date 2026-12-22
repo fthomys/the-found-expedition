@@ -25,7 +25,7 @@ picture, and adds it up in every frame. Nothing of it comes from the game.
 | Step | Where |
 |---|---|
 | The light is added up, flickers, and is developed, in a pass of our own into a texture. SDL's renderer cannot take our shader: under Direct3D 12 its own are in another format, and the two do not mix | `scene.c`, `light_source` |
-| Fireflies, moths, dust and the sparks over the burnt leaf, whose places follow from the time | `scene.c`, `draw_life()` |
+| Fireflies, moths and dust, whose places follow from the time | `scene.c`, `draw_life()` |
 | The jungle goes through the same shader with its own pictures, and air that drifts between the trunks instead of the steam. They are read while the table is already there, so that it is seen as early as without them | `scene.c`, `take_grove()` |
 | The way on the map grows as far as something is; where its end is at each step stands in `way_places` | `ui.c`, `ui_way_sign()` |
 | Papers and entries. What is written on a paper goes through the perspective of its four corners, the pointer goes the same way back | `ui.c`, `ui_paper()` |

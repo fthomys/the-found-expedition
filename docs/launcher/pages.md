@@ -14,7 +14,7 @@ thirds of the screen's width and keeps that size.
 | the telegram | a newer version, and there only while one is on offer. All of it installs the version |
 | the postcard, whose postmark is Discord's logo | the Discord server |
 | the lamp, or Escape | goes out, and the launcher closes |
-| the burnt leaf, which still glows and smokes at one edge | the repository on GitHub |
+| the burnt leaf | the repository on GitHub |
 | the line at the bottom | nothing: it is the build |
 
 A thing lights up under the pointer. The red way on the map is the progress while a disc is prepared or a

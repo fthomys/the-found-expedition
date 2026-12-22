@@ -558,24 +558,19 @@ def make_papers(m):
 
 
 def make_burnt():
-    """The leaf from the fire. Its corner curls up where it still glows, and lights what is around it."""
+    """The leaf from the fire, which curls up where most of it is gone."""
     m = Material("burnt")
     uv = m.n("TexCoord").outputs["UV"]
-    leaf, glow = m.n("TexImage", i_Vector=uv), m.n("TexImage", i_Vector=uv)
-    leaf.image, glow.image = (bpy.data.images.load(os.path.join(PAPERS, name + ".png")) for name in ("burnt", "glow"))
-    glow.image.colorspace_settings.name = "Non-Color"
-    embers = m.ramp(glow.outputs[0], [(0, (1, .10, .01)), (.55, (1, .24, .03)), (1, (1, .52, .14))])
-    m.finish(leaf.outputs[0], .9, 0, m.bump(m.math("ADD", m.noise(3), m.math("MULTIPLY", m.noise(60, 3), .15)), .3, .05), .2, Alpha=leaf.outputs["Alpha"],
-             Emission_Color=embers, Emission_Strength=m.math("MULTIPLY", m.math("MULTIPLY", glow.outputs[0], m.switch("fire")), 9))
+    leaf = m.n("TexImage", i_Vector=uv)
+    leaf.image = bpy.data.images.load(os.path.join(PAPERS, "burnt.png"))
+    m.finish(leaf.outputs[0], .9, 0, m.bump(m.math("ADD", m.noise(3), m.math("MULTIPLY", m.noise(60, 3), .15)), .3, .05), .2, Alpha=leaf.outputs["Alpha"])
     size, at = 1.46, Vector((5.23, -4.66, .012))
 
     def height(x, y):
         towards = (x + y) / size
         return .20 * np.clip(towards + .22, 0, 1) ** 2 + .016 * np.sin(x * 5 + 1) * np.sin(y * 4) + .016
 
-    thing = sheet("burnt", size, size, m.material, at, 5, height, 60, 60, thick=.006)
-    lamp("POINT", at + Vector((.30, .30, .30)), (1.0, .32, .06), 5, .16, group_="fire")
-    return thing
+    return sheet("burnt", size, size, m.material, at, 5, height, 60, 60, thick=.006)
 
 
 def make_compass(m):

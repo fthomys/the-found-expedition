@@ -430,7 +430,7 @@ def github_mark(x, y, size):
 
 
 def draw_burnt():
-    """A leaf that somebody pulled out of the fire: what is left of it, and where it still glows."""
+    """A leaf that somebody pulled out of the fire: what is left of it."""
     size = 1100
     sheet, mask = paper(size, size, (226, 206, 164), 131, .25, 1), Image.new("L", (3 * size, 3 * size), 0)
     draw = ImageDraw.Draw(mask)
@@ -461,22 +461,15 @@ def draw_burnt():
     colour = colour * (1 - .6 * ash) + np.array([120, 112, 104]) * .6 * ash
     solid = between(-1.5, 1.5, left)[..., 0]
     burnt = np.dstack([colour, 255 * solid]).clip(0, 255).astype("uint8")
-
-    # Only the corner still burns, in patches along its edge and in a few sparks behind it.
-    patches = between(-.10, .10, clouds(size, size, 120, 143, 3) - .46)[..., 0]
-    line = np.exp(-((corner - 7) / 8) ** 2) * (.25 + .75 * patches)
-    sparks = between(.17, .24, clouds(size, size, 16, 144, 2) - .38)[..., 0] * np.exp(-np.maximum(corner - 10, 0) / 26) * patches
-    glow = np.clip(line + .7 * sparks, 0, 1) * (corner <= np.minimum(rim, hole) + 6) * solid
-    return Image.fromarray(burnt, "RGBA"), Image.fromarray((255 * glow).astype("uint8"))
+    return Image.fromarray(burnt, "RGBA")
 
 
 def main():
     folder = Path(sys.argv[1])
     folder.mkdir(parents=True, exist_ok=True)
     pictures = {"map": draw_map(), "way": draw_way(), "notebook": draw_notebook(), "passport": draw_passport(),
-                "telegram": draw_telegram(), "postcard": draw_postcard(), "stamps": draw_stamps(),
+                "telegram": draw_telegram(), "postcard": draw_postcard(), "stamps": draw_stamps(), "burnt": draw_burnt(),
                 "card": paper(1900, 1460, (224, 202, 156), 101, .42, 3)}
-    pictures["burnt"], pictures["glow"] = draw_burnt()
     for name, picture in pictures.items():
         picture.save(folder / f"{name}.png")
     for index in range(4):
