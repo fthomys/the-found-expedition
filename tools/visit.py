@@ -5,8 +5,10 @@
     python tools/visit.py a05 --pack Remaster          with a texture pack of the player's, F9 switches it off
     python tools/visit.py c09 --record                 each second's draws in build/runs/visit/batches.txt
     python tools/visit.py usa c09 --arg=--gpu --arg=direct3d12      another disc than the one played
+    python tools/visit.py F5C60CE9                     a level whose name is not known, by its hash
     python tools/visit.py c09 --hidden                 no window, for trying the tool itself
 
+It plays a copy of the program and the disc's library, so that both can be built meanwhile.
 It goes past the title to a new game, jumps there with the game's LoadLevel, says "ready"
 and waits until the window is closed. Saves go to build/runs/visit-user; the player's
 settings.ini is copied there and only read. While it runs, tools/call.py sends more calls,
@@ -19,6 +21,7 @@ import re
 import shutil
 import sys
 import time
+from pathlib import Path
 
 from levels import Session
 from resource_names import name_hash
@@ -48,6 +51,17 @@ def take_packs(names, user):
     path.write_text(text.rstrip("\n") + "\ntexture-packs = 1\noriginal-picture = 0\n", encoding="utf-8")
 
 
+def copies(version):
+    """The program and the library as they are now, in a folder of their own."""
+    folder = ROOT / "build" / "runs" / "visit-program"
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir(parents=True)
+    program = "the-found-expedition" + (".exe" if sys.platform == "win32" else "")
+    library = "game" + {"win32": ".dll", "darwin": ".dylib"}.get(sys.platform, ".so")
+    return (Path(shutil.copy2(ROOT / "build" / "release" / "bin" / program, folder)),
+            Path(shutil.copy2(ROOT / "gen" / version / library, folder)))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("words", nargs="+", metavar="[VERSION] LEVEL", help="the level's name, such as c09")
@@ -74,10 +88,11 @@ def main():
     if args.hidden:
         environment["FE_HIDE_WINDOW"] = "1"
         args.arg.append("--mute")
+    program, library = copies(args.version)
     xbe = Program(ROOT / "orig" / args.version / "default.xbe")
     # The second --user-dir wins over the one of the session, which it empties first.
-    session = Session(args.version, FOLDER, xbe, ["--user-dir", str(user), *args.arg], environment,
-                      hidden=False, shots=args.record)
+    session = Session(args.version, FOLDER, xbe, ["--user-dir", str(user), "--library", str(library), *args.arg],
+                      environment, program, hidden=False, shots=args.record)
     try:
         if not session.begin_game():
             sys.exit(f"never reached a level, see {FOLDER / 'run.log'}")

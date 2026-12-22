@@ -11,8 +11,9 @@ disc, so this also finds the German address of a function known in the US one.
 import re
 import struct
 import sys
-import zlib
 from pathlib import Path
+
+from resource_names import name_hash
 
 ROOT = Path(__file__).resolve().parent.parent
 VERSIONS = ("germany", "europe", "usa")
@@ -78,7 +79,7 @@ def encode_argument(kind, text):
     if kind == "i":
         return f"{int(text, 0) & 0xFFFFFFFF:08X}"
     # Everything else is a resource, known by the hash of its name.
-    return f"{zlib.crc32(text.upper().encode('latin-1')):08X}"
+    return f"{name_hash(text):08X}"
 
 
 def main():

@@ -59,8 +59,10 @@ More functions: `python tools/script_functions.py germany Harry`, with the disc 
   not in `docs/game-notes/`. `MoveHarryToStartInstance` only reaches start instances,
   and most levels have just `EIPlayerStart`. Say so rather than guess an address.
 - A torch given without a player is held but not lit; the owner takes it out.
-- The program is in use while the game runs, so a build fails to link. Ask the owner to
-  close the window first.
+- It is a copy of the program and the library that runs, so both can be built meanwhile. What
+  is built then is not in the game that is open.
+- Most of the developers' test rooms have no known name. The hash works in its place, for
+  `visit.py` and for `LoadLevel:`; `level_info.py` lists them. `0-jason` does not load.
 - The game ends when the owner closes it. Do not stop it for them.
 - Saved games go to `build/runs/visit-user`. The owner's `settings.ini` is copied there and
   only read.

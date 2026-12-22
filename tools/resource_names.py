@@ -21,6 +21,9 @@ WITHOUT_WORDS = {"movies.arc", "textures.arc", "samples.arc", "audiostr.arc", "a
 
 
 def name_hash(name):
+    """Eight hex digits are a hash already: not every name is spelled out on the disc."""
+    if re.fullmatch("[0-9A-Fa-f]{8}", name):
+        return int(name, 16)
     return zlib.crc32(name.upper().encode("latin-1"))
 
 
