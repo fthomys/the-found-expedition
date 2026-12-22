@@ -56,6 +56,10 @@
 > **No game files are included.** You need an image of your own Xbox disc,
 > the German, European or US version. The launcher translates the game on
 > your computer.
+>
+> **This is not the original game.** The Found Expedition is an independent project, not
+> affiliated with or endorsed by Activision, Edge of Reality or Microsoft
+> ([more](LEGAL.md#not-the-original-game-not-affiliated)).
 
 The game runs on Windows, Linux and Macs with Apple silicon.
 
@@ -116,8 +120,8 @@ More on [building](docs/development/README.md) and on [how it works](docs/archit
 ## License
 
 GPL-3.0-or-later, see [LICENSE](LICENSE). Code of others keeps its own
-license, see [CREDITS.md](CREDITS.md). This project is not affiliated with
-Activision, Edge of Reality or Microsoft.
+license, see [CREDITS.md](CREDITS.md). Rights holders find an address in
+[LEGAL.md](LEGAL.md#rights-holders).
 
 ## AI disclosure
 

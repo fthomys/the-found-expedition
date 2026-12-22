@@ -20,6 +20,13 @@ How to set up, build and test: [docs/development](docs/development/README.md).
   can go to [its own repository](https://github.com/sp00nznet/xboxrecomp).
 - Missing code is reported, not hidden: a stub that only lets the game go
   on needs a comment that says what it stands in for.
+- Nothing from leaked or confidential sources: no source code of the game or its
+  engine, no headers, samples or libraries of Microsoft's Xbox development kit (XDK),
+  no keys of the console. What we know of the game comes from the disc itself.
+- Do not paste translated or decompiled code of the game, not into issues either.
+  Describe in your own words what it does. Addresses and names are fine.
+- Code from elsewhere only with a license that fits GPL-3.0-or-later, and with its
+  author and license in `CREDITS.md` in the same commit.
 - Never commit untested code. Always test it with your copy
 
 ## Before a commit

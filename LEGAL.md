@@ -25,10 +25,11 @@ use.
 Circumventing copy protection is not part of this project. It has no tool
 to read a disc and takes no request for one.
 
-## Not affiliated
+## Not the original game, not affiliated
 
-The Found Expedition is an independent project and is not affiliated with
-or endorsed by Activision, Edge of Reality, Microsoft or Dolby Laboratories.
+The Found Expedition is not the original game and no product of its makers.
+It is an independent project and is not affiliated with, endorsed by or
+connected to Activision, Edge of Reality, Microsoft or Dolby Laboratories.
 Pitfall and Xbox are trademarks of their owners, named here only to say which
 game the project runs. Dolby, Dolby Atmos and Pro Logic are trademarks of
 Dolby Laboratories, named only to say which sound systems the project works
@@ -36,7 +37,7 @@ with.
 
 ## Rights holders
 
-Write to the owner of this repository. A notice should include:
+Write to <git@fthomys.me>, also without a formal notice. It helps to include:
 
 - the work you hold the rights to
 - the exact file, commit or URL in this project
@@ -44,8 +45,10 @@ Write to the owner of this repository. A notice should include:
 - a statement that you believe in good faith that the use is not
   authorized
 
-A fork, or a copy on another site, belongs to whoever runs it, and this
-project cannot change or remove it.
+This address and everything on this page are only for this repository,
+<https://github.com/fthomys/the-found-expedition>, and the packages released
+in it. They do not speak for forks or for copies on other sites: those belong
+to whoever runs them, and this project cannot change or remove them.
 
 ## No piracy
 
