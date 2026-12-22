@@ -18,7 +18,8 @@ numbers into the form the program reads, and does not look at the instructions i
 
 | Step | What |
 |---|---|
-| Test | six pictures of our own go through the card. It has to answer within three minutes, and its pictures made small again must look like what went in, which a driver that computes wrong does not manage. The speed gives the time the work will take |
+| Test | six pictures of our own go through the card. It has to answer within three minutes, and its pictures made small again must look like what went in, which a driver that computes wrong does not manage. The speed gives the time the work will take and the size of the tiles |
+| Tiles | the card computes a picture in tiles. Windows and AMD's driver on Linux stop a card that is busy with one for two seconds, and an AMD Z1 Extreme on Linux was stopped with tiles of 200. So the test uses tiles of 64 pixels, and of 32 when that fails. The work takes 200 or 100 where two of them need less than half a second, as larger ones are faster |
 | Before the upscaler (`upscale.c`) | a texture gets a margin, from its other side when its edges fit each other, else mirrored, so that no seam comes in. Where only black or white lies under what is transparent, the colour beside it grows three pixels into it, or it would come in as a dark edge. Any other colour there stays: the game draws it where one ground goes over into another |
 | After it | the margin goes, and the transparency comes back, made larger apart from the colours. Cut out stays cut out |
 | Without the upscaler | lightmaps, which have no detail to find, and textures of 16 pixels and less, in which it only invents; both are made larger smoothly |

@@ -11,16 +11,18 @@ into something that is not here, please
       ([details](docs/open.md#the-music-stops)).
 - [ ] **The controller does nothing after the start.** Seen once, in a test on a computer at
       full load. If it happens to you, start the game again.
+- [ ] **The picture stutters when the jaguar jumps at you** in the first fight, on handhelds.
+      The nightly builds have a repair that nobody tried on a handheld yet.
 - [x] Films stutter at frame rates such as 120. Repaired in v1.0.1.
 - [x] Hard triangles where one ground goes over into another, with a pack from "Remaster the
       textures". Repaired in v1.0.1: run the remaster once more with the same model.
 
 ## In the launcher
 
-- [ ] **It stays on the page that prepares the disc** although it is done. Seen once, on a
-      handheld with Windows, and not found yet. Press Cancel: the disc is ready. If it happens
-      to you, please send the log before you start the launcher twice more, as it keeps only
-      the last two.
+- [x] It stays on the page that prepares the disc although it is done, on newer Linux
+      systems. Repaired after v1.0.1; until then press Cancel, the disc is ready.
+- [ ] **"Remaster the textures" fails with "difference 127"** on a handheld with Linux. The
+      nightly builds have a repair that nobody tried on one yet.
 
 ## In the original too
 

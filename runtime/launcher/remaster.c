@@ -73,6 +73,8 @@ enum { METHOD = 2 };
 static const char *const model_ends[2] = { ".param", ".bin" };
 
 enum { TEST_PICTURES = 6, TEST_SIZE = 256, TEST_SECONDS = 180, STILL_SECONDS = 300, NAME = 80 };
+/* The upscaler adds TILE_EDGE pixels on each side of a tile and has two of them computed at once. */
+enum { SMALLEST_TILE = 32, TEST_TILE = 64, TILE_EDGE = 10, TILES_AT_ONCE = 2 };
 static const Sint64 room_needed = 2ll << 30;
 
 typedef struct {
@@ -91,7 +93,8 @@ static int item_count, item_room;
 static int again;               /* of them, those the pack has from an older method */
 static SDL_Time made_since;
 static double item_pixels, pixels_a_second;
-static int cards;
+static int tile;                /* how much of a picture the card gets at once, each way */
+static int cards, real_cards;
 static char said[400];          /* the upscaler's last complaint */
 
 static bool stopped(void)
@@ -326,7 +329,18 @@ typedef struct {
     LogSource log;
 } Upscaler;
 
-/* A line of each card as "[0 NVIDIA GeForce RTX 4080]  queueC=2[8]", and complaints. */
+static bool is_software(const char *card)
+{
+    static const char *const names[] = { "llvmpipe", "SwiftShader", "softpipe", "Microsoft Basic Render" };
+
+    for (size_t i = 0; i < SDL_arraysize(names); i++)
+        if (SDL_strcasestr(card, names[i]))
+            return true;
+    return false;
+}
+
+/* A line of each card as "[0 NVIDIA GeForce RTX 4080]  queueC=2[8]", and complaints. Linux lists
+ * its software renderer beside the real ones. */
 static void take_line(char *line)
 {
     int number;
@@ -334,8 +348,9 @@ static void take_line(char *line)
 
     if (sscanf(line, "[%d ", &number) == 1 && name && end) {
         *end = 0;
-        cards++;
-        SDL_strlcpy(report.card, cards == 1 ? name + 1 : "", sizeof report.card);
+        real_cards += !is_software(name);
+        if (!cards++ || !is_software(name))
+            SDL_strlcpy(report.card, real_cards > 1 ? "" : name + 1, sizeof report.card);
         log_line(LOG_INFO, "remaster", "graphics card %d: %s", number, name + 1);
     } else if (strstr(line, "failed") || strstr(line, "invalid") || strstr(line, "error") || strstr(line, "unknown")) {
         SDL_strlcpy(said, line, sizeof said);
@@ -344,13 +359,15 @@ static void take_line(char *line)
 
 static bool upscaler_start(Upscaler *up, const char *from, const char *to)
 {
+    char size[16];
     const char *const arguments[] = { program_path, "-i", from, "-o", to, "-m", model_folder, "-n", MODEL_NAME,
-                                      "-s", "4", "-f", "png", NULL };
+                                      "-s", "4", "-t", size, "-f", "png", NULL };
     const SDL_PropertiesID properties = SDL_CreateProperties();
 
     memset(up, 0, sizeof *up);
     said[0] = 0;
-    cards = 0;
+    cards = real_cards = 0;
+    SDL_snprintf(size, sizeof size, "%d", tile);
     SDL_SetPointerProperty(properties, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, (void *)arguments);
     SDL_SetNumberProperty(properties, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_APP);
     SDL_SetBooleanProperty(properties, SDL_PROP_PROCESS_CREATE_STDERR_TO_STDOUT_BOOLEAN, true);
@@ -473,24 +490,37 @@ static double difference(const SDL_Surface *small, const char *path)
     return sum < 0 ? 255 : sum / (3.0 * small->w * small->h);
 }
 
-static bool only_software(void)
+/* What the card computes for a pixel of a tile that is whole. */
+static double tile_cost(int size)
 {
-    static const char *const names[] = { "llvmpipe", "SwiftShader", "softpipe", "Microsoft Basic Render" };
+    const double whole = size + 2.0 * TILE_EDGE;
 
-    for (size_t i = 0; i < SDL_arraysize(names); i++)
-        if (SDL_strcasestr(report.card, names[i]))
-            return true;
-    return false;
+    return whole * whole / ((double)size * size);
 }
 
-static bool test(void)
+/* A card that is busy with one thing for two seconds is stopped, and larger tiles are faster: the
+ * largest that takes a quarter of that. The test ran with `tile`. */
+static void choose_tile(void)
+{
+    static const int sizes[] = { 200, 100 };    /* 200 is the upscaler's own choice for a large card */
+    const double computed = pixels_a_second * tile_cost(tile);
+
+    for (size_t i = 0; i < SDL_arraysize(sizes); i++)
+        if (TILES_AT_ONCE * sizes[i] * sizes[i] * tile_cost(sizes[i]) < 0.5 * computed) {
+            tile = sizes[i];
+            break;
+        }
+    pixels_a_second = computed / tile_cost(tile);
+}
+
+/* `worst` is how far the worst picture is off, 255 when one is missing. False when it cannot go on. */
+static bool run_test(double *worst)
 {
     char from[1300], to[1300], path[1400];
     const Uint64 start = SDL_GetTicks();
     Uint64 first = 0, last = 0;
     Upscaler up;
     int seen = 0;
-    double worst = 0;
     bool runs = true;
 
     SDL_SetAtomicInt(&state, REMASTER_TESTING);
@@ -528,27 +558,46 @@ static bool test(void)
         return fail(REMASTER_TOO_SLOW, report.card);
     if (!cards)
         return fail(said[0] && !strstr(said, "gpu") && !strstr(said, "vkCreate") ? REMASTER_ENDED : REMASTER_NO_CARD, said);
-    if (only_software())
+    if (!real_cards)
         return fail(REMASTER_SOFTWARE_CARD, report.card);
-    if (seen < TEST_PICTURES)
-        return fail(REMASTER_ENDED, said);
-    for (int i = 0; i < TEST_PICTURES; i++) {
+    *worst = seen < TEST_PICTURES ? 255 : 0;
+    for (int i = 0; i < seen; i++) {
         SDL_Surface *picture = test_picture(i);
 
         work_path(path, sizeof path, "out", i);
-        worst = SDL_max(worst, picture ? difference(picture, path) : 255);
+        *worst = SDL_max(*worst, picture ? difference(picture, path) : 255);
         SDL_DestroySurface(picture);
     }
     pixels_a_second = (TEST_PICTURES - 1.0) * TEST_SIZE * TEST_SIZE / (SDL_max(last - first, 50) / 1000.0);
-    log_line(LOG_INFO, "remaster", "test on %s with %s: difference %.1f, %.2f million pixels a second, %d ms",
-             report.card[0] ? report.card : "one of several cards", remaster_models[model].name, worst,
+    log_line(LOG_INFO, "remaster",
+             "test on %s with %s, tiles of %d: difference %.1f, %.3f million pixels a second, %d ms",
+             report.card[0] ? report.card : "one of several cards", remaster_models[model].name, tile, *worst,
              pixels_a_second / 1e6, (int)(SDL_GetTicks() - start));
-    if (worst > 20) {
-        char text[96];
+    return true;
+}
 
+static bool test(void)
+{
+    enum { TOO_FAR = 20 };
+    char text[96];
+    double worst;
+
+    tile = TEST_TILE;
+    if (!run_test(&worst))
+        return false;
+    if (worst > TOO_FAR) {
+        tile = SMALLEST_TILE;
+        if (!run_test(&worst))
+            return false;
+    }
+    if (worst >= 255)
+        return fail(REMASTER_ENDED, said);
+    if (worst > TOO_FAR) {
         SDL_snprintf(text, sizeof text, "%s, difference %.0f", report.card, worst);
         return fail(REMASTER_WRONG_PICTURE, text);
     }
+    choose_tile();
+    log_line(LOG_INFO, "remaster", "tiles of %d from here", tile);
     return true;
 }
 
