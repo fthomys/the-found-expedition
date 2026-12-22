@@ -31,6 +31,10 @@ versions up to the first level; the last three seen in the US version):
 - Everything from the logos to the first level goes through vertex
   programs and register combiners (one or two stages). The fixed vertex
   pipeline, fog, stencil, anti-aliasing and visibility tests were not used.
+- In the fight at the start fire, fireballs and the glow of the jaguar are rectangles added
+  to the picture (source alpha, one), tested against the depth but not written to it, after
+  everything solid. They cover the screen about 25 times over in one frame, and 119 times
+  when the jaguar jumps at the camera; 64 of these are its glow, one draw for each rectangle.
 - Textures there: DXT1, DXT3, 8-bit palette, L8, and 32 bits for surfaces.
 - A vertex stream with stride 0 gives all vertices the same value. Colours
   arrive that way; read as missing, the glow of fire and hands disappears.

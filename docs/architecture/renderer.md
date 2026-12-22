@@ -35,7 +35,9 @@ With `--anti-aliasing` a surface has two textures: one with several samples a
 pixel, which is drawn into, and the finished picture. `surfaces.c` brings the
 picture up to date when something reads it. Leaves and grass are rectangles
 with holes in their texture, so pixel shaders with an alpha test run once per
-sample.
+sample. Light that is only added to the picture is left out: it has no edges worth it, and
+[the first fight](../game-notes/graphics.md#a-frame) covers the screen with it a hundred
+times in one frame.
 
 The game's memory does not see what was drawn, except through a copy with the 2D blitter out
 of a surface, which goes back if the target is ordinary memory. Anything the renderer cannot do is said once in the log as

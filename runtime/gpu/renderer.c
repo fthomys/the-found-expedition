@@ -268,14 +268,15 @@ static uint32_t read_textures(const uint32_t *reg, const Surface *target, PixelS
 }
 
 /* Leaves and grass are rectangles with holes in their texture, which anti-aliasing does not see:
- * their shader runs for every sample, unless blending already softens the edges of the holes. */
+ * their shader runs for every sample, unless blending already softens the edges of the holes.
+ * Never for light that is only added: fire covers the whole screen a hundred times in one frame. */
 static uint32_t has_holes(const uint32_t *reg, const PixelState *state)
 {
-    enum { HARD_EDGE = 0x20 };
-    uint32_t limit = REG(SET_ALPHA_REF) & 0xFF;
+    enum { HARD_EDGE = 0x20, ONE = 1 };
+    const uint32_t blends = REG(SET_BLEND_ENABLE), limit = REG(SET_ALPHA_REF) & 0xFF;
 
     return surfaces_samples() != SDL_GPU_SAMPLECOUNT_1 && state->alpha_func
-           && (!REG(SET_BLEND_ENABLE) || limit >= HARD_EDGE);
+           && (!blends || (limit >= HARD_EDGE && REG(SET_BLEND_FUNC_DFACTOR) != ONE));
 }
 
 static SDL_GPURenderPass *begin_pass(const Targets *targets, const Surface *surface)
