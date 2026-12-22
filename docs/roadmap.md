@@ -192,7 +192,8 @@ Right after it:
       the table, with every setting of the game's own menu ([boards.md](launcher/boards.md))
 - [x] The launcher with a controller ([pages.md](launcher/pages.md)). Tried on Windows with
       controllers made by SDL (`tools/launcher_pad.py`), not yet with a real one
-- [ ] Choosing a disc image or a saved game with a controller: the file dialog is the system's
+- [x] A page of its own for choosing a disc image or a saved game, also with a controller.
+      Tried on Windows only
 - [x] Settings in one place, kept for the next start, that take effect while the
       game runs. The first start has the good picture, not the Xbox's
 - [x] "Found Expedition" first on the game's options page, drawn by the game in

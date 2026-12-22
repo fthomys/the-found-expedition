@@ -89,6 +89,7 @@ static struct {
     SDL_Keycode keys[16];
     int key_count;
     unsigned wishes;            /* a bit for each UiWish */
+    int wheel;
     float travel;               /* of the mouse in one go */
     Uint64 moved;
     bool used;
@@ -109,6 +110,7 @@ enum { MOST_ENTRIES = 64 };
 static struct {
     int focus, activated, count, last_count;
     bool shown, pointed, disabled;
+    bool again;                 /* shown again on the next page */
     TableThing start, opened;   /* where the focus goes once it is drawn, and what was chosen last */
     ButtonStyle controller;     /* BUTTONS_2001 while none is in use */
     Seen seen[MOST_ENTRIES];
@@ -569,7 +571,7 @@ static bool mark(void)
 
 static void take_mouse(void)
 {
-    entries.shown = false;
+    entries.shown = entries.again = false;
     entries.controller = BUTTONS_2001;
     input.used = true;
     SDL_ShowCursor();
@@ -650,6 +652,7 @@ void ui_press(void)
 
 void ui_unmark(void)
 {
+    entries.again = entries.shown;
     entries.shown = false;
 }
 
@@ -747,6 +750,9 @@ void ui_event(const SDL_Event *event)
             input.released = true;
         }
         break;
+    case SDL_EVENT_MOUSE_WHEEL:
+        input.wheel += (event->wheel.y > 0) - (event->wheel.y < 0);
+        break;
     case SDL_EVENT_WINDOW_MOUSE_LEAVE:
         input.x = input.y = -1;
         break;
@@ -807,9 +813,21 @@ void ui_disabled(bool on)
 
 void ui_new_page(TableThing start)
 {
+    entries.shown |= entries.again;
+    entries.again = false;
     entries.focus = entries.shown && start == THING_NONE ? 0 : -1;
     entries.activated = -1;
     entries.start = start;
+}
+
+void ui_start_at(int entry)
+{
+    entries.focus = entry;
+}
+
+int ui_wheel(void)
+{
+    return input.wheel;
 }
 
 TableThing ui_opened(void)
@@ -827,8 +845,10 @@ static bool settle_focus(void)
 {
     const int before = entries.focus;
 
-    if (!entries.count || entries.start != THING_NONE)
+    if (!entries.count)
         return false;
+    /* A thing that is not on this page. */
+    entries.start = THING_NONE;
     entries.focus = SDL_min(entries.focus, entries.count - 1);
     if (!entries.shown || (entries.focus >= 0 && !entries.seen[entries.focus].disabled))
         return false;
@@ -966,7 +986,7 @@ static void draw_card(void);
 
 bool ui_end(void)
 {
-    bool reacted = input.released || input.key_count || input.wishes || entries.activated >= 0
+    bool reacted = input.released || input.key_count || input.wishes || input.wheel || entries.activated >= 0
                    || entries.count != entries.last_count || input.wanted[0];
 
     if (!motion.card_used && motion.card > 0 && motion.risen <= 0) {
@@ -987,6 +1007,7 @@ bool ui_end(void)
     input.released = input.taken = false;
     input.key_count = 0;
     input.wishes = 0;
+    input.wheel = 0;
     entries.activated = -1;
     entries.last_count = entries.count;
     reacted |= settle_focus();

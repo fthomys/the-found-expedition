@@ -28,6 +28,7 @@ ropes, the arrow signs on the post beside it lead to the pages next to it, and t
 
 | Signs on the post | Lead to |
 |---|---|
+| files | Downloads, Desktop, Documents and the drives, as many as the post has room for: eight. On Linux and macOS the home folder and the whole computer too |
 | settings | Display, Graphics, Effects, Sound, Controls, Gameplay, Cheats, System |
 | tools | Tools, Textures, Texture packs, and System of the settings |
 | saved games | Saved games, Backups |
@@ -40,6 +41,7 @@ ropes, the arrow signs on the post beside it lead to the pages next to it, and t
 | Texture packs | every folder in `Texture packs` with its pictures, its size, whether it is on, and in amber when something is to be done about it. A choice leads to the page of one pack: bringing it up to date, switching it on or off, its folder, and deleting it after a question whose first entry keeps it |
 | Saved games | the four places as photos on a line, with level, percent, playing time and date; importing one, the folder |
 | Backups | what was saved over, to be brought back |
+| Files | choosing a disc image or a saved game: what fits first, then the folders; hidden ones and files of other kinds are left out. More than six come in parts, turned with the plank below them or the mouse wheel. Back leads out of a folder, and at the top away. It begins where it was left while the launcher is open. One plank opens the file window of the system, for a file somewhere else. A thread reads the folders (`browse.c`) |
 | Which one | the saved games in a chosen file. After a choice here or among the backups the photos ask for the place, and what is there goes to the backups |
 | Settings | every setting of the game's own menu and a few that only the launcher has, each on a plank with its value and a dot for each choice. The board at the end explains the one that is pointed at. What they do is in [settings.md](../user/settings.md) |
 | Error | what went wrong in plain words, the exact reason, and the log |
@@ -58,8 +60,7 @@ the thing up, until the mouse moves. The left half of a value takes the one befo
 
 The buttons are the ones at these places of an Xbox controller. While a controller is in use, its own signs for
 B, LB and RB are on the boards. Every controller that is connected works, and one that is there at the start has Play
-marked. Back on the table the thing that led away is marked. The dialog that asks for a file is the system's
-and needs mouse, touch or keyboard.
+marked. Back on the table the thing that led away is marked.
 
 The settings are the ones of the menu in the game and lie in the same
 `settings.ini`, so a change in one shows in the other.

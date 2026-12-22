@@ -20,6 +20,19 @@
     X(T_CHOOSE, "Choose disc image", "Disc-Abbild wählen") \
     X(T_IMAGES, "Disc images", "Disc-Abbilder") \
     X(T_ALL_FILES, "All files", "Alle Dateien") \
+    X(T_DOWNLOADS, "Downloads", "Downloads") \
+    X(T_DESKTOP, "Desktop", "Desktop") \
+    X(T_DOCUMENTS, "Documents", "Dokumente") \
+    X(T_HOME, "Home folder", "Eigener Ordner") \
+    X(T_COMPUTER, "Computer", "Computer") \
+    X(T_DRIVE, "Drive %s", "Laufwerk %s") \
+    X(T_DISC_HINT, "Choose the image of your disc, an .iso file.", "Wähle das Abbild deiner Disc, eine .iso-Datei.") \
+    X(T_PART, "Part of the list", "Teil der Liste") \
+    X(T_PART_OF, "%d of %d", "%d von %d") \
+    X(T_SYSTEM_WINDOW, "Use the system's file window", "Dateifenster des Systems öffnen") \
+    X(T_READING_FOLDER, "Reading the folder", "Ordner wird gelesen") \
+    X(T_NOTHING_HERE, "There is no matching file and no folder in here.", "Hier gibt es keine passende Datei und keinen Ordner.") \
+    X(T_FOLDER_CLOSED, "This folder cannot be opened.", "Dieser Ordner lässt sich nicht öffnen.") \
     X(T_QUIT, "Quit", "Beenden") \
     X(T_DISCS, "Your discs", "Deine Discs") \
     X(T_GERMANY, "Germany", "Deutschland") \

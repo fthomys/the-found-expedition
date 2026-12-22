@@ -20,6 +20,7 @@
 #include "../settings.h"
 #include "../version.h"
 #include "boards.h"
+#include "browse.h"
 #include "pack_list.h"
 #include "pads.h"
 #include "remaster.h"
@@ -32,7 +33,7 @@
 
 typedef enum {
     PAGE_WELCOME, PAGE_MAIN, PAGE_PREPARE, PAGE_ERROR, PAGE_TOOLS, PAGE_SETTINGS, PAGE_SAVES, PAGE_PICK, PAGE_UPDATE,
-    PAGE_TEXTURES, PAGE_REMASTER, PAGE_PACKS, PAGE_PACK, PAGE_DELETE_PACK
+    PAGE_TEXTURES, PAGE_REMASTER, PAGE_PACKS, PAGE_PACK, PAGE_DELETE_PACK, PAGE_FILES
 } Page;
 
 static const char *const texts[2][T_COUNT] = {
@@ -494,12 +495,27 @@ static void SDLCALL take_answer(void *data, const char *const *files, int filter
     SDL_UnlockMutex(answer_lock);
 }
 
-static char script_answer[2048];
-
-static void ask_for_file(bool save)
+/* The system's, for who has it and a mouse: a console's desktop may have none. */
+static void open_file_window(void)
 {
     /* SDL reads them until the dialog answers. */
     static SDL_DialogFileFilter filters[2];
+    const bool save = wants_save;
+
+    filters[save] = save ? (SDL_DialogFileFilter){ tr(T_SAVES_FILES), "sav;dat;ps2;psu" }
+                         : (SDL_DialogFileFilter){ tr(T_IMAGES), "iso;xiso" };
+    /* The first one is shown, and a PitfallSave1 has no ending. */
+    filters[!save] = (SDL_DialogFileFilter){ tr(T_ALL_FILES), "*" };
+    SDL_ShowOpenFileDialog(take_answer, NULL, ui_window(), filters, 2, NULL, false);
+}
+
+static char script_answer[2048];
+/* The page the files were asked for on, and which part of a long folder is shown. */
+static Page files_from;
+static int files_part;
+
+static void ask_for_file(bool save)
+{
     const char *const given[] = { script_answer, NULL };
 
     wants_save = save;
@@ -507,11 +523,11 @@ static void ask_for_file(bool save)
         take_answer(NULL, given, 0);
         return;
     }
-    filters[save] = save ? (SDL_DialogFileFilter){ tr(T_SAVES_FILES), "sav;dat;ps2;psu" }
-                         : (SDL_DialogFileFilter){ tr(T_IMAGES), "iso;xiso" };
-    /* The first one is shown, and a PitfallSave1 has no ending. */
-    filters[!save] = (SDL_DialogFileFilter){ tr(T_ALL_FILES), "*" };
-    SDL_ShowOpenFileDialog(take_answer, NULL, ui_window(), filters, 2, NULL, false);
+    if (page != PAGE_ERROR)
+        files_from = page;
+    browse_open(save ? BROWSE_SAVES : BROWSE_DISCS);
+    files_part = 0;
+    page = PAGE_FILES;
 }
 
 static void ask_for_image(void)
@@ -550,6 +566,14 @@ static void look_into(const char *path)
         fail(choice_count ? T_NO_FILE : T_NO_SAVES, 0, NULL);
 }
 
+static void take_file(const char *path)
+{
+    if (wants_save)
+        look_into(path);
+    else if (!preparing.process)
+        prepare(path, -1);
+}
+
 static void follow_dialog(void)
 {
     char image[sizeof answer];
@@ -560,10 +584,8 @@ static void follow_dialog(void)
     answered = false;
     SDL_strlcpy(image, answer, sizeof image);
     SDL_UnlockMutex(answer_lock);
-    if (ready && wants_save)
-        look_into(image);
-    else if (ready && !preparing.process)
-        prepare(image, -1);
+    if (ready)
+        take_file(image);
 }
 
 static void open_page(const char *url)
@@ -739,12 +761,12 @@ static void draw_passport(void)
     ui_flat();
 }
 
-static void save_date(const SavedGame *save, char *text, size_t room)
+static void date_text(SDL_Time time, char *text, size_t room)
 {
     SDL_DateTime at;
 
     text[0] = 0;
-    if (!save->saved || !SDL_TimeToDateTime(save->saved, &at, true))
+    if (!time || !SDL_TimeToDateTime(time, &at, true))
         return;
     if (german)
         SDL_snprintf(text, room, "%d.%d.%04d, %02d:%02d", at.day, at.month, at.year, at.hour, at.minute);
@@ -758,7 +780,7 @@ static void save_line(const SavedGame *save, bool with_date, char *text, size_t 
     char date[64];
 
     SDL_snprintf(text, room, tr(T_SAVE_DETAILS), save->percent, save->hours, save->minutes);
-    save_date(save, date, sizeof date);
+    date_text(save->saved, date, sizeof date);
     if (with_date && date[0]) {
         SDL_strlcat(text, ", ", room);
         SDL_strlcat(text, date, room);
@@ -1725,7 +1747,7 @@ static void draw_saves(void)
 
         if (save) {
             save_line(save, false, line, sizeof line);
-            save_date(save, date, sizeof date);
+            date_text(save->saved, date, sizeof date);
         }
         if (!boards_photo(i, developed(i), picked != NULL, title_of(save), line, date))
             continue;
@@ -1783,6 +1805,119 @@ static void draw_pick(void)
     saves_signs(choosing_backup);
     if (leaves(T_BACK))
         open_saves();
+}
+
+static const char *place_name(const BrowsePlace *place)
+{
+    static const LauncherText names[] = {
+        [BROWSE_DOWNLOADS] = T_DOWNLOADS, [BROWSE_DESKTOP] = T_DESKTOP, [BROWSE_DOCUMENTS] = T_DOCUMENTS, [BROWSE_HOME] = T_HOME,
+        [BROWSE_DRIVE] = T_DRIVE, [BROWSE_COMPUTER] = T_COMPUTER
+    };
+    static char text[100];
+
+    if (place->start != BROWSE_DRIVE)
+        return tr(names[place->start]);
+    /* Only Windows has letters, elsewhere a drive has a name. */
+    SDL_snprintf(text, sizeof text, strchr(place->name, ':') ? tr(T_DRIVE) : "%s", place->name);
+    return text;
+}
+
+/* The end of a path says more than its beginning. */
+static void path_line(char *text, size_t room, const char *path, float width)
+{
+    const char *from = path;
+
+    SDL_strlcpy(text, path, room);
+    while (*from && ui_text_width(FONT_SMALL, text) > width) {
+        do
+            from++;
+        while (((unsigned char)*from & 0xC0) == 0x80);
+        SDL_snprintf(text, room, "...%s", from);
+    }
+}
+
+static void draw_file(int number)
+{
+    const BrowseEntry *entry = browse_entry(number);
+    char note[64] = "", path[1400];
+
+    if (!entry->folder && wants_save)
+        date_text(entry->changed, note, sizeof note);
+    else if (!entry->folder)
+        size_text(note, sizeof note, entry->size);
+    if (!boards_link(entry->folder ? BOARD_FOLDER : wants_save ? BOARD_BOOK : BOARD_DISC, fitting(FONT_ENTRY, entry->name, 690), note,
+                     INK_CREAM))
+        return;
+    if (entry->folder) {
+        browse_into(number);
+        return;
+    }
+    SDL_snprintf(path, sizeof path, "%s%s", browse_folder(), entry->name);
+    take_file(path);
+}
+
+/* The rows of the open folder: all of them, or a part and a plank that turns to the others. */
+static void draw_folder(int left)
+{
+    enum { MOST = 6 };
+    const int count = browse_count(), rows = SDL_min(count, count > MOST ? MOST - 1 : MOST), parts = rows ? (count + rows - 1) / rows : 1;
+    char text[32];
+    int first, step = 0;
+
+    if (left >= 0)
+        files_part = left / rows;
+    files_part = SDL_clamp(files_part - ui_wheel(), 0, parts - 1);
+    /* The last part is as long as the others, so that nothing moves away from under the pointer. */
+    first = SDL_min(files_part * rows, count - rows);
+    if (left >= 0)
+        ui_start_at(left - first);
+    for (int i = first; i < first + rows; i++)
+        draw_file(i);
+    if (parts > 1) {
+        SDL_snprintf(text, sizeof text, tr(T_PART_OF), files_part + 1, parts);
+        step = boards_option(tr(T_PART), text, files_part, parts, &(bool){ false });
+    }
+    files_part = (files_part + step + parts) % parts;
+}
+
+static void leave_files(void)
+{
+    if (files_from == PAGE_TOOLS || files_from == PAGE_SAVES)
+        page = files_from;
+    else
+        find_discs();
+}
+
+static void draw_files(void)
+{
+    char text[1400];
+    int left = -1;
+
+    if (browse_arrived(&left)) {
+        files_part = 0;
+        ui_new_page(THING_NONE);
+    }
+    boards_begin(browse_name()[0] ? fitting(FONT_PLAY, browse_name(), 760) : place_name(browse_place(browse_at())));
+    if (browse_waits() || browse_count() == 0) {
+        boards_text();
+        boards_say(FONT_NOTE, INK_CREAM, tr(browse_waits() ? T_READING_FOLDER : browse_failed() ? T_FOLDER_CLOSED : T_NOTHING_HERE));
+        boards_text_end();
+    } else if (browse_count() > 0) {
+        draw_folder(left);
+    }
+    if (page != PAGE_FILES)
+        return;
+    if (boards_link(BOARD_GLASS, tr(T_SYSTEM_WINDOW), NULL, INK_CREAM))
+        open_file_window();
+    path_line(text, sizeof text, browse_folder(), 420);
+    SDL_strlcat(text, "\n", sizeof text);
+    SDL_strlcat(text, tr(wants_save ? T_IMPORT_HINT : T_DISC_HINT), sizeof text);
+    boards_hint(text);
+    for (int i = 0; i < browse_places(); i++)
+        if (boards_sign(fitting(FONT_ENTRY, place_name(browse_place(i)), 300), i == browse_at()))
+            browse_go(i);
+    if (leaves(T_BACK) && !browse_up())
+        leave_files();
 }
 
 static void draw_prepare(void)
@@ -1932,6 +2067,7 @@ static void draw(bool *quit)
     case PAGE_PACKS: draw_packs(); break;
     case PAGE_PACK: draw_pack(); break;
     case PAGE_DELETE_PACK: draw_delete_pack(); break;
+    case PAGE_FILES: draw_files(); break;
     }
     if (in_grove(before))
         boards_end();
@@ -1957,7 +2093,7 @@ static bool follow_update(void)
 }
 
 /* For tests: FE_LAUNCHER_SCRIPT names a file with a step a line, wait MS, choose ENTRY, point X Y, click X Y,
- * key NAME, controller KIND, pad BUTTON, stick X Y, shot FILE, answer FILE for the next dialog, motion, quit, or until
+ * key NAME, controller KIND, pad BUTTON, stick X Y, shot FILE, answer FILE in place of the page Files, folder DIR for it, motion, quit, or until
  * with a page, "game", "looked" (update) or "rested" (remaster). ENTRY is the name of its text in texts.h without T_, or the text. */
 static struct {
     char *text, *next;
@@ -1995,7 +2131,7 @@ static bool run_script(bool *quit)
         [PAGE_WELCOME] = "welcome", [PAGE_MAIN] = "main", [PAGE_PREPARE] = "prepare", [PAGE_ERROR] = "error",
         [PAGE_TOOLS] = "tools", [PAGE_SETTINGS] = "settings", [PAGE_SAVES] = "saves", [PAGE_PICK] = "pick",
         [PAGE_UPDATE] = "update", [PAGE_TEXTURES] = "textures", [PAGE_REMASTER] = "remaster",
-        [PAGE_PACKS] = "packs", [PAGE_PACK] = "pack", [PAGE_DELETE_PACK] = "delete"
+        [PAGE_PACKS] = "packs", [PAGE_PACK] = "pack", [PAGE_DELETE_PACK] = "delete", [PAGE_FILES] = "files"
     };
     const char *now = game.process ? "game" : pages[page];
     char line[2100], word[32] = "", rest[2048] = "";
@@ -2019,6 +2155,8 @@ static bool run_script(bool *quit)
         ui_shot(rest);
     else if (!strcmp(word, "answer"))
         SDL_strlcpy(script_answer, rest, sizeof script_answer);
+    else if (!strcmp(word, "folder"))
+        browse_only(rest);
     else if (!strcmp(word, "choose"))
         ui_choose(entry_named(rest));
     else if (!strcmp(word, "motion"))

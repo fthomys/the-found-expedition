@@ -50,6 +50,8 @@ bool ui_there(void);
 float ui_risen(void);
 /* Another page follows: the keyboard and the controller start at this thing, or at the first entry for THING_NONE. */
 void ui_new_page(TableThing start);
+/* Instead at the entry with this number, counted as they are drawn. */
+void ui_start_at(int entry);
 /* The thing that was chosen last. */
 TableThing ui_opened(void);
 /* What was drawn in this frame so far is only to be seen, not to be chosen. */
@@ -58,6 +60,9 @@ void ui_forget_entries(void);
 bool ui_end(void);
 /* Pressed since the last frame, and not taken by an entry. */
 bool ui_key(SDL_Keycode key);
+
+/* Turned since the last frame: below 0 is down, to what follows. */
+int ui_wheel(void);
 
 /* What keys and controllers both ask for. */
 typedef enum { UI_BACK, UI_PLAY, UI_BEFORE, UI_AFTER } UiWish;
@@ -68,6 +73,7 @@ bool ui_asked(UiWish wish);
 void ui_go(int x, int y, bool held);
 /* Chooses the entry that is marked. */
 void ui_press(void);
+/* Nothing is marked on this page until a key or a button is used. */
 void ui_unmark(void);
 /* The label of the marked entry, or "". */
 const char *ui_marked(void);

@@ -6,7 +6,8 @@
 The controller is made by SDL inside the launcher, so its buttons take the way of a real one; those at the computer
 are left out. `walk` goes over pages at random with the directions and compares what it saw with what Tab reaches:
 from each entry there has to be a way to each other one. `buttons` tries what every button does, the stick, a
-direction that is held, and that keys and mouse take over again. `game` presses Start, waits for the real game and
+direction that is held, and that keys and mouse take over again. `files` chooses a disc image on the page Files, in
+folders made for it. `game` presses Start, waits for the real game and
 looks whether the launcher let go of the controller; the game is ended after that. Pictures of the signs on the
 boards are in tools/launcher_pictures.py. Needs a disc that is ready in orig/ and gen/.
 """
@@ -110,19 +111,28 @@ def walk(show):
     return good
 
 
-def buttons(show):
-    checks, where = [], (package(), OUT / "home")
-
-    def check(what, steps, wanted, settings=""):
-        """`wanted` is the page and the entry in the end, `settings` what is in settings.ini then."""
-        checks.append((what, steps, wanted, settings))
+def judge(name, checks):
+    """A check is what it is about, its steps, the page and the entry in the end, and what is in settings.ini then."""
+    where = package(), OUT / "home"
 
     def go(number):
         what, steps, wanted, settings = checks[number]
-        lines, kept = told(f"buttons-{number}", [*steps, "wait 60", "wait 1"], *where)
+        lines, kept = told(f"{name}-{number}", [*steps, "wait 60", "wait 1"], *where)
         _, page, at = lines[-3]
         fine = wanted == (page, at) and settings in kept
         return fine, f"{what}: {'yes' if fine else f'NO, on {page} at {at!r}'}"
+
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        results = list(pool.map(go, range(len(checks))))
+    print("\n".join(line for _, line in results))
+    return all(fine for fine, _ in results)
+
+
+def buttons(show):
+    checks = []
+
+    def check(what, steps, wanted, settings=""):
+        checks.append((what, steps, wanted, settings))
 
     pad, settle = "controller xbox", "wait 60"
     check("a controller marks Play at the start", [pad], ("main", "Play"))
@@ -148,10 +158,34 @@ def buttons(show):
     check("B does not cancel that", [*prepare, "pad b"], ("prepare", "Cancel"))
     check("nor does a second A", [*prepare, "pad a"], ("prepare", "Cancel"))
     check("a third does, and Play is marked", [*prepare, "pad a", settle, "pad a", "until main"], ("main", "Play"))
-    with ThreadPoolExecutor(AT_ONCE) as pool:
-        results = list(pool.map(go, range(len(checks))))
-    print("\n".join(line for _, line in results))
-    return all(fine for fine, _ in results)
+    return judge("buttons", checks)
+
+
+def files(show):
+    """In a folder with one image, a file of another kind and twelve folders."""
+    top = ROOT / "build" / "launcher-pad-files"
+    for i in range(1, 13):
+        (top / f"Folder {i:02}").mkdir(parents=True, exist_ok=True)
+    for name in ("Game.iso", "Letter.txt", "Folder 02/Other.ISO"):
+        (top / name).write_bytes(b"not a disc")
+    here = [f"folder {top.as_posix()}", "controller xbox", "wait 60", "choose TOOLS", "until tools", "choose ADD", "until files", "wait 200"]
+
+    def down(times):
+        return ["pad dpdown", "wait 30"] * times
+
+    turned = [*here, *down(5), "pad dpright", "wait 100"]
+    return judge("files", [(*check, "") for check in (
+        ("the image is first and marked", here, ("files", "Game.iso")),
+        ("a letter is left out", [*here, *down(1)], ("files", "Folder 01")),
+        ("A goes into a folder", [*here, *down(2), "pad a", "wait 200"], ("files", "Other.ISO")),
+        ("B leads out to that folder", [*here, *down(2), "pad a", "wait 200", "pad b", "wait 200"], ("files", "Folder 02")),
+        ("B at the top leaves", [*here, "pad b", "until tools"], ("tools", "Prepare the disc again")),
+        ("a long folder is turned over", turned, ("files", "Part of the list")),
+        ("and shows what follows", [*turned, *["pad dpup", "wait 30"] * 5], ("files", "Folder 05")),
+        ("out of a folder in that part", [*turned, "pad dpup", "wait 30", "pad a", "wait 200", "pad b", "wait 200"], ("files", "Folder 09")),
+        ("an empty folder can be left", [*here, *down(1), "pad a", "wait 200", "pad b", "wait 200"], ("files", "Folder 01")),
+        ("A takes the image", [*here, "pad a", "until error"], ("error", "Open the log")),
+    )])
 
 
 def game(show):
@@ -170,7 +204,7 @@ def game(show):
     return fine
 
 
-CASES = {"walk": walk, "buttons": buttons, "game": game}
+CASES = {"walk": walk, "buttons": buttons, "files": files, "game": game}
 
 
 def main():

@@ -104,6 +104,7 @@ set(RUNTIME_SOURCES
     runtime/gpu/wide.c
     runtime/launcher/art.c
     runtime/launcher/boards.c
+    runtime/launcher/browse.c
     runtime/launcher/checkpoint.c
     runtime/launcher/launcher.c
     runtime/launcher/pack_list.c
