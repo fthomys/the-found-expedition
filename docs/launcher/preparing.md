@@ -9,6 +9,8 @@ checkout it was built in.
 - Cancel and closing the window close its input, and it ends with
   everything it started. What it had finished is kept, so that the next time
   goes on from there.
+- When it has printed `@done` and does not end within three seconds, the launcher closes
+  its input and goes on: everything is finished by then.
 - A disc counts as ready when its library and its `default.xbe` are there.
   Both get their names only once they are complete.
 - When the game ends with code 3, its library does not fit the program any

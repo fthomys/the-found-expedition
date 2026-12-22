@@ -71,6 +71,7 @@ static struct {
     int disc;
     char error[32], detail[400];
     bool finished, cancelled, again;
+    Uint64 finished_at;
 } progress;
 
 /* The dialog may answer on a thread of its own. */
@@ -291,6 +292,7 @@ static void take_progress(const char *line)
         SDL_strlcpy(progress.detail, line, sizeof progress.detail);
     } else if (!strncmp(line, "@done ", 6)) {
         progress.finished = true;
+        progress.finished_at = SDL_GetTicks();
     }
 }
 
@@ -368,13 +370,29 @@ static void play(void)
         fail(T_GAME_FAILED, -1, own_program());
 }
 
+/* True once, when the translator has ended. One that is done but stays is ended: its work is whole. */
+static bool preparing_ended(void)
+{
+    enum { PATIENCE = 3000 };
+    int code;
+
+    if (ended(&preparing, take_progress, &code))
+        return true;
+    if (preparing.process && progress.finished && SDL_GetTicks() - progress.finished_at > PATIENCE
+        && SDL_GetProcessInput(preparing.process)) {
+        log_line(LOG_WARN, "launcher", "prepare is done and does not end, ending it");
+        SDL_CloseIO(SDL_GetProcessInput(preparing.process));
+    }
+    return false;
+}
+
 static void follow_children(void)
 {
     /* The game runs with a library that was just made again. */
     static bool made_again;
     int code;
 
-    if (ended(&preparing, take_progress, &code)) {
+    if (preparing_ended()) {
         if (progress.cancelled)
             find_discs();
         else if (!strcmp(progress.error, "no-file"))
@@ -1535,7 +1553,6 @@ int launcher_prepare(const char *home, const char *user, const char *image)
     char mark[160];
     LauncherText step = T_COUNT;
     float done = -1;
-    int code;
 
     open_folders(home, user);
     find_tools();
@@ -1557,7 +1574,7 @@ int launcher_prepare(const char *home, const char *user, const char *image)
     }
     if (page == PAGE_ERROR)
         return refuse(failure.text, false, failure.detail);
-    while (!ended(&preparing, take_progress, &code)) {
+    while (!preparing_ended()) {
         if (progress.step != step || progress.done >= done + 0.005f) {
             step = progress.step;
             done = progress.done;

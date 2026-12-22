@@ -11,6 +11,7 @@
 #ifdef _WIN32
 #include <windows.h>
 #else
+#include <errno.h>
 #include <signal.h>
 #include <unistd.h>
 #endif
@@ -172,8 +173,17 @@ static void end_everything(void)
 static int SDLCALL watch_input(void *unused)
 {
     (void)unused;
+#ifdef _WIN32
     while (fgetc(stdin) != EOF)
         continue;
+#else
+    /* fgetc() would hold the lock of stdin, for which exit() may wait: on Linux it stayed. */
+    for (ssize_t size = 1; size > 0 || (size < 0 && errno == EINTR);) {
+        char part[64];
+
+        size = read(STDIN_FILENO, part, sizeof part);
+    }
+#endif
     end_everything();
     return 0;
 }
