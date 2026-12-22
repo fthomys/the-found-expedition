@@ -35,3 +35,28 @@ mix bins, these carry sound:
 The sound effects are mono. DirectSound spreads each over 2, 6, 7, 8 and 9
 by where it is; the game uses no voice below 64, so none of the chip's
 own 3D filters.
+
+## Streams
+
+The music plays on voice 116 of the sound chip, in the menu and in `a100` on all three
+discs. A stream has two segment lists, A and B. While one plays, the other is filled with
+the next packet, 0.3 to 1.4 s of sound. When a list ends, the chip goes on with the other
+and interrupts; the DPC takes the finished list off, and the next packet comes 20 to 30 ms
+later. When both lists are empty, DirectSound pauses the voice until there is a packet
+and fills the list the voice waits on.
+
+DirectSound's stream object:
+
+| Offset | What |
+|---|---|
+| +0x88, +0x98 | list A, list B: its packets, at +8 the number of segments, at +0xC the bytes |
+| +0xA8 | packets that wait for a list |
+| +0x190 | the list that plays, 0 or 1 |
+| +0x194 | how many lists the chip has |
+
+A setting reaches a voice in two writes: 0xFE8202F8 selects the voice, the next ones are its
+format (0xFE820304), volumes, pitch and lists (0xFE820320, 0xFE82035C). The DPC does this
+for every playing voice, the game's threads for the voice they change. Only the raised
+IRQL keeps the two apart, which is enough on the console's one processor.
+
+The addresses are in [addresses.md](addresses.md#sound).

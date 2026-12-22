@@ -203,6 +203,15 @@ about are in [coverage.md](../coverage.md#functions-the-analysis-cannot-see).
 | 0x003D10A0 | 0x003D3C40 | DirectSound keeps the answer here |
 | 0x003BAB4D | 0x003BD6ED | refuses with 0x88780032 to switch the encoder on unless the setting has 0x30000 |
 | 0x003D0D9C | 0x003D393C | DirectSound's nine default mix bin sets, each a count and a pointer to pairs of bin and volume |
+| 0x003B4F4A | 0x003B7AEA | DirectSound's interrupt routine; queues its DPC |
+| 0x003B45DB | 0x003B717B | the DPC's walk through all playing voices |
+| 0x003AB62C | 0x003AE1CC | DirectSound's lock: raises the IRQL to 2 |
+| 0x003B5CF1 | 0x003B8891 | a stream gets a packet |
+| 0x003B5B1D | 0x003B86BD | the DPC looks after a stream |
+| 0x003B5A39 | 0x003B85D9 | called by both: takes finished lists off and fills empty ones |
+| 0x003B534E | 0x003B7EEE | puts a packet's segments into a list |
+| 0x003B54B1 | 0x003B8051 | gives a list to the sound chip |
+| 0x003B5886 | 0x003B8426 | takes a finished list off |
 
 ## Saved games
 

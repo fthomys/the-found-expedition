@@ -3,7 +3,7 @@
 | For | Page |
 |---|---|
 | players | [every setting](user/settings.md) ([Deutsch](user/settings.de.md)), [texture packs](user/texture-packs.md) ([Deutsch](user/texture-packs.de.md)) |
-| everyone | [roadmap.md](roadmap.md): what works and what is planned |
+| everyone | [roadmap.md](roadmap.md): what works and what is planned, [open.md](open.md): what was looked into and is not solved |
 | changing something | [the rules](../CONTRIBUTING.md), then [development/](development/README.md) |
 
 | Folder | What |
