@@ -30,7 +30,7 @@ from run import ROOT, version_here
 OUT = ROOT / "build" / "launcher-pad"
 LINE = re.compile(r"script: (.*?), on page (\w+), at (.*)")
 PAGES = {
-    "table": [], "cheats": ["choose PICTURE", "until settings", "choose ON_CHEATS"], "tools": ["choose TOOLS", "until tools"],
+    "table": [], "cheats": ["choose ON_GRAPHICS", "until settings", "choose ON_CHEATS"], "tools": ["choose TOOLS", "until tools"],
     "textures": ["choose TOOLS", "until tools", "choose TEXTURES_PAGE", "until textures"],
     "saves": ["choose SAVES", "until saves"],
 }
@@ -138,15 +138,16 @@ def buttons(show):
     check("a controller marks Play at the start", [pad], ("main", "Play"))
     check("not once the mouse was used", ["point 960 1000", settle, pad], ("main", ""))
     check("the first press only marks", ["point 960 1000", settle, pad, settle, "pad a"], ("main", "Play"))
-    picture = [pad, "choose PICTURE", "until settings", settle]
+    picture = [pad, "choose ON_GRAPHICS", "until settings", settle]
     check("a page opens at its first entry", picture, ("settings", "Picture"))
     check("A changes a value", [*picture, "pad a"], ("settings", "Picture"), "render-scale")
     check("left and right stay on a value", [*picture, "pad dpdown", settle, "pad dpright"], ("settings", "Resolution"), "render-scale = 1")
     check("RB turns to the next sign", [*picture, "pad rightshoulder"], ("settings", "Sharpening"))
     check("LB turns back", [*picture, "pad leftshoulder"], ("settings", "Display mode"))
     check("LB stops at the first sign", [*picture, *["pad leftshoulder", settle] * 4], ("settings", "Display mode"))
-    check("B leads back to the thing that led there", [*picture, "pad b", "until main"], ("main", "Picture"))
-    check("B does not quit", [*picture, *["pad b", settle] * 4], ("main", "Picture"))
+    check("B leads back to the thing that led there", [*picture, "pad b", "until main"], ("main", "Graphics"))
+    check("the gears lead to all settings", [pad, settle, "choose SETTINGS", "until settings", settle], ("settings", "Display mode"))
+    check("B does not quit", [*picture, *["pad b", settle] * 4], ("main", "Graphics"))
     check("a short tilt is one step", [*picture, "stick 0 1", "wait 40", "stick 0 0"], ("settings", "Resolution"))
     check("a held one goes on to the end", [*picture, "stick 0 1", "wait 1800", "stick 0 0"], ("settings", "Texture packs"))
     check("held to the side it changes a value once", [*picture, "pad dpdown", settle, "stick 1 0", "wait 1500", "stick 0 0"],

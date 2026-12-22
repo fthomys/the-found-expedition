@@ -23,7 +23,7 @@ import sys
 
 import bpy
 import numpy as np
-from mathutils import Euler, Vector
+from mathutils import Euler, Matrix, Vector
 
 ARGUMENTS = sys.argv[sys.argv.index("--") + 1:]
 PAPERS, OUT, MODE = ARGUMENTS[:3]
@@ -751,6 +751,74 @@ def relief():
     return pixels.reshape(picture.size[1], picture.size[0], -1)[::-1, :, 0] * .45
 
 
+TOOTH = .052        # the size all teeth have, or the wheels would not run together: twice the radius for each of them
+
+
+def gear(teeth, high, material, parent, hole, spokes, first=0.0):
+    """A cogwheel that lies flat, its middle in that of the parent, with a tooth at the angle `first`."""
+    radius = teeth * TOOTH / 2
+    foot, tip, inside = radius - 1.2 * TOOTH, radius + TOOTH, radius - 1.2 * TOOTH - max(.05, .17 * radius)
+    tall, low, wide = high / 2, TOOTH * .92, TOOTH * .46
+    points = [(x, side * half * (1 if z < tall - .012 else .86), z) for x, half in ((foot - .02, low), (radius, TOOTH * .74), (tip - .012, wide), (tip, wide * .7))
+              for z in (-tall, tall - .012, tall) for side in (-1, 1)]
+    faces = []
+    for k in range(3):
+        a, b = 6 * k, 6 * k + 6
+        faces += [(a, b, b + 2, a + 2), (a + 2, b + 2, b + 4, a + 4), (a + 4, b + 4, b + 5, a + 5), (a + 5, b + 5, b + 3, a + 3),
+                  (a + 3, b + 3, b + 1, a + 1), (a + 1, b + 1, b, a)]
+    faces += [(18, 19, 21, 20), (20, 21, 23, 22)]
+    many("teeth", (points, faces), [((0, 0, tall), (0, 0, first + 2 * math.pi * i / teeth)) for i in range(teeth)], material, parent)
+    lathe("rim", [(inside, 0), (inside, high - .02), (inside + .015, high), (foot - .012, high), (foot, high - .012), (foot, 0)], material, 96, parent)
+    hub = hole + max(.05, .16 * radius)
+    if spokes:
+        for i in range(spokes):
+            a = first + 2 * math.pi * i / spokes
+            middle = (hub + inside) / 2
+            box("spoke", (inside - hub + .06, .17 * radius, high * .56), (middle * math.cos(a), middle * math.sin(a), high * .36), material, parent,
+                .018, 3, (0, 0, a))
+    else:
+        lathe("web", [(hole, high * .72), (inside + .01, high * .72)], material, 64, parent)
+    lathe("hub", [(hole, 0), (hole, high * 1.22), (hole + .012, high * 1.3), (hub - .012, high * 1.3), (hub, high * 1.22), (hub, 0)], material, 48, parent)
+    return radius
+
+
+def make_gears(m):
+    """Three wheels from some machine: two of them run into each other, the third leans on the rim of the largest."""
+    gears = group("gears", (7.40, 2.0, 0), 0, "settings")
+    # Dull with age: polished metal would only mirror the dark around the table.
+    brass, copper, iron = (plain(name, colour, .46, .60, .6, 7, .4) for name, colour in (
+        ("old brass", (.84, .48, .14)), ("old copper", (.80, .28, .12)), ("old steel", (.50, .50, .49))))
+    high = .15
+    towards = math.radians(-75)
+    large = group("large", (0, 0, 0), 0)
+    large.parent = gears
+    radius = gear(24, high, brass, large, .075, 5, towards)
+    many("bolts", dome(.022, .6), [((.150 * math.cos(a), .150 * math.sin(a), high * 1.28), (0, 0, 0)) for a in np.linspace(0, 2 * math.pi, 7)[:-1]],
+         m["steel"], large)
+
+    small = group("small", (0, 0, 0), 0)
+    small.parent = gears
+    other = 11 * TOOTH / 2
+    small.location = ((radius + other) * math.cos(towards), (radius + other) * math.sin(towards), 0)
+    # A gap where the large one has a tooth.
+    gear(11, high, copper, small, .05, 0, towards + math.pi + math.pi / 11)
+    lathe("shaft", [(0, .46), (.036, .46), (.05, .445), (.05, .33), (.042, .325), (.042, .30), (.05, .295), (.05, 0)], m["steel"], 32, small)
+
+    steel = group("steel", (0, 0, 0), 0)
+    steel.parent = gears
+    away, lean = math.radians(214), math.radians(12.5)
+    reach = 16 * TOOTH / 2 + TOOTH
+    apart = radius + TOOTH + reach - .19
+    steel.location = (apart * math.cos(away), apart * math.sin(away), reach * math.sin(lean) + .002)
+    steel.rotation_euler = Matrix.Rotation(lean, 3, Vector((-math.sin(away), math.cos(away), 0))).to_euler()
+    gear(16, .11, iron, steel, .06, 4, .3)
+
+    # What has fallen off them.
+    for x, y, turned in ((-.62, .62, .4), (.72, -.62, 1.1)):
+        nut = lathe("nut", [(.036, 0), (.036, .05), (.045, .058), (.072, .058), (.082, .046), (.082, 0)], m["steel"], 6, gears, (x, y, .004), False)
+        nut.rotation_euler.z = turned
+
+
 def make_small_things(m):
     tools = group("tools", (5.75, 3.95, 0), -12, "tools")
     box("chest", (2.7, 1.45, 1.15), (0, 0, .6), m["green"], tools, .06)
@@ -1315,6 +1383,7 @@ def main():
     make_camera(m)
     make_lantern(m)
     make_small_things(m)
+    make_gears(m)
     make_light(make_jungle())
     telegram = sheet("telegram", 2.35, 1.62, printed("telegram", "telegram", .9), (4.95, -4.66, .10), -7,
                      lambda x, y: .05 + .10 * np.clip(x / 1.2, 0, 1) ** 2 + .02 * np.sin(y * 3), 50, 30, thick=.006)

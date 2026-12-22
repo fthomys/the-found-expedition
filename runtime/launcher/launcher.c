@@ -873,8 +873,10 @@ static void draw_things(void)
 {
     if (ui_thing(THING_SOUND, tr(T_SOUND), 330, 338, -3))
         open_settings(SETTINGS_SOUND);
-    if (ui_thing(THING_PICTURE, tr(T_PICTURE), 1484, 462, 3))
+    if (ui_thing(THING_PICTURE, tr(T_ON_GRAPHICS), 1484, 462, 3))
         open_settings(SETTINGS_GRAPHICS);
+    if (ui_thing(THING_SETTINGS, tr(T_SETTINGS), 1786, 449, -2))
+        open_settings(SETTINGS_DISPLAY);
     if (ui_thing(THING_CONTROLS, tr(T_CONTROLS), page == PAGE_WELCOME ? 500.0f : 588.0f, page == PAGE_WELCOME ? 470.0f : 503.0f, -2))
         open_settings(SETTINGS_CONTROLS);
     if (ui_thing(THING_SAVES, tr(T_SAVES), 1640, 795, -4))

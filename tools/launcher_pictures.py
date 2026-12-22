@@ -32,7 +32,7 @@ IMPORT = ["answer SAVE", "choose SAVES", "until saves", "choose IMPORT"]
 # From the first page to each picture. PICTURE and so on are names in runtime/launcher/texts.h.
 PAGES = {
     "welcome": [], "main": [], "hover": ["point 1500 360", "wait 700"],
-    "graphics": ["choose PICTURE", "until settings", "point 1500 380"], "display": [*SETTINGS, "choose ON_DISPLAY"],
+    "graphics": ["choose ON_GRAPHICS", "until settings", "point 1500 380"], "display": [*SETTINGS, "choose ON_DISPLAY"],
     "effects": [*SETTINGS, "choose ON_EFFECTS"], "sound": ["choose SOUND", "until settings"],
     "controls": ["choose CONTROLS", "until settings"], "game": [*SETTINGS, "choose ON_GAME"],
     "cheats": [*SETTINGS, "choose ON_CHEATS"], "system": ["choose TOOLS", "until tools", "choose SYSTEM", "until settings"],
@@ -45,7 +45,7 @@ PAGES = {
     "files": ["controller xbox", "choose TOOLS", "until tools", "choose ADD", "until files", "wait 300"],
     "keyboard": ["key Tab", "key Tab", "key Tab"],
     "controller": ["controller xbox", "wait 300", "pad dpright"],
-    "controller-xbox": ["controller xbox", "choose PICTURE", "until settings", "wait 300", "pad dpdown"],
+    "controller-xbox": ["controller xbox", "choose ON_GRAPHICS", "until settings", "wait 300", "pad dpdown"],
     "controller-playstation": ["controller playstation", "choose TOOLS", "until tools", "wait 300", "pad rightshoulder", "until textures", "pad dpdown"],
     "controller-nintendo": ["controller nintendo", "choose SAVES", "until saves", "wait 300", "pad dpdown"], "update": ["choose INSTALL", "until update", "wait 900"],
     "prepare": ["choose TOOLS", "until tools", "choose PREPARE_AGAIN", "until prepare", "wait 700"],

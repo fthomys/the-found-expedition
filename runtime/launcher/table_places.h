@@ -4,7 +4,7 @@
 /* Written by tools/launcher_art.py: where everything on the launcher's table is, in a picture of
  * 1920x1080. The things are in the order of their numbers in assets/launcher/things.png. */
 typedef enum {
-    THING_NONE, THING_PLAY, THING_DISCS, THING_SAVES, THING_DISCORD, THING_CONTROLS, THING_SOUND, THING_PICTURE, THING_QUIT, THING_TOOLS,
+    THING_NONE, THING_PLAY, THING_DISCS, THING_SAVES, THING_DISCORD, THING_CONTROLS, THING_SOUND, THING_PICTURE, THING_QUIT, THING_TOOLS, THING_SETTINGS,
     THING_COUNT
 } TableThing;
 

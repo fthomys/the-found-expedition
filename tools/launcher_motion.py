@@ -81,7 +81,7 @@ def grove():
     def film(name, count):
         return [step for i in range(count) for step in ("wait 55", f"shot {name}{i:02}")]
 
-    folder, launcher = start("grove", ["point 960 1060", "wait 900", "shot a", "choose PICTURE", *film("b", 16), "wait 900", "shot c",
+    folder, launcher = start("grove", ["point 960 1060", "wait 900", "shot a", "choose ON_GRAPHICS", *film("b", 16), "wait 900", "shot c",
                                        "choose ON_CHEATS", *film("d", 12), "wait 900", "shot e", "choose BACK", *film("f", 12),
                                        "until main", "wait 1200", "shot g", "wait 100", "quit"])
     launcher.wait(40)
@@ -125,7 +125,7 @@ def idle():
         command = f"(Get-Process -Id {launcher.pid}).CPU.ToString([cultureinfo]::InvariantCulture)"
         return float(subprocess.run(["powershell", "-NoProfile", "-Command", command], capture_output=True, text=True).stdout)
 
-    folder, launcher = start("idle", ["wait 5500", "choose PICTURE", "until settings", "wait 6000", "quit"])
+    folder, launcher = start("idle", ["wait 5500", "choose ON_GRAPHICS", "until settings", "wait 6000", "quit"])
     shares = []
     for rest in (2, 3):
         time.sleep(rest)
