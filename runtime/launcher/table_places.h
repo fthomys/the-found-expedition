@@ -23,7 +23,7 @@ typedef enum {
 } TablePaper;
 
 /* Left, top, width, height. */
-#define TABLE_TELEGRAM_BOX { 1519, 798, 401, 224 }
+#define TABLE_TELEGRAM_BOX { 1528, 833, 392, 231 }
 
 /* The brightest number in each picture of light. */
 #define MOON_SCALE "1.0"

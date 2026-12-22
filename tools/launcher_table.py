@@ -557,7 +557,7 @@ def make_papers(m):
 
 
 def make_compass(m):
-    compass = group("compass", (-2.55, .75, .08), 25, "controls")
+    compass = group("compass", (-2.68, .72, .08), 13, "controls")
     lathe("case", [(0, 0), (.74, 0), (.80, .05), (.82, .16), (.80, .25), (.74, .28), (.70, .27), (.68, .20), (.68, .17)],
           m["brass"], parent=compass)
     lathe("dial", [(0, .165), (.69, .165)], m["cream"], parent=compass, smooth=False)
@@ -575,27 +575,33 @@ def make_compass(m):
         written = link(bpy.data.objects.new(name, letter), compass)
         written.location, written.rotation_euler = (.42 * math.cos(angle), .42 * math.sin(angle), .172), (0, 0, angle - math.pi / 2)
     for side, material in ((1, m["red"]), (-1, m["steel"])):
-        points = [(0, .05, .205), (0, -.05, .205), (side * .52, 0, .20), (0, 0, .232)]
+        points = [(0, .05, .205), (0, -.05, .205), (side * .35, 0, .20), (0, 0, .232)]
         needle = mesh("needle", points, [(0, 3, 2, 2), (3, 1, 2, 2)], material, False, parent=compass)
-        needle.rotation_euler = (0, 0, math.radians(118))
+        needle.rotation_euler = (0, 0, math.radians(96))
     lathe("pin", [(0, .25), (.03, .245), (.045, .22), (.04, .17)], m["brass"], parent=compass)
     lathe("glass", [(0, .262), (.4, .262), (.69, .25)], m["glass"], parent=compass)
-    lathe("lid", [(0, .03), (.45, .03), (.70, .04), (.78, .09), (.80, .15), (.77, .15), (.74, .10), (.4, .07), (0, .07)],
-          m["brass"], parent=compass, at=(0, .93, .30), turned=(math.radians(66), 0, 0))
-    lid = {"parent": compass, "at": (0, .93, .30), "turned": (math.radians(66), 0, 0)}
+    # The lid hangs on the case by its rim and is open so far that its inside faces the player.
+    open_, hinge = math.radians(44), Vector((0, .885, .215))
+    lid = {"parent": compass, "at": hinge - Euler((open_, 0, 0)).to_matrix() @ Vector((0, -.845, .13)), "turned": (open_, 0, 0)}
+    lathe("lid", [(0, .0), (.45, .0), (.70, .015), (.79, .06), (.82, .13), (.80, .15), (.77, .15), (.745, .09), (.70, .06), (.4, .045), (0, .045)],
+          m["brass"], **lid)
     for reach in (.62, .54):
-        lathe("groove", [(reach - .012, .068), (reach - .008, .078), (reach + .008, .078), (reach + .012, .068)], m["brass"], **lid)
+        lathe("groove", [(reach - .012, .045), (reach - .008, .062), (reach + .008, .062), (reach + .012, .045)], m["brass"], **lid)
     # A rose engraved in the lid: eight points, each folded along its middle.
-    rose = [(0, 0, .082)]
+    rose = [(0, 0, .064)]
     for i in range(16):
         reach = .10 if i % 2 else .46 if i % 4 == 0 else .30
-        rose.append((reach * math.cos(i * math.pi / 8), reach * math.sin(i * math.pi / 8), .071))
+        rose.append((reach * math.cos(i * math.pi / 8), reach * math.sin(i * math.pi / 8), .050))
     star = mesh("rose", rose, [(0, i + 1, (i + 1) % 16 + 1, (i + 1) % 16 + 1) for i in range(16)], m["brass"], False, parent=compass)
     star.location, star.rotation_euler = lid["at"], lid["turned"]
     many("knurls", brick(.018, .030, .085), [((.822 * math.cos(a), .822 * math.sin(a), .15), (0, 0, a))
                                              for a in np.linspace(0, 2 * math.pi, 72, endpoint=False)], m["brass"], compass)
     rod((0, -.80, .14), (0, -.92, .14), [(0, 0), (.055, 0), (.075, .15), (.075, .85), (.05, 1), (0, 1)], m["brass"], compass)
-    tube([(-.14, .82, .2), (.14, .82, .2)], .05, m["brass"], compass)
+    for start, end in ((-.24, -.085), (-.075, .075), (.085, .24)):
+        rod((start, hinge.y, hinge.z), (end, hinge.y, hinge.z), [(0, 0), (.042, 0), (.050, .08), (.050, .92), (.042, 1), (0, 1)], m["brass"], compass, 16)
+    box("leaf", (.46, .10, .035), (0, .83, .205), m["brass"], compass, .01, 2)
+    leaf = box("leaf", (.13, .10, .035), (0, 0, 0), m["brass"], compass, .01, 2)
+    leaf.location, leaf.rotation_euler = hinge + Vector((0, .05 * math.cos(open_), .05 * math.sin(open_))), (open_, 0, 0)
     ring(0, -.98, .12, .11, .025, m["brass"], compass, 12)
 
 
@@ -1280,7 +1286,7 @@ def main():
     make_lantern(m)
     make_small_things(m)
     make_light(make_jungle())
-    telegram = sheet("telegram", 2.35, 1.62, printed("telegram", "telegram", .9), (4.95, -4.35, .10), -7,
+    telegram = sheet("telegram", 2.35, 1.62, printed("telegram", "telegram", .9), (4.95, -4.66, .10), -7,
                      lambda x, y: .05 + .10 * np.clip(x / 1.2, 0, 1) ** 2 + .02 * np.sin(y * 3), 50, 30, thick=.006)
     telegram.hide_render = True
 

@@ -840,9 +840,9 @@ static void draw_things(void)
         open_settings(SETTINGS_SOUND);
     if (ui_thing(THING_PICTURE, tr(T_PICTURE), 1484, 462, 3))
         open_settings(SETTINGS_GRAPHICS);
-    if (ui_thing(THING_CONTROLS, tr(T_CONTROLS), page == PAGE_WELCOME ? 500.0f : 646.0f, page == PAGE_WELCOME ? 470.0f : 500.0f, -2))
+    if (ui_thing(THING_CONTROLS, tr(T_CONTROLS), page == PAGE_WELCOME ? 500.0f : 588.0f, page == PAGE_WELCOME ? 470.0f : 503.0f, -2))
         open_settings(SETTINGS_CONTROLS);
-    if (ui_thing(THING_SAVES, tr(T_SAVES), 1668, 474, 2))
+    if (ui_thing(THING_SAVES, tr(T_SAVES), 1640, 795, -4))
         open_saves();
     if (ui_thing(THING_TOOLS, tr(T_TOOLS), 1600, 170, 3))
         page = PAGE_TOOLS;
