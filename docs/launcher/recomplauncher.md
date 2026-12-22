@@ -3,6 +3,7 @@
 [RecompLauncher](https://recomplauncher.com) installs and starts recompiled games. It reads
 `recomplauncher.json`, which `tools/package.py` puts at the top of every zip, tar.gz and
 AppImage ([its guide](https://github.com/elripalda/RecompLauncher/blob/main/docs/DEVELOPERS.md)).
+The game has [its page there](https://recomplauncher.com/game/the-found-expedition).
 It does by hand what our launcher does, without our window:
 
 | Step | Command |
