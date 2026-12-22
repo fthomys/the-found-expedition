@@ -38,6 +38,7 @@ typedef struct {
     Spring drop, sway, turn, tilt, near, swing;     /* `swing` is the tool's */
     float ropes;                /* how far from the middle they are, 0 for none */
     int above;                  /* the board they come from, -1 for the sky */
+    float nails;                /* where on a sign the post is behind it */
     float turning;              /* how much of turning over is behind it: 1 is all, below 0 it waits */
     int way;                    /* that it turns over */
     float gone;                 /* 1 is folded away */
@@ -257,7 +258,7 @@ static void draw_photo(int number, const Face *face, float w, float h, float lig
 
 static void draw_nails(const Board *board)
 {
-    const float x = board->w / 2 + SIGN_X - 4 - board->x;
+    const float x = board->nails;
 
     wood(BOARD_NAIL, x - 9, 5, 18, 18, 1, 0.1f);
     wood(BOARD_NAIL, x - 7, board->h - 24, 18, 18, 1, 0.1f);
@@ -695,9 +696,11 @@ bool boards_sign(const char *label, bool shown)
     const float turn = 1.7f * odd(number + 20), top = SIGN_TOP - 40 + (float)(number * SIGN_PITCH);
     const SDL_FPoint shift = ui_shift(SIGN_X, top);
     Face face = { .kind = KIND_SIGN, .shown = shown };
-    Board *board = take(SIGNS + number, SIGN_X + 9 * odd(number + 40) + shift.x, top + shift.y, SIGN_W, SIGN_H);
+    const float aside = 9 * odd(number + 40);
+    Board *board = take(SIGNS + number, SIGN_X + aside + shift.x, top + shift.y, SIGN_W, SIGN_H);
     bool chosen;
 
+    board->nails = SIGN_W / 2.0f - 4 - aside;
     rack.signs++;
     if (shown)
         rack.shown = number;
@@ -714,6 +717,7 @@ bool boards_back(const char *label)
     Face face = { .kind = KIND_BACK };
     Board *board = take(BACK, SIGN_X + shift.x, BACK_MIDDLE - SIGN_H / 2.0f + shift.y, SIGN_W, SIGN_H);
 
+    board->nails = SIGN_W / 2.0f - 4;
     SDL_strlcpy(face.label, label, sizeof face.label);
     return present(board, &face, true).chosen;
 }
