@@ -8,6 +8,8 @@ into something that is not here, please
 
 - [x] The music or a background sound stops now and then, for a moment or until the next
       level. Repaired after v1.0.1.
+- [x] The picture stands still for good, mostly at the start, on a computer that is very
+      busy. Repaired after v1.0.1; until then start the game again.
 - [ ] **The controller does nothing after the start.** Seen once, in a test on a computer at
       full load. If it happens to you, start the game again.
 - [x] Films stutter at frame rates such as 120. Repaired in v1.0.1.

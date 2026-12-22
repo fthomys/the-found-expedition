@@ -91,7 +91,7 @@ toolkit answers at register level:
 
 | Hardware | Answered by |
 |---|---|
-| GPU (NV2A) | the pushbuffer executor, which reads the game's commands (`RECOMP_PB_EXEC`), and our renderer behind it; the 2D blitter, which shows the films, is our patch |
+| GPU (NV2A) | the pushbuffer executor, which reads the game's commands (`RECOMP_PB_EXEC`), and our renderer behind it; the 2D blitter, which shows the films, is our patch. A method that the game handles itself holds the GPU until it has; the toolkit gave up after 100 ms, on a busy computer too early, and the picture stood still for good. Patch 0020 gives it 5 s |
 | sound chip (APU) | xemu's voice processor (`RECOMP_AC97_READY`); the DSP stage after the mix bins is ours (`sound_mix.c`). The chip remembers one selected voice, which was enough with one processor ([sound.md](../game-notes/sound.md#streams)); patch 0019 remembers one for each thread, as DirectSound's DPC runs beside the game |
 | controllers | an emulated USB host with one Xbox controller, fed by a gamepad or the keyboard (`RECOMP_USB`) |
 | screen timing | vertical blanks at 50 or 60 Hz, as the disc wants; the rate (`RECOMP_VBLANK_HZ`) is our patch, and patch 0017 lets the program change it while the game runs. The game times its frames on `KeTickCount`, which patch 0018 counts every millisecond, as the console does. The GPU waits behind every frame for the next blank (`RECOMP_FLIP_PACING`), also when the game has sent two at once (patches 0012 and 0013) |

@@ -1,0 +1,65 @@
+Wait longer for the title to handle a software method
+
+The GPU holds the pushbuffer until the title has handled a trapped method, however
+long that takes. Here the trap was cleared after 100 ms and the title never saw the
+method: one that queues its flips in that handler then waits for good, at 0 fps.
+
+100 ms go by when the host is busy and the thread that runs the handler gets no
+processor. Nine games started at once on 12 threads: 9 of 18 stayed on their first
+picture, and each had given up a trap. With five seconds 18 of 18 ran.
+
+Polling all that time takes the processor from the thread it waits for, so after 10 ms
+it waits 2 ms at a time, as with RECOMP_TRAP_SPIN=0.
+
+--- a/src/kernel/nv2a_pb_exec.c
++++ b/src/kernel/nv2a_pb_exec.c
+@@ -4933,7 +4933,9 @@
+          * and this thread stops until the title's handler acknowledges.
+          * XDK 3925 needs it: its flips are queued by that handler. */
+         if (param && xbox_Nv2aPgraphRaise((subch << 16) | method, param))
+-            xbox_Nv2aPgraphWaitAck(100);
++            /* The GPU waits as long as it takes. Cleared too early, the title
++             * never hears of the method and the picture stays. */
++            xbox_Nv2aPgraphWaitAck(5000);
+         if (!nv2a_pb_exec_flip_pacing()) {
+             if (!imm_vertex_method(method, param))
+                 note_unhandled(method, param);   /* as before the hold */
+--- a/src/kernel/xbox_memory_layout.c
++++ b/src/kernel/xbox_memory_layout.c
+@@ -1729,6 +1729,8 @@
+     return 1;
+ }
+ 
++#define PGRAPH_ACK_SPIN_NS 10000000u
++
+ int xbox_Nv2aPgraphWaitAck(uint32_t timeout_ms)
+ {
+     static volatile LONG giveups;
+@@ -1743,7 +1745,8 @@
+     /* The title's handler can KickOff before it acknowledges, spinning on
+      * the PFB flush that only this thread clears: answered once per 2 ms
+      * wait, every trap cost milliseconds. So poll, and answer the flush as
+-     * it appears. RECOMP_TRAP_SPIN=0: the 2 ms waits. */
++     * it appears. RECOMP_TRAP_SPIN=0: the 2 ms waits. A handler that takes
++     * longer than this has no processor, and polling keeps it from one. */
+     if (spin) {
+         volatile LONG *flush = (volatile LONG *)((char *)g_nv2a_memory + NV2A_ACK_PFB_FLUSH);
+         uint64_t start = xbox_HostNowNs(), raised = 0, now;
+@@ -1755,7 +1758,7 @@
+             if (*flush & (LONG)NV2A_ACK[0].busy_mask)
+                 InterlockedAnd(flush, ~(LONG)NV2A_ACK[0].busy_mask);
+             now = xbox_HostNowNs();
+-            if (now - start >= (uint64_t)timeout_ms * 1000000u)
++            if (now - start >= PGRAPH_ACK_SPIN_NS)
+                 break;
+             /* Asked again every 2 ms, as below. */
+             if (!raised || now - raised >= 2000000u) {
+@@ -1769,7 +1772,7 @@
+ 
+     /* Asked again every 2 ms: a raise that found the ISR masked stays
+      * latched for the DPC, which may have finished its pass just before. */
+-    for (waited = spin ? timeout_ms : 0; waited < timeout_ms; waited += 2) {
++    for (waited = 0; waited < timeout_ms; waited += 2) {
+         if (pgraph_trap_over())
+             return 1;
+         /* This is the walker's thread, which answers D3D's kickoffs
