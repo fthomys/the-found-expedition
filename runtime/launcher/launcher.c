@@ -19,6 +19,7 @@
 #include "../saves.h"
 #include "../settings.h"
 #include "../version.h"
+#include "boards.h"
 #include "pack_list.h"
 #include "remaster.h"
 #include "texts.h"
@@ -588,33 +589,9 @@ static void open_log(void)
         log_line(LOG_WARN, "launcher", "cannot open %s: %s", path, SDL_GetError());
 }
 
-/* Where the links of a page start, and how far they are apart. */
-enum { LINKS = 194, LINK = 61 };
-/* The hint above Back, and Back itself. */
-enum { HINT = 862, BACK = 956 };
-
-static void page_head(LauncherText title)
-{
-    ui_card();
-    ui_text(FONT_HEAD, PAGE_X, PAGE_TOP + 24, INK, tr(title));
-}
-
-static void page_hint(LauncherText text)
-{
-    ui_paragraph(FONT_SMALL, PAGE_X, HINT, 890, INK_PENCIL, tr(text));
-}
-
-static bool link(float *middle, LauncherText text)
-{
-    const bool chosen = ui_entry(FONT_ENTRY, PAGE_X, *middle, tr(text));
-
-    *middle += LINK;
-    return chosen;
-}
-
 static bool leaves(LauncherText text)
 {
-    return ui_entry(FONT_ENTRY, PAGE_X, BACK, tr(text)) || ui_key(SDLK_ESCAPE);
+    return boards_back(tr(text)) || ui_key(SDLK_ESCAPE);
 }
 
 static void draw_offer(void)
@@ -747,19 +724,29 @@ static void draw_passport(void)
     ui_flat();
 }
 
-/* What of a saved game is told in one line. */
-static void save_line(const SavedGame *save, bool with_date, char *text, size_t room)
+static void save_date(const SavedGame *save, char *text, size_t room)
 {
     SDL_DateTime at;
 
-    SDL_snprintf(text, room, tr(T_SAVE_DETAILS), save->percent, save->hours, save->minutes);
-    if (with_date && save->saved && SDL_TimeToDateTime(save->saved, &at, true)) {
-        const size_t length = strlen(text);
+    text[0] = 0;
+    if (!save->saved || !SDL_TimeToDateTime(save->saved, &at, true))
+        return;
+    if (german)
+        SDL_snprintf(text, room, "%d.%d.%04d, %02d:%02d", at.day, at.month, at.year, at.hour, at.minute);
+    else
+        SDL_snprintf(text, room, "%04d-%02d-%02d, %02d:%02d", at.year, at.month, at.day, at.hour, at.minute);
+}
 
-        if (german)
-            SDL_snprintf(text + length, room - length, ", %d.%d.%04d, %02d:%02d", at.day, at.month, at.year, at.hour, at.minute);
-        else
-            SDL_snprintf(text + length, room - length, ", %04d-%02d-%02d, %02d:%02d", at.year, at.month, at.day, at.hour, at.minute);
+/* What of a saved game is told in one line. */
+static void save_line(const SavedGame *save, bool with_date, char *text, size_t room)
+{
+    char date[64];
+
+    SDL_snprintf(text, room, tr(T_SAVE_DETAILS), save->percent, save->hours, save->minutes);
+    save_date(save, date, sizeof date);
+    if (with_date && date[0]) {
+        SDL_strlcat(text, ", ", room);
+        SDL_strlcat(text, date, room);
     }
 }
 
@@ -839,7 +826,10 @@ static void open_settings(int which)
     packs_look(user_dir);
 }
 
-enum { SETTINGS_PICTURE, SETTINGS_SOUND, SETTINGS_CONTROLS, SETTINGS_SYSTEM };
+enum {
+    SETTINGS_DISPLAY, SETTINGS_GRAPHICS, SETTINGS_EFFECTS, SETTINGS_SOUND, SETTINGS_CONTROLS, SETTINGS_GAME, SETTINGS_CHEATS,
+    SETTINGS_SYSTEM
+};
 
 /* The things on the table, each of which leads to its page. */
 static void draw_things(void)
@@ -847,7 +837,7 @@ static void draw_things(void)
     if (ui_thing(THING_SOUND, tr(T_SOUND), 330, 338, -3))
         open_settings(SETTINGS_SOUND);
     if (ui_thing(THING_PICTURE, tr(T_PICTURE), 1484, 462, 3))
-        open_settings(SETTINGS_PICTURE);
+        open_settings(SETTINGS_GRAPHICS);
     if (ui_thing(THING_CONTROLS, tr(T_CONTROLS), page == PAGE_WELCOME ? 500.0f : 646.0f, page == PAGE_WELCOME ? 470.0f : 500.0f, -2))
         open_settings(SETTINGS_CONTROLS);
     if (ui_thing(THING_SAVES, tr(T_SAVES), 1668, 474, 2))
@@ -866,7 +856,7 @@ static void draw_welcome(void)
 
     draw_papers();
     draw_offer();
-    ui_small_card(430, 550);
+    ui_card(430, 550);
     ui_text(FONT_HEAD, 0, y + 22, INK, tr(T_WELCOME));
     y += 62;
     y += ui_paragraph(FONT_TEXT, 0, y, NOTE_W, INK, tr(T_WELCOME_TEXT)) + 14;
@@ -909,7 +899,7 @@ static void draw_update(void)
     if (state == UPDATE_LOADING)
         way = update_progress(&loaded, &all);
     draw_papers();
-    ui_small_card(450, 480);
+    ui_card(450, 480);
     ui_text(FONT_HEAD, 0, 22, INK, tr(T_NEW_VERSION));
     ui_text(FONT_SMALL, 0, 72, INK_PENCIL, update_version());
     ui_text(FONT_STEP, 0, 136, INK_RED, tr(state == UPDATE_LOADING ? T_LOADING : T_INSTALLING));
@@ -924,16 +914,14 @@ static void draw_update(void)
     ui_disabled(false);
 }
 
-/* Where the next row of the settings goes, and what is said about the one that was pointed at last. */
-static float row;
+/* What is said about the setting that was pointed at last. */
 static LauncherText hint = T_COUNT;
 
-static int option(LauncherText caption, LauncherText about, const char *value)
+static int option(LauncherText caption, LauncherText about, const char *value, int at, int steps)
 {
     bool pointed;
-    const int step = ui_option(row, tr(caption), value, &pointed);
+    const int step = boards_option(tr(caption), value, at, steps, &pointed);
 
-    row += UI_ROW;
     if (pointed || hint == T_COUNT)
         hint = about;
     return step;
@@ -943,13 +931,28 @@ static int option(LauncherText caption, LauncherText about, const char *value)
 static void list(LauncherText caption, LauncherText about, SettingId id, const int *values, int count,
                  const char *value)
 {
-    const int step = option(caption, about, value);
-    int at = 0;
+    int at = 0, step;
 
     while (at < count - 1 && values[at] < setting(id))
         at++;
+    step = option(caption, about, value, at, count);
     if (step)
         setting_change(id, values[(at + step + count) % count]);
+}
+
+/* One whose values are 0, 1 and so on, each with a name. */
+static void named(LauncherText caption, LauncherText about, SettingId id, const LauncherText *names, int count)
+{
+    static const int values[] = { 0, 1, 2, 3, 4, 5 };
+
+    list(caption, about, id, values, count, tr(names[SDL_clamp(setting(id), 0, count - 1)]));
+}
+
+static void switched(LauncherText caption, LauncherText about, SettingId id)
+{
+    static const LauncherText names[] = { T_OFF, T_ON };
+
+    named(caption, about, id, names, 2);
 }
 
 static const char *times(int value)
@@ -998,15 +1001,13 @@ static void updates_option(void)
     static const int channels[] = { UPDATES_OFF, UPDATES_STABLE, UPDATES_NIGHTLY };
     static const LauncherText names[] = { T_OFF, T_STABLE, T_NIGHTLY };
     const int at = update_channel() - UPDATES_OFF;
-    const int step = option(T_UPDATES, T_UPDATES_HINT, tr(names[at]));
+    const int step = option(T_UPDATES, T_UPDATES_HINT, tr(names[at]), at, 3);
 
     if (step) {
         setting_change(SETTING_UPDATES, channels[(at + step + 3) % 3]);
         update_look(user_dir);
     }
 }
-
-static const int switched[] = { 0, 1 };
 
 static void frame_rate_option(void)
 {
@@ -1023,23 +1024,39 @@ static void packs_option(void)
 {
     const int now = packs_choice(), count = packs_choices();
     const int step = option(T_PACKS, T_PACKS_HINT, count == 1 ? tr(T_NO_PACKS) : packs_name(now) ? packs_name(now)
-                            : tr(now ? T_ALL_PACKS : T_OFF));
+                            : tr(now ? T_ALL_PACKS : T_OFF), now, count);
 
     if (step)
         packs_choose((now + step + count) % count);
 }
 
-static void picture_options(void)
+static void display_options(void)
+{
+    static const LauncherText displays[] = { T_IN_WINDOW, T_BORDERLESS, T_WHOLE_SCREEN };
+
+    named(T_DISPLAY, T_DISPLAY_HINT, SETTING_FULLSCREEN, displays, SDL_arraysize(displays));
+    ui_disabled(setting(SETTING_FULLSCREEN));
+    window_option();
+    ui_disabled(false);
+    frame_rate_option();
+    switched(T_VSYNC, T_VSYNC_HINT, SETTING_VSYNC);
+    ui_disabled(setting(SETTING_ORIGINAL_PICTURE));
+    switched(T_WIDESCREEN, T_WIDESCREEN_HINT, SETTING_WIDESCREEN);
+    ui_disabled(false);
+    switched(T_FRAME_RATE, T_FRAME_RATE_HINT, SETTING_SHOW_FRAME_RATE);
+    graphics_option();
+}
+
+static void graphics_options(void)
 {
     static const LauncherText stages[] = { T_ORIGINAL, T_GOOD, T_BEST, T_OWN };
+    static const LauncherText details[] = { T_NORMAL, T_DETAIL_MORE, T_DETAIL_MOST };
     static const int scales[] = { 0, 1, 2, 3, 4, 5, 6, 8 }, samples[] = { 1, 2, 4, 8 };
     static const int anisotropy[] = { 1, 2, 4, 8, 16 };
-    static const int displays[] = { DISPLAY_WINDOW, DISPLAY_BORDERLESS, DISPLAY_FULLSCREEN };
-    static const LauncherText display_names[] = { T_IN_WINDOW, T_BORDERLESS, T_WHOLE_SCREEN };
     const int stage = picture_stage();
     char lines[16];
     /* Custom is what the rows below make of it, not a step of its own. */
-    const int step = option(T_PICTURE, T_PICTURE_HINT, tr(stages[stage]));
+    const int step = option(T_PICTURE, T_PICTURE_HINT, tr(stages[stage]), stage, 3);
 
     if (step)
         picture_stage_change((PictureStage)(stage == PICTURE_OWN ? PICTURE_GOOD : (stage + step + 3) % 3));
@@ -1051,76 +1068,128 @@ static void picture_options(void)
          times(setting(SETTING_ANTI_ALIASING)));
     list(T_TEXTURES, T_TEXTURES_HINT, SETTING_ANISOTROPY, anisotropy, SDL_arraysize(anisotropy),
          times(setting(SETTING_ANISOTROPY)));
+    named(T_DETAIL, T_DETAIL_HINT, SETTING_DETAIL, details, SDL_arraysize(details));
     packs_option();
-    list(T_WIDESCREEN, T_WIDESCREEN_HINT, SETTING_WIDESCREEN, switched, 2,
-         tr(setting(SETTING_WIDESCREEN) ? T_ON : T_OFF));
     ui_disabled(false);
+}
 
-    list(T_DISPLAY, T_DISPLAY_HINT, SETTING_FULLSCREEN, displays, SDL_arraysize(displays),
-         tr(display_names[setting(SETTING_FULLSCREEN)]));
-    frame_rate_option();
-    list(T_VSYNC, T_VSYNC_HINT, SETTING_VSYNC, switched, 2, tr(setting(SETTING_VSYNC) ? T_ON : T_OFF));
-    list(T_FRAME_RATE, T_FRAME_RATE_HINT, SETTING_SHOW_FRAME_RATE, switched, 2,
-         tr(setting(SETTING_SHOW_FRAME_RATE) ? T_ON : T_OFF));
-    ui_disabled(setting(SETTING_FULLSCREEN));
-    window_option();
+static void effects_options(void)
+{
+    static const LauncherText sharpen[] = { T_OFF, T_LIGHT, T_STRONG }, bloom[] = { T_OFF, T_SOFT, T_STRONG };
+    static const LauncherText colors[] = { T_NORMAL, T_RICHER, T_VIVID };
+
+    ui_disabled(setting(SETTING_ORIGINAL_PICTURE));
+    named(T_SHARPEN, T_SHARPEN_HINT, SETTING_SHARPEN, sharpen, SDL_arraysize(sharpen));
+    named(T_BLOOM, T_BLOOM_HINT, SETTING_BLOOM, bloom, SDL_arraysize(bloom));
+    named(T_COLORS, T_COLORS_HINT, SETTING_COLORS, colors, SDL_arraysize(colors));
     ui_disabled(false);
-    graphics_option();
 }
 
 static void sound_options(void)
 {
-    static const int modes[] = { SOUND_AUTOMATIC, SOUND_STEREO, SOUND_SURROUND, SOUND_PRO_LOGIC, SOUND_MONO };
-    static const LauncherText names[] = { T_AUTOMATIC, T_STEREO, T_SURROUND, T_PRO_LOGIC, T_MONO };
+    static const LauncherText modes[] = { T_AUTOMATIC, T_STEREO, T_SURROUND, T_PRO_LOGIC, T_MONO };
+    static const LauncherText reverbs[] = { T_OFF, T_OF_THE_PLACE, T_STRONG };
 
-    list(T_SOUND_MODE, T_SOUND_MODE_HINT, SETTING_SOUND_MODE, modes, SDL_arraysize(modes),
-         tr(names[setting(SETTING_SOUND_MODE)]));
+    named(T_SOUND_MODE, T_SOUND_MODE_HINT, SETTING_SOUND_MODE, modes, SDL_arraysize(modes));
+    named(T_REVERB, T_REVERB_HINT, SETTING_REVERB, reverbs, SDL_arraysize(reverbs));
 }
 
 static void controls_options(void)
 {
-    list(T_TURNING, T_TURNING_HINT, SETTING_QUICK_TURN, switched, 2,
-         tr(setting(SETTING_QUICK_TURN) ? T_AT_ONCE : T_ORIGINAL));
+    static const char *const signs[] = { NULL, NULL, "Xbox", "PlayStation" };
+    static const int values[] = { 0, 1, 2, 3 };
+    static const LauncherText turns[] = { T_ORIGINAL, T_AT_ONCE };
+    const int buttons = SDL_clamp(setting(SETTING_BUTTON_PICTURES), 0, 3);
+
+    list(T_BUTTONS, T_BUTTONS_HINT, SETTING_BUTTON_PICTURES, values, SDL_arraysize(values),
+         signs[buttons] ? signs[buttons] : tr(buttons ? T_ORIGINAL : T_OF_CONTROLLER));
+    named(T_TURNING, T_TURNING_HINT, SETTING_QUICK_TURN, turns, SDL_arraysize(turns));
+}
+
+static void game_options(void)
+{
+    static const LauncherText speeds[] = { T_NORMAL, T_FASTER, T_MUCH_FASTER }, heights[] = { T_NORMAL, T_HIGHER, T_MUCH_HIGHER };
+    static const LauncherText damages[] = { T_NORMAL, T_LESS, T_NO_DAMAGE }, distances[] = { T_NORMAL, T_FARTHER, T_MUCH_FARTHER };
+
+    named(T_RUNNING, T_RUNNING_HINT, SETTING_RUN_SPEED, speeds, SDL_arraysize(speeds));
+    named(T_JUMPING, T_JUMPING_HINT, SETTING_JUMP_HEIGHT, heights, SDL_arraysize(heights));
+    named(T_FALLING, T_FALLING_HINT, SETTING_FALL_DAMAGE, damages, SDL_arraysize(damages));
+    named(T_CAMERA, T_CAMERA_HINT, SETTING_CAMERA_DISTANCE, distances, SDL_arraysize(distances));
+}
+
+static void cheats_options(void)
+{
+    static const LauncherText outfits[] = { T_OFF, T_NICOLE, T_NATIVE, T_RETRO_HARRY }, speeds[] = { T_OFF, T_SLOW, T_VERY_SLOW, T_FAST };
+    static const LauncherText canteens[] = { T_OFF, T_BOTTOMLESS }, games[] = { T_OFF, T_UNLOCKED };
+
+    named(T_OUTFIT, T_OUTFIT_HINT, SETTING_CHEAT_OUTFIT, outfits, SDL_arraysize(outfits));
+    named(T_GAME_SPEED, T_GAME_SPEED_HINT, SETTING_CHEAT_SPEED, speeds, SDL_arraysize(speeds));
+    named(T_CANTEEN, T_CANTEEN_HINT, SETTING_CHEAT_CANTEEN, canteens, SDL_arraysize(canteens));
+    switched(T_HYPERPUNCH, T_HYPERPUNCH_HINT, SETTING_CHEAT_HYPERPUNCH);
+    switched(T_STINK_BOMBS, T_STINK_BOMBS_HINT, SETTING_CHEAT_STINK_BOMBS);
+    named(T_ATARI, T_ATARI_HINT, SETTING_CHEAT_ATARI, games, SDL_arraysize(games));
 }
 
 static void system_options(void)
 {
     static const int levels[] = { LOG_TRACE, LOG_DEBUG, LOG_INFO, LOG_WARN, LOG_ERROR };
     static const char *const level_names[] = { NULL, "Trace", "Debug", "Info", "Warn", "Error" };
+    static const LauncherText starts[] = { T_FULL, T_QUICK };
 
-    list(T_START, T_START_HINT, SETTING_QUICK_START, switched, 2,
-         tr(setting(SETTING_QUICK_START) ? T_QUICK : T_FULL));
-    list(T_DISCORD_PROFILE, T_DISCORD_HINT, SETTING_DISCORD, switched, 2,
-         tr(setting(SETTING_DISCORD) ? T_ON : T_OFF));
+    named(T_START, T_START_HINT, SETTING_QUICK_START, starts, SDL_arraysize(starts));
+    switched(T_DISCORD_PROFILE, T_DISCORD_HINT, SETTING_DISCORD);
     if (update_packaged())
         updates_option();
-    if (option(T_LANGUAGE_CAPTION, T_LANGUAGE_HINT, tr(T_LANGUAGE_NAME))) {
+    if (option(T_LANGUAGE_CAPTION, T_LANGUAGE_HINT, tr(T_LANGUAGE_NAME), german, 2)) {
         setting_change(SETTING_LANGUAGE, german ? 1 : 2);
         choose_language();
     }
+    switched(T_SAVE_TEXTURES, T_SAVE_TEXTURES_HINT, SETTING_WRITE_TEXTURES);
     list(T_LOG_LEVEL, T_LOG_LEVEL_HINT, SETTING_LOG_LEVEL, levels, SDL_arraysize(levels),
          level_names[setting(SETTING_LOG_LEVEL)]);
 }
 
 static const struct { LauncherText name; void (*options)(void); } settings_pages[] = {
-    [SETTINGS_PICTURE] = { T_PICTURE, picture_options }, [SETTINGS_SOUND] = { T_SOUND, sound_options },
-    [SETTINGS_CONTROLS] = { T_CONTROLS, controls_options }, [SETTINGS_SYSTEM] = { T_SYSTEM, system_options }
+    [SETTINGS_DISPLAY] = { T_ON_DISPLAY, display_options }, [SETTINGS_GRAPHICS] = { T_ON_GRAPHICS, graphics_options },
+    [SETTINGS_EFFECTS] = { T_ON_EFFECTS, effects_options }, [SETTINGS_SOUND] = { T_SOUND, sound_options },
+    [SETTINGS_CONTROLS] = { T_CONTROLS, controls_options }, [SETTINGS_GAME] = { T_ON_GAME, game_options },
+    [SETTINGS_CHEATS] = { T_ON_CHEATS, cheats_options }, [SETTINGS_SYSTEM] = { T_SYSTEM, system_options }
 };
 
 static void draw_settings(void)
 {
     const int shown = settings_page;
-    float x = PAGE_X - 4;
 
-    ui_card();
-    for (int i = 0; i < (int)SDL_arraysize(settings_pages); i++)
-        if (ui_tab(&x, tr(settings_pages[i].name), i == shown))
-            settings_page = i;
-    row = 177;
+    boards_begin(tr(settings_pages[shown].name));
     settings_pages[shown].options();
-    page_hint(hint);
+    boards_hint(tr(hint));
+    for (int i = 0; i < (int)SDL_arraysize(settings_pages); i++)
+        if (boards_sign(tr(settings_pages[i].name), i == shown))
+            settings_page = i;
     if (leaves(T_BACK))
         find_discs();
+}
+
+/* The signs beside the pages that are not settings. True when one was followed. */
+static bool tools_signs(Page shown)
+{
+    static const struct { LauncherText name; Page page; } signs[] = {
+        { T_TOOLS, PAGE_TOOLS }, { T_TEXTURES_PAGE, PAGE_TEXTURES }, { T_PACKS, PAGE_PACKS }, { T_SYSTEM, PAGE_SETTINGS }
+    };
+    bool followed = false;
+
+    for (int i = 0; i < (int)SDL_arraysize(signs); i++) {
+        if (!boards_sign(tr(signs[i].name), signs[i].page == shown))
+            continue;
+        followed = true;
+        if (signs[i].page == PAGE_PACKS)
+            open_packs();
+        else if (signs[i].page == PAGE_SETTINGS)
+            open_settings(SETTINGS_SYSTEM);
+        else
+            page = signs[i].page;
+    }
+    return followed;
 }
 
 /* "Save all textures", on a thread of its own. `written` is -2 before the first time. */
@@ -1139,11 +1208,10 @@ static int SDLCALL write_all_textures(void *unused)
 }
 
 /* The entry, and beside it how far it is or how it went. */
-static void write_all_option(float *middle)
+static void write_all_option(void)
 {
     const bool running = SDL_GetAtomicInt(&all_textures.running);
     const int written = SDL_GetAtomicInt(&all_textures.written);
-    const float at = *middle;
     char line[96] = "";
     SDL_Thread *thread;
     bool clicked;
@@ -1154,9 +1222,8 @@ static void write_all_option(float *middle)
     else if (written > -2)
         SDL_snprintf(line, sizeof line, tr(written < 0 ? T_WRITE_ALL_FAILED : T_WRITTEN_ALL), written);
     ui_disabled(running);
-    clicked = link(middle, T_WRITE_ALL);
+    clicked = boards_link(BOARD_GLASS, tr(T_WRITE_ALL), line, INK_CREAM);
     ui_disabled(false);
-    ui_text(FONT_SMALL, PAGE_X + ui_text_width(FONT_ENTRY, tr(T_WRITE_ALL)) + 34, at, INK_PENCIL, line);
     if (!clicked)
         return;
     SDL_strlcpy(all_textures.game, folder_of(chosen), sizeof all_textures.game);
@@ -1174,24 +1241,22 @@ static void draw_textures(void)
 {
     const bool disc = chosen >= 0 && installed[chosen];
     char folder[1100];
-    float y = LINKS;
 
-    page_head(T_TEXTURES_PAGE);
-    if (disc && link(&y, T_REMASTER)) {
+    boards_begin(tr(T_TEXTURES_PAGE));
+    if (disc && boards_link(BOARD_BRUSH, tr(T_REMASTER), NULL, INK_CREAM)) {
         remaster_from = PAGE_TEXTURES;
         page = PAGE_REMASTER;
     }
-    if (link(&y, T_MANAGE_PACKS))
-        open_packs();
     if (disc)
-        write_all_option(&y);
-    if (link(&y, T_OPEN_WRITTEN)) {
+        write_all_option();
+    if (boards_link(BOARD_FOLDER, tr(T_OPEN_WRITTEN), NULL, INK_CREAM)) {
         SDL_snprintf(folder, sizeof folder, "%s/Textures of the game", user_dir);
         open_folder(folder);
     }
-    page_hint(T_TEXTURES_TEXT);
+    boards_hint(tr(T_TEXTURES_TEXT));
+    tools_signs(PAGE_TEXTURES);
     if (leaves(T_BACK))
-        page = PAGE_TOOLS;
+        find_discs();
 }
 
 static int remaster_model;
@@ -1204,9 +1269,6 @@ static void time_left(char *text, size_t room, int seconds, LauncherText minutes
         SDL_strlcpy(text, tr(minute), room);
 }
 
-/* What is written on the pages of the remaster, whose lines depend on what there is to say. */
-enum { WIDE = 1000, CONTENT = 180 };
-
 static void draw_remaster_choice(void)
 {
     static const LauncherText about[] = {
@@ -1215,54 +1277,57 @@ static void draw_remaster_choice(void)
     };
     const RemasterModel *model = &remaster_models[remaster_model];
     const int missing = remaster_missing(remaster_model, user_dir);
-    const int step = ui_option(CONTENT, tr(T_MODEL), model->name, &(bool){ false });
-    float y = CONTENT + UI_ROW + 24;
+    const int step = boards_option(tr(T_MODEL), model->name, remaster_model, REMASTER_MODELS, &(bool){ false });
     char text[200];
 
-    if (step)
-        remaster_model = (remaster_model + step + REMASTER_MODELS) % REMASTER_MODELS;
-    y += ui_paragraph(FONT_NOTE, PAGE_X, y, WIDE, INK, tr(about[remaster_model])) + 20;
+    boards_text();
+    boards_say(FONT_NOTE, INK_CREAM, tr(about[remaster_model]));
     SDL_snprintf(text, sizeof text, tr(model->commercial ? T_MODEL_FROM : T_MODEL_NOT_SOLD), model->name, model->author, model->license);
-    y += ui_paragraph(FONT_SMALL, PAGE_X, y, WIDE, INK_PENCIL, text) + 12;
+    boards_say(FONT_TEXT, INK_CREAM, text);
     if (missing)
         SDL_snprintf(text, sizeof text, tr(T_WILL_LOAD), missing);
-    y += ui_paragraph(FONT_SMALL, PAGE_X, y, WIDE, INK_PENCIL, missing ? text : tr(T_ALL_LOADED)) + 60;
-    if (ui_entry(FONT_HEAD, PAGE_X, y, tr(missing ? T_LOAD_AND_TEST : T_TEST)))
+    boards_say(FONT_TEXT, INK_CREAM, missing ? text : tr(T_ALL_LOADED));
+    boards_text_end();
+    if (step)
+        remaster_model = (remaster_model + step + REMASTER_MODELS) % REMASTER_MODELS;
+    else if (boards_action(tr(missing ? T_LOAD_AND_TEST : T_TEST)))
         remaster_test(remaster_model, user_dir, folder_of(chosen));
 }
 
 /* The end of the way: from here on the pack is used, so OK leads to Play. */
-static void draw_remaster_done(float y)
+static void end_remaster(void)
 {
     char text[200];
 
     SDL_snprintf(text, sizeof text, tr(T_PACK_READY), remaster_pack(remaster_model));
-    y += ui_paragraph(FONT_NOTE, PAGE_X, y, WIDE, INK, text) + 60;
-    if (ui_entry(FONT_HEAD, PAGE_X, y, tr(T_OK)) || ui_key(SDLK_RETURN) || ui_key(SDLK_ESCAPE)) {
+    boards_say(FONT_NOTE, INK_CREAM, text);
+    boards_text_end();
+    if (boards_action(tr(T_OK)) || ui_key(SDLK_RETURN) || ui_key(SDLK_ESCAPE)) {
         remaster_forget();
-        page = PAGE_MAIN;
+        find_discs();
     }
 }
 
 static void draw_remaster_ready(const RemasterReport *report)
 {
     char text[200], time[64];
-    float y = CONTENT;
 
+    boards_text();
     SDL_snprintf(text, sizeof text, "%s: %s", report->card[0] ? report->card : tr(T_CARD), tr(T_WORKS));
-    y += ui_paragraph(FONT_NOTE, PAGE_X, y, WIDE, INK, text) + 8;
+    boards_say(FONT_NOTE, INK_CREAM, text);
     SDL_snprintf(text, sizeof text, "%s: %s", remaster_models[remaster_model].name, tr(T_WORKS));
-    y += ui_paragraph(FONT_NOTE, PAGE_X, y, WIDE, INK, text) + 30;
+    boards_say(FONT_NOTE, INK_CREAM, text);
     if (!report->all) {
-        draw_remaster_done(y);
+        end_remaster();
         return;
     }
     time_left(time, sizeof time, report->seconds, T_ABOUT_MINUTES, T_ABOUT_A_MINUTE);
     SDL_snprintf(text, sizeof text, tr(T_WORK_AHEAD), report->all, time);
-    y += ui_paragraph(FONT_TEXT, PAGE_X, y, WIDE, INK_PENCIL, text) + 12;
+    boards_say(FONT_TEXT, INK_CREAM, text);
     if (report->seconds > 45 * 60)
-        y += ui_paragraph(FONT_TEXT, PAGE_X, y, WIDE, INK_PENCIL, tr(T_LONG)) + 12;
-    if (ui_entry(FONT_HEAD, PAGE_X, y + 48, tr(T_START_IT)))
+        boards_say(FONT_TEXT, INK_CREAM, tr(T_LONG));
+    boards_text_end();
+    if (boards_action(tr(T_START_IT)))
         remaster_start();
 }
 
@@ -1272,25 +1337,26 @@ static void draw_remaster_work(RemasterState state, const RemasterReport *report
                               : state == REMASTER_TESTING ? T_TESTING : T_REMASTERING;
     char text[96];
 
-    ui_text(FONT_STEP, PAGE_X, CONTENT + 30, INK_RED, tr(what));
+    boards_text();
+    boards_say(FONT_STEP, INK_AMBER, tr(what));
     if (state == REMASTER_LOADING || state == REMASTER_WORKING) {
         SDL_snprintf(text, sizeof text, tr(state == REMASTER_LOADING ? T_MEGABYTES : T_TEXTURES_DONE), report->done,
                      report->all);
-        ui_text(FONT_NOTE, PAGE_X, CONTENT + 92, INK, text);
+        boards_say(FONT_NOTE, INK_CREAM, text);
     }
-    if (state != REMASTER_WORKING)
-        return;
-    if (report->seconds >= 0) {
-        time_left(text, sizeof text, report->seconds, T_MINUTES, report->seconds < 45 ? T_SECONDS : T_MINUTE);
-        ui_text(FONT_NOTE, PAGE_X, CONTENT + 140, INK, text);
+    if (state == REMASTER_WORKING) {
+        if (report->seconds >= 0) {
+            time_left(text, sizeof text, report->seconds, T_MINUTES, report->seconds < 45 ? T_SECONDS : T_MINUTE);
+            boards_say(FONT_NOTE, INK_CREAM, text);
+        }
+        boards_say(FONT_TEXT, INK_CREAM, tr(T_GOES_ON));
     }
-    ui_paragraph(FONT_TEXT, PAGE_X, CONTENT + 190, WIDE, INK_PENCIL, tr(T_GOES_ON));
+    boards_text_end();
 }
 
-/* The log, above the entry that leaves the page. */
 static void draw_log_entry(void)
 {
-    if (ui_entry(FONT_ENTRY, PAGE_X, BACK - LINK, tr(T_OPEN_LOG)))
+    if (boards_link(BOARD_BOOK, tr(T_OPEN_LOG), NULL, INK_CREAM))
         open_log();
 }
 
@@ -1303,15 +1369,16 @@ static void draw_remaster_problem(const RemasterReport *report)
         [REMASTER_WRONG_PICTURE] = T_WRONG_PICTURE, [REMASTER_ENDED] = T_UPSCALER_ENDED,
         [REMASTER_NO_DISC] = T_DISC_UNREADABLE, [REMASTER_NOT_WRITTEN] = T_CANNOT_WRITE
     };
-    float y = CONTENT + 66;
 
-    ui_text(FONT_STEP, PAGE_X, CONTENT + 30, INK_RED, tr(T_FAILED));
-    y += ui_paragraph(FONT_NOTE, PAGE_X, y, WIDE, INK, tr(problems[report->problem])) + 12;
+    boards_text();
+    boards_say(FONT_STEP, INK_AMBER, tr(T_FAILED));
+    boards_say(FONT_NOTE, INK_CREAM, tr(problems[report->problem]));
     if (report->detail[0])
-        y += ui_paragraph(FONT_SMALL, PAGE_X, y, WIDE, INK_PENCIL, report->detail) + 12;
-    if (report->problem != REMASTER_NO_SYSTEM && ui_entry(FONT_HEAD, PAGE_X, y + 48, tr(T_AGAIN)))
-        remaster_test(remaster_model, user_dir, folder_of(chosen));
+        boards_say(FONT_SMALL, INK_CREAM, report->detail);
+    boards_text_end();
     draw_log_entry();
+    if (report->problem != REMASTER_NO_SYSTEM && boards_action(tr(T_AGAIN)))
+        remaster_test(remaster_model, user_dir, folder_of(chosen));
 }
 
 /* The new pack is the one that is drawn. */
@@ -1331,14 +1398,20 @@ static void draw_remaster(void)
     const bool working = remaster_working();
     const bool done = state == REMASTER_DONE || (state == REMASTER_READY && !report.all);
 
-    if (state != before && done)
-        switch_on_remaster();
+    if (state != before) {
+        ui_new_page();
+        if (done)
+            switch_on_remaster();
+    }
     before = state;
-    page_head(T_REMASTER);
+    boards_begin(tr(T_REMASTER));
     if (working) {
         draw_remaster_work(state, &report);
         if (leaves(T_CANCEL))
             remaster_cancel();
+        ui_disabled(true);
+        tools_signs(remaster_from);
+        ui_disabled(false);
         return;
     }
     if (state == REMASTER_READY) {
@@ -1346,12 +1419,17 @@ static void draw_remaster(void)
     } else if (state == REMASTER_FAILED) {
         draw_remaster_problem(&report);
     } else if (done) {
-        draw_remaster_done(CONTENT);
+        boards_text();
+        end_remaster();
     } else {
         draw_remaster_choice();
-        page_hint(T_REMASTER_TEXT);
+        boards_hint(tr(T_REMASTER_TEXT));
     }
-    if (!done && leaves(T_BACK)) {
+    if (page != PAGE_REMASTER)
+        return;
+    if (tools_signs(remaster_from)) {
+        remaster_forget();
+    } else if (!done && leaves(T_BACK)) {
         /* From a result back to the choice, from there to the page before. A pack has no choice. */
         remaster_forget();
         if (remaster_from == PAGE_PACKS)
@@ -1398,53 +1476,55 @@ static bool pack_is_on(const PackEntry *pack)
     return packs == TEXTURE_PACKS_ALL || packs == texture_pack_key(pack->name);
 }
 
-/* In pencil what is in it, and in red what is to be done about it. */
-static void pack_line(float middle, const PackEntry *pack)
+/* What is in it, and what is to be done about it: then the ink is another. */
+static UiInk pack_line(const PackEntry *pack, char *text, size_t room)
 {
-    char size[32], pictures[48], text[120];
-    float x = PAGE_X;
+    char size[32], pictures[48];
+    const bool lacks = pack->counted && (pack->older || pack->missing);
 
     if (!pack->counted) {
-        ui_text(FONT_SMALL, x, middle, INK_PENCIL, tr(T_COUNTING));
-        return;
+        SDL_strlcpy(text, tr(T_COUNTING), room);
+        return INK_CREAM;
     }
     size_text(size, sizeof size, pack->bytes);
     SDL_snprintf(pictures, sizeof pictures, tr(pack->pictures == 1 ? T_ONE_PICTURE : T_PICTURES), pack->pictures);
-    SDL_snprintf(text, sizeof text, "%s, %s%s%s", pictures, size, pack_is_on(pack) ? ", " : "",
-                 pack_is_on(pack) ? tr(T_IS_ON) : "");
-    x += ui_text(FONT_SMALL, x, middle, INK_PENCIL, text) + 18;
-    if (pack->older || pack->missing)
-        ui_text(FONT_SMALL, x, middle, INK_RED, tr(pack->older ? T_OLDER_VERSION : T_NOT_FINISHED));
+    SDL_snprintf(text, room, "%s, %s%s%s%s%s", pictures, size, pack_is_on(pack) ? ", " : "", pack_is_on(pack) ? tr(T_IS_ON) : "",
+                 lacks ? ", " : "", lacks ? tr(pack->older ? T_OLDER_VERSION : T_NOT_FINISHED) : "");
+    return lacks ? INK_AMBER : INK_CREAM;
 }
 
 static void draw_packs(void)
 {
-    enum { ON_PAGE = 6, PITCH = 88 };
-    float y = LINKS;
-    char folder[1100];
+    enum { ON_PAGE = 5, NAME = 560 };
+    char folder[1100], line[160];
     PackEntry pack;
 
-    page_head(T_PACKS);
-    if (!pack_list_count())
-        ui_paragraph(FONT_NOTE, PAGE_X, CONTENT, WIDE, INK, tr(T_NO_PACKS_YET));
+    boards_begin(tr(T_PACKS));
+    if (!pack_list_count()) {
+        boards_text();
+        boards_say(FONT_NOTE, INK_CREAM, tr(T_NO_PACKS_YET));
+        boards_text_end();
+    }
     if (first_pack >= pack_list_count())
         first_pack = 0;
-    for (int i = first_pack; i < first_pack + ON_PAGE && pack_list_get(i, &pack); i++, y += PITCH) {
-        if (ui_entry(FONT_ENTRY, PAGE_X, y, fitting(FONT_ENTRY, pack.name, WIDE))) {
+    for (int i = first_pack; i < first_pack + ON_PAGE && pack_list_get(i, &pack); i++) {
+        const UiInk ink = pack_line(&pack, line, sizeof line);
+
+        if (boards_link(BOARD_CHEST, fitting(FONT_ENTRY, pack.name, NAME), line, ink)) {
             pack_shown = i;
             page = PAGE_PACK;
         }
-        pack_line(y + 38, &pack);
     }
-    if (pack_list_count() > ON_PAGE && ui_entry(FONT_ENTRY, PAGE_X + 560, 780, tr(T_MORE)))
+    if (pack_list_count() > ON_PAGE && boards_link(BOARD_COUNT, tr(T_MORE), NULL, INK_CREAM))
         first_pack += ON_PAGE;
-    if (ui_entry(FONT_ENTRY, PAGE_X, 780, tr(T_FOLDER))) {
+    if (boards_link(BOARD_FOLDER, tr(T_FOLDER), NULL, INK_CREAM)) {
         SDL_snprintf(folder, sizeof folder, "%s/Texture packs", user_dir);
         open_folder(folder);
     }
-    page_hint(T_MANAGE_TEXT);
+    boards_hint(tr(T_MANAGE_TEXT));
+    tools_signs(PAGE_PACKS);
     if (leaves(T_BACK))
-        page = PAGE_TEXTURES;
+        find_discs();
 }
 
 static void switch_pack(const PackEntry *pack, bool on)
@@ -1454,54 +1534,62 @@ static void switch_pack(const PackEntry *pack, bool on)
         setting_change(SETTING_ORIGINAL_PICTURE, 0);
 }
 
-static void draw_pack_entries(float y, const PackEntry *pack)
+/* The name and what is in it, on the board that boards_text() has begun. */
+static void say_pack(const PackEntry *pack)
+{
+    char line[160];
+    const UiInk ink = pack_line(pack, line, sizeof line);
+
+    boards_say(FONT_TAB, INK_AMBER, fitting(FONT_TAB, pack->name, 1050));
+    boards_say(FONT_TEXT, ink, line);
+}
+
+static void draw_pack_entries(const PackEntry *pack)
 {
     const bool all = !setting(SETTING_ORIGINAL_PICTURE) && setting(SETTING_TEXTURE_PACKS) == TEXTURE_PACKS_ALL;
     const bool on = pack_is_on(pack);
-    char text[240], folder[1300];
+    char folder[1300];
 
-    if (pack->older || pack->missing) {
-        SDL_snprintf(text, sizeof text, tr(pack->older ? T_OLDER_TEXT : T_MISSING_TEXT),
-                     pack->older ? pack->older : pack->missing);
-        y += ui_paragraph(FONT_NOTE, PAGE_X, y, WIDE, INK, text) + 14;
-    }
-    y += LINK / 2.0f;
-    if ((pack->older || pack->missing) && link(&y, pack->older ? T_BRING_UP_TO_DATE : T_GO_ON)) {
+    if ((pack->older || pack->missing)
+        && boards_link(BOARD_HAMMER, tr(pack->older ? T_BRING_UP_TO_DATE : T_GO_ON), NULL, INK_CREAM)) {
         remaster_from = PAGE_PACKS;
         remaster_model = pack->model;
         page = PAGE_REMASTER;
         remaster_test(remaster_model, user_dir, folder_of(chosen));
     }
-    if (link(&y, all ? T_ONLY_THIS : on ? T_SWITCH_OFF : T_SWITCH_ON))
+    if (boards_link(BOARD_BRUSH, tr(all ? T_ONLY_THIS : on ? T_SWITCH_OFF : T_SWITCH_ON), NULL, INK_CREAM))
         switch_pack(pack, all || !on);
-    if (link(&y, T_FOLDER)) {
+    if (boards_link(BOARD_FOLDER, tr(T_FOLDER), NULL, INK_CREAM)) {
         SDL_snprintf(folder, sizeof folder, "%s/Texture packs/%s", user_dir, pack->name);
         open_folder(folder);
     }
-    if (link(&y, T_DELETE))
+    if (boards_link(BOARD_AXE, tr(T_DELETE), NULL, INK_CREAM))
         page = PAGE_DELETE_PACK;
-}
-
-static void draw_pack_name(LauncherText title, const PackEntry *pack)
-{
-    page_head(title);
-    ui_text(FONT_TAB, PAGE_X, LINKS, INK, fitting(FONT_TAB, pack->name, WIDE));
-    pack_line(LINKS + 42, pack);
 }
 
 static void draw_pack(void)
 {
+    char text[240];
     PackEntry pack;
 
     if (!pack_list_get(pack_shown, &pack)) {
         page = PAGE_PACKS;
         return;
     }
-    draw_pack_name(T_PACK, &pack);
+    boards_begin(tr(T_PACK));
+    boards_text();
+    say_pack(&pack);
+    if (pack.counted && (pack.older || pack.missing)) {
+        SDL_snprintf(text, sizeof text, tr(pack.older ? T_OLDER_TEXT : T_MISSING_TEXT), pack.older ? pack.older : pack.missing);
+        boards_say(FONT_TEXT, INK_CREAM, text);
+    }
+    boards_text_end();
     /* What is offered depends on the count, and nothing should move under the pointer. */
     if (pack.counted)
-        draw_pack_entries(LINKS + 86, &pack);
-    page_hint(T_MANAGE_TEXT);
+        draw_pack_entries(&pack);
+    if (page != PAGE_PACK)
+        return;
+    tools_signs(PAGE_PACKS);
     if (leaves(T_BACK))
         page = PAGE_PACKS;
 }
@@ -1510,7 +1598,6 @@ static void draw_delete_pack(void)
 {
     static bool asked;
     const bool deleting = pack_list_deleting();
-    float y = LINKS + 86;
     PackEntry pack;
 
     pack_list_get(pack_shown, &pack);
@@ -1523,103 +1610,96 @@ static void draw_delete_pack(void)
             fail(T_NOT_DELETED, 0, pack.name);
         return;
     }
-    draw_pack_name(T_DELETE_PACK, &pack);
-    if (deleting) {
-        ui_text(FONT_STEP, PAGE_X, y + 30, INK_RED, tr(T_DELETING));
+    boards_begin(tr(T_DELETE_PACK));
+    boards_text();
+    say_pack(&pack);
+    boards_say(deleting ? FONT_STEP : FONT_NOTE, deleting ? INK_AMBER : INK_CREAM, tr(deleting ? T_DELETING : T_DELETE_TEXT));
+    boards_text_end();
+    if (deleting)
         return;
-    }
-    y += ui_paragraph(FONT_NOTE, PAGE_X, y, WIDE, INK, tr(T_DELETE_TEXT)) + 44;
     /* The harmless one first, where the keyboard starts. */
-    if (link(&y, T_KEEP) || ui_key(SDLK_ESCAPE))
+    if (boards_link(BOARD_CHEST, tr(T_KEEP), NULL, INK_CREAM) || ui_key(SDLK_ESCAPE))
         page = PAGE_PACK;
-    if (link(&y, T_DELETE)) {
+    if (boards_link(BOARD_AXE, tr(T_DELETE), NULL, INK_CREAM)) {
         pack_list_delete(pack_shown);
         asked = true;
     }
+}
+
+/* What there is to say beside "Look for a new version". */
+static const char *update_line(bool asked)
+{
+    if (update_channel() == UPDATES_OFF)
+        return tr(T_UPDATES_ARE_OFF);
+    if (asked && update_state() == UPDATE_LOOKING)
+        return tr(T_LOOKING);
+    return asked && update_state() == UPDATE_NONE ? tr(T_NEWEST) : NULL;
 }
 
 /* What the launcher does besides playing and the settings. */
 static void draw_tools(void)
 {
     static bool asked;
-    float y = LINKS;
+    char line[160];
 
-    page_head(T_TOOLS);
-    if (chosen >= 0 && installed[chosen] && link(&y, T_PREPARE_AGAIN)) {
+    boards_begin(tr(T_TOOLS));
+    if (chosen >= 0 && installed[chosen] && boards_link(BOARD_HAMMER, tr(T_PREPARE_AGAIN), tr(disc_names[chosen]), INK_CREAM)) {
         prepare(NULL, chosen);
         return;
     }
-    if (!all_installed() && link(&y, T_ADD))
+    if (!all_installed() && boards_link(BOARD_DISC, tr(T_ADD), NULL, INK_CREAM))
         ask_for_image();
-    if (link(&y, T_TEXTURES_PAGE))
-        page = PAGE_TEXTURES;
-    if (link(&y, T_SYSTEM))
-        open_settings(SETTINGS_SYSTEM);
-    if (link(&y, T_OPEN_USER_FOLDER))
+    if (boards_link(BOARD_FOLDER, tr(T_OPEN_USER_FOLDER), NULL, INK_CREAM))
         open_folder(user_dir);
-    if (link(&y, T_OPEN_LOG))
+    if (boards_link(BOARD_BOOK, tr(T_OPEN_LOG), NULL, INK_CREAM))
         open_log();
     if (update_packaged()) {
-        const float middle = y, x = PAGE_X + ui_text_width(FONT_ENTRY, tr(T_LOOK_FOR_UPDATE)) + 34;
-
-        if (link(&y, T_LOOK_FOR_UPDATE)) {
+        if (boards_link(BOARD_SPYGLASS, tr(T_LOOK_FOR_UPDATE), update_line(asked), INK_CREAM)) {
             update_look(user_dir);
             asked = true;
         }
-        if (update_state() == UPDATE_OFFERED) {
-            char line[160];
-
-            SDL_snprintf(line, sizeof line, "%s: %s", tr(T_INSTALL), update_version());
-            if (ui_entry(FONT_TEXT, x, middle, line)) {
-                update_start(home_dir, user_dir);
-                if (update_state() == UPDATE_LOADING)
-                    page = PAGE_UPDATE;
-            }
-        } else if (update_channel() == UPDATES_OFF) {
-            ui_text(FONT_SMALL, x, middle, INK_PENCIL, tr(T_UPDATES_ARE_OFF));
-        } else if (asked && update_state() == UPDATE_LOOKING) {
-            ui_text(FONT_SMALL, x, middle, INK_PENCIL, tr(T_LOOKING));
-        } else if (asked && update_state() == UPDATE_NONE) {
-            ui_text(FONT_SMALL, x, middle, INK_PENCIL, tr(T_NEWEST));
+        SDL_snprintf(line, sizeof line, "%s: %s", tr(T_INSTALL), update_version());
+        if (update_state() == UPDATE_OFFERED && boards_action(line)) {
+            update_start(home_dir, user_dir);
+            if (update_state() == UPDATE_LOADING)
+                page = PAGE_UPDATE;
         }
-    } else if (update_by_recomplauncher()) {
-        ui_text(FONT_SMALL, PAGE_X, y, INK_PENCIL, tr(T_KEPT_UP_TO_DATE));
     }
-    page_hint(T_TOOLS_TEXT);
-    if (page == PAGE_TOOLS && leaves(T_BACK))
+    if (update_state() != UPDATE_OFFERED)
+        boards_hint(tr(!update_packaged() && update_by_recomplauncher() ? T_KEPT_UP_TO_DATE : T_TOOLS_TEXT));
+    if (page != PAGE_TOOLS)
+        return;
+    tools_signs(PAGE_TOOLS);
+    if (leaves(T_BACK))
         find_discs();
 }
 
-/* A saved game in one row: its number if it has one, the level, and how far and when. */
-static bool draw_save(float y, int number, const SavedGame *save, bool can_choose)
+static void saves_signs(bool backups)
 {
-    const char *title = !save ? tr(T_EMPTY) : save->title[0] ? save->title : tr(T_UNKNOWN_LEVEL);
-    const float middle = y + UI_SAVE / 2.0f;
-    char text[96];
-    bool chosen_now = false;
-
-    if (can_choose)
-        chosen_now = ui_row(y, UI_SAVE, title);
-    if (number) {
-        SDL_snprintf(text, sizeof text, "%d", number);
-        ui_text(FONT_HEAD, PAGE_X + 2, middle, INK_RED, text);
-    }
-    ui_sized(FONT_NOTE, 31, PAGE_X + (number ? 74 : 2), middle, INK, title);
-    if (save) {
-        save_line(save, true, text, sizeof text);
-        ui_text(FONT_SMALL, PAGE_X + PAGE_W - 2 - ui_text_width(FONT_SMALL, text), middle, INK_PENCIL, text);
-    }
-    return chosen_now;
+    if (boards_sign(tr(T_SAVES), !backups))
+        open_saves();
+    if (boards_sign(tr(T_BACKUPS), backups))
+        open_backups();
 }
 
+static const char *title_of(const SavedGame *save)
+{
+    return !save ? tr(T_EMPTY) : save->title[0] ? save->title : tr(T_UNKNOWN_LEVEL);
+}
+
+/* The places as photos, with what is saved there. */
 static void draw_saves(void)
 {
-    enum { ROWS = 166 };
-    float y = ROWS + SAVE_PLACES * UI_SAVE + 42;
-
-    page_head(picked ? T_WHICH_PLACE : T_SAVES);
+    boards_begin(tr(picked ? T_WHICH_PLACE : T_SAVES));
     for (int i = 0; i < SAVE_PLACES; i++) {
-        if (!draw_save(ROWS + (float)(i * UI_SAVE), i + 1, filled[i] ? &places[i] : NULL, picked != NULL))
+        const SavedGame *save = filled[i] ? &places[i] : NULL;
+        char line[96] = "", date[64] = "";
+
+        if (save) {
+            save_line(save, false, line, sizeof line);
+            save_date(save, date, sizeof date);
+        }
+        if (!boards_photo(i, filled[i], picked != NULL, title_of(save), line, date))
             continue;
         if (saves_put(picked, i))
             open_saves();
@@ -1628,14 +1708,16 @@ static void draw_saves(void)
         return;
     }
     if (!picked) {
-        if (link(&y, T_IMPORT))
+        if (boards_link(BOARD_CHEST, tr(T_IMPORT), NULL, INK_CREAM))
             ask_for_file(true);
-        if (link(&y, T_BACKUPS))
-            open_backups();
-        if (link(&y, T_FOLDER))
+        if (boards_link(BOARD_FOLDER, tr(T_FOLDER), NULL, INK_CREAM))
             open_folder(saves_folder());
     }
-    page_hint(picked ? T_PLACE_KEPT : T_IMPORT_HINT);
+    boards_hint(tr(picked ? T_PLACE_KEPT : T_IMPORT_HINT));
+    if (page != PAGE_SAVES)
+        return;
+    if (!picked)
+        saves_signs(false);
     if (leaves(T_BACK)) {
         if (picked) {
             picked = NULL;
@@ -1648,20 +1730,29 @@ static void draw_saves(void)
 
 static void draw_pick(void)
 {
-    enum { ROWS = 166, ON_PAGE = 8 };
+    enum { ON_PAGE = 6 };
+    char line[96];
 
-    page_head(choosing_backup ? T_BACKUPS : T_WHICH_SAVE);
-    if (!choice_count)
-        ui_paragraph(FONT_NOTE, PAGE_X, CONTENT, WIDE, INK, tr(T_NO_BACKUPS));
-    for (int i = first_choice; i < choice_count && i < first_choice + ON_PAGE; i++)
-        if (draw_save(ROWS + (float)((i - first_choice) * UI_SAVE), 0, &choices[i], true)) {
+    boards_begin(tr(choosing_backup ? T_BACKUPS : T_WHICH_SAVE));
+    if (!choice_count) {
+        boards_text();
+        boards_say(FONT_NOTE, INK_CREAM, tr(T_NO_BACKUPS));
+        boards_text_end();
+    }
+    for (int i = first_choice; i < choice_count && i < first_choice + ON_PAGE; i++) {
+        save_line(&choices[i], true, line, sizeof line);
+        if (boards_link(BOARD_BOOK, title_of(&choices[i]), line, INK_CREAM)) {
             picked = &choices[i];
             page = PAGE_SAVES;
         }
-    if (choice_count > ON_PAGE && ui_entry(FONT_ENTRY, PAGE_X + 560, BACK, tr(T_OLDER)))
+    }
+    if (choice_count > ON_PAGE && boards_link(BOARD_COUNT, tr(T_OLDER), NULL, INK_CREAM))
         first_choice = first_choice + ON_PAGE < choice_count ? first_choice + ON_PAGE : 0;
     if (choice_count && choosing_backup)
-        page_hint(T_BACKUPS_HINT);
+        boards_hint(tr(T_BACKUPS_HINT));
+    if (page != PAGE_PICK)
+        return;
+    saves_signs(choosing_backup);
     if (leaves(T_BACK))
         open_saves();
 }
@@ -1672,7 +1763,7 @@ static void draw_prepare(void)
 
     way = progress.done;
     draw_papers();
-    ui_small_card(450, progress.again ? 500.0f : 380.0f);
+    ui_card(450, progress.again ? 500.0f : 380.0f);
     SDL_snprintf(text, sizeof text, progress.disc >= 0 ? "%s: %s" : "%s", tr(T_PREPARING), progress.disc >= 0 ? tr(disc_names[progress.disc]) : "");
     ui_sized(FONT_HEAD, 40, 0, 22, INK, text);
     ui_text(FONT_STEP, 0, 96, INK_RED, tr(progress.step));
@@ -1696,23 +1787,23 @@ static void draw_prepare(void)
 static void draw_error(void)
 {
     char text[512];
-    float y = CONTENT;
 
-    page_head(T_FAILED);
+    boards_begin(tr(T_FAILED));
     SDL_snprintf(text, sizeof text, tr(failure.text), failure.code);
-    y += ui_paragraph(FONT_NOTE, PAGE_X, y, WIDE, INK, text) + 14;
+    boards_text();
+    boards_say(FONT_NOTE, INK_CREAM, text);
     if (failure.detail[0])
-        y += ui_paragraph(FONT_SMALL, PAGE_X, y, WIDE, INK_PENCIL, failure.detail);
-    y += 52;
+        boards_say(FONT_SMALL, INK_CREAM, failure.detail);
+    boards_text_end();
+    draw_log_entry();
     if (failure.text == T_NO_SAVES || (failure.text == T_NO_FILE && wants_save)) {
-        if (ui_entry(FONT_HEAD, PAGE_X, y, tr(T_IMPORT)))
+        if (boards_action(tr(T_IMPORT)))
             ask_for_file(true);
     } else if (failure.text == T_NO_FILE || failure.text == T_NOT_A_DISC || failure.text == T_UNKNOWN_DISC) {
-        if (ui_entry(FONT_HEAD, PAGE_X, y, tr(T_CHOOSE)))
+        if (boards_action(tr(T_CHOOSE)))
             ask_for_image();
     }
-    draw_log_entry();
-    if (leaves(T_BACK))
+    if (page == PAGE_ERROR && leaves(T_BACK))
         find_discs();
 }
 
@@ -1727,6 +1818,26 @@ static float lamp_light(bool *quit)
     return 1 - t * t * (3 - 2 * t);
 }
 
+/* Whether a page hangs in the grove behind the table. */
+static bool in_grove(Page which)
+{
+    return which != PAGE_WELCOME && which != PAGE_MAIN && which != PAGE_PREPARE && which != PAGE_UPDATE;
+}
+
+/* Only to be seen, while the camera moves. */
+static void draw_all_papers(void)
+{
+    ui_disabled(true);
+    draw_lasting();
+    draw_papers();
+    if (chosen >= 0) {
+        draw_right_page();
+        draw_passport();
+    }
+    draw_offer();
+    ui_disabled(false);
+}
+
 static void draw(bool *quit)
 {
     static Page before = PAGE_WELCOME;
@@ -1738,17 +1849,11 @@ static void draw(bool *quit)
     }
     before = page;
     settings_before = settings_page;
-    ui_begin(way, lamp_light(quit));
+    ui_begin(way, lamp_light(quit), in_grove(page) ? PLACE_GROVE : PLACE_TABLE);
     way = 1;
     ui_steady(diving != 0);
     if (diving && (SDL_GetTicks() < diving || ui_dive((float)(SDL_GetTicks() - diving) / 1000))) {
-        ui_disabled(true);
-        draw_lasting();
-        draw_papers();
-        draw_right_page();
-        draw_passport();
-        draw_offer();
-        ui_disabled(false);
+        draw_all_papers();
         return;
     }
     if (diving) {
@@ -1756,8 +1861,17 @@ static void draw(bool *quit)
         hide_for_game();
         return;
     }
+    if (!ui_there()) {
+        draw_all_papers();
+        if (!in_grove(page))
+            boards_leave();
+        /* The boards come down while the camera is still rising. */
+        if (!in_grove(page) || ui_risen() < 0.6f)
+            return;
+    }
     ui_disabled(leaving != 0);
-    draw_lasting();
+    if (!in_grove(page))
+        draw_lasting();
     switch (page) {
     case PAGE_WELCOME: way = 0; draw_welcome(); break;
     case PAGE_MAIN: draw_main(); break;
@@ -1774,6 +1888,8 @@ static void draw(bool *quit)
     case PAGE_PACK: draw_pack(); break;
     case PAGE_DELETE_PACK: draw_delete_pack(); break;
     }
+    if (in_grove(before))
+        boards_end();
     ui_disabled(false);
 }
 

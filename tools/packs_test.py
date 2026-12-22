@@ -104,7 +104,7 @@ def case_delete(language, version):
 def case_refresh(language, version):
     server = serve(FILES)
     packs, log, chosen = go("refresh", language, [
-        *TO_TEXTURES, "choose MANAGE_PACKS", "until packs", "wait 2500", "shot 1-packs", f"choose {OLDER}", "until pack",
+        *TO_TEXTURES, "choose PACKS", "until packs", "wait 2500", "shot 1-packs", f"choose {OLDER}", "until pack",
         "wait 300", "shot 2-pack", "choose BRING_UP_TO_DATE", "until remaster", "until rested", "wait 300", "shot 3-ready",
         "choose START_IT", "wait 300", "until rested", "wait 400", "shot 4-done", "choose OK", "until main", "wait 1200",
         "shot 5-main"], version, server)
@@ -114,8 +114,8 @@ def case_refresh(language, version):
 
 
 def case_none(language, version):
-    packs, log, chosen = go("none", language, [*TO_TEXTURES, "shot 1-textures", "choose MANAGE_PACKS", "until packs", "wait 200",
-                                               "shot 2-packs", "key Escape", "until textures"], version)
+    packs, log, chosen = go("none", language, [*TO_TEXTURES, "shot 1-textures", "choose PACKS", "until packs", "wait 200",
+                                               "shot 2-packs", "key Escape", "until main"], version)
     return not packs.exists() or not any(packs.iterdir()), chosen
 
 

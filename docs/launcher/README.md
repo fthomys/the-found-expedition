@@ -15,6 +15,7 @@ The disc image is not needed any more afterwards.
 |---|---|
 | [pages.md](pages.md) | the things on the table, and what each page holds |
 | [table.md](table.md) | how the table is lit and drawn, and how its pictures are made |
+| [boards.md](boards.md) | the pages in the jungle behind it: planks, signs and how they move |
 | [preparing.md](preparing.md) | how a disc is prepared |
 | [log.md](log.md) | the log and its levels |
 | [updates.md](updates.md) | newer versions of the program |
@@ -25,7 +26,8 @@ The disc image is not needed any more afterwards.
 | File in `runtime/launcher/` | Does |
 |---|---|
 | `launcher.c` | the pages, and what their entries do |
-| `scene.c` | the table: its light, what moves on it, the way down to the cross |
+| `boards.c` | planks, signs, tools and photos: how they look, hang and turn over |
+| `scene.c` | the table and the jungle behind it: their light, what moves there, the flights between |
 | `ui.c` | the window, the papers and the pen everything is written with |
 | `art.c` | the pictures of `assets/launcher/`, built into the program |
 | `table_places.c` | where everything on the table is, written by `tools/launcher_art.py` |

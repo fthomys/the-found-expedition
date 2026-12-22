@@ -32,9 +32,48 @@ typedef enum {
 #define FIRE_SCALE "2.0"
 
 #define DIVE_FRAMES 48
+#define RISE_FRAMES 20
 
-/* The corners of the papers in each picture of the dive, the first of which is the table as it always
- * is: top left, top right, bottom right, bottom left. Zeros for a paper behind the camera. */
-extern const float table_papers[DIVE_FRAMES][PAPER_COUNT][8];
+/* The corners of the papers in each picture of the way down to the map and of the way up to the
+ * grove, the first of which is the table as it always is: top left, top right, bottom right, bottom
+ * left. Zeros for a paper behind the camera. */
+extern const float dive_papers[DIVE_FRAMES][PAPER_COUNT][8];
+extern const float rise_papers[RISE_FRAMES][PAPER_COUNT][8];
+
+/* What hangs in the grove, and where it is on its sheet: left, top, width, height. */
+typedef enum {
+    BOARD_PLANK_0,
+    BOARD_PLANK_1,
+    BOARD_PLANK_2,
+    BOARD_PLANK_3,
+    BOARD_ARROW_0,
+    BOARD_ARROW_1,
+    BOARD_ARROW_2,
+    BOARD_ARROW_3,
+    BOARD_HEADER,
+    BOARD_ROPE,
+    BOARD_LOOP,
+    BOARD_NAIL,
+    BOARD_PEG,
+    BOARD_HAMMER,
+    BOARD_DISC,
+    BOARD_BRUSH,
+    BOARD_COG,
+    BOARD_FOLDER,
+    BOARD_BOOK,
+    BOARD_SPYGLASS,
+    BOARD_GLASS,
+    BOARD_CHEST,
+    BOARD_AXE,
+    BOARD_PHOTO_0,
+    BOARD_PHOTO_1,
+    BOARD_PHOTO_2,
+    BOARD_PHOTO_3,
+    BOARD_COUNT
+} BoardPart;
+
+#define BOARDS_W 1310
+#define BOARDS_H 1250
+extern const short board_parts[BOARD_COUNT][4];
 
 #endif

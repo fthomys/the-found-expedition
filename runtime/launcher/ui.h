@@ -11,12 +11,7 @@
  * it is drawn. Positions are pixels of a stage of 1920x1080, scaled to the window, or of the paper
  * that ui_paper() chose. */
 
-/* Where a page on the card can be written on. */
-#define PAGE_X 404
-#define PAGE_W 1114
-#define PAGE_TOP 104
-#define PAGE_BOTTOM 984
-/* The same on the small card, which leaves the map in view. Its height is up to the page. */
+/* Where the card can be written on, which leaves the map in view. Its height is up to the page. */
 #define NOTE_X 680
 #define NOTE_W 640
 
@@ -30,6 +25,7 @@ typedef enum {
     INK, INK_PENCIL, INK_RED, INK_FADED, INK_WHITE,
     INK_THIN, INK_PAINT, INK_BLUE, INK_RING,            /* on the papers of the table */
     INK_STAMP_RED, INK_STAMP_BLUE, INK_STAMP_GREEN, INK_STAMP_VIOLET,
+    INK_CREAM, INK_CREAM_FADED, INK_AMBER, INK_BURNT,   /* on wood: paint, and the dark edge below it */
     INK_COUNT
 } UiInk;
 
@@ -45,8 +41,12 @@ bool ui_moves(void);
 /* While on, nothing takes time: pages are there at once. On in tests and where the system asks for it. */
 void ui_calm(bool on);
 void ui_event(const SDL_Event *event);
-/* `way` is how much of the way on the map is red, `lamp` how bright the lamp burns. */
-void ui_begin(float way, float lamp);
+/* `way` is how much of the way on the map is red, `lamp` how bright the lamp burns. Another place than before
+ * is reached after a flight. */
+void ui_begin(float way, float lamp, ScenePlace place);
+/* Whether it is reached, and how much of the way to the grove is behind us, 0 to 1. */
+bool ui_there(void);
+float ui_risen(void);
 /* Another page follows: the keyboard starts at its first entry. */
 void ui_new_page(void);
 /* True when the next frame should follow at once. */
@@ -69,13 +69,14 @@ bool ui_paper(TablePaper paper, float w, float h);
 bool ui_beside(TablePaper paper);
 /* The same for what lies at this place of the table. */
 void ui_near(float x, float y);
+SDL_FPoint ui_shift(float x, float y);
 /* What follows starts at x, y, turned and scaled, on the paper that is chosen. */
 void ui_slip(float x, float y, float degrees, float scale);
 void ui_flat(void);
-/* The card with the clip, which comes in from below, and what follows lies on it. */
-void ui_card(void);
-/* The small one from `y` on, `h` high: the text begins at 0, 0. */
-void ui_small_card(float y, float h);
+/* What follows is w x h and lies between these corners of the stage, from the top left on clockwise. */
+void ui_between(const float corners[8], float w, float h);
+/* The card with the clip, which comes in from below and is `h` high from `y` on. What follows lies on it. */
+void ui_card(float y, float h);
 
 float ui_text_width(UiFont font, const char *text);
 /* x is the left of the line, `middle` the height it stands at. Returns its width. */
@@ -95,14 +96,6 @@ void ui_print(SceneSheet sheet, const SDL_FRect *part, float x, float y, float w
 bool ui_entry(UiFont font, float x, float middle, const char *label);
 /* An area to choose. `pointed` says that the mouse or the keyboard is on it. */
 bool ui_area(float x, float y, float w, float h, const char *label, bool *pointed);
-/* A row of a list to choose, from y on. */
-enum { UI_ROW = 46, UI_SAVE = 74 };
-bool ui_row(float y, float h, const char *label);
-/* A setting with its value: 1 for the next value, -1 for the one before. With the mouse on
- * the value's halves, with the keyboard by Left, Right and Enter. */
-int ui_option(float y, const char *caption, const char *value, bool *pointed);
-/* One of several pages beside each other. */
-bool ui_tab(float *x, const char *label, bool shown);
 /* A thing on the table, which lights up, with a tag at x, y unless x is 0. */
 bool ui_thing(TableThing thing, const char *label, float x, float y, float degrees);
 /* A tag that only names something. */
@@ -113,6 +106,31 @@ void ui_light(TableThing thing);
 void ui_note(float x, float y, float degrees, const char *label);
 /* The telegram, which comes in from the side, and what follows lies on it. */
 bool ui_telegram(const char *label);
+
+/* For what draws its own entries: boards.c. */
+typedef struct {
+    bool pointed, focused, chosen;
+    bool clicked;               /* chosen with the mouse */
+    float x, y;                 /* where the pointer is, or was for the click */
+} UiTouch;
+UiTouch ui_touch(float x, float y, float w, float h, const char *label);
+bool ui_is_disabled(void);
+/* Around what the keyboard is on. */
+void ui_frame(float x, float y, float w, float h);
+void ui_shadow(float x, float y, float w, float h, float strength, float soft);
+/* Points to the left when `size` is below 0. */
+void ui_arrow(float x, float y, float size, UiInk ink);
+void ui_dot(float x, float y, float radius, UiInk ink);
+/* A part of a sheet in across x down patches, each corner as bright as `shade` says for its place on the stage. */
+typedef SDL_FColor (*UiShade)(float x, float y, const void *of);
+void ui_shaded(SceneSheet sheet, const SDL_FRect *part, const SDL_FRect *at, int across, int down, UiShade shade, const void *of);
+/* Seconds since the last frame, or below 0 when nothing may take time; and since the start. */
+float ui_passed(void);
+float ui_now(void);
+/* Something moves: another frame should follow. */
+void ui_stir(void);
+/* The pointer as the light follows it. */
+SDL_FPoint ui_pointer(void);
 
 /* While on, the table comes to rest where the way down begins. */
 void ui_steady(bool on);

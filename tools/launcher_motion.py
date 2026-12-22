@@ -1,11 +1,13 @@
 """What moves in the launcher, tried without showing a window.
 
     python tools/launcher_motion.py              all of it, half a minute; pictures in build/launcher-motion/
-    python tools/launcher_motion.py sway         only one of them
+    python tools/launcher_motion.py grove        only one of them
 
 `sway` moves the pointer from corner to corner and measures how far things that are printed on the papers and
-things the launcher writes on them move: it has to be the same. `dive` starts the real game and takes pictures of
-the way down to the cross. `idle` says how much of the processor the table takes and how long it is until it is seen.
+things the launcher writes on them move: it has to be the same. `grove` goes up to a page, on to the next one and
+back, and puts what is seen on the way beside each other in grove/sheet.png: afterwards the table has to be as it
+was. `dive` starts the real game and takes pictures of
+the way down to the cross. `idle` says how much of the processor table and boards take and how long it is until the table is seen.
 Needs Pillow and numpy, and for `dive` a disc that is ready in orig/ and gen/.
 """
 
@@ -15,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 from PIL import Image
@@ -74,6 +77,28 @@ def sway():
     return good
 
 
+def grove():
+    def film(name, count):
+        return [step for i in range(count) for step in ("wait 55", f"shot {name}{i:02}")]
+
+    folder, launcher = start("grove", ["point 960 1060", "wait 900", "shot a", "choose PICTURE", *film("b", 16), "wait 900", "shot c",
+                                       "choose ON_CHEATS", *film("d", 12), "wait 900", "shot e", "choose BACK", *film("f", 12),
+                                       "until main", "wait 1200", "shot g", "wait 100", "quit"])
+    launcher.wait(40)
+    pictures(folder)
+    shots = [Image.open(path).convert("RGB") for path in sorted(folder.glob("?*.png"))]
+    small = [shot.resize((480, 270), Image.LANCZOS) for shot in shots]
+    sheet = Image.new("RGB", (4 * 480, -(-len(small) // 4) * 270))
+    for i, shot in enumerate(small):
+        sheet.paste(shot, (i % 4 * 480, i // 4 * 270))
+    sheet.save(folder / "sheet.png")
+    away = np.abs(np.asarray(small[0], float) - np.asarray(small[-1], float)).mean()
+    high = np.abs(np.asarray(small[0], float) - np.asarray(small[17], float)).mean()
+    fine = away < 4 < high
+    print(f"up to the grove and back: {'the table is as it was' if fine else f'NOT AS IT WAS, {away:.1f} of {high:.1f}'}")
+    return fine
+
+
 def dive():
     """The game is ended by its number: it is the launcher's only child."""
     folder, launcher = start("dive", ["wait 800", "choose PLAY", *[step for i in range(1, 5) for step in ("wait 330", f"shot {i}")], "wait 60000"])
@@ -99,20 +124,23 @@ def idle():
         command = f"(Get-Process -Id {launcher.pid}).CPU.ToString([cultureinfo]::InvariantCulture)"
         return float(subprocess.run(["powershell", "-NoProfile", "-Command", command], capture_output=True, text=True).stdout)
 
-    folder, launcher = start("idle", ["wait 7000", "quit"])
-    time.sleep(2)
-    begin, before = time.monotonic(), used()
-    time.sleep(3)
-    share = (used() - before) / (time.monotonic() - begin)
+    folder, launcher = start("idle", ["wait 5500", "choose PICTURE", "until settings", "wait 6000", "quit"])
+    shares = []
+    for rest in (2, 3):
+        time.sleep(rest)
+        begin, before = time.monotonic(), used()
+        time.sleep(2.5)
+        shares.append((used() - before) / (time.monotonic() - begin))
     launcher.wait(20)
     log = (folder / "user" / f"{NAME}.log").read_text(encoding="utf-8", errors="replace").splitlines()
     clock = [sum(float(part) * unit for part, unit in zip(line[:12].split(":"), (3600, 60, 1)))
              for line in (log[0], next(line for line in log if "drawing " in line))]
-    print(f"{100 * share:.0f} % of one core at about 60 pictures a second, the table is there after {clock[1] - clock[0]:.2f} s")
-    return share < 0.15
+    print(f"{100 * shares[0]:.0f} % of one core for the table, {100 * shares[1]:.0f} % for the boards at about 60 pictures a second, "
+          f"the table is there after {clock[1] - clock[0]:.2f} s")
+    return max(shares) < 0.15
 
 
-CASES = {"sway": sway, "dive": dive, "idle": idle}
+CASES = {"sway": sway, "grove": grove, "dive": dive, "idle": idle}
 
 
 def main():
@@ -121,7 +149,11 @@ def main():
     args = parser.parse_args()
     if unknown := [case for case in args.cases if case not in CASES]:
         parser.error(f"no case {unknown[0]}")
-    return not all([CASES[case]() for case in args.cases or CASES])
+    wanted = args.cases or list(CASES)
+    # Side by side, except for the one that measures time.
+    with ThreadPoolExecutor(2) as pool:
+        good = list(pool.map(lambda case: CASES[case](), [case for case in wanted if case != "idle"]))
+    return not all(good + [idle()] if "idle" in wanted else good)
 
 
 if __name__ == "__main__":

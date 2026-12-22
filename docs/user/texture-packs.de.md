@@ -32,8 +32,8 @@ Der Dateiname ist der Name der Textur.
 ## Eins auswählen
 
 F9 schaltet beim Spielen um: jedes Paket einzeln, bei mehreren auch alle zusammen, und
-aus. Oben erscheint der Name des Pakets. Dieselbe Auswahl steht im Notizbuch bei
-"Texturpakete" auf der Seite "Grafik" und im Launcher auf der Seite "Bild". Bei "Alle"
+aus. Oben erscheint der Name des Pakets. Dieselbe Auswahl steht bei
+"Texturpakete" auf der Seite "Grafik", im Notizbuch und im Launcher. Bei "Alle"
 zählt das nach dem Namen erste Paket, wenn mehrere dieselbe Textur ändern. Das Bild von
 2004 (F10) hat keine Pakete.
 
@@ -71,7 +71,7 @@ für alles nutzen (CC BY 4.0).
 
 ## Pakete verwalten
 
-"Texturpakete verwalten", unter Werkzeuge und dann Texturen, zeigt deine Pakete mit ihrer
+"Texturpakete" unter Werkzeuge zeigt deine Pakete mit ihrer
 Größe. Wähle eins, um es ein- oder auszuschalten, ein unfertiges weiterzumachen, seinen Ordner
 zu öffnen oder es zu löschen. Ein gelöschtes Paket ist endgültig weg, die Texturen des Spiels
 bleiben.

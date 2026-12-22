@@ -1,11 +1,16 @@
 """The launcher's table at night as a 3D scene, all of it made by this script. Blender runs it:
 
-    blender -b -P tools/launcher_table.py -- PAPERS OUT light|sheets|ids COUNT|dive FIRST END COUNT
+    blender -b -P tools/launcher_table.py -- PAPERS OUT MODE [NUMBERS]
 
-`light` renders the table once for each group of lamps, with the normals, the colours and the depth
-beside the first one, `ids` which thing is where and where the papers lie, `sheets` the telegram and
-the card of the pages, `dive` these of the COUNT pictures on the way down to the cross. tools/launcher_art.py calls
-it with all of them and turns the results into assets/launcher/.
+    light                   the table once for each group of lamps, with normals, colours and depth
+    ids DIVE RISE           which thing is where, and where the papers lie in each picture of both flights
+    sheets                  the telegram and the card
+    dive FIRST END COUNT    these of the COUNT pictures on the way down to the cross
+    grove                   the jungle behind the table, as `light` does the table
+    rise FIRST END COUNT    these of the COUNT pictures on the way up to it
+    boards                  what hangs in front of it: planks, signs, tools, photos
+
+tools/launcher_art.py calls it with all of them and turns the results into assets/launcher/.
 """
 
 import json
@@ -28,6 +33,7 @@ LAMP = Vector((1.55, 3.55, 1.28))
 MAP_SIZE, CROSS = (9.8, 6.5), (2320 / 3072, 1056 / 2048)
 # How bright the shader (runtime/launcher/scene.c) makes each group; the dive has to begin like it.
 SHARES = {"lamp": 1.0, "moon": 0.62, "fire": 0.7}
+MIST = (19, 150)
 
 rng = random.Random(11)
 things = {}         # name of a page or an action: the objects that stand for it
@@ -64,7 +70,9 @@ def start():
     world.node_tree.nodes["Background"].inputs[1].default_value = 0
     scene.world = world
     layer = bpy.context.view_layer
-    layer.use_pass_normal = layer.use_pass_z = layer.use_pass_object_index = True
+    layer.use_pass_normal = layer.use_pass_z = layer.use_pass_object_index = layer.use_pass_mist = True
+    # How far things are, for the haze. Unlike the depth it is mixed at edges as the picture is.
+    world.mist_settings.start, world.mist_settings.depth, world.mist_settings.falloff = *MIST, "LINEAR"
     for name in ("colour", "way"):
         extra = layer.aovs.add()
         extra.name, extra.type = name, "COLOR"
@@ -714,6 +722,7 @@ def make_grove(scene):
     """The jungle behind the table, which the camera rises to for the pages. It has light of its own, so that the
     table stays as it is."""
     global grove, rng
+    before = [thing for thing in scene.objects if thing.type not in ("LIGHT", "EMPTY", "CAMERA")]
     grove, rng = bpy.data.collections.new("grove"), random.Random(77)
     scene.collection.children.link(grove)
     bark = wood("bark", (.048, .037, .021), (.135, .105, .056), .9, 2, .85, .9)
@@ -743,12 +752,21 @@ def make_grove(scene):
     moon = Material("moon")
     glowing = moon.n("Emission", i_Color=(.80, .92, 1, 1), i_Strength=moon.switch("moon"))
     moon.tree.links.new(glowing.outputs[0], moon.n("OutputMaterial").inputs[0])
+    # No haze over it: tools/launcher_art.py finds it in the green of the way, which nothing else here has.
+    moon.n("OutputAOV", aov_name="way", v0=(0, 1, 0))
     lathe("moon", [(0, 0), (2.5, 0)], moon.material, 64, at=MOON, smooth=False, turned=(math.pi / 2, 0, 0))
     lit = [lamp("AREA", (1.5, 4.6, 1.2), (1.0, .50, .17), 1500, 1.4, (.5, 14, 6), "lamp"),
            lamp("POINT", (-2.6, 5.2, 2.2), (1.0, .52, .18), 260, .5, group_="lamp"),
            lamp("AREA", (-13, 9, 0), (1.0, .27, .05), 1500, 2.5, (-6, 15, 4), "fire"),
            lamp("AREA", (-20, 34, 22), (.42, .74, 1.0), 5200, 9, (0, 14, 3)), lamp("AREA", (9, -6, 14), (.20, .42, .52), 900, 9, (2, 13, 4))]
-    for thing in lit:
+    # The trunks would take the moonlight off the table, so each has a moon of its own.
+    table, sun = bpy.data.collections.new("table"), next(thing for thing, *_ in lamps if thing.data.type == "SUN")
+    for thing in before:
+        table.objects.link(thing)
+    beside = lamp("SUN", (0, 0, 9), sun.data.color, sun.data.energy, sun.data.angle)
+    beside.rotation_euler = sun.rotation_euler
+    sun.light_linking.receiver_collection = sun.light_linking.blocker_collection = table
+    for thing in (*lit, beside):
         thing.light_linking.receiver_collection = grove
     grove, rng = None, random.Random(5)
 
@@ -817,6 +835,15 @@ WRITTEN = {"left page": ("notebook", .045, .06, .47, .94), "right page": ("noteb
            **{f"photo {i}": (f"photo{i}", .073, .0625, .927, .73) for i in range(4)}}
 
 
+def seen_at(scene, camera, point):
+    """Where a place of the scene is in the picture."""
+    from bpy_extras.object_utils import world_to_camera_view
+
+    bpy.context.view_layer.update()
+    at = world_to_camera_view(scene, camera, Vector(point))
+    return [round(at.x * SIZE[0], 1), round((1 - at.y) * SIZE[1], 1)]
+
+
 def places(scene, camera):
     """Where the corners of the papers are in the picture, for the launcher to write on them. Nothing
     for a paper that is not all in front of the camera."""
@@ -840,12 +867,13 @@ def places(scene, camera):
 
 # What hangs in front of the grove, each on a place of one sheet: left, top, width and height in pixels of
 # the stage. tools/launcher_art.py makes the table of the launcher from it.
-BOARDS_SIZE = (1310, 1010)
+BOARDS_SIZE = (1310, 1250)
 PROPS = ["hammer", "disc", "brush", "cog", "folder", "book", "spyglass", "glass", "chest", "axe"]
 BOARDS = {**{f"plank {i}": (10, 10 + i * 96, 1290, 86) for i in range(4)},
           **{f"arrow {i}": (10 + i % 2 * 440, 396 + i // 2 * 104, 430, 94) for i in range(4)},
           "header": (10, 610, 760, 126), "rope": (1200, 396, 26, 256), "loop": (1130, 400, 56, 44), "nail": (1130, 460, 24, 24),
-          "peg": (1080, 400, 34, 86), **{f"{name}": (10 + i * 130, 750 + 0 * i, 120, 120) for i, name in enumerate(PROPS)}}
+          "peg": (1080, 400, 34, 86), **{name: (10 + i * 130, 750, 120, 120) for i, name in enumerate(PROPS)},
+          **{f"photo {i}": (10 + i * 310, 885, 300, 351) for i in range(4)}}
 
 
 def plank(wide, high, at, material, seed, arrow=False):
@@ -855,11 +883,10 @@ def plank(wide, high, at, material, seed, arrow=False):
     x, z = u * wide, v * high
     if arrow:
         z = z * (1 - .97 * np.clip((u - .5 + .45 * high / wide) / (.45 * high / wide), 0, 1))
-        ragged = u < -.47
-    else:
-        ragged = np.abs(u) > .485
-    x = x + np.sign(u) * ragged * .12 * (rough(v * 8 + seed, v * 0 + 3, seed + 2) - .5) * 2
-    z = z + .05 * (rough(u * wide * .8 + seed, v * 0 + seed, seed + 1) - .5) * np.sign(v) * (np.abs(v) > .3) * (np.abs(z) > .02)
+    # The ends are pushed in and out over a part of the length, so that no point passes the next one.
+    end = np.clip((np.abs(u) - .5 + .5 / wide) / (.5 / wide), 0, 1) ** 2 * (u < 0 if arrow else 1)
+    x = x + np.sign(u) * end * .16 * (rough(v * 8 + seed, v * 0 + 3, seed + 2) - .72)
+    z = z + .05 * (rough(u * wide * .8 + seed, v * 0 + seed, seed + 1) - .5) * v * 2 * (np.abs(z) > .02)
     edge = np.clip(np.minimum((.5 - np.abs(u)) * wide, np.abs(np.abs(z) - np.abs(z).max(0)[None, :])) / .06, 0, 1)
     y = -.09 * np.sqrt(1 - (1 - edge) ** 2) - .025 * (rough(x * 1.2 + seed, z * 6 + seed, seed + 3) - .5)
     cracks = rough(x * .55 + seed * 3, z * 9 + seed, seed + 7, 3)
@@ -877,7 +904,7 @@ def make_boards(m):
         left, top, wide, high = BOARDS[name]
         return Vector(((left + wide / 2) / 100, 0, -(top + high / 2) / 100)), wide / 100, high / 100
 
-    old = [wood(f"old{i}", (.20 + .03 * i, .098 + .012 * i, .038), (.50 + .05 * i, .30 + .025 * i, .135), .55, 0, .62, 1.0) for i in range(3)]
+    old = [wood(f"old{i}", (.115 + .015 * i, .062 + .007 * i, .030), (.33 + .03 * i, .205 + .015 * i, .108), .55, 0, .68, 1.0) for i in range(3)]
     rope = plain("rope", (.46, .33, .17), .9, 0, .5, 40, .8)
     for i in range(4):
         at, wide, high = middle(f"plank {i}")
@@ -902,6 +929,11 @@ def make_boards(m):
     for side in (-1, 1):
         box("half", (.10, .10, .76), at + Vector((side * .065, 0, 0)), pale, None, .025, 2, (0, side * .05, 0))
     box("spring", (.30, .13, .07), at + Vector((0, -.02, .06)), m["steel"], None, .02, 2)
+    for i in range(4):
+        at, wide, high = middle(f"photo {i}")
+        photo = sheet("photo", wide - .04, high - .04, printed(f"photo {i}", f"photo-{i}", .5, bump=.1), at, 0,
+                      lambda x, y: .05 * np.sin(x * 1.1 + i) + .09 * np.clip(-y / 1.7, 0, 1) ** 3 * np.sin(x * .9 + 1.2 + i), thick=.01)
+        photo.rotation_euler = STAND
     make_props(m, {name: middle(name)[0] for name in PROPS}, pale)
 
 
@@ -920,11 +952,15 @@ def make_props(m, at, pale):
 
     place = at["disc"]
     silver = Material("silver")
-    angle = silver.n("Mapping", i_Vector=silver.place()).outputs[0]
-    shine = silver.ramp(silver.noise(2.2, 2, .4, angle), [(.3, (.55, .62, .70)), (.5, (.74, .70, .60)), (.7, (.55, .72, .62))])
-    silver = silver.finish(shine, .22, 1.0)
-    flat([(.09, 0), (.09, .02), (.18, .02), (.19, .015), (.52, .015), (.53, 0)], silver, place)
-    flat([(.19, .022), (.205, .022)], m["dark leather"], place)
+    around = silver.n("SeparateXYZ", i_Vector=silver.n("TexCoord").outputs["Object"]).outputs
+    angle = silver.math("ARCTAN2", around[0], around[1])
+    # Two bright wedges across from each other, with the colours of light that is taken apart beside them.
+    wedge = silver.math("ABSOLUTE", silver.math("SINE", silver.math("ADD", angle, .55)))
+    shine = silver.ramp(wedge, [(0, (.86, .88, .90)), (.16, (.62, .72, .84)), (.30, (.36, .55, .52)), (.46, (.40, .33, .46)),
+                                (.72, (.26, .28, .33)), (1, (.34, .36, .40))])
+    silver = silver.finish(shine, .45, 0, None, .6)
+    flat([(.085, .0), (.085, .02), (.17, .02), (.18, .016), (.50, .016), (.52, 0)], silver, place)
+    flat([(.17, .022), (.20, .022)], plain("disc ring", (.09, .10, .12), .4, 0, .1), place)
 
     place = at["brush"]
     turned([(0, -.08), (.05, -.08), (.036, .2), (.05, .42), (0, .47)], m["red"], place + Vector((.02, 0, .02)), 32)
@@ -974,9 +1010,12 @@ def make_props(m, at, pale):
 
     place = at["axe"]
     turned([(0, -.52), (.05, -.52), (.055, -.3), (.04, .3), (.045, .46), (0, .46)], pale, place, -18)
-    blade = [(-.02, .02, .30), (-.02, .02, .08), (.36, 0, -.06), (.42, 0, .18), (.36, 0, .42), (-.02, -.06, .30), (-.02, -.06, .08)]
-    mesh("blade", [tuple(place + Vector((x - .12, y, z + .10))) for x, y, z in blade],
-         [(0, 1, 2, 3), (0, 3, 4, 4), (5, 3, 2, 6), (5, 4, 3, 3), (0, 4, 5, 5), (1, 6, 2, 2)], m["steel"], False)
+    along, over = np.meshgrid(np.linspace(0, 1, 24), np.linspace(-1, 1, 24))
+    half = .105 + .17 * along ** 2.2
+    points = np.stack([-.17 + .50 * along + .055 * along ** 3 * (1 - over ** 2), -.10 * (1 - along) ** .7 - .012, .20 + over * half], -1)
+    points = points.reshape(-1, 3) @ np.array(Euler((0, math.radians(-18), 0)).to_matrix()).T + np.array(place)
+    head = mesh("head", points, grid(24, 24), m["steel"])
+    head.modifiers.new("solid", "SOLIDIFY").thickness = .02
 
 
 # Where the camera looks at the grove from.
@@ -1008,9 +1047,21 @@ def fly(scene, camera, frame, count):
     camera.data.dof.focus_distance = (cross - camera.location).length * t + 16.7 * (1 - t)
 
 
+def add_camera(scene):
+    data = bpy.data.cameras.new("camera")
+    camera = link(bpy.data.objects.new("camera", data))
+    camera.location, camera.rotation_euler = CAMERA, (LOOK - CAMERA).to_track_quat("-Z", "Y").to_euler()
+    data.lens, data.dof.use_dof, data.dof.focus_distance, data.dof.aperture_fstop = LENS, True, 16.7, 3.0
+    scene.camera = camera
+    return camera
+
+
 def main():
     scene = start()
     m = materials()
+    if MODE == "boards":
+        boards(scene, add_camera(scene), m)
+        return
     make_table()
     make_papers(m)
     make_compass(m)
@@ -1023,15 +1074,7 @@ def main():
                      lambda x, y: .05 + .10 * np.clip(x / 1.2, 0, 1) ** 2 + .02 * np.sin(y * 3), 50, 30, thick=.006)
     telegram.hide_render = True
 
-    data = bpy.data.cameras.new("camera")
-    camera = link(bpy.data.objects.new("camera", data))
-    camera.location, camera.rotation_euler = CAMERA, (LOOK - CAMERA).to_track_quat("-Z", "Y").to_euler()
-    data.lens, data.dof.use_dof, data.dof.focus_distance, data.dof.aperture_fstop = LENS, True, 16.7, 3.0
-    scene.camera = camera
-
-    if MODE == "boards":
-        boards(scene, camera, m)
-        return
+    camera = add_camera(scene)
     if MODE in ("grove", "rise", "look"):
         make_grove(scene)
     if MODE == "look":
@@ -1039,37 +1082,44 @@ def main():
         light_only(SHARES)
         rise(camera, float(ARGUMENTS[3]))
         render(scene, "look", ("Depth",))
-    elif MODE == "light":
+    elif MODE in ("light", "grove"):
+        if MODE == "grove":
+            rise(camera, 1)
         for name in ("moon", "lamp", "fire"):
             light_only({name: 1})
-            render(scene, name, ("Normal", "colour", "Depth") if name == "moon" else ())
+            extra = ("Normal", "colour", "Depth", *(("Mist", "way") if MODE == "grove" else ()))
+            render(scene, name if MODE == "light" else f"grove-{name}", extra if name == "moon" else ())
     elif MODE == "ids":
         # One sample exactly in the middle of each pixel: a mixed number would name another thing.
-        scene.cycles.samples, scene.cycles.use_denoising, data.dof.use_dof = 1, False, False
+        scene.cycles.samples, scene.cycles.use_denoising, camera.data.dof.use_dof = 1, False, False
         scene.render.filter_size = .01
         for number, thing in enumerate(things.values(), 1):
             for part in (thing, *thing.children_recursive):
                 part.pass_index = number
         render(scene, "ids", ("Index", "way"))
         with open(os.path.join(OUT, "places.json"), "w", encoding="ascii") as file:
-            count, frames = int(ARGUMENTS[3]), []
-            for frame in range(count):
-                fly(scene, camera, frame, count)
-                frames.append(places(scene, camera))
-            json.dump({"things": list(things), "frames": frames}, file)
+            dive_count, rise_count = map(int, ARGUMENTS[3:5])
+            found = {"things": list(things), "dive": [], "rise": [], "moon": []}
+            for frame in range(dive_count):
+                fly(scene, camera, frame, dive_count)
+                found["dive"].append(places(scene, camera))
+            for frame in range(rise_count):
+                rise(camera, frame / (rise_count - 1))
+                found["rise"].append(places(scene, camera))
+                found["moon"].append(seen_at(scene, camera, MOON))
+            json.dump(found, file)
     elif MODE == "sheets":
         make_sheets(scene, camera, telegram, m)
     elif MODE == "dive":
         first, end, count = map(int, ARGUMENTS[3:6])
         dive(scene, camera, first, end, count)
+    elif MODE == "rise":
+        first, end, count = map(int, ARGUMENTS[3:6])
+        ascend(scene, camera, first, end, count)
 
 
 def boards(scene, camera, m):
     """The sheet of BOARDS in the light of the moon and in that of the lamp, which stands below."""
-    for thing in list(scene.objects):
-        if thing is not camera:
-            bpy.data.objects.remove(thing, do_unlink=True)
-    lamps.clear()
     make_boards(m)
     wide, high = (part / 100 for part in BOARDS_SIZE)
     scene.render.resolution_x, scene.render.resolution_y = (round(part * 1.25) for part in BOARDS_SIZE)
@@ -1083,6 +1133,8 @@ def boards(scene, camera, m):
     for name in ("moon", "lamp"):
         light_only({name: 1})
         render(scene, f"boards-{name}")
+    with open(os.path.join(OUT, "boards.json"), "w", encoding="ascii") as file:
+        json.dump({"size": BOARDS_SIZE, "parts": BOARDS}, file)
 
 
 def make_sheets(scene, camera, telegram, m):
@@ -1106,6 +1158,24 @@ def make_sheets(scene, camera, telegram, m):
     lamp("POINT", card.location + towards @ Vector((2.2, 3.4, 2.4)), (1, .62, .28), 420, .5, group_="card")
     lamp("AREA", card.location + towards @ Vector((-3, -1, 6)), (.75, .85, 1), 70, 5, card.location, "card")
     render(scene, "card")
+
+
+def ascend(scene, camera, first, end, count):
+    """Blurred as a film is, because it goes by in half a second."""
+    scene.render.resolution_x, scene.render.resolution_y, scene.cycles.samples = 1280, 720, 64
+    light_only(SHARES)
+    for frame in range(count):
+        rise(camera, frame / (count - 1))
+        for what in ("location", "rotation_quaternion"):
+            camera.keyframe_insert(what, frame=frame)
+        for what in ("focus_distance", "aperture_fstop"):
+            camera.data.dof.keyframe_insert(what, frame=frame)
+    scene.render.use_motion_blur, scene.render.motion_blur_shutter = True, .4
+    for frame in range(first, end):
+        scene.frame_set(frame)
+        # The first and the last are the pictures that stand still.
+        scene.render.use_motion_blur = 0 < frame < count - 1
+        render(scene, f"rise-{frame:03}", ("way", "Mist"))
 
 
 def dive(scene, camera, first, end, count):

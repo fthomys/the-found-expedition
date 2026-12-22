@@ -6,7 +6,8 @@
 A server on this computer stands in for GitHub (FE_UPDATE_URL), as in tools/update_test.py,
 and the launcher runs as a package with a window nobody sees. The discs in orig/ are linked into a
 scratch home, never copied; the player's folders are not touched. `main` has three of the discs and the
-saved games of --saves, a folder like `Saved games`. --software draws without the graphics card.
+saved games of --saves, a folder like `Saved games`. --software draws without the graphics card, --direct3d12 not with
+Vulkan.
 """
 
 import argparse
@@ -25,15 +26,21 @@ from update_test import NAME, OLD, GitHub
 OUT = ROOT / "build" / "launcher-pictures"
 LANGUAGES = {"en": 1, "de": 2}
 LIBRARY = {"win32": "game.dll", "darwin": "game.dylib"}.get(sys.platform, "game.so")
+SETTINGS = ["choose SOUND", "until settings"]
+IMPORT = ["answer SAVE", "choose SAVES", "until saves", "choose IMPORT"]
 # From the first page to each picture. PICTURE and so on are names in runtime/launcher/texts.h.
 PAGES = {
     "welcome": [], "main": [], "hover": ["point 1500 360", "wait 700"],
-    "picture": ["choose PICTURE", "until settings", "point 900 420"], "sound": ["choose SOUND", "until settings"],
-    "controls": ["choose CONTROLS", "until settings"], "system": ["choose TOOLS", "until tools", "choose SYSTEM", "until settings"],
+    "graphics": ["choose PICTURE", "until settings", "point 1500 380"], "display": [*SETTINGS, "choose ON_DISPLAY"],
+    "effects": [*SETTINGS, "choose ON_EFFECTS"], "sound": ["choose SOUND", "until settings"],
+    "controls": ["choose CONTROLS", "until settings"], "game": [*SETTINGS, "choose ON_GAME"],
+    "cheats": [*SETTINGS, "choose ON_CHEATS"], "system": ["choose TOOLS", "until tools", "choose SYSTEM", "until settings"],
     "saves": ["choose SAVES", "until saves"], "backups": ["choose SAVES", "until saves", "choose BACKUPS", "until pick"],
     "tools": ["choose TOOLS", "until tools"], "textures": ["choose TOOLS", "until tools", "choose TEXTURES_PAGE", "until textures"],
     "remaster": ["choose TOOLS", "until tools", "choose TEXTURES_PAGE", "until textures", "choose REMASTER", "until remaster"],
-    "packs": ["choose TOOLS", "until tools", "choose TEXTURES_PAGE", "until textures", "choose MANAGE_PACKS", "until packs"],
+    "packs": ["choose TOOLS", "until tools", "choose PACKS", "until packs"],
+    "pick": [*IMPORT, "until pick"], "place": [*IMPORT, "until pick", "key Tab", "key Return", "until saves", "point 1000 330"],
+    "error": ["answer nothing.iso", "choose TOOLS", "until tools", "choose ADD", "until error"],
     "keyboard": ["key Tab", "key Tab", "key Tab"], "update": ["choose INSTALL", "until update", "wait 900"],
 }
 
@@ -58,7 +65,7 @@ def prepared_home(home, *versions):
             os.link(source, home / part / version / name)
 
 
-def picture(program, github, language, name, saves, software):
+def picture(program, github, language, name, saves, software, direct3d12):
     folder, first = OUT / f"{name}-{language}", "welcome" if name == "welcome" else "main"
     user, script, shot = folder / "user", folder / "script.txt", OUT / f"{name}-{language}.bmp"
     user.mkdir(parents=True)
@@ -66,8 +73,10 @@ def picture(program, github, language, name, saves, software):
         prepared_home(folder / "home", *[version for version in unpacked() if version != "france"])
         if saves:
             shutil.copytree(saves, user / "Saved games")
-    (user / "settings.ini").write_text(f"launcher-language = {LANGUAGES[language]}\ndisc = 1\n", encoding="utf-8")
-    script.write_text("\n".join([f"until {first}", "until looked", "wait 300", *PAGES[name], "wait 200",
+    (user / "settings.ini").write_text(f"launcher-language = {LANGUAGES[language]}\ndisc = 1\ngraphics = {2 * direct3d12}\n", encoding="utf-8")
+    save = next(iter(sorted(saves.glob("*.sav"))), None) if saves else None
+    steps = [step.replace("SAVE", str(save.resolve())) if step == "answer SAVE" else step for step in PAGES[name]]
+    script.write_text("\n".join([f"until {first}", "until looked", "wait 300", *steps, "wait 200",
                                  f"shot {shot.as_posix()}", "wait 300", "quit", ""]), encoding="utf-8")
     elsewhere = str(folder / "elsewhere")
     environment = {**os.environ, "FE_UPDATE_URL": github.url, "FE_HIDE_WINDOW": "1", "RECOMP_MUTE": "1",
@@ -92,6 +101,7 @@ def main():
     parser.add_argument("--language", choices=sorted(LANGUAGES), action="append")
     parser.add_argument("--saves", type=Path)
     parser.add_argument("--software", action="store_true")
+    parser.add_argument("--direct3d12", action="store_true")
     args = parser.parse_args()
     if unknown := [page for page in args.pages if page not in PAGES]:
         parser.error(f"no page {unknown[0]}")
@@ -110,7 +120,7 @@ def main():
     github.seconds = 6
     begin = time.monotonic()
     with ThreadPoolExecutor(4) as pool:
-        jobs = [pool.submit(picture, program, github, language, page, args.saves, args.software)
+        jobs = [pool.submit(picture, program, github, language, page, args.saves, args.software, args.direct3d12)
                 for page in args.pages or PAGES for language in args.language or sorted(LANGUAGES)]
         problems = [problem for job in jobs if (problem := job.result())]
     github.shutdown()

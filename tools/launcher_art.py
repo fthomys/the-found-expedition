@@ -1,8 +1,8 @@
 """Make the launcher's pictures: python tools/launcher_art.py
 
     python tools/launcher_art.py                    everything, some minutes with a fast graphics card
-    python tools/launcher_art.py light sheets       only these parts: papers, light, ids, sheets, dive
-    python tools/launcher_art.py --convert          only turn what is rendered into assets/launcher/
+    python tools/launcher_art.py light sheets       only these parts: papers, light, ids, sheets, dive, grove, rise, boards
+    python tools/launcher_art.py --convert boards   only turn what is rendered into assets/launcher/
 
 Papers are drawn by tools/launcher_papers.py, the table is rendered by tools/launcher_table.py. Into
 assets/launcher/:
@@ -15,6 +15,9 @@ assets/launcher/:
     card, telegram                    .jpg and what is solid of them, .png
     stamps.png                        the four stamps in white
     dive.mjpeg                        the way down to the cross, JPEG pictures one after the other
+    grove-*.jpg                       the jungle behind the table, the same as the table's
+    rise.mjpeg                        the way up to it
+    boards-moon, boards-lamp, .png    what hangs there in both lights, and what is solid of it
 
 and runtime/launcher/table_places.h and .c, where on the table everything is. Needs Blender 5 (on the path,
 or named by BLENDER), Pillow and numpy. Only for changing the pictures; the build reads the files.
@@ -36,10 +39,12 @@ from PIL import Image, ImageFilter
 ROOT = Path(__file__).resolve().parent.parent
 WORK, ASSETS = ROOT / "build" / "launcher-art", ROOT / "assets" / "launcher"
 PAPERS, RENDER = WORK / "papers", WORK / "render"
-FRAMES = 48
+FRAMES, RISE = 48, 20
 # The brightest number each file can hold; the shader multiplies by it.
 SCALES = {"moon": 1.0, "lamp": 4.0, "fire": 2.0}
-CAMERA, LOOK = np.array([0, -13.3, 11.3]), np.array([0, -.5, 0])
+# As in tools/launcher_table.py: the share of the moon in the picture, and where the camera is and looks.
+MOONLIGHT = .62
+VIEWS = {"": (np.array([0, -13.3, 11.3]), np.array([0, -.5, 0])), "grove-": (np.array([0, -10.4, 6.4]), np.array([0, 10, 4.6]))}
 
 
 def blender():
@@ -69,6 +74,10 @@ def tone(x):
     return np.where(x <= .0031308, x * 12.92, 1.055 * x ** (1 / 2.4) - .055)
 
 
+# How bright the wood is stored in each light; runtime/launcher/boards.c takes some of it away again.
+BOARD_LIGHT = {"moon": .62, "lamp": 1.0}
+
+
 def bytes_of(x):
     return (255 * np.clip(x, 0, 1) + .5).astype("uint8")
 
@@ -85,21 +94,45 @@ def save(name, pixels, size=None, quality=88, fine=False):
     picture.save(ASSETS / name, **options)
 
 
-def convert_light():
+def places():
+    return json.loads((RENDER / "places.json").read_text(encoding="ascii"))
+
+
+def haze(colour, mist, free, moon, share=1.0):
+    """Blue air between the trunks, brighter around the moon, which is at `moon` in the picture and shows
+    through where `free` is 1. Beyond the grove `share` is 0 and there is none."""
+    y, x = np.mgrid[0:mist.shape[0], 0:mist.shape[1]] / np.array(mist.shape)[:, None, None]
+    away = np.hypot((x - moon[0] / 1920) * 16 / 9, y - moon[1] / 1080)[..., None]
+    far = np.clip(mist, 0, 1)[..., None] * 150
+    thick = np.clip((1 - np.exp(-far / 26)) * (1.05 - .35 * np.clip((y - .55) * 2, 0, 1))[..., None], 0, .96)
+    thick = (thick * (1 - free[..., None]) + .15 * free[..., None]) * share
+    glow = np.exp(-away / .42)
+    air = np.array([.012, .032, .046]) * (1 + 5.5 * glow) + np.array([.03, .075, .095]) * glow ** 2
+    return colour * (1 - thick) + air * thick + np.array([.05, .09, .11]) * np.exp(-away / .10) * np.clip((far - 8) / 6, 0, 1) * share
+
+
+def convert_light(of=""):
     for name, size in (("moon", None), ("lamp", None), ("fire", (1280, 720))):
-        light = load(name)["Combined"][..., :3]
-        save(f"{name}.jpg", (np.maximum(light, 0) / SCALES[name]) ** (1 / 2.2), size)
-    moon = load("moon")
-    back = (CAMERA - LOOK) / np.linalg.norm(CAMERA - LOOK)
+        light = load(of + name)
+        colour = light["Combined"][..., :3]
+        if of:
+            seen, free = load(of + "moon"), None
+            free = np.clip(seen["way"][..., 1], 0, 1)
+            # The air has light of its own only once, with the moon.
+            colour = haze(colour * (MOONLIGHT if name == "moon" else 1), seen["Mist"], free, places()["moon"][-1])
+            colour = colour / MOONLIGHT if name == "moon" else colour - haze(0 * colour, seen["Mist"], free, places()["moon"][-1])
+        save(f"{of}{name}.jpg", (np.maximum(colour, 0) / SCALES[name]) ** (1 / 2.2), size)
+    moon, (camera, look) = load(of + "moon"), VIEWS[of]
+    back = (camera - look) / np.linalg.norm(camera - look)
     right = np.cross([0, 0, 1], back)
     right /= np.linalg.norm(right)
     # As seen by the camera, with y down as on the screen.
     seen = np.stack([moon["Normal"] @ right, -(moon["Normal"] @ np.cross(back, right)), moon["Normal"] @ back], -1)
-    save("normal.jpg", seen * .5 + .5, (1280, 720), 90, True)
-    save("colour.jpg", np.maximum(moon["colour"], 0) ** (1 / 2.2), (1280, 720), 86)
+    save(f"{of}normal.jpg", seen * .5 + .5, (1280, 720), 90, True)
+    save(f"{of}colour.jpg", np.maximum(moon["colour"], 0) ** (1 / 2.2), (1280, 720), 86)
     depth = moon["Depth"]
-    near, far = np.percentile(depth, 1), np.percentile(depth[depth < 1e4], 99)
-    save("depth.jpg", 1 - np.clip((depth - near) / (far - near), 0, 1), (960, 540), 90)
+    near, far = np.percentile(depth, 1), np.percentile(depth[depth < 1e4], 99) if not of else 60
+    save(f"{of}depth.jpg", 1 - np.clip((depth - near) / (far - near), 0, 1), (960, 540), 90)
 
 
 def convert_ids():
@@ -123,7 +156,7 @@ def table_light(shape):
 
 
 def convert_sheets():
-    """Returns where the card and the telegram lie in the picture."""
+    """Returns where the telegram lies in the picture."""
     boxes = {}
     for name in ("card", "telegram"):
         pixels = load(name)["Combined"]
@@ -132,7 +165,8 @@ def convert_sheets():
         solid = np.clip(pixels[..., 3], 0, 1)
         rows, columns = np.where(solid.max(1) > .01)[0], np.where(solid.max(0) > .01)[0]
         top, bottom, left, right = rows[0], rows[-1] + 1, columns[0], columns[-1] + 1
-        boxes[name] = (int(left), int(top), int(right - left), int(bottom - top))
+        if name == "telegram":
+            boxes[name] = (int(left), int(top), int(right - left), int(bottom - top))
         colour = tone(pixels[..., :3] / np.maximum(solid[..., None], 1e-3) * light)
         save(f"{name}.jpg", colour[top:bottom, left:right], fine=True)
         save(f"{name}.png", solid[top:bottom, left:right])
@@ -141,73 +175,124 @@ def convert_sheets():
     return boxes
 
 
-def dive_frame(number):
-    found = load(f"dive-{number:03}")
-    colour, way = found["Combined"][..., :3], np.clip(np.maximum(found["way"][..., :1], found["way"][..., 2:]), 0, 1)
+def with_way(colour, way):
+    way = np.clip(np.maximum(way[..., :1], way[..., 2:]), 0, 1)
     ink = np.array([.75, .055, .017]) * np.maximum(colour.max(-1, keepdims=True), .05)
-    colour = colour * (1 - .95 * way) + ink * .95 * way
-    y = np.mgrid[0:colour.shape[0], 0:1][0][..., None] / colour.shape[0]
-    colour = colour * (1 + 1.15 * rise(.5926, .9259, y) * (1 - number / (FRAMES - 1)))
+    return colour * (1 - .95 * way) + ink * .95 * way
+
+
+def film_picture(colour):
     file = io.BytesIO()
-    Image.fromarray(bytes_of(tone(colour * 1.02))).save(file, "JPEG", quality=80, optimize=True)
+    Image.fromarray(bytes_of(tone(colour))).save(file, "JPEG", quality=80, optimize=True)
     return file.getvalue()
 
 
-def convert_dive():
+def dive_frame(number):
+    found = load(f"dive-{number:03}")
+    colour = with_way(found["Combined"][..., :3], found["way"])
+    y = np.mgrid[0:colour.shape[0], 0:1][0][..., None] / colour.shape[0]
+    return film_picture(colour * (1 + 1.15 * rise(.5926, .9259, y) * (1 - number / (FRAMES - 1))) * 1.02)
+
+
+def rise_frame(number):
+    """From the light of the table to that of the grove, which has air and no brighter foreground."""
+    found, up = load(f"rise-{number:03}"), rise(0, 1, number / (RISE - 1))
+    colour = with_way(found["Combined"][..., :3], found["way"])
+    free = np.clip(found["way"][..., 1], 0, 1) * (found["Mist"] > .2)
+    colour = haze(colour, found["Mist"], free, places()["moon"][number], up)
+    y, x = np.mgrid[0:colour.shape[0], 0:colour.shape[1]] / np.array(colour.shape[:2])[:, None, None]
+    edge = 1 - .55 * ((x - .5) ** 2 + (y - .5) ** 2)
+    return film_picture(colour * ((1 + 1.15 * rise(.5926, .9259, y) * (1 - up)) * edge * 1.02)[..., None])
+
+
+def convert_film(name, picture, count):
     with ThreadPoolExecutor(max(1, (os.cpu_count() or 4) // 2)) as pool:
-        (ASSETS / "dive.mjpeg").write_bytes(b"".join(pool.map(dive_frame, range(FRAMES))))
+        (ASSETS / f"{name}.mjpeg").write_bytes(b"".join(pool.map(picture, range(count))))
+
+
+def convert_boards():
+    """Both lights in one size, and what is solid. The colours go on past the edge, or it would have a dark seam."""
+    for name in ("moon", "lamp"):
+        found = load(f"boards-{name}")["Combined"]
+        solid = np.clip(found[..., 3:], 0, 1)
+        colour = Image.fromarray(bytes_of(tone(found[..., :3] / np.maximum(solid, 1e-3) * BOARD_LIGHT[name]) * (solid > .5)))
+        spread = colour.filter(ImageFilter.MaxFilter(5))
+        colour.paste(spread, mask=Image.fromarray(bytes_of(solid[..., 0] <= .5)))
+        colour.save(ASSETS / f"boards-{name}.jpg", quality=88, optimize=True)
+    save("boards.png", solid[..., 0])
+
+
+def table_of(name, frames, papers):
+    lines = [f"const float {name}[{len(frames)}][PAPER_COUNT][8] = {{"]
+    for frame in frames:
+        lines.append("    {")
+        lines += [f"        {{ {', '.join(f'{number}f' for number in np.ravel(frame[paper] or np.zeros(8)))} }}," for paper in papers]
+        lines.append("    },")
+    return [*lines, "};", ""]
 
 
 def write_places(boxes):
-    found = json.loads((RENDER / "places.json").read_text(encoding="ascii"))
-    index, names, frames = np.load(RENDER / "ids.npz")["Index"], found["things"], found["frames"]
-    papers = list(frames[0])
+    found, boards = places(), json.loads((RENDER / "boards.json").read_text(encoding="ascii"))
+    papers = list(found["dive"][0])
     lines = ["#ifndef FOUND_EXPEDITION_TABLE_PLACES_H", "#define FOUND_EXPEDITION_TABLE_PLACES_H", "",
              "/* Written by tools/launcher_art.py: where everything on the launcher's table is, in a picture of",
              " * 1920x1080. The things are in the order of their numbers in assets/launcher/things.png. */",
-             "typedef enum {", f"    THING_NONE, {', '.join(f'THING_{name.upper()}' for name in names)},", "    THING_COUNT", "} TableThing;",
+             "typedef enum {", f"    THING_NONE, {', '.join(f'THING_{name.upper()}' for name in found['things'])},",
+             "    THING_COUNT", "} TableThing;",
              "", "typedef enum {", *[f"    PAPER_{name.upper().replace(' ', '_')}," for name in papers], "    PAPER_COUNT", "} TablePaper;",
              "", "/* Left, top, width, height. */"]
     lines += [f"#define TABLE_{name.upper()}_BOX {{ {', '.join(map(str, box))} }}" for name, box in boxes.items()]
     lines += ["", "/* The brightest number in each picture of light. */"]
     lines += [f'#define {name.upper()}_SCALE "{scale}"' for name, scale in SCALES.items()]
-    lines += ["", f"#define DIVE_FRAMES {FRAMES}", "",
-              "/* The corners of the papers in each picture of the dive, the first of which is the table as it always",
-              " * is: top left, top right, bottom right, bottom left. Zeros for a paper behind the camera. */",
-              "extern const float table_papers[DIVE_FRAMES][PAPER_COUNT][8];", "", "#endif", ""]
+    lines += ["", f"#define DIVE_FRAMES {FRAMES}", f"#define RISE_FRAMES {RISE}", "",
+              "/* The corners of the papers in each picture of the way down to the map and of the way up to the",
+              " * grove, the first of which is the table as it always is: top left, top right, bottom right, bottom",
+              " * left. Zeros for a paper behind the camera. */",
+              "extern const float dive_papers[DIVE_FRAMES][PAPER_COUNT][8];",
+              "extern const float rise_papers[RISE_FRAMES][PAPER_COUNT][8];", "",
+              "/* What hangs in the grove, and where it is on its sheet: left, top, width, height. */",
+              "typedef enum {", *[f"    BOARD_{name.upper().replace(' ', '_')}," for name in boards["parts"]], "    BOARD_COUNT", "} BoardPart;",
+              "", f"#define BOARDS_W {boards['size'][0]}", f"#define BOARDS_H {boards['size'][1]}",
+              "extern const short board_parts[BOARD_COUNT][4];", "", "#endif", ""]
     (ROOT / "runtime" / "launcher" / "table_places.h").write_text("\n".join(lines), encoding="ascii", newline="\n")
     lines = ['#include "table_places.h"', "", "/* Written by tools/launcher_art.py. */",
-             "const float table_papers[DIVE_FRAMES][PAPER_COUNT][8] = {"]
-    for frame in frames:
-        lines.append("    {")
-        lines += [f"        {{ {', '.join(f'{number}f' for number in np.ravel(frame[name] or np.zeros(8)))} }}," for name in papers]
-        lines.append("    },")
+             *table_of("dive_papers", found["dive"], papers), *table_of("rise_papers", found["rise"], papers),
+             "const short board_parts[BOARD_COUNT][4] = {"]
+    lines += [f"    {{ {', '.join(map(str, box))} }}," for box in boards["parts"].values()]
     lines += ["};", ""]
     (ROOT / "runtime" / "launcher" / "table_places.c").write_text("\n".join(lines), encoding="ascii", newline="\n")
 
 
+def render_parts(wanted):
+    if "papers" in wanted:
+        subprocess.run([sys.executable, ROOT / "tools" / "launcher_papers.py", PAPERS], check=True)
+    jobs = [(part, str(FRAMES), str(RISE)) if part == "ids" else (part,)
+            for part in ("light", "ids", "sheets", "grove", "boards") if part in wanted]
+    for part, count in (("dive", FRAMES), ("rise", RISE)):
+        if part in wanted:
+            jobs += [(part, "0", str(count // 2), str(count)), (part, str(count // 2), str(count), str(count))]
+    with ThreadPoolExecutor(2) as pool:
+        list(pool.map(lambda job: render(*job), jobs))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parts = ["papers", "light", "ids", "sheets", "dive"]
+    parts = ["papers", "light", "ids", "sheets", "dive", "grove", "rise", "boards"]
     parser.add_argument("parts", nargs="*", metavar="PART", help=", ".join(parts))
     parser.add_argument("--convert", action="store_true")
     args = parser.parse_args()
     if unknown := set(args.parts) - set(parts):
         parser.error(f"no part {unknown.pop()}")
-    wanted = [] if args.convert else args.parts or parts
+    wanted = args.parts or parts
     for folder in (RENDER, ASSETS):
         folder.mkdir(parents=True, exist_ok=True)
-    if "papers" in wanted:
-        subprocess.run([sys.executable, ROOT / "tools" / "launcher_papers.py", PAPERS], check=True)
-    half = FRAMES // 2
-    jobs = [(part, str(FRAMES)) if part == "ids" else (part,) for part in ("light", "ids", "sheets") if part in wanted]
-    if "dive" in wanted:
-        jobs += [("dive", "0", str(half), str(FRAMES)), ("dive", str(half), str(FRAMES), str(FRAMES))]
-    with ThreadPoolExecutor(2) as pool:
-        list(pool.map(lambda job: render(*job), jobs))
-    convert_light()
-    convert_ids()
-    convert_dive()
+    if not args.convert:
+        render_parts(wanted)
+    steps = {"light": convert_light, "grove": lambda: convert_light("grove-"), "ids": convert_ids, "boards": convert_boards,
+             "dive": lambda: convert_film("dive", dive_frame, FRAMES), "rise": lambda: convert_film("rise", rise_frame, RISE)}
+    for part, step in steps.items():
+        if part in wanted:
+            step()
     write_places(convert_sheets())
     print(f"{sum(file.stat().st_size for file in ASSETS.glob('*.*')) / 1e6:.1f} MB in {ASSETS}")
 

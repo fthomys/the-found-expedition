@@ -38,7 +38,7 @@ Decided on 2026-12-22, the overhaul: a launcher that feels like a game, chosen b
 - Exactly as the concept showed it, without a background sound; there is no sound at all.
 - What is written on the papers belongs to them: it moves with the paper when the table shifts, and stays on it during the way down to the cross.
 - A pair of compasses lies on the left page of the notebook, on the sketch it drew.
-- Next: new settings and tools pages, which so far are the old lists on a card.
+- No plain sheet for settings and tools: the owner liked the planks of the third concept, so these pages are planks on ropes in the jungle behind the table, in the same night. They have every setting of the game's own menu.
 
 **Why:** players install nothing and wait once, so the first start decides how the project feels. The owner wants others to test soon, and whoever has the first build should get the next ones through the launcher.
 **How to apply:** before the window, split the program: our code and the libraries ready in the package, the translated code compiled on the player's machine into a library (docs/roadmap.md, section 5). Then look at the two single-core steps. Repository and releases are public since 2026-12-20, so Actions minutes cost nothing.

@@ -188,7 +188,8 @@ Right after it:
       while the game starts ([table.md](launcher/table.md)). Tried on Windows with an
       RTX 4080, with Vulkan, Direct3D 12 and without a graphics card. Open: Linux, macOS
       and a handheld
-- [ ] Settings and tools pages of the launcher that belong to the things they are opened with
+- [x] Settings, tools and saved games of the launcher as boards on ropes in the jungle behind
+      the table, with every setting of the game's own menu ([boards.md](launcher/boards.md))
 - [x] Settings in one place, kept for the next start, that take effect while the
       game runs. The first start has the good picture, not the Xbox's
 - [x] "Found Expedition" first on the game's options page, drawn by the game in

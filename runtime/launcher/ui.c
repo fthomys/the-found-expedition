@@ -57,6 +57,10 @@ static const SDL_FColor inks[INK_COUNT] = {
     [INK_STAMP_BLUE] = { 0.15f, 0.29f, 0.70f, 1 },
     [INK_STAMP_GREEN] = { 0.10f, 0.47f, 0.32f, 1 },
     [INK_STAMP_VIOLET] = { 0.53f, 0.20f, 0.59f, 1 },
+    [INK_CREAM] = { 0.97f, 0.90f, 0.74f, 1 },
+    [INK_CREAM_FADED] = { 0.97f, 0.90f, 0.74f, 0.40f },
+    [INK_AMBER] = { 1, 0.76f, 0.30f, 1 },
+    [INK_BURNT] = { 0.05f, 0.022f, 0.008f, 0.80f },
 };
 
 /* How something comes onto what is there: over it, as ink into paper, or as light. All colours are
@@ -71,6 +75,10 @@ static SDL_Renderer *renderer;
 static SDL_GPUDevice *device;
 static SDL_Texture *atlas;
 static int atlas_size;
+/* In the last rows of the atlas everything is solid: what has no picture is drawn from there, together with
+ * the letters around it. */
+enum { SOLID_ROWS = 4 };
+static SDL_FPoint solid_at;
 static float scale, left, top;
 static SDL_Cursor *hand, *arrow;
 static bool calm, resting;
@@ -93,11 +101,12 @@ static struct {
 static struct {
     float now, step;            /* seconds since the start, and since the last frame */
     TableThing thing, last_thing;
-    float glow, dim;
+    float glow;
     float mouse_x, mouse_y;     /* follows the pointer a little late */
     float card, telegram;       /* from 0, away, to 1 */
-    bool card_used, card_small, telegram_used, moving, steady;
-    int frame;                  /* of the dive, 0 is the table as it always is */
+    float risen, rest;          /* from the table, 0, to the grove, 1, and how long it still waits before that */
+    bool card_used, telegram_used, moving, steady, there;
+    const float (*papers)[8];   /* where they are in the picture of a film, or NULL */
 } motion;
 
 /* What the scene was drawn with last. */
@@ -115,10 +124,7 @@ static Blend batch_blend;
 static void flush(void)
 {
     if (index_count) {
-        if (batch_texture)
-            SDL_SetTextureBlendMode(batch_texture, blends[batch_blend]);
-        else
-            SDL_SetRenderDrawBlendMode(renderer, blends[batch_blend]);
+        SDL_SetTextureBlendMode(batch_texture, blends[batch_blend]);
         SDL_RenderGeometry(renderer, batch_texture, vertices, vertex_count, indices, index_count);
     }
     vertex_count = index_count = 0;
@@ -203,14 +209,14 @@ static void lay_on(const float c[8], float w, float h)
 
 bool ui_paper(TablePaper paper, float w, float h)
 {
-    const float *corners = table_papers[motion.frame][paper];
+    const float *corners = (motion.papers ? motion.papers : dive_papers[0])[paper];
     float moved[8];
 
     surface = stage;
-    if (!corners[0] && !corners[1])
+    if ((!corners[0] && !corners[1]) || scene.place == PLACE_GROVE)
         return false;
     for (int i = 0; i < 8; i += 2) {
-        const SDL_FPoint shift = motion.frame ? (SDL_FPoint){ 0, 0 } : scene_shift(&scene, corners[i], corners[i + 1]);
+        const SDL_FPoint shift = motion.papers ? (SDL_FPoint){ 0, 0 } : scene_shift(&scene, corners[i], corners[i + 1]);
 
         moved[i] = corners[i] + shift.x;
         moved[i + 1] = corners[i + 1] + shift.y;
@@ -224,14 +230,20 @@ bool ui_beside(TablePaper paper)
     float back[9];
 
     surface = stage;
-    if (!motion.frame && !scene.sway)
+    if (!motion.papers && !scene.sway && scene.place == PLACE_TABLE)
         return true;
-    lay_on(table_papers[0][paper], 1, 1);
+    lay_on(dive_papers[0][paper], 1, 1);
     memcpy(back, surface.back, sizeof back);
     if (!ui_paper(paper, 1, 1))
         return false;
     put_on_surface(back);
     return true;
+}
+
+void ui_between(const float corners[8], float w, float h)
+{
+    surface = stage;
+    lay_on(corners, w, h);
 }
 
 void ui_slip(float x, float y, float degrees, float size)
@@ -243,9 +255,14 @@ void ui_slip(float x, float y, float degrees, float size)
     surface.level &= degrees == 0 && size == 1;
 }
 
+SDL_FPoint ui_shift(float x, float y)
+{
+    return scene_shift(&scene, x, y);
+}
+
 void ui_near(float x, float y)
 {
-    const SDL_FPoint shift = scene_shift(&scene, x, y);
+    const SDL_FPoint shift = ui_shift(x, y);
 
     surface = stage;
     if (shift.x || shift.y)
@@ -302,7 +319,7 @@ static bool pack_fonts(void)
         stbtt_pack_context pack;
         bool fits = true;
 
-        if (!alpha || !stbtt_PackBegin(&pack, alpha, size, size, 0, 1, NULL)) {
+        if (!alpha || !stbtt_PackBegin(&pack, alpha, size, size - SOLID_ROWS, 0, 1, NULL)) {
             free(alpha);
             return false;
         }
@@ -330,6 +347,7 @@ static bool pack_fonts(void)
             fits = stbtt_PackFontRanges(&pack, font->file, 0, ranges, 3);
         }
         stbtt_PackEnd(&pack);
+        memset(alpha + (size_t)size * (size - SOLID_ROWS), 255, (size_t)size * SOLID_ROWS);
         pixels = fits ? malloc((size_t)size * size * 4) : NULL;
         if (pixels) {
             for (size_t i = 0; i < (size_t)size * size; i++)
@@ -341,6 +359,7 @@ static bool pack_fonts(void)
                 SDL_SetTextureScaleMode(atlas, SDL_SCALEMODE_LINEAR);
             }
             atlas_size = size;
+            solid_at = (SDL_FPoint){ 0.5f, 1 - SOLID_ROWS / 2.0f / (float)size };
             free(pixels);
         }
         free(alpha);
@@ -656,29 +675,49 @@ static void passed(float *value, bool on, float seconds)
     *value = on ? SDL_min(1.0f, *value + step) : SDL_max(0.0f, *value - step);
 }
 
-void ui_begin(float way, float lamp)
+/* The way between the table and the grove. Before it the picture comes to rest, as the film's first one is,
+ * and what hangs in the grove gets the time to leave. */
+static void go_to(ScenePlace place)
+{
+    static const float seconds = 0.52f, rests[PLACES] = { 0.10f, 0.24f };
+    const float goal = place == PLACE_GROVE ? 1.0f : 0.0f;
+
+    motion.there = motion.risen == goal || calm || !scene_moves();
+    if (motion.there) {
+        motion.risen = goal;
+        motion.rest = rests[place];
+        return;
+    }
+    motion.moving = true;
+    motion.rest -= motion.step;
+    if (motion.rest <= 0)
+        motion.risen = goal ? SDL_min(1.0f, motion.risen + motion.step / seconds) : SDL_max(0.0f, motion.risen - motion.step / seconds);
+}
+
+void ui_begin(float way, float lamp, ScenePlace place)
 {
     static Uint64 before;
     const Uint64 now = SDL_GetTicksNS();
     const SDL_FRect all = { left, top, STAGE_W * scale, STAGE_H * scale };
     const bool inside = input.x >= 0 && input.y >= 0;
+    int picture;
 
     motion.step = before ? SDL_min((float)(now - before) / 1e9f, 0.1f) : 0;
     before = now;
     motion.now += motion.step;
     motion.moving = false;
+    go_to(place);
     motion.mouse_x = towards(motion.mouse_x, inside ? input.x : STAGE_W / 2.0f, 9);
     motion.mouse_y = towards(motion.mouse_y, inside ? input.y : STAGE_H / 2.0f, 9);
-    scene.sway = towards(scene.sway, !motion.steady, 18);
+    scene.sway = towards(scene.sway, motion.there && !motion.steady, motion.there ? 18.0f : 45.0f);
     motion.glow = towards(motion.glow, motion.thing != THING_NONE, 9);
-    motion.dim = towards(motion.dim, motion.card_used && !motion.card_small, 9);
     if (motion.thing != THING_NONE)
         motion.last_thing = motion.thing;
     motion.thing = THING_NONE;
     passed(&motion.card, motion.card_used, 0.34f);
     passed(&motion.telegram, motion.telegram_used, 0.5f);
     motion.card_used = motion.telegram_used = false;
-    motion.frame = 0;
+    motion.papers = NULL;
     entries.count = 0;
     entries.pointed = false;
     ui_flat();
@@ -686,10 +725,46 @@ void ui_begin(float way, float lamp)
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
     scene = (SceneState){
-        .time = calm ? 3 : motion.now, .lamp = lamp, .dim = motion.dim, .way = way, .x = motion.mouse_x, .y = motion.mouse_y,
-        .sway = scene.sway, .thing = motion.glow > 0 ? motion.last_thing : THING_NONE, .glow = motion.glow
+        .place = motion.risen >= 1 ? PLACE_GROVE : PLACE_TABLE, .time = calm ? 3 : motion.now, .lamp = lamp, .way = way,
+        .x = motion.mouse_x, .y = motion.mouse_y, .sway = scene.sway, .thing = motion.glow > 0 ? motion.last_thing : THING_NONE,
+        .glow = motion.glow
     };
-    scene_draw(&scene, &all);
+    picture = (int)(motion.risen * (RISE_FRAMES - 1) + 0.5f);
+    if (motion.risen > 0 && motion.risen < 1 && scene_film(FILM_RISE, picture, 1, &all))
+        motion.papers = rise_papers[picture];
+    else
+        scene_draw(&scene, &all);
+}
+
+bool ui_there(void)
+{
+    return motion.there;
+}
+
+float ui_risen(void)
+{
+    return motion.risen;
+}
+
+float ui_passed(void)
+{
+    return calm ? -1 : motion.step;
+}
+
+float ui_now(void)
+{
+    return motion.now;
+}
+
+void ui_stir(void)
+{
+    /* Where everything moves anyway the next picture comes by itself. */
+    motion.moving |= !ui_moves();
+}
+
+SDL_FPoint ui_pointer(void)
+{
+    return (SDL_FPoint){ motion.mouse_x, motion.mouse_y };
 }
 
 static void draw_card(void);
@@ -699,7 +774,7 @@ bool ui_end(void)
     bool reacted = input.released || input.key_count || entries.activated >= 0 || entries.count != entries.last_count
                    || input.wanted[0];
 
-    if (!motion.card_used && motion.card > 0) {
+    if (!motion.card_used && motion.card > 0 && motion.risen <= 0) {
         ui_flat();
         draw_card();
     }
@@ -866,7 +941,7 @@ static void ribbon(const Point *points, int count, float width, UiInk ink)
     const SDL_FColor solid = of_alpha(inks[ink], 1), clear = { 0 };
     const float soft = 0.8f / scale;
 
-    need(NULL, OVER, 4 * count, 18 * count);
+    need(atlas, OVER, 4 * count, 18 * count);
     for (int i = 0; i < count; i++) {
         const Point a = points[i ? i - 1 : 0], b = points[i + 1 < count ? i + 1 : i];
         const float length = distance(a, b), nx = length > 0 ? -(b.y - a.y) / length : 0, ny = length > 0 ? (b.x - a.x) / length : 0;
@@ -875,7 +950,7 @@ static void ribbon(const Point *points, int count, float width, UiInk ink)
 
         for (int k = 0; k < 4; k++)
             vertices[vertex_count + 4 * i + k] = (SDL_Vertex){
-                on_screen(points[i].x + nx * offsets[k], points[i].y + ny * offsets[k]), k == 0 || k == 3 ? clear : solid, { 0, 0 }
+                on_screen(points[i].x + nx * offsets[k], points[i].y + ny * offsets[k]), k == 0 || k == 3 ? clear : solid, solid_at
             };
         for (int k = 0; i && k < 3; k++) {
             const int now = vertex_count + 4 * i + k;
@@ -924,12 +999,12 @@ static void rectangle(float x, float y, float w, float h, SDL_FColor colour, flo
     const float out = soft > 0 ? soft : 0.9f / scale;
     int at;
 
-    need(NULL, OVER, 8, 30);
+    need(atlas, OVER, 8, 30);
     at = vertex_count;
     for (int i = 0; i < 8; i++) {
         const float away = i < 4 ? 0 : out, side = i & 1 ? w + away : -away, down = i & 2 ? h + away : -away;
 
-        vertices[vertex_count++] = (SDL_Vertex){ on_screen(x + side, y + down), i < 4 ? solid : clear, { 0, 0 } };
+        vertices[vertex_count++] = (SDL_Vertex){ on_screen(x + side, y + down), i < 4 ? solid : clear, solid_at };
     }
     quad(at, at + 1, at + 2, at + 3);
     quad(at + 4, at + 5, at, at + 1);
@@ -938,7 +1013,7 @@ static void rectangle(float x, float y, float w, float h, SDL_FColor colour, flo
     quad(at + 1, at + 5, at + 3, at + 7);
 }
 
-static void shade(float x, float y, float w, float h, float strength, float soft)
+void ui_shadow(float x, float y, float w, float h, float strength, float soft)
 {
     rectangle(x, y, w, h, (SDL_FColor){ 0, 0, 0, strength }, soft);
 }
@@ -949,7 +1024,7 @@ void ui_dark(float x, float y, float w, float h)
 }
 
 /* Around what the keyboard is on. */
-static void frame(float x, float y, float w, float h)
+void ui_frame(float x, float y, float w, float h)
 {
     static const SDL_FColor gold = { 1, 0.827f, 0.478f, 1 };
     enum { THICK = 4, AWAY = 4 };
@@ -961,24 +1036,47 @@ static void frame(float x, float y, float w, float h)
     rectangle(left_ + wide - THICK, top_, THICK, high, gold, 0);
 }
 
-/* In parts, because in perspective a large picture would bend along the middle of two triangles. */
-static void picture(SDL_Texture *texture, Blend blend, const SDL_FRect *part, float x, float y, float w, float h, SDL_FColor colour)
+/* In parts, because in perspective a large picture would bend along the middle of two triangles. `shade` says
+ * how bright it is at a place of the stage. */
+static void patches(SDL_Texture *texture, Blend blend, const SDL_FRect *part, const SDL_FRect *at, int across, int down,
+                    UiShade shade, const void *of)
 {
-    enum { PARTS = 5 };
     int first;
 
-    need(texture, blend, (PARTS + 1) * (PARTS + 1), 6 * PARTS * PARTS);
+    need(texture, blend, (across + 1) * (down + 1), 6 * across * down);
     first = vertex_count;
-    for (int i = 0; i < (PARTS + 1) * (PARTS + 1); i++) {
-        const float u = (float)(i % (PARTS + 1)) / PARTS, v = (float)(i / (PARTS + 1)) / PARTS;
+    for (int i = 0; i < (across + 1) * (down + 1); i++) {
+        const float u = (float)(i % (across + 1)) / across, v = (float)(i / (across + 1)) / down;
+        float x, y;
 
-        vertices[vertex_count++] = (SDL_Vertex){ on_screen(x + u * w, y + v * h), colour, { part->x + u * part->w, part->y + v * part->h } };
+        through(surface.to, at->x + u * at->w, at->y + v * at->h, &x, &y);
+        vertices[vertex_count++] = (SDL_Vertex){
+            { left + x * scale, top + y * scale }, shade(x, y, of), { part->x + u * part->w, part->y + v * part->h }
+        };
     }
-    for (int i = 0; i < PARTS * PARTS; i++) {
-        const int a = first + i / PARTS * (PARTS + 1) + i % PARTS;
+    for (int i = 0; i < across * down; i++) {
+        const int a = first + i / across * (across + 1) + i % across;
 
-        quad(a, a + 1, a + PARTS + 1, a + PARTS + 2);
+        quad(a, a + 1, a + across + 1, a + across + 2);
     }
+}
+
+static SDL_FColor evenly(float x, float y, const void *of)
+{
+    (void)x;
+    (void)y;
+    return *(const SDL_FColor *)of;
+}
+
+static void picture(SDL_Texture *texture, Blend blend, const SDL_FRect *part, float x, float y, float w, float h, SDL_FColor colour)
+{
+    patches(texture, blend, part, &(SDL_FRect){ x, y, w, h }, 5, 5, evenly, &colour);
+}
+
+void ui_shaded(SceneSheet sheet, const SDL_FRect *part, const SDL_FRect *at, int across, int down, UiShade shade, const void *of)
+{
+    if (scene_sheet(sheet))
+        patches(scene_sheet(sheet), OVER, part, at, across, down, shade, of);
 }
 
 void ui_print(SceneSheet sheet, const SDL_FRect *part, float x, float y, float w, float h, UiInk ink)
@@ -993,40 +1091,20 @@ static float note_y, note_h;
 
 static void draw_card(void)
 {
-    static const float box[4] = TABLE_CARD_BOX;
-    const float gone = 1 - motion.card, away = gone * gone * gone;
+    const float gone = 1 - motion.card;
 
-    if (motion.card_small) {
-        ui_slip(0, away * (STAGE_H - note_y + 60), 0, 1);
-        shade(NOTE_X - 90, note_y - 14, NOTE_W + 180, note_h + 40, 0.55f, 40);
-        picture(scene_sheet(SHEET_CARD), OVER, &whole, NOTE_X - 106, note_y - 42, NOTE_W + 212, note_h + 70, as_it_is);
-        return;
-    }
-    ui_slip(0, away * 1120, 4 * away, 1);
-    shade(box[0] + 30, box[1] + 70, box[2] - 60, box[3] - 66, 0.6f, 56);
-    picture(scene_sheet(SHEET_CARD), OVER, &whole, box[0], box[1], box[2], box[3], as_it_is);
+    ui_slip(0, gone * gone * gone * (STAGE_H - note_y + 60), 0, 1);
+    ui_shadow(NOTE_X - 90, note_y - 14, NOTE_W + 180, note_h + 40, 0.55f, 40);
+    picture(scene_sheet(SHEET_CARD), OVER, &whole, NOTE_X - 106, note_y - 42, NOTE_W + 212, note_h + 70, as_it_is);
 }
 
-static void lay_card(bool small)
-{
-    if (small != motion.card_small)
-        motion.card = calm ? 1 : 0;
-    motion.card_small = small;
-    motion.card_used = true;
-    ui_flat();
-    draw_card();
-}
-
-void ui_card(void)
-{
-    lay_card(false);
-}
-
-void ui_small_card(float y, float h)
+void ui_card(float y, float h)
 {
     note_y = y;
     note_h = h;
-    lay_card(true);
+    motion.card_used = true;
+    ui_flat();
+    draw_card();
     ui_slip(NOTE_X, y + 40, 0, 1);
 }
 
@@ -1075,7 +1153,7 @@ bool ui_entry(UiFont font, float x, float middle, const char *label)
 
     ui_text(font, x, middle, entries.disabled ? INK_FADED : pointed ? INK_RED : INK, label);
     if (focused)
-        frame(x - 6, middle - h / 2, w + 12, h);
+        ui_frame(x - 6, middle - h / 2, w + 12, h);
     return chosen;
 }
 
@@ -1085,78 +1163,58 @@ bool ui_area(float x, float y, float w, float h, const char *label, bool *pointe
     const bool chosen = entry_at(x, y, w, h, label, pointed, &focused);
 
     if (focused)
-        frame(x, y, w, h);
+        ui_frame(x, y, w, h);
     *pointed |= focused;
     return chosen;
 }
 
-static const SDL_FColor row_light = { 0.478f, 0.290f, 0.102f, 0.22f };
-
-bool ui_row(float y, float h, const char *label)
+UiTouch ui_touch(float x, float y, float w, float h, const char *label)
 {
-    bool pointed, focused;
-    const bool chosen = entry_at(PAGE_X - 8, y, PAGE_W + 16, h, label, &pointed, &focused);
+    UiTouch touch = { 0 };
 
-    if (pointed || focused)
-        rectangle(PAGE_X - 8, y, PAGE_W + 16, h, row_light, 0);
-    if (focused)
-        frame(PAGE_X - 8, y, PAGE_W + 16, h);
-    return chosen;
+    touch.chosen = entry_at(x, y, w, h, label, &touch.pointed, &touch.focused);
+    touch.clicked = touch.chosen && input.taken;
+    if (touch.clicked)
+        through(surface.back, input.up_x, input.up_y, &touch.x, &touch.y);
+    else
+        through(surface.back, input.x, input.y, &touch.x, &touch.y);
+    return touch;
 }
 
-static void triangle(float x, float y, float size, UiInk ink)
+bool ui_is_disabled(void)
+{
+    return entries.disabled;
+}
+
+void ui_arrow(float x, float y, float size, UiInk ink)
 {
     const SDL_FColor colour = of_alpha(inks[ink], 1);
     const float corners[3][2] = { { x + size / 2, y }, { x - size / 2, y - fabsf(size) * 0.7f }, { x - size / 2, y + fabsf(size) * 0.7f } };
 
-    need(NULL, OVER, 3, 3);
+    need(atlas, OVER, 3, 3);
     for (int i = 0; i < 3; i++) {
-        vertices[vertex_count] = (SDL_Vertex){ on_screen(corners[i][0], corners[i][1]), colour, { 0, 0 } };
+        vertices[vertex_count] = (SDL_Vertex){ on_screen(corners[i][0], corners[i][1]), colour, solid_at };
         indices[index_count++] = vertex_count++;
     }
 }
 
-int ui_option(float y, const char *caption, const char *value, bool *pointed)
+void ui_dot(float x, float y, float radius, UiInk ink)
 {
-    enum { VALUE = 348 };       /* the value with its arrows */
-    const float start = PAGE_X + PAGE_W - VALUE, centre = start + VALUE / 2.0f, middle = y + UI_ROW / 2.0f;
-    const UiInk ink = entries.disabled ? INK_FADED : INK, red = entries.disabled ? INK_FADED : INK_RED;
-    float at_x, at_y, hover_x, hover_y;
-    bool over, focused, chosen, clicked, before, after;
+    enum { CORNERS = 12 };
+    const SDL_FColor colour = of_alpha(inks[ink], 1);
+    int first;
 
-    chosen = entry_at(PAGE_X - 8, y, PAGE_W + 16, UI_ROW, caption, &over, &focused);
-    clicked = chosen && input.taken;
-    *pointed = over || focused;
-    if (*pointed)
-        rectangle(PAGE_X - 8, y, PAGE_W + 16, UI_ROW, row_light, 0);
-    through(surface.back, input.x, input.y, &hover_x, &hover_y);
-    before = over && hover_x >= start && hover_x < centre;
-    after = over && hover_x >= centre;
-    ui_text(FONT_TEXT, PAGE_X, middle, ink, caption);
-    ui_text(FONT_TEXT, centre - ui_text_width(FONT_TEXT, value) / 2, middle, ink, value);
-    triangle(start + 22, middle, before ? -19.0f : -15.0f, before ? INK : red);
-    triangle(start + VALUE - 22, middle, after ? 19.0f : 15.0f, after ? INK : red);
-    if (focused)
-        frame(PAGE_X - 8, y, PAGE_W + 16, UI_ROW);
-    through(surface.back, input.up_x, input.up_y, &at_x, &at_y);
-    if ((clicked && at_x >= start && at_x < centre) || (focused && ui_key(SDLK_LEFT)))
-        return -1;
-    return chosen || (focused && ui_key(SDLK_RIGHT));
-}
-
-bool ui_tab(float *x, const char *label, bool shown)
-{
-    const float w = ui_text_width(FONT_TAB, label);
-    bool pointed, focused;
-    const bool chosen = entry_at(*x - 2, PAGE_TOP, w + 4, 57, label, &pointed, &focused);
-
-    ui_text(FONT_TAB, *x, PAGE_TOP + 24, shown || pointed ? INK : INK_PENCIL, label);
-    if (shown)
-        rectangle(*x - 2, PAGE_TOP + 52, w + 4, 5, inks[INK_RED], 0);
-    if (focused)
-        frame(*x - 2, PAGE_TOP, w + 4, 57);
-    *x += w + 38;
-    return chosen;
+    need(atlas, OVER, CORNERS, 3 * (CORNERS - 2));
+    first = vertex_count;
+    for (int i = 0; i < CORNERS; i++)
+        vertices[vertex_count++] = (SDL_Vertex){
+            on_screen(x + radius * cosf(i * 2 * PI / CORNERS), y + radius * sinf(i * 2 * PI / CORNERS)), colour, solid_at
+        };
+    for (int i = 1; i + 1 < CORNERS; i++) {
+        indices[index_count++] = first;
+        indices[index_count++] = first + i;
+        indices[index_count++] = first + i + 1;
+    }
 }
 
 enum { TAG_H = 44 };
@@ -1173,7 +1231,7 @@ void ui_tag(const char *label, float x, float y, float degrees, bool hot)
 
     ui_near(x, y - 20);
     ui_slip(x, y + TAG_H / 2.0f - (hot ? 4 : 0), hot ? 0 : degrees, hot ? 1.12f : 1);
-    shade(-w / 2, -TAG_H / 2.0f + 3, w, TAG_H, 0.45f, 8);
+    ui_shadow(-w / 2, -TAG_H / 2.0f + 3, w, TAG_H, 0.45f, 8);
     rectangle(-1, -TAG_H / 2.0f - 13, 2, 15, (SDL_FColor){ 0.788f, 0.710f, 0.541f, 1 }, 0);
     rectangle(-w / 2, -TAG_H / 2.0f, w, TAG_H, hot ? (SDL_FColor){ 1, 0.941f, 0.769f, 1 } : (SDL_FColor){ 0.902f, 0.812f, 0.612f, 1 }, 0);
     ui_sized(FONT_SMALL, 27, -w / 2 + 14, 0, INK, label);
@@ -1209,7 +1267,7 @@ void ui_note(float x, float y, float degrees, const char *label)
     const Surface before = surface;
 
     ui_slip(x, y, degrees, 1);
-    shade(-w / 2, -h / 2 + 3, w, h, 0.4f, 7);
+    ui_shadow(-w / 2, -h / 2 + 3, w, h, 0.4f, 7);
     rectangle(-w / 2, -h / 2, w, h, (SDL_FColor){ 0.863f, 0.780f, 0.576f, 1 }, 0);
     ui_sized(FONT_SMALL, 25, -w / 2 + 16, 0, INK, label);
     surface = before;
@@ -1225,9 +1283,9 @@ bool ui_telegram(const char *label)
     if (!ui_beside(PAPER_TELEGRAM))
         return false;
     ui_slip(away, 0, 0, 1);
-    shade(box[0] + 10, box[1] + 22, box[2] - 14, box[3] - 22, 0.5f, 14);
+    ui_shadow(box[0] + 10, box[1] + 22, box[2] - 14, box[3] - 22, 0.5f, 14);
     picture(scene_sheet(SHEET_TELEGRAM), OVER, &whole, box[0], box[1], box[2], box[3], as_it_is);
-    lay_on(table_papers[0][PAPER_TELEGRAM], 780, 540);
+    lay_on(dive_papers[0][PAPER_TELEGRAM], 780, 540);
     chosen = entry_at(0, 0, 780, 540, label, &pointed, &focused);
     if (pointed || focused) {
         const Surface paper = surface;
@@ -1238,7 +1296,7 @@ bool ui_telegram(const char *label)
         surface = paper;
     }
     if (focused)
-        frame(8, 8, 764, 524);
+        ui_frame(8, 8, 764, 524);
     return chosen;
 }
 
@@ -1249,11 +1307,13 @@ void ui_steady(bool on)
 
 bool ui_dive(float seconds)
 {
+    static const float rate = 30, dark = 0.35f, length = DIVE_FRAMES / 30.0f;
     const SDL_FRect all = { left, top, STAGE_W * scale, STAGE_H * scale };
-    int shown;
+    const int picture = SDL_min((int)(seconds * rate), DIVE_FRAMES - 1);
 
     flush();
-    shown = scene_dive(seconds, &all);
-    motion.frame = SDL_max(shown, 0);
-    return shown >= 0;
+    if (seconds >= length || !scene_film(FILM_DIVE, picture, 1 - smooth(SDL_clamp((seconds - length + dark) / dark, 0.0f, 1.0f)), &all))
+        return false;
+    motion.papers = dive_papers[picture];
+    return true;
 }

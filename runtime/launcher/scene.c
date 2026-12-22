@@ -15,29 +15,34 @@
 #include "../log.h"
 #include "art.h"
 
-#define DIVE_RATE 30.0f
-
-/* What the shader reads, in the order of its samplers. */
-static const struct { ArtFile file; bool levels; } plates[] = {
-    { ART_MOON_JPG, true }, { ART_LAMP_JPG, true }, { ART_FIRE_JPG, true }, { ART_NORMAL_JPG, true },
-    { ART_COLOUR_JPG, true }, { ART_DEPTH_JPG, true }, { ART_WAY_PNG, false }, { ART_THINGS_PNG, false },
+/* What the shader reads, in the order of its samplers. The last two are only on the table. */
+enum { PLATE_DEPTH = 5, PLATE_WAY, PLATE_THINGS, PLATES };
+static const ArtFile plates[PLACES][PLATES] = {
+    { ART_MOON_JPG, ART_LAMP_JPG, ART_FIRE_JPG, ART_NORMAL_JPG, ART_COLOUR_JPG, ART_DEPTH_JPG, ART_WAY_PNG, ART_THINGS_PNG },
+    { ART_GROVE_MOON_JPG, ART_GROVE_LAMP_JPG, ART_GROVE_FIRE_JPG, ART_GROVE_NORMAL_JPG, ART_GROVE_COLOUR_JPG,
+      ART_GROVE_DEPTH_JPG }
 };
-enum { PLATES = SDL_arraysize(plates) };
 
 static SDL_Renderer *renderer;
 static SDL_GPUDevice *device;
-static SDL_GPUTexture *textures[PLATES], *target;
+static SDL_GPUTexture *textures[PLACES][PLATES], *target;
 static SDL_GPUSampler *samplers[2];      /* smooth, exact */
 static SDL_GPUGraphicsPipeline *pipeline;
-static SDL_Texture *picture, *sheets[SHEET_COUNT], *dive, *spot;
+static SDL_Texture *picture, *sheets[SHEET_COUNT], *screen, *spot;
 static int picture_w, picture_h;
-static unsigned char *things, *depths;
-static int depths_w, depths_h;
+static unsigned char *things;
+
+/* How near everything is, for the processor. */
+static struct {
+    unsigned char *pixels;
+    int w, h;
+} depths[PLACES];
 
 static struct {
-    const unsigned char *data[DIVE_FRAMES + 1];
-    int shown;
-} film;
+    ArtFile file;
+    int count;
+    const unsigned char *data[SDL_max(DIVE_FRAMES, RISE_FRAMES) + 1];
+} films[FILMS] = { { ART_DIVE_MJPEG, DIVE_FRAMES }, { ART_RISE_MJPEG, RISE_FRAMES } };
 
 static const char corner_source[] =
     "#version 450\n"
@@ -62,9 +67,9 @@ static const char light_source[] =
     "layout(set = 2, binding = 6) uniform sampler2D way;\n"
     "layout(set = 2, binding = 7) uniform sampler2D things;\n"
     "layout(std140, set = 3, binding = 0) uniform State {\n"
-    "    vec4 light;\n"         /* time, lamp, dim, way */
+    "    vec4 light;\n"         /* time, lamp, 1 in the grove, way */
     "    vec4 pointer;\n"       /* x, y, thing, glow */
-    "    vec4 shift;\n"         /* how much the table shifts */
+    "    vec4 shift;\n"         /* how much it shifts */
     "};\n"
     "const vec2 stage = vec2(1920.0, 1080.0);\n"
     "vec3 linear(vec3 c, float scale) { return pow(c, vec3(2.2)) * scale; }\n"
@@ -84,7 +89,7 @@ static const char light_source[] =
     "    return abs(texelFetch(things, pixel, 0).r * 255.0 - pointer.z * 20.0) < 5.0 ? 1.0 : 0.0;\n"
     "}\n"
     "void main() {\n"
-    "    float time = light.x, burning = light.y;\n"
+    "    float time = light.x, burning = light.y, grove = light.z, table = 1.0 - grove;\n"
     "    vec2 px = at * stage, towards = pointer.xy / stage - 0.5;\n"
     "    vec2 uv = at + towards * shift.x * (texture(depth, at).r - 0.5) * vec2(0.013, 0.010);\n"
     "    float flicker = burning * (0.84 + 0.22 * noise(vec2(time * 6.3, 3.0)) + 0.10 * noise(vec2(time * 17.0, 12.0)));\n"
@@ -97,7 +102,7 @@ static const char light_source[] =
     "    float near = 1.0 / (1.0 + dot(beam, beam) / 60000.0);\n"
     "    c += colour * vec3(1.0, 0.72, 0.42) * 0.75 * max(dot(normal, normalize(beam)), 0.0) * near * near;\n"
     "    vec4 route = texture(way, uv);\n"
-    "    float red = max(route.r * smoothstep(light.w + 0.01, light.w - 0.01, route.g), route.b * step(0.99, light.w));\n"
+    "    float red = max(route.r * smoothstep(light.w + 0.01, light.w - 0.01, route.g), route.b * step(0.99, light.w)) * table;\n"
     "    vec3 around = linear(textureLod(lamp, uv, 5.0).rgb, " LAMP_SCALE ") * flicker + 0.05;\n"
     "    c = mix(c, vec3(1.5, 0.105, 0.03) * around, red * 0.95);\n"
     "    if (pointer.z > 0.5) {\n"
@@ -115,10 +120,15 @@ static const char light_source[] =
     "    float steam = clouds(vec2(s.x * 1.8 + 0.6 * sin(s.y * 3.0 + time * 0.5), s.y * 2.4 + time * 0.55))\n"
     "                * smoothstep(0.75, 0.1, abs(s.x + 0.15 * sin(s.y * 4.0 + time * 0.7)))\n"
     "                * smoothstep(-1.0, -0.35, s.y) * smoothstep(0.08, -0.25, s.y);\n"
-    "    c += vec3(0.55, 0.42, 0.30) * steam * steam * 0.55 * (0.3 + 0.7 * burning);\n"
-    "    float away = length(px - vec2(1131.0, 118.0));\n"
+    "    c += vec3(0.55, 0.42, 0.30) * steam * steam * 0.55 * (0.3 + 0.7 * burning) * table;\n"
+    /* Air that drifts between the trunks. */
+    "    if (grove > 0.5) {\n"
+    "        float drift = clouds(vec2(at.x * 4.0 + time * 0.045, at.y * 6.0)) * clouds(vec2(at.x * 2.3 - time * 0.03, at.y * 3.5 + 5.0));\n"
+    "        c += vec3(0.16, 0.36, 0.44) * drift * drift * smoothstep(0.25, 0.75, 1.0 - texture(depth, uv).r) * smoothstep(0.1, 0.6, at.y);\n"
+    "    }\n"
+    "    float away = length(px - mix(vec2(1131.0, 118.0), vec2(1190.0, 1052.0), grove));\n"
     "    c += vec3(1.0, 0.42, 0.10) * (0.16 * exp(-away / 90.0) + 0.035 * exp(-away / 380.0)) * flicker;\n"
-    "    c *= (1.0 + 1.15 * burning * smoothstep(640.0, 1000.0, px.y)) * (1.0 - 0.62 * light.z) * 1.02;\n"
+    "    c *= (1.0 + 1.15 * table * burning * smoothstep(640.0, 1000.0, px.y)) * 1.02;\n"
     "    vec2 edge = at - 0.5;\n"
     "    c *= 1.0 - 0.55 * dot(edge, edge);\n"
     "    c = clamp(c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14), 0.0, 1.0);\n"
@@ -137,18 +147,45 @@ static unsigned char *read_picture(ArtFile file, int channels, int *w, int *h)
     return pixels;
 }
 
-/* The plates are read side by side: one after the other they are most of the time the window takes to open. */
+/* Pictures are read side by side: one after the other they are most of the time the window takes to open. */
 typedef struct {
-    int plate, w, h;
+    ArtFile file;
+    int channels, w, h;
     unsigned char *pixels;
+    SDL_Thread *thread;
 } Reading;
 
-static int SDLCALL read_plate(void *of)
+/* What the grove needs, which is read while the table is already there. */
+enum { BOARDS_MOON, BOARDS_LAMP, BOARDS_SOLID, BOARDS_PARTS };
+static Reading grove[PLATES], boards[BOARDS_PARTS];
+
+static int SDLCALL read_file(void *of)
 {
     Reading *reading = of;
 
-    reading->pixels = read_picture(plates[reading->plate].file, 4, &reading->w, &reading->h);
+    reading->pixels = read_picture(reading->file, reading->channels, &reading->w, &reading->h);
     return 0;
+}
+
+static void begin_reading(Reading *reading, ArtFile file, int channels)
+{
+    *reading = (Reading){ .file = file, .channels = channels };
+    reading->thread = SDL_CreateThread(read_file, "picture", reading);
+    if (!reading->thread)
+        read_file(reading);
+}
+
+static void wait_for(Reading *reading)
+{
+    SDL_WaitThread(reading->thread, NULL);
+    reading->thread = NULL;
+}
+
+static void drop_reading(Reading *reading)
+{
+    wait_for(reading);
+    stbi_image_free(reading->pixels);
+    *reading = (Reading){ 0 };
 }
 
 static SDL_GPUTexture *upload(const unsigned char *pixels, int w, int h, bool levels)
@@ -249,19 +286,43 @@ static SDL_Texture *open_sheet(ArtFile colour, ArtFile edge)
     return texture;
 }
 
-static void find_frames(void)
+static void find_frames(SceneFilm film)
 {
     size_t size;
-    const unsigned char *data = art_file(ART_DIVE_MJPEG, &size);
+    const unsigned char *data = art_file(films[film].file, &size);
     int count = 0;
 
     /* In the data of a JPEG a zero follows every 0xFF, so this can only be a beginning. */
-    for (size_t i = 0; data && i + 2 < size && count < DIVE_FRAMES; i++)
+    for (size_t i = 0; data && i + 2 < size && count < films[film].count; i++)
         if (data[i] == 0xFF && data[i + 1] == 0xD8 && data[i + 2] == 0xFF)
-            film.data[count++] = data + i;
-    for (int i = count; i <= DIVE_FRAMES; i++)
-        film.data[i] = data + size;
-    film.shown = -1;
+            films[film].data[count++] = data + i;
+    for (int i = count; i <= films[film].count; i++)
+        films[film].data[i] = data + size;
+}
+
+/* Both lights below each other, see SHEET_BOARDS. */
+static SDL_Texture *open_boards(void)
+{
+    const int w = boards[BOARDS_SOLID].w, h = boards[BOARDS_SOLID].h;
+    unsigned char *pixels = malloc((size_t)8 * w * h);
+    SDL_Texture *texture = NULL;
+    bool whole = pixels != NULL;
+
+    for (int i = 0; i < BOARDS_PARTS; i++)
+        whole &= boards[i].pixels && boards[i].w == w && boards[i].h == h;
+    for (size_t i = 0; whole && i < (size_t)2 * w * h; i++) {
+        const bool lamp = i >= (size_t)w * h;
+        const size_t at = lamp ? i - (size_t)w * h : i;
+        const unsigned char solid = boards[BOARDS_SOLID].pixels[at];
+
+        for (int k = 0; k < 3; k++)
+            pixels[4 * i + k] = (unsigned char)(boards[lamp ? BOARDS_LAMP : BOARDS_MOON].pixels[4 * at + k] * solid / 255);
+        pixels[4 * i + 3] = lamp ? 0 : solid;
+    }
+    if (whole)
+        texture = texture_of(pixels, w, 2 * h);
+    free(pixels);
+    return texture;
 }
 
 /* A soft dot for sparks, moths and fireflies. */
@@ -283,42 +344,61 @@ static SDL_Texture *open_spot(void)
     return texture;
 }
 
+static bool upload_plate(ScenePlace place, int plate, Reading *reading)
+{
+    wait_for(reading);
+    if (reading->pixels)
+        textures[place][plate] = upload(reading->pixels, reading->w, reading->h, plate < PLATE_WAY);
+    drop_reading(reading);
+    return textures[place][plate] != NULL;
+}
+
+/* All of the grove that is not there yet, or without `wait` one plate that is read. */
+static void take_grove(bool wait)
+{
+    for (int i = 0; i < PLATES; i++)
+        if (grove[i].file && (wait || !grove[i].thread || SDL_GetThreadState(grove[i].thread) == SDL_THREAD_COMPLETE)) {
+            upload_plate(PLACE_GROVE, i, &grove[i]);
+            if (!wait)
+                return;
+        }
+}
+
 bool scene_open(SDL_Renderer *of, SDL_GPUDevice *with)
 {
+    static const ArtFile parts[BOARDS_PARTS] = { ART_BOARDS_MOON_JPG, ART_BOARDS_LAMP_JPG, ART_BOARDS_PNG };
     int w, h;
 
     renderer = of;
     device = with;
     if (device && open_shader()) {
         Reading readings[PLATES];
-        SDL_Thread *threads[PLATES];
         bool whole = true;
 
-        for (int i = 0; i < PLATES; i++) {
-            readings[i] = (Reading){ .plate = i };
-            threads[i] = SDL_CreateThread(read_plate, "picture", &readings[i]);
-            if (!threads[i])
-                read_plate(&readings[i]);
-        }
-        for (int i = 0; i < PLATES; i++) {
-            SDL_WaitThread(threads[i], NULL);
-            textures[i] = readings[i].pixels ? upload(readings[i].pixels, readings[i].w, readings[i].h, plates[i].levels) : NULL;
-            stbi_image_free(readings[i].pixels);
-            whole &= textures[i] != NULL;
-        }
+        for (int i = 0; i < PLATES; i++)
+            begin_reading(&readings[i], plates[PLACE_TABLE][i], 4);
+        for (int i = 0; i < PLATES; i++)
+            whole &= upload_plate(PLACE_TABLE, i, &readings[i]);
         if (!whole)
             return false;
         spot = open_spot();
     } else {
         device = NULL;
     }
-    depths = read_picture(ART_DEPTH_JPG, 1, &depths_w, &depths_h);
+    depths[PLACE_TABLE].pixels = read_picture(ART_DEPTH_JPG, 1, &depths[PLACE_TABLE].w, &depths[PLACE_TABLE].h);
     things = read_picture(ART_THINGS_PNG, 1, &w, &h);
     sheets[SHEET_CARD] = open_sheet(ART_CARD_JPG, ART_CARD_PNG);
     sheets[SHEET_TELEGRAM] = open_sheet(ART_TELEGRAM_JPG, ART_TELEGRAM_PNG);
     sheets[SHEET_STAMPS] = open_sheet((ArtFile)0, ART_STAMPS_PNG);
-    find_frames();
-    return depths && things && w == STAGE_W && h == STAGE_H && sheets[0] && sheets[1] && sheets[2];
+    find_frames(FILM_DIVE);
+    find_frames(FILM_RISE);
+    for (int i = 0; device && i < PLATES; i++)
+        if (plates[PLACE_GROVE][i])
+            begin_reading(&grove[i], plates[PLACE_GROVE][i], 4);
+    for (int i = 0; i < BOARDS_PARTS; i++)
+        begin_reading(&boards[i], parts[i], i == BOARDS_SOLID ? 1 : 4);
+    return depths[PLACE_TABLE].pixels && things && w == STAGE_W && h == STAGE_H && sheets[SHEET_CARD] && sheets[SHEET_TELEGRAM]
+           && sheets[SHEET_STAMPS];
 }
 
 static void drop_picture(void)
@@ -333,17 +413,21 @@ static void drop_picture(void)
 void scene_close(void)
 {
     drop_picture();
-    for (int i = 0; i < PLATES && device; i++) {
-        SDL_ReleaseGPUTexture(device, textures[i]);
-        textures[i] = NULL;
+    for (int i = 0; i < PLATES; i++)
+        drop_reading(&grove[i]);
+    for (int i = 0; i < BOARDS_PARTS; i++)
+        drop_reading(&boards[i]);
+    for (int i = 0; i < PLACES * PLATES && device; i++) {
+        SDL_ReleaseGPUTexture(device, textures[i / PLATES][i % PLATES]);
+        textures[i / PLATES][i % PLATES] = NULL;
     }
     for (int i = 0; i < SHEET_COUNT; i++) {
         SDL_DestroyTexture(sheets[i]);
         sheets[i] = NULL;
     }
-    SDL_DestroyTexture(dive);
+    SDL_DestroyTexture(screen);
     SDL_DestroyTexture(spot);
-    dive = spot = NULL;
+    screen = spot = NULL;
     if (device) {
         SDL_ReleaseGPUGraphicsPipeline(device, pipeline);
         SDL_ReleaseGPUSampler(device, samplers[0]);
@@ -352,8 +436,11 @@ void scene_close(void)
     pipeline = NULL;
     samplers[0] = samplers[1] = NULL;
     stbi_image_free(things);
-    stbi_image_free(depths);
-    things = depths = NULL;
+    things = NULL;
+    for (int i = 0; i < PLACES; i++) {
+        stbi_image_free(depths[i].pixels);
+        depths[i].pixels = NULL;
+    }
 }
 
 bool scene_moves(void)
@@ -364,11 +451,16 @@ bool scene_moves(void)
 /* The shader's `towards * (depth - 0.5) * ...`, in pixels of the stage. */
 SDL_FPoint scene_shift(const SceneState *state, float x, float y)
 {
-    const float sway = device && depths ? state->sway : 0;
-    const int column = SDL_clamp((int)(x * depths_w / STAGE_W), 0, depths_w - 1);
-    const int row = SDL_clamp((int)(y * depths_h / STAGE_H), 0, depths_h - 1);
-    const float near = sway > 0 ? sway * (depths[row * depths_w + column] / 255.0f - 0.5f) : 0;
+    float near = 0;
 
+    if (state->place == PLACE_GROVE && !depths[PLACE_GROVE].pixels)
+        depths[PLACE_GROVE].pixels = read_picture(ART_GROVE_DEPTH_JPG, 1, &depths[PLACE_GROVE].w, &depths[PLACE_GROVE].h);
+    if (device && depths[state->place].pixels && state->sway > 0) {
+        const int w = depths[state->place].w, h = depths[state->place].h;
+        const int column = SDL_clamp((int)(x * w / STAGE_W), 0, w - 1), row = SDL_clamp((int)(y * h / STAGE_H), 0, h - 1);
+
+        near = state->sway * (depths[state->place].pixels[row * w + column] / 255.0f - 0.5f);
+    }
     return (SDL_FPoint){ -(state->x / STAGE_W - 0.5f) * near * 0.013f * STAGE_W, -(state->y / STAGE_H - 0.5f) * near * 0.010f * STAGE_H };
 }
 
@@ -378,13 +470,20 @@ TableThing scene_thing_at(const SceneState *state, float x, float y)
 
     x -= shift.x;
     y -= shift.y;
-    if (!things || x < 0 || y < 0 || x >= STAGE_W || y >= STAGE_H)
+    if (!things || state->place != PLACE_TABLE || x < 0 || y < 0 || x >= STAGE_W || y >= STAGE_H)
         return THING_NONE;
     return (TableThing)(things[(int)y * STAGE_W + (int)x] / 20);
 }
 
 SDL_Texture *scene_sheet(SceneSheet sheet)
 {
+    if (sheet == SHEET_BOARDS && !sheets[sheet] && boards[0].file) {
+        for (int i = 0; i < BOARDS_PARTS; i++)
+            wait_for(&boards[i]);
+        sheets[sheet] = open_boards();
+        for (int i = 0; i < BOARDS_PARTS; i++)
+            drop_reading(&boards[i]);
+    }
     return sheets[sheet];
 }
 
@@ -420,19 +519,23 @@ static bool fit_picture(int w, int h)
 static void light_on_card(const SceneState *state)
 {
     const float uniforms[12] = {
-        state->time, state->lamp, state->dim, state->way, state->x, state->y, (float)state->thing, state->glow, state->sway
+        state->time, state->lamp, state->place == PLACE_GROVE, state->way, state->x, state->y, (float)state->thing, state->glow, state->sway
     };
     const SDL_GPUColorTargetInfo output = {
         .texture = target, .load_op = SDL_GPU_LOADOP_DONT_CARE, .store_op = SDL_GPU_STOREOP_STORE, .cycle = true
     };
-    SDL_GPUCommandBuffer *commands = SDL_AcquireGPUCommandBuffer(device);
+    SDL_GPUCommandBuffer *commands;
     SDL_GPUTextureSamplerBinding bindings[PLATES];
     SDL_GPURenderPass *pass;
 
+    take_grove(state->place == PLACE_GROVE);
+    commands = SDL_AcquireGPUCommandBuffer(device);
     if (!commands)
         return;
     for (int i = 0; i < PLATES; i++)
-        bindings[i] = (SDL_GPUTextureSamplerBinding){ textures[i], samplers[plates[i].file == ART_THINGS_PNG] };
+        bindings[i] = (SDL_GPUTextureSamplerBinding){
+            textures[textures[state->place][i] ? state->place : PLACE_TABLE][i], samplers[i == PLATE_THINGS]
+        };
     pass = SDL_BeginGPURenderPass(commands, &output, 1, NULL);
     SDL_BindGPUGraphicsPipeline(pass, pipeline);
     SDL_BindGPUFragmentSamplers(pass, 0, bindings, PLATES);
@@ -470,14 +573,15 @@ static void still_light(const SceneState *state, unsigned char *out)
         (float)atof(MOON_SCALE) * (0.62f + 1.7f * (1 - state->lamp)), (float)atof(LAMP_SCALE) * state->lamp,
         (float)atof(FIRE_SCALE) * 0.66f
     };
-    static const ArtFile files[3] = { ART_MOON_JPG, ART_LAMP_JPG, ART_FIRE_JPG };
-    static unsigned char *layers[3], *way;
-    static int widths[3], heights[3];
+    static unsigned char *all_layers[PLACES][3], *way;
+    static int all_widths[PLACES][3], all_heights[PLACES][3];
     static float linear[256];
-    int w, h;
+    unsigned char **layers = all_layers[state->place];
+    int *widths = all_widths[state->place], *heights = all_heights[state->place], w, h;
+    const bool table = state->place == PLACE_TABLE;
 
     for (int i = 0; i < 3; i++)
-        if (!layers[i] && !(layers[i] = read_picture(files[i], 3, &widths[i], &heights[i])))
+        if (!layers[i] && !(layers[i] = read_picture(plates[state->place][i], 3, &widths[i], &heights[i])))
             return;
     if (!way && !(way = read_picture(ART_WAY_PNG, 3, &w, &h)))
         return;
@@ -485,13 +589,13 @@ static void still_light(const SceneState *state, unsigned char *out)
         linear[i] = powf(i / 255.0f, 2.2f);
     for (int y = 0; y < STAGE_H; y++) {
         const float down = y / (float)STAGE_H - 0.5f;
-        const float row = (1 + 1.15f * state->lamp * smooth_step(640, 1000, (float)y)) * (1 - 0.62f * state->dim) * 1.02f;
+        const float row = (1 + 1.15f * table * state->lamp * smooth_step(640, 1000, (float)y)) * 1.02f;
 
         for (int x = 0; x < STAGE_W; x++, out += 4) {
             const size_t at = (size_t)y * STAGE_W + x;
             const unsigned char *route = way + 3 * at;
             const float across = x / (float)STAGE_W - 0.5f, edge = row * (1 - 0.55f * (across * across + down * down));
-            const float red = 0.93f * SDL_max(route[1] / 255.0f <= state->way ? route[0] : 0, state->way >= 0.99f ? route[2] : 0) / 255;
+            const float red = 0.93f * table * SDL_max(route[1] / 255.0f <= state->way ? route[0] : 0, state->way >= 0.99f ? route[2] : 0) / 255;
             const float lit = 1 + 0.6f * (state->thing && things[at] == 20 * state->thing);
             float c[3] = { 0, 0, 0 };
 
@@ -516,7 +620,7 @@ static void light_on_processor(const SceneState *state)
     static SceneState shown;
     static SDL_Texture *shown_in;
     const SceneState now = {
-        .lamp = roundf(state->lamp * 4) / 4, .dim = roundf(state->dim), .way = roundf(state->way * 50) / 50, .thing = state->thing
+        .place = state->place, .lamp = roundf(state->lamp * 4) / 4, .way = roundf(state->way * 50) / 50, .thing = state->thing
     };
     SDL_Surface *full, *fitting;
 
@@ -559,27 +663,30 @@ static void draw_spot(const SDL_FRect *stage, float x, float y, float size, cons
 /* Fireflies in the leaves, moths around the lamp and dust in its light. Where each one is follows from the time. */
 static void draw_life(const SceneState *state, const SDL_FRect *stage)
 {
-    enum { FIREFLIES = 9, MOTHS = 3, DUST = 22 };
+    enum { MOTHS = 3, DUST = 22 };
     static const SDL_FColor green = { 0.72f, 1, 0.35f, 1 }, pale = { 1, 0.84f, 0.6f, 1 }, warm = { 1, 0.74f, 0.42f, 1 };
-    const float t = state->time, light = 1 - 0.8f * state->dim;
+    static const struct { float lamp_x, lamp_y, flies_y, flies_h; int flies, dust; } lives[PLACES] = {
+        { 1131, 118, 80, 60, 9, DUST }, { 1190, 1010, 420, 520, 26, 0 }
+    };
+    const float t = state->time;
 
-    for (int i = 0; i < FIREFLIES; i++) {
+    for (int i = 0; i < lives[state->place].flies; i++) {
         const float pace = 0.6f + chance(i), x = 1920 * chance(i + 20) + 70 * sinf(t * 0.21f * pace + i * 2.4f);
-        const float y = 80 + 60 * chance(i + 40) + 46 * sinf(t * 0.33f * pace + i);
+        const float y = lives[state->place].flies_y + lives[state->place].flies_h * chance(i + 40) + 46 * sinf(t * 0.33f * pace + i);
 
-        draw_spot(stage, x, y, 8, &green, light * SDL_max(0.0f, sinf(t * 1.1f * pace + i * 1.9f)));
+        draw_spot(stage, x, y, state->place == PLACE_TABLE ? 8 : 4 + 6 * chance(i + 160), &green, SDL_max(0.0f, sinf(t * 1.1f * pace + i * 1.9f)));
     }
     for (int i = 0; i < MOTHS; i++) {
         const float turn = t * (1.7f + 0.6f * i) + i * 2.1f, reach = 62 + 30 * i;
 
-        draw_spot(stage, 1131 + cosf(turn) * reach * (1 + 0.3f * sinf(turn * 2.7f)), 118 + sinf(turn * 1.3f) * reach * 0.6f,
-                  10, &pale, light * state->lamp * (0.45f + 0.45f * fabsf(sinf(t * 23 + i))));
+        draw_spot(stage, lives[state->place].lamp_x + cosf(turn) * reach * (1 + 0.3f * sinf(turn * 2.7f)),
+                  lives[state->place].lamp_y + sinf(turn * 1.3f) * reach * 0.6f, 10, &pale, state->lamp * (0.45f + 0.45f * fabsf(sinf(t * 23 + i))));
     }
-    for (int i = 0; i < DUST; i++) {
+    for (int i = 0; i < lives[state->place].dust; i++) {
         const float age = part(t / (6 + 5 * chance(i + 60)) + chance(i + 80));
 
         draw_spot(stage, 640 + 900 * chance(i + 100) + 40 * sinf(t * 0.4f + i), 620 - 300 * chance(i + 120) - 60 * age,
-                  2 + 2 * chance(i + 140), &warm, light * state->lamp * 0.5f * sinf(age * SDL_PI_F));
+                  2 + 2 * chance(i + 140), &warm, state->lamp * 0.5f * sinf(age * SDL_PI_F));
     }
 }
 
@@ -596,28 +703,27 @@ void scene_draw(const SceneState *state, const SDL_FRect *stage)
         draw_life(state, stage);
 }
 
-int scene_dive(float seconds, const SDL_FRect *stage)
+bool scene_film(SceneFilm film, int number, float light, const SDL_FRect *stage)
 {
-    const int frame = SDL_min((int)(seconds * DIVE_RATE), DIVE_FRAMES - 1);
-    const float length = DIVE_FRAMES / DIVE_RATE, dark = smooth_step(length - 0.35f, length, seconds);
+    static const unsigned char *shown;
+    const unsigned char *data = number >= 0 && number < films[film].count ? films[film].data[number] : NULL;
 
-    if (seconds >= length || !film.data[0])
-        return -1;
-    if (frame != film.shown) {
+    if (!data)
+        return false;
+    if (data != shown || !screen) {
         int w, h;
-        unsigned char *pixels = stbi_load_from_memory(film.data[frame], (int)(film.data[frame + 1] - film.data[frame]), &w, &h,
-                                                      &(int){ 0 }, 4);
+        unsigned char *pixels = stbi_load_from_memory(data, (int)(films[film].data[number + 1] - data), &w, &h, &(int){ 0 }, 4);
 
         if (!pixels)
-            return -1;
-        if (!dive)
-            dive = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STREAMING, w, h);
-        SDL_SetTextureBlendMode(dive, SDL_BLENDMODE_NONE);
-        SDL_UpdateTexture(dive, NULL, pixels, 4 * w);
+            return false;
+        if (!screen)
+            screen = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STREAMING, w, h);
+        SDL_SetTextureBlendMode(screen, SDL_BLENDMODE_NONE);
+        SDL_UpdateTexture(screen, NULL, pixels, 4 * w);
         stbi_image_free(pixels);
-        film.shown = frame;
+        shown = data;
     }
-    SDL_SetTextureColorModFloat(dive, 1 - dark, 1 - dark, 1 - dark);
-    SDL_RenderTexture(renderer, dive, NULL, stage);
-    return frame;
+    SDL_SetTextureColorModFloat(screen, light, light, light);
+    SDL_RenderTexture(renderer, screen, NULL, stage);
+    return true;
 }

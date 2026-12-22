@@ -1,7 +1,7 @@
 # The table
 
-The launcher is a camp table at night, seen in a stage of 1920x1080 that is scaled to the window. The
-table is a scene of our own, rendered once with Blender; the program ships its light, not a finished
+The launcher is a camp table at night with a jungle behind it, seen in a stage of 1920x1080 that is scaled to
+the window. It is a scene of our own, rendered once with Blender; the program ships its light, not a finished
 picture, and adds it up in every frame. Nothing of it comes from the game.
 
 | File in `assets/launcher/` | What |
@@ -11,9 +11,12 @@ picture, and adds it up in every frame. Nothing of it comes from the game.
 | `depth.jpg` | how near everything is, for the small shift when the pointer moves |
 | `things.png` | the number of the thing at each place, times 20: what the pointer is on, and the edge that lights up |
 | `way.png` | the way on the map in red, how far along it is in green, the cross in blue |
+| `grove-*.jpg` | the jungle behind the table, where the [boards](boards.md) hang: the same six pictures as for the table. The moon's has the blue air between the trunks in it |
 | `card`, `telegram` | the sheets that come and go, as `.jpg` with what is solid of them as `.png` |
+| `boards-moon.jpg`, `boards-lamp.jpg`, `boards.png` | planks, signs, ropes, tools and photos in both lights, and what is solid of them. Where each one is, is in `table_places.c` |
 | `stamps.png` | the stamps of the four discs |
 | `dive.mjpeg` | 48 pictures of the way down to the cross, 30 a second, one JPEG after the other |
+| `rise.mjpeg` | 20 pictures of the way up from the table to the jungle, in half a second |
 | `sources/` | pictures the papers and the medal are made from; not in the program |
 
 ## Drawing
@@ -22,10 +25,11 @@ picture, and adds it up in every frame. Nothing of it comes from the game.
 |---|---|
 | The light is added up, flickers, and is developed, in a pass of our own into a texture. SDL's renderer cannot take our shader: under Direct3D 12 its own are in another format, and the two do not mix | `scene.c`, `light_source` |
 | Fireflies, moths and dust, whose places follow from the time | `scene.c`, `draw_life()` |
+| The jungle goes through the same shader with its own pictures, and air that drifts between the trunks instead of the steam. They are read while the table is already there, so that it is seen as early as without them | `scene.c`, `take_grove()` |
 | Papers and entries. What is written on a paper goes through the perspective of its four corners, the pointer goes the same way back | `ui.c`, `ui_paper()` |
-| During the dive the same is written with the corners of the picture that is shown, so it stays on the paper | `table_places.c` |
+| During both flights the same is written with the corners of the picture that is shown, so it stays on the paper | `table_places.c` |
 
-Vulkan comes first, as for the game; the page Picture can choose DirectX 12 for both. Without a graphics
+Vulkan comes first, as for the game; the page Display can choose DirectX 12 for both. Without a graphics
 card, or with a driver that only pretends to be one, `still_light()` puts the same table together on the
 processor, once for each change. Then nothing moves, and everything else works. `SDL_RENDER_DRIVER=software`
 asks for it. Nothing moves either where Windows is told to show no animations.
@@ -36,8 +40,9 @@ launcher without them could not say what is missing.
 ## Making the pictures
 
 ```
-python tools/launcher_art.py                  # everything: two minutes with an RTX 4080
-python tools/launcher_art.py ids sheets       # only parts of it
+python tools/launcher_art.py                  # everything: some minutes with an RTX 4080
+python tools/launcher_art.py boards           # only parts of it
+python tools/launcher_art.py --convert boards # without rendering it again
 ```
 
 | Tool | Does |
@@ -47,5 +52,5 @@ python tools/launcher_art.py ids sheets       # only parts of it
 | `tools/launcher_art.py` | runs both, and turns the results into `assets/launcher/` and `table_places.c` |
 
 Needs Blender 5, Pillow and numpy. The strengths of the lamps are in three places that belong together:
-`light_source` and `still_light()` in `scene.c`, and `SHARES` in `launcher_table.py`, which the dive has to
-begin with.
+`light_source` and `still_light()` in `scene.c`, and `SHARES` in `launcher_table.py`, which both flights
+have to begin with.

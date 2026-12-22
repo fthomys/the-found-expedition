@@ -7,8 +7,8 @@ startet. Im Spiel stehen sie in Harrys Notizbuch: Hauptmenü oder Pausenmenü, d
 "Optionen", dann ganz oben "Found Expedition". Eine Änderung gilt sofort und bleibt
 für den nächsten Start.
 
-Im Notizbuch öffnet "Bild" drei Seiten: Anzeige, Grafik und Effekte. Der Launcher hat
-die Zeilen der ersten beiden zusammen auf seiner Seite "Bild".
+Beide haben dieselben Seiten. Im Notizbuch liegen Anzeige, Grafik und Effekte hinter
+"Bild", im Launcher sind alle Schilder an einem Pfosten.
 
 Vier Tasten wirken beim Spielen:
 
