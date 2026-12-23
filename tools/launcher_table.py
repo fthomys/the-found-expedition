@@ -558,7 +558,7 @@ def make_papers(m):
 
 
 def make_burnt():
-    """The leaf from the fire, which curls up where most of it is gone."""
+    """The page from the field diary, which was folded twice and curls up where the fire took it."""
     m = Material("burnt")
     uv = m.n("TexCoord").outputs["UV"]
     leaf = m.n("TexImage", i_Vector=uv)
@@ -568,9 +568,10 @@ def make_burnt():
 
     def height(x, y):
         towards = (x + y) / size
-        return .20 * np.clip(towards + .22, 0, 1) ** 2 + .016 * np.sin(x * 5 + 1) * np.sin(y * 4) + .016
+        folds = .045 * np.exp(-np.abs(x) / .20) + .040 * np.clip(np.abs(y - .04) / .7, 0, 1)
+        return .20 * np.clip(towards + .22, 0, 1) ** 2 + .010 * np.sin(x * 5 + 1) * np.sin(y * 4) + .012 + folds
 
-    return sheet("burnt", size, size, m.material, at, 5, height, 60, 60, thick=.006)
+    return sheet("burnt", size, size, m.material, at, 5, height, 90, 90, thick=.006)
 
 
 def make_compass(m):

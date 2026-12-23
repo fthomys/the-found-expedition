@@ -175,7 +175,8 @@ def outline(number, index):
     # What peeps out behind something else is too small to have a light of its own.
     solid &= distance(distance(~solid, 4) > 2.5, 14) < 14
     away = np.where(solid, .5 - distance(~solid, 2 * AROUND), distance(solid, 2 * AROUND) - .5) / 2
-    away = sum(np.roll(away, (y, x), (0, 1)) for y in (-1, 0, 1) for x in (-1, 0, 1)) / 9
+    wide, (high, across) = np.pad(away, 1, mode="edge"), away.shape
+    away = sum(wide[y:y + high, x:x + across] for y in range(3) for x in range(3)) / 9
     away = away.reshape(len(away) // 2, 2, -1, 2).mean((1, 3))
     return away, ((left - pad) // 2, (top - pad) // 2)
 

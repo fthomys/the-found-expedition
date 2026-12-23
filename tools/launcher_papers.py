@@ -430,38 +430,101 @@ def github_mark(x, y, size):
 
 
 def draw_burnt():
-    """A leaf that somebody pulled out of the fire: what is left of it."""
-    size = 1100
-    sheet, mask = paper(size, size, (226, 206, 164), 131, .25, 1), Image.new("L", (3 * size, 3 * size), 0)
-    draw = ImageDraw.Draw(mask)
-    draw.polygon([(3 * x, 3 * y) for x, y in github_mark(440, 560, 500)], fill=255)
-    draw.text((3 * 440, 3 * 905), "GitHub", font=font("typewriter", 3 * 128), fill=255, anchor="mm")
-    sheet = print_on(sheet, mask.resize(sheet.size, Image.LANCZOS), (30, 24, 22), .95, 137, .30)
+    """A page torn out of the field diary, folded, stained, and half saved from the fire. GitHub's mark is stamped on it."""
+    size, fine = 1100, 2
+    sheet = paper(size, size, (228, 212, 172), 131, .16, 0)
 
-    # How far the fire is from each place, in pixels: it came from one corner and ate into the other edges.
+    def pen():
+        mask = Image.new("L", (fine * size, fine * size), 0)
+        return mask, ImageDraw.Draw(mask)
+
+    def onto(sheet, mask, colour, strength=.92, seed=9, wear=.35):
+        return print_on(sheet, mask.resize(sheet.size, Image.LANCZOS), colour, strength, seed, wear)
+
+    rng = random.Random(5)
+    ruled, draw = pen()
+    for y in range(150, size, 58):
+        draw.line([(fine * x, fine * (y + 2 * math.sin(x / 190 + y))) for x in range(0, size + 40, 40)], fill=150, width=3)
+    sheet = onto(sheet, ruled, (92, 112, 128), .60, 133)
+    margin, draw = pen()
+    draw.line([(fine * (112 + .012 * y), fine * y) for y in range(0, size + 60, 60)], fill=190, width=4)
+    sheet = onto(sheet, margin, (150, 60, 44), .60, 134)
+
+    # What was found, with its measures, and what there is to say about it.
+    ink, draw = pen()
+    temple(draw, fine * 330, fine * 420, fine * 165)
+    palm(draw, fine * 150, fine * 426, fine * 84)
+    draw.line(shaky([(fine * x, fine * (428 + 3 * math.sin(x / 31))) for x in range(120, 600, 26)], rng, 3), fill=230, width=6)
+    for x0, y0, x1, y1 in ((164, 450, 496, 450), (536, 214, 536, 414)):
+        along = math.atan2(y1 - y0, x1 - x0)
+        draw.line([fine * v for v in (x0, y0, x1, y1)], fill=220, width=4)
+        for x, y, way in ((x0, y0, 0), (x1, y1, math.pi)):
+            for side in (-.45, .45):
+                draw.line([fine * v for v in (x, y, x + 20 * math.cos(along + way + side), y + 20 * math.sin(along + way + side))], fill=220, width=4)
+    hand = {height: font("hand", fine * height) for height in (44, 50, 78)}
+    for x, y, height, text in ((132, 92, 78, "Day 23"), (262, 498, 44, "38 paces"), (550, 330, 44, "31 ft"),
+                               (140, 556, 50, "Rope bridge gone, went"), (140, 614, 50, "down by the vines."), (140, 672, 50, "Two crocodiles, one"),
+                               (140, 730, 50, "of them has my hat."), (140, 846, 50, "Found the source!"), (140, 904, 50, "It is open to all.")):
+        draw.text((fine * x, fine * y), text, font=hand[height], fill=235, anchor="ls")
+    draw.line(shaky([(fine * x, fine * (862 + 3 * math.sin(x / 40))) for x in range(138, 470, 22)], rng, 3), fill=235, width=7)
+    sheet = onto(sheet, ink, (34, 34, 62), .90, 135, .40)
+
+    # The stamp, pressed on askew.
+    stamp, draw = pen()
+    draw.polygon([(fine * x, fine * y) for x, y in github_mark(760, 722, 330)], fill=255)
+    draw.text((fine * 760, fine * 934), "GitHub", font=font("typewriter", fine * 92), fill=255, anchor="mm")
+    stamp = stamp.rotate(9, Image.BICUBIC, center=(fine * 760, fine * 780))
+    below = np.asarray(sheet, "float32") / 255
+    sheet = onto(sheet, stamp, 255 * below * np.array([.20, .16, .17]), .96, 23, .42)
+
     y, x = np.mgrid[0:size, 0:size].astype("float32")
-    rough, fine = clouds(size, size, 300, 141) - .48, clouds(size, size, 46, 142, 4) - .48
-    corner = np.hypot(x - 1130, y + 60) - 560 + 330 * rough + 90 * fine
-    # A flake that came off there would hang in the air, because the corner curls up.
-    corner -= 160 * np.exp(-((x - 795) ** 2 + (y - 325) ** 2) / 7000)
-    rim = np.minimum(np.minimum(x, size - x), np.minimum(y, size - y)) - 26 - 190 * np.maximum(rough, 0) + 60 * fine
-    hole = np.hypot(x - 150, y - 250) - 34 + 120 * rough + 50 * fine
-    left = np.minimum(np.minimum(corner, rim), hole)
+    rough, grain = clouds(size, size, 300, 141) - .48, clouds(size, size, 46, 142, 4) - .48
+    light = np.ones((size, size), "float32")
+    # It was folded twice: along a fold the ink is rubbed off, and one side of it is in the shade.
+    for away, reach in ((x - 548 + 14 * rough, 70), (y - 520 + 16 * rough, 60)):
+        light *= 1 - .20 * np.exp(-np.abs(away) / reach) * (away > 0) + .07 * np.exp(-np.abs(away) / reach) * (away <= 0)
+        light *= 1 + .22 * np.exp(-(away / 3.2) ** 2) * (grain > -.06)
+    # Smaller creases across it, a mug that stood on it, and mud.
+    for turned, off, deep in ((.5, 260, .10), (-.32, 730, .12), (1.25, 420, .08), (-.9, 980, .10)):
+        away = x * math.sin(turned) + y * math.cos(turned) - off + 60 * rough + 9 * grain
+        light *= 1 - deep * np.exp(-np.abs(away) / 16) * (away > 0) + .5 * deep * np.exp(-np.abs(away) / 9) * (away <= 0)
+    mug = np.hypot(x - 905, y - 1010) / 205 + .05 * rough
+    colour = np.asarray(sheet, "float32") * light[..., None]
+    stain = .42 * np.exp(-((mug - 1) / .035) ** 2) * (.45 + 1.4 * np.clip(rough + .3, 0, 1)) + .10 * (mug < 1)
+    for _ in range(26):
+        at, r = (rng.uniform(60, 1040), rng.uniform(380, 1060)), rng.uniform(2, 9) ** 1.12
+        stain = np.maximum(stain, .62 * np.clip(1.4 - np.hypot(x - at[0], (y - at[1]) * rng.uniform(.8, 1.3)) / r, 0, 1))
+    colour = colour * (1 - np.clip(stain, 0, 1)[..., None] * (1 - np.array([.50, .33, .18])))
 
     def between(low, high, value):
         share = np.clip((value - low) / (high - low), 0, 1)
         return (share * share * (3 - 2 * share))[..., None]
 
-    colour = np.asarray(sheet, "float32")
-    scorched = left + 30 * fine
-    colour = colour * (1 - (1 - between(30, 190, scorched)) * (1 - np.array([.62, .40, .22])))
-    colour = colour * between(12, 66, scorched) + np.array([26, 19, 15]) * (1 - between(12, 66, scorched))
-    # Ash along the very edge, in flakes.
-    ash = (1 - between(4, 20, left)) * between(.02, .16, fine + .5 * rough)
+    # How far the fire is from each place, in pixels: it took one corner, and a spark fell on the page.
+    corner = np.hypot(x - 1150, y + 70) - 560 + 300 * rough + 90 * grain
+    hole = np.hypot(x - 1000, y - 560) - 17 + 60 * rough + 46 * grain
+    left = np.minimum(corner, hole)
+    scorched = left + 30 * grain
+    colour = colour * (1 - (1 - between(26, 150, scorched)) * (1 - np.array([.62, .40, .22])))
+    colour = colour * between(10, 52, scorched) + np.array([26, 19, 15]) * (1 - between(10, 52, scorched))
+    ash = (1 - between(4, 20, left)) * between(.02, .16, grain + .5 * rough)
     colour = colour * (1 - .6 * ash) + np.array([120, 112, 104]) * .6 * ash
-    solid = between(-1.5, 1.5, left)[..., 0]
-    burnt = np.dstack([colour, 255 * solid]).clip(0, 255).astype("uint8")
-    return Image.fromarray(burnt, "RGBA")
+    # The other edges are worn, and the one it was torn out at shows its fibres.
+    torn = x - 24 - 60 * np.maximum(grain, -.1) - 26 * np.maximum(rough, 0)
+    worn = np.minimum(np.minimum(size - x, size - y), y) - 9 - 34 * np.maximum(grain + .12, 0) - 60 * np.maximum(rough - .10, 0)
+    fibre = (1 - between(3, 20, torn))
+    colour = colour * (1 - .8 * fibre) + np.array([240, 230, 206]) * .8 * fibre
+    colour = colour * (1 - .35 * (1 - between(0, 26, worn)))
+    # Where the thread went through.
+    for i in range(5):
+        torn = np.minimum(torn, np.hypot(x - 62, (y - 150 - 200 * i) * .7) - 7)
+    solid = between(-1.5, 1.5, np.minimum(np.minimum(left, torn), worn))[..., 0]
+    # Flakes that came off would hang in the air, because the page curls up there.
+    whole = Image.fromarray((255 * (solid > .5)).astype("uint8")).resize((size // 2, size // 2), Image.NEAREST)
+    ImageDraw.floodfill(whole, (size // 6, size // 3), 128)
+    whole = whole.point(lambda v: 255 * (v == 128)).filter(ImageFilter.MaxFilter(5)).resize((size, size), Image.BILINEAR)
+    solid = solid * (np.asarray(whole) > 100)
+    return Image.fromarray(np.dstack([colour, 255 * solid]).clip(0, 255).astype("uint8"), "RGBA")
 
 
 def main():
