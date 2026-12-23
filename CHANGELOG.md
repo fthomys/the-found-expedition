@@ -3,6 +3,35 @@
 What changed for players in each release. The packages are on the
 [releases page](https://github.com/fthomys/the-found-expedition/releases).
 
+## v1.1.0 (2026-12-23)
+
+- The launcher is new: a camp table at night, and the things on it are its pages. The notebook
+  starts the game, the passport holds your discs, the photos are your saved games, and the
+  pocket knife opens the settings. Settings, tools and saved games hang on boards in the jungle
+  behind the table.
+- The launcher works with a controller too, also for choosing a disc image or a saved game.
+- The launcher has every setting of the game's own menu now, "Effects", "Gameplay" and "Cheats"
+  included.
+- The French version of the disc works. "Found Expedition" in Harry's notebook is in French
+  there; the launcher speaks English and German.
+- The launcher takes untouched copies of a disc, which it refused as unknown before.
+- "Texture packs" under "Tools" lists your packs with their size. Switch one on or off there,
+  go on with one that is not finished, or delete it. When a pack from an older version can be
+  made better, the launcher says so.
+- The music and the background sounds no longer stop now and then.
+- The game no longer ends when the music changes on a very busy computer or a slow drive.
+- The picture no longer stands still for good, mostly at the start, on a very busy computer.
+- With "Smooth edges" on, the first fight takes much less of the graphics card. On a ROG Ally
+  a short drop is left when the jaguar's glow covers the whole screen.
+- On newer Linux systems the launcher goes on when the disc is ready. It stayed on that page
+  until you pressed Cancel.
+- "Remaster the textures" gives slower graphics cards smaller pieces of work. On a handheld
+  with Linux it failed with "difference 127"; nobody has tried it there again yet.
+- After the update your disc is prepared again once. That takes about ten seconds on a fast PC.
+
+Known: once, in a test on a computer at full load, the controller did nothing after the start.
+If it happens to you, start the game again.
+
 ## v1.0.1 (2026-12-22)
 
 - Films run evenly at every frame rate. At 120, for example, they stuttered.
