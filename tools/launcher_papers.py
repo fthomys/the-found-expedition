@@ -531,8 +531,8 @@ COIN = 720
 
 
 def draw_coin(side):
-    """An old coin worn by many hands, the sun or a cross with temples between its arms: red is how high its relief is,
-    green how clean, since dirt stays beside what stands out."""
+    """An old coin, the sun or a cross with temples between its arms: red is how high its relief is, green how clean,
+    since dirt stays beside what stands out."""
     face, middle = Image.new("L", (COIN, COIN), 0), COIN / 2
     draw = ImageDraw.Draw(face)
 
@@ -574,18 +574,18 @@ def draw_coin(side):
             x, y = around(a + math.pi / 4, 142)
             for step in range(4):
                 draw.rectangle((x - 46 + 11 * step, y + 30 - 18 * (step + 1), x + 46 - 11 * step, y + 32 - 18 * step), fill=130 + 28 * step)
-    relief = np.asarray(face.filter(ImageFilter.GaussianBlur(5)), "float32") / 255
-    # Flat where it was touched most, with a few dents and scratches.
+    relief = np.asarray(face.filter(ImageFilter.GaussianBlur(4)), "float32") / 255
+    # Flatter where it was touched most, with a few dents and scratches.
     worn = clouds(COIN, COIN, 330, 161 + side, 3)
-    relief = np.minimum(relief, 1.18 - .95 * worn) * (1 - .55 * np.clip((worn - .50) * 4, 0, 1))
+    relief = np.minimum(relief, 1.30 - .75 * worn)
     scratches = Image.new("L", (COIN, COIN), 0)
     draw, rng = ImageDraw.Draw(scratches), random.Random(7 + side)
     for _ in range(26):
         x, y, angle, long = rng.uniform(60, 660), rng.uniform(60, 660), rng.uniform(0, 6.3), rng.uniform(30, 190)
         draw.line((x, y, x + long * math.cos(angle), y + long * math.sin(angle)), fill=rng.randint(60, 170), width=rng.choice((2, 2, 3)))
-    relief = relief - .25 * np.asarray(scratches, "float32") / 255 - .10 * (clouds(COIN, COIN, 60, 171 + side, 4) - .48)
+    relief = relief - .14 * np.asarray(scratches, "float32") / 255 - .06 * (clouds(COIN, COIN, 60, 171 + side, 4) - .48)
     around_it = np.asarray(Image.fromarray((255 * np.clip(relief, 0, 1)).astype("uint8")).filter(ImageFilter.GaussianBlur(15)), "float32") / 255
-    clean = .40 + 1.25 * (relief - around_it) - .55 * np.clip(clouds(COIN, COIN, 190, 181 + side, 4) - .50, 0, 1)
+    clean = .52 + 1.3 * (relief - around_it) - .30 * np.clip(clouds(COIN, COIN, 190, 181 + side, 4) - .50, 0, 1)
     return Image.fromarray((255 * np.clip(np.dstack([.12 + .85 * relief, clean, clean]), 0, 1)).astype("uint8"))
 
 

@@ -866,12 +866,12 @@ def make_knife(m):
     return knife
 
 
-def coined(name, bright, dirt):
-    """The metal of old coins: bright where hands have rubbed it, black in the recesses."""
-    m = Material(name)
-    high = m.n("Attribute", attribute_name="vein").outputs["Fac"]
-    stained = m.mix(m.spread(m.noise(9, 6, .65), .42, .68, 0, .55), bright, tuple(.45 * a + .55 * b for a, b in zip(bright, dirt)))
-    return m.finish(m.mix(m.spread(high, .10, .52), dirt, stained), m.spread(high, .1, .6, .62, .33), .60, m.bump(m.noise(70, 3), .25, .004), .5)
+def treasure():
+    """The gold of the medal, with what little dirt stays in the recesses of a coin."""
+    m = Material("treasure")
+    clean = m.spread(m.n("Attribute", attribute_name="vein").outputs["Fac"], .12, .46)
+    colour = m.mix(m.spread(m.noise(7, 6, .62), .38, .68, 0, .28), (1.0, .60, .16), (.80, .40, .08))
+    return m.finish(m.mix(clean, (.20, .075, .012), colour), m.spread(clean, 0, 1, .45, .20), 1, m.bump(m.noise(60, 3), .06, .003))
 
 
 def coin(side, radius, material, at, degrees, leans=None, lift=0.0):
@@ -885,15 +885,15 @@ def coin(side, radius, material, at, degrees, leans=None, lift=0.0):
     pixels = pixels.reshape(wide, wide, -1)
     own = np.random.default_rng(int(1000 * radius) + side)
     angle, share = np.linspace(0, 2 * np.pi, 360, endpoint=False), np.linspace(.004, 1, 110)
-    edge = 1 + sum(own.uniform(.004, .017) * np.cos(k * angle + own.uniform(0, 6.3)) for k in (2, 3, 5, 7, 11))
+    edge = 1 + sum(own.uniform(.002, .009) * np.cos(k * angle + own.uniform(0, 6.3)) for k in (2, 3, 5, 7, 11))
     away = share[:, None] * edge[None]
     x, y = away * np.cos(angle), away * np.sin(angle)
-    off = own.uniform(-.055, .055, 2)
+    off = own.uniform(-.03, .03, 2)
     across, down = (((part + move) / 1.03 * .5 + .5).clip(0, 1) * (wide - 1) for part, move in ((x, off[0]), (y, off[1])))
     relief, clean = (pixels[down.round().astype(int), across.round().astype(int), channel] for channel in (0, 1))
-    thick = .026 + .003 * np.cos(angle - 1)
-    z = thick + .013 * relief - .010 * np.clip((share[:, None] - .94) / .06, 0, 1) ** 2
-    rings = [np.stack([x * radius, y * radius, z], -1), *(np.stack([x[-1] * radius * s, y[-1] * radius * s, h * thick], -1)[None] for s, h in ((1.006, .55), (.995, 0)))]
+    thick = .040 + .003 * np.cos(angle - 1)
+    z = thick + .085 * radius * relief - .012 * np.clip((share[:, None] - .95) / .05, 0, 1) ** 2
+    rings = [np.stack([x * radius, y * radius, z], -1), *(np.stack([x[-1] * radius * s, y[-1] * radius * s, h * thick], -1)[None] for s, h in ((1.008, .55), (.985, 0)))]
     shown = np.concatenate([clean, np.full((1, 360), .42), np.full((1, 360), .1)])
     thing = mesh("coin", np.concatenate(rings).reshape(-1, 3), grid(360, 112, True), material, vein=shown.ravel())
     thing.location = (*at, .002)
@@ -908,6 +908,23 @@ def coin(side, radius, material, at, degrees, leans=None, lift=0.0):
     else:
         thing.rotation_euler.z = math.radians(degrees)
     return thing
+
+
+def make_coins():
+    """After all lamps: the lantern is too far away to be mirrored in the coins, so they get lights that fall on nothing
+    else, low ones, in which only the edges of the relief flash as those of the medal do. The moon would tint them green."""
+    gold, coins, others = treasure(), bpy.data.collections.new("coins"), bpy.data.collections.new("not the coins")
+    for thing in (coin(0, .205, gold, (2.50, -4.97), 24), coin(1, .235, gold, (2.86, -4.80), -30, (-1, -.5), .050),
+                  coin(1, .195, gold, (3.40, -5.03), 100), coin(0, .180, gold, (3.18, -4.63), -60, (-.9, -.42), .048),
+                  coin(0, .205, gold, (3.72, -4.80), 12)):
+        coins.objects.link(thing)
+        others.objects.link(thing)
+    for entry in others.collection_objects:
+        entry.light_linking.link_state = "EXCLUDE"
+    for moon in [thing for thing, name, _ in lamps if name == "moon" and thing.data.type == "AREA"]:
+        moon.light_linking.receiver_collection = others
+    for at, power, size in (((.9, -3.3, 1.5), 42, .4), ((5.2, -3.0, 1.5), 34, .4), ((2.4, -7.6, 1.6), 7, .4), ((3.4, -1.0, 4.4), .7, .9)):
+        lamp("AREA", at, (1.0, .72, .40), power, size, (3.05, -4.85, 0), "lamp").light_linking.receiver_collection = coins
 
 
 def make_small_things(m):
@@ -957,13 +974,6 @@ def make_small_things(m):
     turn = np.linspace(0, 4 * 2 * np.pi, 1400)
     coil = np.stack([-7.6 + (.95 - .012 * turn / 2) * np.cos(turn), -1.9 + (.80 - .010 * turn / 2) * np.sin(turn), .10 + .145 * turn / (2 * np.pi)], -1)
     twisted(coil, .105, rope, 62)
-
-    gold, silver = coined("coin gold", (1.0, .66, .24), (.13, .055, .014)), coined("coin silver", (.80, .78, .71), (.055, .050, .045))
-    coin(0, .190, gold, (2.52, -4.97), 24)
-    coin(1, .215, silver, (2.86, -4.80), -40, (-1, -.5), .031)
-    coin(1, .180, gold, (3.40, -5.03), 100)
-    coin(0, .165, gold, (3.16, -4.66), -75, (-.9, -.42), .030)
-    coin(0, .175, silver, (3.66, -4.80), 160)
 
     pencil = group("pencil", (-1.6, -4.75, .06), -6)
     lying = (0, math.pi / 2, 0)
@@ -1474,6 +1484,7 @@ def main():
     make_small_things(m)
     make_knife(m)
     make_light(make_jungle())
+    make_coins()
     telegram = sheet("telegram", 2.35, 1.62, printed("telegram", "telegram", .9), (3.50, -4.66, .10), -7,
                      lambda x, y: .05 + .10 * np.clip(x / 1.2, 0, 1) ** 2 + .02 * np.sin(y * 3), 50, 30, thick=.006)
     telegram.hide_render = True
