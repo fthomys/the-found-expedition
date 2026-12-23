@@ -23,7 +23,7 @@ import sys
 
 import bpy
 import numpy as np
-from mathutils import Euler, Vector
+from mathutils import Euler, Quaternion, Vector
 
 ARGUMENTS = sys.argv[sys.argv.index("--") + 1:]
 PAPERS, OUT, MODE = ARGUMENTS[:3]
@@ -866,6 +866,50 @@ def make_knife(m):
     return knife
 
 
+def coined(name, bright, dirt):
+    """The metal of old coins: bright where hands have rubbed it, black in the recesses."""
+    m = Material(name)
+    high = m.n("Attribute", attribute_name="vein").outputs["Fac"]
+    stained = m.mix(m.spread(m.noise(9, 6, .65), .42, .68, 0, .55), bright, tuple(.45 * a + .55 * b for a, b in zip(bright, dirt)))
+    return m.finish(m.mix(m.spread(high, .10, .52), dirt, stained), m.spread(high, .1, .6, .62, .33), .60, m.bump(m.noise(70, 3), .25, .004), .5)
+
+
+def coin(side, radius, material, at, degrees, leans=None, lift=0.0):
+    """Struck by hand: thin, not quite round, and not quite in the middle. `leans` is the way to what its edge lies on,
+    `lift` how high that is."""
+    picture = bpy.data.images.load(os.path.join(PAPERS, f"coin-{side}.png"), check_existing=True)
+    picture.colorspace_settings.name = "Non-Color"
+    pixels = np.empty(len(picture.pixels), "float32")
+    picture.pixels.foreach_get(pixels)
+    wide = picture.size[0]
+    pixels = pixels.reshape(wide, wide, -1)
+    own = np.random.default_rng(int(1000 * radius) + side)
+    angle, share = np.linspace(0, 2 * np.pi, 360, endpoint=False), np.linspace(.004, 1, 110)
+    edge = 1 + sum(own.uniform(.004, .017) * np.cos(k * angle + own.uniform(0, 6.3)) for k in (2, 3, 5, 7, 11))
+    away = share[:, None] * edge[None]
+    x, y = away * np.cos(angle), away * np.sin(angle)
+    off = own.uniform(-.055, .055, 2)
+    across, down = (((part + move) / 1.03 * .5 + .5).clip(0, 1) * (wide - 1) for part, move in ((x, off[0]), (y, off[1])))
+    relief, clean = (pixels[down.round().astype(int), across.round().astype(int), channel] for channel in (0, 1))
+    thick = .026 + .003 * np.cos(angle - 1)
+    z = thick + .013 * relief - .010 * np.clip((share[:, None] - .94) / .06, 0, 1) ** 2
+    rings = [np.stack([x * radius, y * radius, z], -1), *(np.stack([x[-1] * radius * s, y[-1] * radius * s, h * thick], -1)[None] for s, h in ((1.006, .55), (.995, 0)))]
+    shown = np.concatenate([clean, np.full((1, 360), .42), np.full((1, 360), .1)])
+    thing = mesh("coin", np.concatenate(rings).reshape(-1, 3), grid(360, 112, True), material, vein=shown.ravel())
+    thing.location = (*at, .002)
+    if leans:
+        # Turned around the edge on the other side, which stays on the table.
+        way = Vector((*leans, 0)).normalized()
+        lean = math.atan2(lift, 2 * radius)
+        turn = Vector((-way.y, way.x, 0))
+        thing.rotation_mode = "QUATERNION"
+        thing.rotation_quaternion = Quaternion(turn, -lean) @ Euler((0, 0, math.radians(degrees))).to_quaternion()
+        thing.location.z += radius * math.sin(lean)
+    else:
+        thing.rotation_euler.z = math.radians(degrees)
+    return thing
+
+
 def make_small_things(m):
     tools = group("tools", (5.75, 3.95, 0), -12, "tools")
     box("chest", (2.7, 1.45, 1.15), (0, 0, .6), m["green"], tools, .06)
@@ -914,14 +958,12 @@ def make_small_things(m):
     coil = np.stack([-7.6 + (.95 - .012 * turn / 2) * np.cos(turn), -1.9 + (.80 - .010 * turn / 2) * np.sin(turn), .10 + .145 * turn / (2 * np.pi)], -1)
     twisted(coil, .105, rope, 62)
 
-    for x, y, z, tilt in ((2.62, -4.93, .035, 0), (2.90, -4.80, .055, .10), (3.34, -5.02, .035, 0)):
-        coin = group("coin", (x, y, z), x * 90)
-        coin.rotation_euler.x = tilt
-        lathe("coin", [(0, .012), (.115, .012), (.125, .024), (.155, .024), (.165, .012), (.165, -.02), (.15, -.03)], m["gold"], 40, coin)
-        many("beads", dome(.010, .8, 6), [((.138 * math.cos(a), .138 * math.sin(a), .022), (0, 0, 0))
-                                          for a in np.linspace(0, 2 * math.pi, 26, endpoint=False)], m["gold"], coin)
-        many("sun", brick(.055, .012, .012), [((.062 * math.cos(a), .062 * math.sin(a), .014), (0, 0, a))
-                                              for a in np.linspace(0, 2 * math.pi, 9)[:-1]], m["gold"], coin)
+    gold, silver = coined("coin gold", (1.0, .66, .24), (.13, .055, .014)), coined("coin silver", (.80, .78, .71), (.055, .050, .045))
+    coin(0, .190, gold, (2.52, -4.97), 24)
+    coin(1, .215, silver, (2.86, -4.80), -40, (-1, -.5), .031)
+    coin(1, .180, gold, (3.40, -5.03), 100)
+    coin(0, .165, gold, (3.16, -4.66), -75, (-.9, -.42), .030)
+    coin(0, .175, silver, (3.66, -4.80), 160)
 
     pencil = group("pencil", (-1.6, -4.75, .06), -6)
     lying = (0, math.pi / 2, 0)

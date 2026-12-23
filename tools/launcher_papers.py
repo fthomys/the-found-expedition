@@ -1,5 +1,5 @@
 """The papers on the launcher's table, drawn by us: the map, the notebook, the passport and its
-stamps, the photos, the telegram, the postcard and the leaf from the fire.
+stamps, the photos, the telegram, the postcard, the page from the fire and the relief of the coins.
 
     python tools/launcher_papers.py FOLDER
 
@@ -527,6 +527,68 @@ def draw_burnt():
     return Image.fromarray(np.dstack([colour, 255 * solid]).clip(0, 255).astype("uint8"), "RGBA")
 
 
+COIN = 720
+
+
+def draw_coin(side):
+    """An old coin worn by many hands, the sun or a cross with temples between its arms: red is how high its relief is,
+    green how clean, since dirt stays beside what stands out."""
+    face, middle = Image.new("L", (COIN, COIN), 0), COIN / 2
+    draw = ImageDraw.Draw(face)
+
+    def around(angle, away):
+        return middle + away * math.sin(angle), middle - away * math.cos(angle)
+
+    def spot(x, y, r, light):
+        draw.ellipse((x - r, y - r, x + r, y + r), fill=light)
+
+    for i in range(64):
+        spot(*around(i * math.pi / 32, 334), 11, 200)
+    draw.ellipse((middle - 236, middle - 236, middle + 236, middle + 236), outline=170, width=8)
+    legend = ("+ SOL + INVICTVS + ANNO + 1642 ", "+ TERRA + INCOGNITA + REX + VIII ")[side]
+    for i, letter in enumerate(legend):
+        angle, one = 2 * math.pi * i / len(legend), Image.new("L", (90, 90), 0)
+        ImageDraw.Draw(one).text((45, 45), letter, font=font("typewriter", 66), fill=235, anchor="mm", stroke_width=3, stroke_fill=235)
+        one = one.rotate(-math.degrees(angle), Image.BICUBIC)
+        x, y = around(angle, 282)
+        face.paste(255, (round(x - 45), round(y - 45)), one)
+    if side == 0:
+        for i in range(16):
+            angle, wide, far = i * math.pi / 8, .13 if i % 2 else .17, 172 if i % 2 else 218
+            draw.polygon([around(angle - wide, 104), around(angle + (.10 if i % 2 else 0), far), around(angle + wide, 104)], fill=150 if i % 2 else 200)
+        spot(middle, middle, 112, 120)
+        spot(middle, middle, 102, 190)
+        for x in (-38, 38):
+            draw.ellipse((middle + x - 24, middle - 38, middle + x + 24, middle - 10), fill=70)
+            spot(middle + x, middle - 24, 9, 230)
+            draw.arc((middle + x - 32, middle - 66, middle + x + 32, middle - 14), 200, 340, fill=250, width=9)
+        draw.polygon([(middle - 9, middle - 34), (middle + 9, middle - 34), (middle + 19, middle + 22), (middle - 19, middle + 22)], fill=250)
+        draw.ellipse((middle - 36, middle + 38, middle + 36, middle + 64), fill=245)
+        draw.line((middle - 34, middle + 51, middle + 34, middle + 51), fill=80, width=7)
+    else:
+        for turned in range(4):
+            a = turned * math.pi / 2
+            for away, half, long in ((100, 20, 200), (196, 58, 26)):
+                (x, y), wide, high = around(a, away if long != 200 else 100), (half, long / 2)[turned % 2], (long / 2, half)[turned % 2]
+                draw.rectangle((x - wide, y - high, x + wide, y + high), fill=225)
+            x, y = around(a + math.pi / 4, 142)
+            for step in range(4):
+                draw.rectangle((x - 46 + 11 * step, y + 30 - 18 * (step + 1), x + 46 - 11 * step, y + 32 - 18 * step), fill=130 + 28 * step)
+    relief = np.asarray(face.filter(ImageFilter.GaussianBlur(5)), "float32") / 255
+    # Flat where it was touched most, with a few dents and scratches.
+    worn = clouds(COIN, COIN, 330, 161 + side, 3)
+    relief = np.minimum(relief, 1.18 - .95 * worn) * (1 - .55 * np.clip((worn - .50) * 4, 0, 1))
+    scratches = Image.new("L", (COIN, COIN), 0)
+    draw, rng = ImageDraw.Draw(scratches), random.Random(7 + side)
+    for _ in range(26):
+        x, y, angle, long = rng.uniform(60, 660), rng.uniform(60, 660), rng.uniform(0, 6.3), rng.uniform(30, 190)
+        draw.line((x, y, x + long * math.cos(angle), y + long * math.sin(angle)), fill=rng.randint(60, 170), width=rng.choice((2, 2, 3)))
+    relief = relief - .25 * np.asarray(scratches, "float32") / 255 - .10 * (clouds(COIN, COIN, 60, 171 + side, 4) - .48)
+    around_it = np.asarray(Image.fromarray((255 * np.clip(relief, 0, 1)).astype("uint8")).filter(ImageFilter.GaussianBlur(15)), "float32") / 255
+    clean = .40 + 1.25 * (relief - around_it) - .55 * np.clip(clouds(COIN, COIN, 190, 181 + side, 4) - .50, 0, 1)
+    return Image.fromarray((255 * np.clip(np.dstack([.12 + .85 * relief, clean, clean]), 0, 1)).astype("uint8"))
+
+
 def main():
     folder = Path(sys.argv[1])
     folder.mkdir(parents=True, exist_ok=True)
@@ -535,6 +597,8 @@ def main():
                 "card": paper(1900, 1460, (224, 202, 156), 101, .42, 3)}
     for name, picture in pictures.items():
         picture.save(folder / f"{name}.png")
+    for side in range(2):
+        draw_coin(side).save(folder / f"coin-{side}.png")
     for index in range(4):
         draw_photo(index).save(folder / f"photo-{index}.png")
 
