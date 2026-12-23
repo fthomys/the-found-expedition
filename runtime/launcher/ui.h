@@ -131,14 +131,12 @@ bool ui_entry(UiFont font, float x, float middle, const char *label);
 bool ui_area(float x, float y, float w, float h, const char *label, bool *pointed);
 /* A thing on the table, which lights up, with a tag at x, y unless x is 0. */
 bool ui_thing(TableThing thing, const char *label, float x, float y, float degrees);
-/* A tag that only names something. */
-void ui_tag(const char *label, float x, float y, float degrees, bool hot);
+/* A tag that only names something, which lies above it, or below it when `down` is set. */
+void ui_tag(const char *label, float x, float y, float degrees, bool hot, bool down);
 /* A small sign on a stick at the end of the red way on the map, always as wide as `widest` needs. */
 void ui_way_sign(const char *label, const char *widest);
 /* Lights a thing up that has its entries on it. */
 void ui_light(TableThing thing);
-/* A slip of paper laid over something. */
-void ui_note(float x, float y, float degrees, const char *label);
 /* The telegram, which comes in from the side, and what follows lies on it. */
 bool ui_telegram(const char *label);
 

@@ -1523,7 +1523,7 @@ static float tag_width(const char *label)
     return ui_text_width(FONT_SMALL, label) * 27 / 26 + 28;
 }
 
-void ui_tag(const char *label, float x, float y, float degrees, bool hot)
+void ui_tag(const char *label, float x, float y, float degrees, bool hot, bool down)
 {
     const float w = tag_width(label);
     const Surface before = surface;
@@ -1531,7 +1531,7 @@ void ui_tag(const char *label, float x, float y, float degrees, bool hot)
     ui_near(x, y - 20);
     ui_slip(x, y + TAG_H / 2.0f - (hot ? 4 : 0), hot ? 0 : degrees, hot ? 1.12f : 1);
     ui_shadow(-w / 2, -TAG_H / 2.0f + 3, w, TAG_H, 0.45f, 8);
-    rectangle(-1, -TAG_H / 2.0f - 13, 2, 15, (SDL_FColor){ 0.788f, 0.710f, 0.541f, 1 }, 0);
+    rectangle(-1, down ? TAG_H / 2.0f - 2 : -TAG_H / 2.0f - 13, 2, 15, (SDL_FColor){ 0.788f, 0.710f, 0.541f, 1 }, 0);
     rectangle(-w / 2, -TAG_H / 2.0f, w, TAG_H, hot ? (SDL_FColor){ 1, 0.941f, 0.769f, 1 } : (SDL_FColor){ 0.902f, 0.812f, 0.612f, 1 }, 0);
     ui_sized(FONT_SMALL, 27, -w / 2 + 14, 0, INK, label);
     surface = before;
@@ -1584,20 +1584,8 @@ bool ui_thing(TableThing thing, const char *label, float x, float y, float degre
     if (pointed || focused)
         ui_light(thing);
     if (x > 0)
-        ui_tag(label, x, y, degrees, pointed || focused);
+        ui_tag(label, x, y, degrees, pointed || focused, false);
     return chosen;
-}
-
-void ui_note(float x, float y, float degrees, const char *label)
-{
-    const float w = ui_text_width(FONT_SMALL, label) * 25 / 26 + 32, h = 68;
-    const Surface before = surface;
-
-    ui_slip(x, y, degrees, 1);
-    ui_shadow(-w / 2, -h / 2 + 3, w, h, 0.4f, 7);
-    rectangle(-w / 2, -h / 2, w, h, (SDL_FColor){ 0.863f, 0.780f, 0.576f, 1 }, 0);
-    ui_sized(FONT_SMALL, 25, -w / 2 + 16, 0, INK, label);
-    surface = before;
 }
 
 bool ui_telegram(const char *label)

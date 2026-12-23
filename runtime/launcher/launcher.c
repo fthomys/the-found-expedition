@@ -729,7 +729,40 @@ static void draw_lasting(void)
     ui_flat();
 }
 
-/* A stamp to choose for each disc that is ready, and a slip over the place of the next one. */
+/* A straight line in dashes, as many as fit, with the same room at both ends. */
+static void draw_dashes(float x, float y, float half, bool down, UiInk ink)
+{
+    enum { DASH = 40, GAP = 27 };
+    const int count = (int)((2 * half + GAP) / (DASH + GAP));
+
+    for (int i = 0; i < count; i++) {
+        const float at = (DASH + GAP) * (i - count / 2.0f) + GAP / 2.0f;
+
+        ui_line(down ? x : x + at, down ? y + at : y, down ? x : x + at + DASH, down ? y + at + DASH : y, 10, ink);
+    }
+}
+
+/* Where the next stamp goes: its frame in dashes, as printed in the passport for it. */
+static void draw_empty_place(int place, bool pointed)
+{
+    enum { HALF_W = 318, HALF_H = 196, CORNER = 14, PLUS = 34, LETTERS = 44 };
+    const UiInk ink = pointed ? INK_RED : INK_FADED;
+    const char *label = tr(T_ADD);
+    const float wide = ui_text_width(FONT_STEP, label) / LETTERS, size = SDL_min(92.0f, 520 / wide);
+
+    if (!ui_paper(PAPER_PASSPORT, 1900, 1300))
+        return;
+    ui_slip(stamps[place].x, stamps[place].y, stamps[place].degrees, 1);
+    for (int side = -1; side < 2; side += 2) {
+        draw_dashes(0, side * HALF_H, HALF_W - CORNER, false, ink);
+        draw_dashes(side * HALF_W, 0, HALF_H - CORNER, true, ink);
+    }
+    ui_line(-PLUS, -62, PLUS, -62, 12, ink);
+    ui_line(0, -62 - PLUS, 0, -62 + PLUS, 12, ink);
+    ui_sized(FONT_STEP, size, -wide * size / 2, 72, pointed ? INK_RED : INK_THIN, label);
+}
+
+/* A stamp to choose for each disc that is ready, and the empty place of the next one. */
 static void draw_passport(void)
 {
     bool offered = false;
@@ -752,7 +785,7 @@ static void draw_passport(void)
             ui_light(THING_DISCS);
         if (!installed[i]) {
             offered = true;
-            ui_note(stamps[i].at_x, stamps[i].at_y, -10, tr(T_ADD));
+            draw_empty_place(i, pointed);
         } else if (i == chosen) {
             ui_slip(stamps[i].at_x, stamps[i].at_y, stamps[i].turn, 1);
             ui_ring(0, 0, 0.47f * (w + 26), 0.45f * (h + 26), 6, INK_RING);
@@ -912,7 +945,7 @@ static void draw_main(void)
     draw_offer();
     plays = ui_thing(THING_PLAY, tr(T_PLAY), 0, 0, 0);
     draw_passport();
-    ui_tag(tr(T_DISCS), 300, 528, -4, false);
+    ui_tag(tr(T_DISCS), 300, 512, -4, false, true);
     draw_things();
     draw_build();
     if (page == PAGE_MAIN && !leaving && (plays || ui_key(SDLK_RETURN) || ui_asked(UI_PLAY)))
