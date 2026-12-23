@@ -183,6 +183,17 @@ Right after it:
 - [x] A page "Tools" in the launcher above the settings, for what a player can do that
       is not a setting: preparing a disc again, adding one, opening the folders and the
       log, looking for a new version (`tools/launcher_pictures.py` shows it)
+- [x] A launcher that feels like a game: a camp table at night on which every page is a
+      thing, lit by the graphics card in every frame, with the way down to the cross
+      while the game starts ([table.md](launcher/table.md)). Tried on Windows with an
+      RTX 4080, with Vulkan, Direct3D 12 and without a graphics card. Open: Linux, macOS
+      and a handheld
+- [x] Settings, tools and saved games of the launcher as boards on ropes in the jungle behind
+      the table, with every setting of the game's own menu ([boards.md](launcher/boards.md))
+- [x] The launcher with a controller ([pages.md](launcher/pages.md)). Tried on Windows with
+      controllers made by SDL (`tools/launcher_pad.py`), not yet with a real one
+- [x] A page of its own for choosing a disc image or a saved game, also with a controller.
+      Tried on Windows only
 - [x] Settings in one place, kept for the next start, that take effect while the
       game runs. The first start has the good picture, not the Xbox's
 - [x] "Found Expedition" first on the game's options page, drawn by the game in

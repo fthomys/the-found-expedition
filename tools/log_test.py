@@ -44,8 +44,7 @@ def main():
     (user / "settings.ini").write_text(f"log-level = 3\ndisc = {disc}\nwindow-size = 1\ndiscord = 0\n")
     script, calls, log = FOLDER / "script.txt", FOLDER / "calls.txt", user / "the-found-expedition.log"
     calls.write_text("")
-    # The Play entry of the page with the discs, in design pixels.
-    script.write_text("until main\nclick 560 310\nuntil game\nuntil error\nquit\n")
+    script.write_text("until main\nchoose PLAY\nuntil game\nuntil error\nquit\n")
     program = ROOT / "build" / "release" / "bin" / ("the-found-expedition" + (".exe" if sys.platform == "win32" else ""))
     environment = {**os.environ, "FE_HIDE_WINDOW": "1", "FE_LAUNCHER_SCRIPT": str(script), "RECOMP_MUTE": "1",
                    "RECOMP_RUMBLE": "0", "FE_CALLS": str(calls)}

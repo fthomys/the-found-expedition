@@ -31,9 +31,8 @@ The file name is the texture's name.
 ## Choosing one
 
 F9 switches while you play: each pack by itself, with several also all of them together,
-and off. The name of the pack shows at the top. The same choice is in the notebook,
-"Texture packs" on the page "Graphics", and in the launcher on the page "Picture". With
-"All", the first pack by name counts where several change the same texture. The picture of
+and off. The name of the pack shows at the top. The same choice is "Texture
+packs" on the page "Graphics", in the notebook and in the launcher. With "All", the first pack by name counts where several change the same texture. The picture of
 2004 (F10) has no packs.
 
 Switching to a pack reads its pictures again, so you see a changed picture without a
@@ -68,7 +67,7 @@ Remacri are not for commercial use (CC BY-NC-SA 4.0); Nomos8kSC is free for any 
 
 ## Managing packs
 
-"Manage texture packs", under Tools and then Textures, lists your packs with their size. Choose
+"Texture packs", under Tools, lists your packs with their size. Choose
 one to switch it on or off, go on with one that is not finished, open its folder or delete it.
 A deleted pack is gone for good; the game's own textures stay.
 

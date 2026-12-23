@@ -29,11 +29,15 @@ to read a disc and takes no request for one.
 
 The Found Expedition is not the original game and no product of its makers.
 It is an independent project and is not affiliated with, endorsed by or
-connected to Activision, Edge of Reality, Microsoft or Dolby Laboratories.
+connected to Activision, Edge of Reality, Microsoft, Dolby Laboratories,
+Discord or GitHub.
 Pitfall and Xbox are trademarks of their owners, named here only to say which
 game the project runs. Dolby, Dolby Atmos and Pro Logic are trademarks of
 Dolby Laboratories, named only to say which sound systems the project works
-with.
+with. Discord and its logo are trademarks of Discord Inc., GitHub and its logo
+trademarks of GitHub, Inc.; the logos are on two papers of the launcher only
+to show that they lead to the project's Discord server and to its repository,
+and the project's license does not cover them.
 
 ## Rights holders
 

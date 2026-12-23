@@ -1,39 +1,68 @@
 # Pages
 
-The window is an open notebook of 960x620 design pixels, shown 1.15 times as
-large on the display's scale and never larger than the screen has room for. Its
-size is fixed. Everything in it is drawn by `runtime/launcher/ui.c`: the paper and
-the desk from noise, lines and rings as strokes of a pen, the writing in two
-fonts that are built in. Nothing comes from the game.
+The window shows a camp table at night ([table.md](table.md)) with 1920x1080 design pixels. It opens at two
+thirds of the screen's width and keeps that size.
 
-| Page | What it holds |
+| Thing on the table | Leads to |
 |---|---|
-| Welcome | what is needed, and choosing the disc image. Shown while no disc is ready |
-| Discs | the prepared discs with their language and a cross at the chosen one: the one played last, else one in the launcher's language. Adding another, Play, the tools, the settings, the saved games, Discord. At the bottom of the left page, here and on Welcome, the way to GitHub. A newer version is a note taped in beside the entries under Play, and on Welcome under the title; the whole note installs it. Without one, a line under Play leads to a pack in use that an [older remaster](remaster.md#an-older-pack) made |
-| New version | how much of it has arrived, Cancel |
-| Tools | what is not a setting: preparing the chosen disc again, adding a disc, the textures, opening the user folder and the log, and in a package looking for a new version; one on offer is a line under it that installs it |
-| Textures | the [remaster](remaster.md), the texture packs, writing out every texture of the chosen disc with how far it is under it, opening the folder of the game's textures |
-| Remaster the textures | the model, the download, the test, the work and what went wrong, each in place of the one before. OK at the end leads to Discs, where Play is |
-| Texture packs | every folder in `Texture packs` with its pictures, its size, whether it is on, and in red what is to be done about it. A choice leads to the page of one pack: bringing it up to date, switching it on or off, its folder, and deleting it after a question whose first entry keeps it |
-| Saved games | the four places with level, percent, playing time and date; importing one, the backups, the folder |
-| Which one | the saved games in a chosen file, or the backups. After that the places are shown to choose from, and what is there goes to the backups |
-| Settings | leads to the four pages below. There the left page explains the row that is pointed at |
-| Picture | from "Original" to "Best" and what is behind it, the texture pack, a window, borderless or full screen, the frame rate from Original to Unlimited, VSync, the frame rate at the top left of the game, the size of the window, Vulkan or DirectX 12 where both work |
-| Sound | the sound mode: automatic, stereo, surround 5.1, Pro Logic II or mono |
-| Controls | fixes to how Harry is steered, each with a row of its own, such as turning round at once |
-| System | the quick start, the game on one's Discord profile, the [updates](updates.md) in a package, the language, the level of the [log](log.md) |
+| the notebook, or Enter | playing. On its right page are the chosen disc, the newest saved game, and a line that leads to a pack in use that an [older remaster](remaster.md#an-older-pack) made |
+| the passport | the discs: a stamp for each one that is ready, a red ring around the chosen one, which is the one played last, else one in the launcher's language. The dashed frame on the next free place adds another |
+| the radio, the camera, the compass | the settings, at the page Sound, Graphics or Controls |
+| the pocket knife | the settings from their first page on, Display |
+| the photos | the saved games. The photo of an empty place is not developed yet; it develops once something is saved there |
+| the toolbox | Tools |
+| the telegram | a newer version, and there only while one is on offer. All of it installs the version |
+| the postcard, whose postmark is Discord's logo | the Discord server |
+| the lamp, or Escape | goes out, and the launcher closes |
+| the burnt page from the field diary, with GitHub's mark stamped on it | the repository on GitHub |
+| the line at the bottom | nothing: it is the build |
+
+A thing lights up under the pointer. The red way on the map is the progress while a disc is prepared or a
+version is fetched, and a small sign goes along at its end with the percentage. What goes on by itself lies on a card that is pushed in over the table. For everything
+else the camera rises to the jungle behind the table ([boards.md](boards.md)): the page is a rack of planks on
+ropes, the arrow signs on the post beside it lead to the pages next to it, and the one at the foot of the post back.
+
+| On the card | What it holds |
+|---|---|
+| Welcome | what is needed, choosing the disc image, and the language. Shown while no disc is ready |
 | Preparing | the step, the time left, Cancel |
+| New version | how much of it has arrived, Cancel |
+
+| Signs on the post | Lead to |
+|---|---|
+| files | Downloads, Desktop, Documents and the drives, as many as the post has room for: eight. On Linux and macOS the home folder and the whole computer too |
+| settings | Display, Graphics, Effects, Sound, Controls, Gameplay, Cheats, System |
+| tools | Tools, Textures, Texture packs, and System of the settings |
+| saved games | Saved games, Backups |
+
+| Page in the jungle | What it holds |
+|---|---|
+| Tools | what is not a setting: preparing the chosen disc again, adding a disc, opening the user folder and the log, and in a package looking for a new version; one on offer is below it and installs it |
+| Textures | the [remaster](remaster.md), writing out every texture of the chosen disc with how far it is beside it, opening the folder of the game's textures |
+| Remaster the textures | the model, the download, the test, the work and what went wrong, each in place of the one before. OK at the end leads to the table, where Play is |
+| Texture packs | every folder in `Texture packs` with its pictures, its size, whether it is on, and in amber when something is to be done about it. A choice leads to the page of one pack: bringing it up to date, switching it on or off, its folder, and deleting it after a question whose first entry keeps it |
+| Saved games | the four places as photos on a line, with level, percent, playing time and date; importing one, the folder |
+| Backups | what was saved over, to be brought back |
+| Files | choosing a disc image or a saved game: what fits first, then the folders; hidden ones and files of other kinds are left out. More than six come in parts, turned with the plank below them or the mouse wheel. Back leads out of a folder, and at the top away. It begins where it was left while the launcher is open. One plank opens the file window of the system, for a file somewhere else. A thread reads the folders (`browse.c`) |
+| Which one | the saved games in a chosen file. After a choice here or among the backups the photos ask for the place, and what is there goes to the backups |
+| Settings | every setting of the game's own menu and a few that only the launcher has, each on a plank with its value and a dot for each choice. The board at the end explains the one that is pointed at. What they do is in [settings.md](../user/settings.md) |
 | Error | what went wrong in plain words, the exact reason, and the log |
 
-Under the title the left page says what the program is, a static recompilation of
-Pitfall: The Lost Expedition for the Xbox; on the pages of the settings, what the setting
-pointed at does stands there instead. The map below it shows the way to the treasure. Its red part is the
-progress while a disc is prepared, and how far the newest saved game is on the
-pages about them.
+An entry is chosen with the mouse, the keyboard or a controller. The last two draw a gold frame around it, or light
+the thing up, until the mouse moves. The left half of a value takes the one before and the right half the next.
 
-An entry is chosen with the mouse, or with Tab or the arrow keys and Enter;
-the keyboard draws a ring around it. Escape goes back or quits. Enter starts
-the game on the page with the discs.
+| Controller | Keyboard | Does |
+|---|---|---|
+| directional pad, left stick | arrow keys | to the entry that lies in that direction; to the left and right on a setting another value |
+| | Tab, Shift and Tab | to the next entry and the one before |
+| A | Enter, Space | chooses |
+| B | Escape | back. On the table only Escape quits, and only Escape cancels a disc that is being prepared or a version that is fetched |
+| LB, RB | Page Up, Page Down | to the sign above or below on the post |
+| Start | Enter while nothing is marked | plays, from the table |
+
+The buttons are the ones at these places of an Xbox controller. While a controller is in use, its own signs for
+B, LB and RB are on the boards. Every controller that is connected works, and one that is there at the start has Play
+marked. Back on the table the thing that led away is marked.
 
 The settings are the ones of the menu in the game and lie in the same
 `settings.ini`, so a change in one shows in the other.

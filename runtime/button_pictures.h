@@ -1,6 +1,8 @@
 #ifndef FOUND_EXPEDITION_BUTTON_PICTURES_H
 #define FOUND_EXPEDITION_BUTTON_PICTURES_H
 
+#include <SDL3/SDL_gamepad.h>
+
 /* Swaps the game's button pictures for those of another controller: the PlayStation 2's are on
  * the disc, LB, RB, LT and RT come from button_art.c. */
 
@@ -13,6 +15,9 @@ typedef enum {
 
 /* Settings value of `button-pictures`: 0 follows the controller, else a style + 1. */
 enum { BUTTON_PICTURES_AUTOMATIC = 0 };
+
+/* By what its lowest face button says. */
+ButtonStyle button_style_of(SDL_Gamepad *gamepad);
 
 /* Makes our pictures; runs on the renderer's texture thread once the disc's
  * textures are known. */

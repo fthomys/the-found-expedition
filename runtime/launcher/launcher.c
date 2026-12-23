@@ -19,7 +19,10 @@
 #include "../saves.h"
 #include "../settings.h"
 #include "../version.h"
+#include "boards.h"
+#include "browse.h"
 #include "pack_list.h"
+#include "pads.h"
 #include "remaster.h"
 #include "texts.h"
 #include "ui.h"
@@ -30,7 +33,7 @@
 
 typedef enum {
     PAGE_WELCOME, PAGE_MAIN, PAGE_PREPARE, PAGE_ERROR, PAGE_TOOLS, PAGE_SETTINGS, PAGE_SAVES, PAGE_PICK, PAGE_UPDATE,
-    PAGE_TEXTURES, PAGE_REMASTER, PAGE_PACKS, PAGE_PACK, PAGE_DELETE_PACK
+    PAGE_TEXTURES, PAGE_REMASTER, PAGE_PACKS, PAGE_PACK, PAGE_DELETE_PACK, PAGE_FILES
 } Page;
 
 static const char *const texts[2][T_COUNT] = {
@@ -43,7 +46,7 @@ static const LauncherText disc_names[DISCS] = { T_GERMANY, T_EUROPE, T_USA, T_FR
 static const LauncherText disc_languages[LANGUAGES] = { T_IN_ENGLISH, T_IN_GERMAN, T_IN_FRENCH };
 
 static Page page;
-static int settings_page;       /* of settings_pages[] */
+static int settings_page;       /* of settings_pages[], the tab that is open */
 static int german;
 static char home_dir[1024], user_dir[1024], translator[1100];
 static bool installed[DISCS];
@@ -143,6 +146,27 @@ static bool all_installed(void)
     return true;
 }
 
+static SavedGame places[SAVE_PLACES], choices[100];
+static bool filled[SAVE_PLACES];
+
+/* The place that was saved last, -1 when all are empty. */
+static int newest_save(void)
+{
+    int newest = -1;
+
+    for (int i = 0; i < SAVE_PLACES; i++)
+        if (filled[i] && (newest < 0 || places[i].saved > places[newest].saved))
+            newest = i;
+    return newest;
+}
+
+static void look_at_saves(void)
+{
+    saves_open(user_dir, chosen < 0 ? "" : folder_of(chosen));
+    for (int i = 0; i < SAVE_PLACES; i++)
+        filled[i] = saves_at(i, &places[i]);
+}
+
 static void find_discs(void)
 {
     chosen = -1;
@@ -151,6 +175,7 @@ static void find_discs(void)
         if (installed[i] && (chosen < 0 || suits(i) > suits(chosen)))
             chosen = i;
     }
+    look_at_saves();
     page = chosen < 0 ? PAGE_WELCOME : PAGE_MAIN;
 }
 
@@ -372,12 +397,28 @@ static bool start_game(const char *const *more, int count)
     return start(&game, arguments, "game", false);
 }
 
+/* When the way down to the cross begins, which is seen while the game starts. The table comes to rest before. */
+enum { REST = 160 };
+static Uint64 diving;
+/* How much of the way on the map is red in the next picture. */
+static float way = 1;
+/* Where a card leaves all of it in view. */
+enum { BELOW_WAY = 540 };
+
+static void hide_for_game(void)
+{
+    SDL_HideWindow(ui_window());
+    ui_rest();
+}
+
 static void play(void)
 {
-    if (start_game(NULL, 0))
-        SDL_HideWindow(ui_window());
-    else
+    if (!start_game(NULL, 0))
         fail(T_GAME_FAILED, -1, own_program());
+    else if (ui_moves())
+        diving = SDL_GetTicks() + REST;
+    else
+        hide_for_game();
 }
 
 /* True once, when the translator has ended. One that is done but stays is ended: its work is whole. */
@@ -427,6 +468,9 @@ static void follow_children(void)
     if (ended(&game, take_game, &code)) {
         /* F11 and the notebook in the game change the same settings. */
         settings_load(user_dir);
+        look_at_saves();
+        diving = 0;
+        ui_wake();
         if (!SDL_getenv("FE_HIDE_WINDOW")) {
             SDL_ShowWindow(ui_window());
             SDL_RaiseWindow(ui_window());
@@ -451,19 +495,13 @@ static void SDLCALL take_answer(void *data, const char *const *files, int filter
     SDL_UnlockMutex(answer_lock);
 }
 
-static char script_answer[2048];
-
-static void ask_for_file(bool save)
+/* The system's, for who has it and a mouse: a console's desktop may have none. */
+static void open_file_window(void)
 {
     /* SDL reads them until the dialog answers. */
     static SDL_DialogFileFilter filters[2];
-    const char *const given[] = { script_answer, NULL };
+    const bool save = wants_save;
 
-    wants_save = save;
-    if (script_answer[0]) {
-        take_answer(NULL, given, 0);
-        return;
-    }
     filters[save] = save ? (SDL_DialogFileFilter){ tr(T_SAVES_FILES), "sav;dat;ps2;psu" }
                          : (SDL_DialogFileFilter){ tr(T_IMAGES), "iso;xiso" };
     /* The first one is shown, and a PitfallSave1 has no ending. */
@@ -471,13 +509,32 @@ static void ask_for_file(bool save)
     SDL_ShowOpenFileDialog(take_answer, NULL, ui_window(), filters, 2, NULL, false);
 }
 
+static char script_answer[2048];
+/* The page the files were asked for on, and which part of a long folder is shown. */
+static Page files_from;
+static int files_part;
+
+static void ask_for_file(bool save)
+{
+    const char *const given[] = { script_answer, NULL };
+
+    wants_save = save;
+    if (script_answer[0]) {
+        take_answer(NULL, given, 0);
+        return;
+    }
+    if (page != PAGE_ERROR)
+        files_from = page;
+    browse_open(save ? BROWSE_SAVES : BROWSE_DISCS);
+    files_part = 0;
+    page = PAGE_FILES;
+}
+
 static void ask_for_image(void)
 {
     ask_for_file(false);
 }
 
-static SavedGame places[SAVE_PLACES], choices[100];
-static bool filled[SAVE_PLACES];
 static int choice_count, first_choice;
 static bool choosing_backup;
 /* The one that is to be put into a place, or none. */
@@ -485,9 +542,7 @@ static const SavedGame *picked;
 
 static void open_saves(void)
 {
-    saves_open(user_dir, chosen < 0 ? "" : folder_of(chosen));
-    for (int i = 0; i < SAVE_PLACES; i++)
-        filled[i] = saves_at(i, &places[i]);
+    look_at_saves();
     picked = NULL;
     page = PAGE_SAVES;
 }
@@ -511,6 +566,14 @@ static void look_into(const char *path)
         fail(choice_count ? T_NO_FILE : T_NO_SAVES, 0, NULL);
 }
 
+static void take_file(const char *path)
+{
+    if (wants_save)
+        look_into(path);
+    else if (!preparing.process)
+        prepare(path, -1);
+}
+
 static void follow_dialog(void)
 {
     char image[sizeof answer];
@@ -521,10 +584,8 @@ static void follow_dialog(void)
     answered = false;
     SDL_strlcpy(image, answer, sizeof image);
     SDL_UnlockMutex(answer_lock);
-    if (ready && wants_save)
-        look_into(image);
-    else if (ready && !preparing.process)
-        prepare(image, -1);
+    if (ready)
+        take_file(image);
 }
 
 static void open_page(const char *url)
@@ -553,119 +614,23 @@ static void open_log(void)
         log_line(LOG_WARN, "launcher", "cannot open %s: %s", path, SDL_GetError());
 }
 
-/* The map on the left page. The red part of the route is how far the player is: nothing
- * before the first disc, a part while it is prepared, all the way to the cross after. */
-static void draw_map(float done)
+static bool leaves(LauncherText text)
 {
-    static const UiPoint coast[] = {
-        { 108, 318 }, { 150, 268 }, { 214, 256 }, { 262, 274 }, { 322, 250 }, { 386, 272 }, { 420, 326 },
-        { 402, 382 }, { 418, 434 }, { 372, 482 }, { 304, 476 }, { 250, 502 }, { 186, 484 }, { 128, 470 },
-        { 104, 420 }, { 122, 372 }, { 108, 318 }
-    };
-    static const UiPoint route[] = {
-        { 140, 446 }, { 178, 420 }, { 170, 372 }, { 214, 340 }, { 268, 366 }, { 298, 418 }, { 350, 404 }, { 366, 338 }
-    };
-    static const UiPoint peaks[][3] = {
-        { { 206, 316 }, { 226, 280 }, { 248, 316 } }, { { 236, 300 }, { 252, 274 }, { 276, 314 } },
-        { { 268, 322 }, { 290, 288 }, { 314, 324 } }
-    };
-    static const UiPoint palms[] = { { 152, 330 }, { 226, 440 }, { 252, 452 }, { 384, 440 }, { 138, 404 } };
-    static const UiPoint waves[] = { { 96, 516 }, { 330, 520 }, { 392, 240 }, { 92, 252 } };
-    const UiPoint at = ui_curve_at(route, SDL_arraysize(route), done);
-
-    ui_curve(coast, SDL_arraysize(coast), 2.4f, INK, false, 1);
-    for (size_t i = 0; i < SDL_arraysize(peaks); i++) {
-        const UiPoint *p = peaks[i];
-
-        ui_line(p[0].x, p[0].y, p[1].x, p[1].y, 2, INK);
-        ui_line(p[1].x, p[1].y, p[2].x, p[2].y, 2, INK);
-        for (int k = 1; k < 4; k++)
-            ui_line(p[1].x + 5.0f * k, p[1].y + 8.0f * k, p[1].x + 1.5f * k, p[1].y + 11.0f * k, 1, INK_PENCIL);
-    }
-    for (size_t i = 0; i < SDL_arraysize(palms); i++) {
-        const float x = palms[i].x, y = palms[i].y;
-
-        ui_curve((UiPoint[]){ { x, y }, { x + 2, y - 12 }, { x + 6, y - 24 } }, 3, 2, INK, false, 1);
-        for (int k = -2; k <= 2; k++)
-            ui_curve((UiPoint[]){ { x + 6, y - 24 }, { x + 6 + 6.0f * k, y - 31 + 1.5f * abs(k) },
-                                  { x + 6 + 10.0f * k, y - 22 - 4.0f * (2 - abs(k)) } }, 3, 1.6f, INK, false, 1);
-    }
-    for (size_t i = 0; i < SDL_arraysize(waves); i++) {
-        const float x = waves[i].x, y = waves[i].y;
-
-        ui_curve((UiPoint[]){ { x, y }, { x + 8, y - 5 }, { x + 16, y }, { x + 24, y - 5 }, { x + 32, y } }, 5,
-                 1.3f, INK_PENCIL, false, 1);
-    }
-    ui_curve(route, SDL_arraysize(route), 2.2f, INK_PENCIL, true, 1);
-    ui_curve(route, SDL_arraysize(route), 3.6f, INK_RED, true, done);
-    ui_cross(366, 326, 9, 3.6f, INK_RED);
-    if (done > 0 && done < 1)
-        ui_ring(at.x, at.y, 7, 7, 2.4f, INK_RED);
+    return boards_back(tr(text)) || ui_asked(UI_BACK);
 }
 
-/* A hint of the settings stands where the subtitle does; they say so for the next frame,
- * as the left page is drawn before them. */
-static bool hint_on_left;
-
-static void draw_left_page(float done)
+static void draw_offer(void)
 {
-    char build[160];
-
-    ui_text(FONT_TITLE, LEFT_X, PAGE_TOP - 14, INK, "The Found");
-    ui_text(FONT_TITLE, LEFT_X, PAGE_TOP + 40, INK, "Expedition");
-    ui_line(LEFT_X, PAGE_TOP + 104, LEFT_X + 238, PAGE_TOP + 101, 2.4f, INK);
-    if (!hint_on_left) {
-        ui_text(FONT_SMALL, LEFT_X, PAGE_TOP + 116, INK_PENCIL, tr(T_RECOMPILATION));
-        ui_text(FONT_SMALL, LEFT_X, PAGE_TOP + 136, INK_PENCIL, "Pitfall: The Lost Expedition (Xbox)");
-    }
-    hint_on_left = false;
-    draw_map(done);
-    version_short_line(build, sizeof build);
-    ui_text(FONT_SMALL, LEFT_X, PAGE_BOTTOM - 8, INK_PENCIL, build);
-}
-
-/* After the entries of the right page, so that Tab reaches it last. */
-static void draw_github(void)
-{
-    if (ui_entry(FONT_SMALL, LEFT_X + PAGE_W - ui_text_width(FONT_SMALL, "GitHub"), PAGE_BOTTOM - 8, "GitHub"))
-        open_page(GITHUB);
-}
-
-/* A note taped in where the eye goes, at most as far as the edge of the paper. */
-static void draw_offer(float x, float y)
-{
-    const float w = ui_note_width(tr(T_NEW_VERSION), update_version(), tr(T_INSTALL));
-
     if (update_state() != UPDATE_OFFERED)
         return;
-    if (ui_note(SDL_min(x, RIGHT_X + PAGE_W - w), y, -4, tr(T_NEW_VERSION), update_version(),
-                tr(T_INSTALL))) {
+    if (ui_telegram(tr(T_INSTALL))) {
         update_start(home_dir, user_dir);
         if (update_state() == UPDATE_LOADING)
             page = PAGE_UPDATE;
     }
-}
-
-static void draw_welcome(bool *quit)
-{
-    float y = PAGE_TOP - 8;
-
-    draw_left_page(0);
-    ui_text(FONT_HEAD, RIGHT_X, y, INK, tr(T_WELCOME));
-    y += 58;
-    y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, tr(T_WELCOME_TEXT)) + 14;
-    y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK_PENCIL, tr(T_WELCOME_TIME)) + 26;
-    if (ui_entry(FONT_HEAD, RIGHT_X, y, tr(T_CHOOSE)))
-        ask_for_image();
-    ui_line(RIGHT_X - 2, y + 45, RIGHT_X + ui_text_width(FONT_HEAD, tr(T_CHOOSE)) + 4, y + 44, 2.6f, INK_RED);
-    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 46, tr(T_LANGUAGE))) {
-        setting_change(SETTING_LANGUAGE, german ? 1 : 2);
-        choose_language();
-    }
-    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_QUIT)) || ui_key(SDLK_ESCAPE))
-        *quit = true;
-    draw_offer(LEFT_X + 96, PAGE_TOP + 118);
-    draw_github();
+    ui_sized(FONT_HEAD, 78, 60, 93, INK_THIN, tr(T_NEW_VERSION));
+    ui_sized(FONT_STEP, 58, 62, 224, INK_THIN, update_version());
+    ui_line(56, 440, 60 + ui_sized(FONT_HEAD, 88, 56, 384, INK_PAINT, tr(T_INSTALL)), 438, 9, INK_PAINT);
 }
 
 /* The pages about the texture packs, and the one that is looked at there. */
@@ -692,7 +657,7 @@ static int older_pack(void)
     return -1;
 }
 
-static void draw_older_pack(float y)
+static void draw_older_pack(float x, float middle)
 {
     static Uint64 looked;
     static int older = -1;
@@ -703,7 +668,10 @@ static void draw_older_pack(float y)
         looked = SDL_GetTicks();
         older = older_pack();
     }
-    if (older < 0 || !ui_entry(FONT_SMALL, RIGHT_X, y, tr(T_OLDER_PACK)))
+    if (older < 0)
+        return;
+    ui_slip(x, middle, 0, 1.3f);
+    if (!ui_entry(FONT_NOTE, 0, 0, tr(T_OLDER_PACK)))
         return;
     open_packs();
     for (int i = 0; pack_list_get(i, &pack); i++)
@@ -713,89 +681,322 @@ static void draw_older_pack(float y)
         }
 }
 
-static void draw_main(bool *quit)
+static void choose_disc(int i)
 {
-    float y = PAGE_TOP - 8;
+    chosen = i;
+    setting_change(SETTING_DISC, i + 1);
+    look_at_saves();
+}
 
-    draw_left_page(1);
-    ui_text(FONT_HEAD, RIGHT_X, y, INK, tr(T_DISCS));
-    y += 52;
-    for (int i = 0; i < DISCS; i++)
-        if (installed[i]) {
-            if (ui_choice(RIGHT_X, y, tr(disc_names[i]), i == chosen)) {
-                chosen = i;
-                setting_change(SETTING_DISC, i + 1);
-            }
-            ui_text(FONT_SMALL, RIGHT_X + 170, y + 8, INK_PENCIL, tr(disc_languages[discs[i]->language]));
-            y += 38;
-        }
-    if (!all_installed() && ui_entry(FONT_TEXT, RIGHT_X + 32, y + 2, tr(T_ADD)))
-        ask_for_image();
+/* The stamps in the passport, one for each disc. On its paper: the middle and the turn. On the stage: the
+ * middle, the size and the turn of the ring around it. */
+static const struct { float x, y, degrees; UiInk ink; float at_x, at_y, w, h, turn; } stamps[DISCS] = {
+    { 484, 314, -7, INK_STAMP_RED, 170, 645, 164, 78, -8 }, { 464, 868, 9, INK_STAMP_BLUE, 150, 752, 146, 104, -8 },
+    { 1406, 352, 5, INK_STAMP_GREEN, 400, 622, 176, 82, -4 }, { 1416, 890, -8, INK_STAMP_VIOLET, 406, 720, 190, 82, -10 }
+};
 
-    if (ui_entry(FONT_PLAY, RIGHT_X, 282, tr(T_PLAY)) || ui_key(SDLK_RETURN))
-        play();
-    if (update_state() != UPDATE_OFFERED)
-        draw_older_pack(350);
+/* How much of a place's photo is to be seen. It develops when something is saved there. */
+static float developed(int place)
+{
+    enum { SECONDS = 3 };
+    static float share[SAVE_PLACES];
+    static bool known;
+    const float passed = ui_passed();
 
-    y = 382;
-    if (ui_entry(FONT_TEXT, RIGHT_X, y, tr(T_TOOLS)))
-        page = PAGE_TOOLS;
-    if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_SETTINGS))) {
-        page = PAGE_SETTINGS;
-        settings_page = 0;
-        packs_look(user_dir);
+    for (int i = 0; !known && i < SAVE_PLACES; i++)
+        share[i] = filled[i];
+    known = true;
+    share[place] = !filled[place] ? 0 : passed < 0 ? 1 : SDL_min(1.0f, share[place] + passed / SECONDS);
+    if (share[place] > 0 && share[place] < 1)
+        ui_stir();
+    return share[place];
+}
+
+/* What is on the papers whatever page is open: the stamps, and how much of the photos is to be seen. */
+static void draw_lasting(void)
+{
+    for (int i = 0; i < DISCS; i++) {
+        const SDL_FRect part = { i % 2 * 0.5f, i / 2 * 0.5f, 0.5f, 0.5f };
+
+        if (!installed[i] || !ui_paper(PAPER_PASSPORT, 1900, 1300))
+            continue;
+        ui_slip(stamps[i].x, stamps[i].y, stamps[i].degrees, 1);
+        ui_print(SHEET_STAMPS, &part, -380, -280, 760, 560, stamps[i].ink);
     }
-    if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_SAVES)))
+    for (int i = 0; i < SAVE_PLACES; i++)
+        if (ui_paper((TablePaper)(PAPER_PHOTO_0 + i), 100, 100))
+            ui_undeveloped(-1.5f, -1.5f, 103, 103, developed(i));
+    ui_flat();
+}
+
+/* A straight line in dashes, as many as fit, with the same room at both ends. */
+static void draw_dashes(float x, float y, float half, bool down, UiInk ink)
+{
+    enum { DASH = 40, GAP = 27 };
+    const int count = (int)((2 * half + GAP) / (DASH + GAP));
+
+    for (int i = 0; i < count; i++) {
+        const float at = (DASH + GAP) * (i - count / 2.0f) + GAP / 2.0f;
+
+        ui_line(down ? x : x + at, down ? y + at : y, down ? x : x + at + DASH, down ? y + at + DASH : y, 10, ink);
+    }
+}
+
+/* Where the next stamp goes: its frame in dashes, as printed in the passport for it. */
+static void draw_empty_place(int place, bool pointed)
+{
+    enum { HALF_W = 318, HALF_H = 196, CORNER = 14, PLUS = 34, LETTERS = 44 };
+    const UiInk ink = pointed ? INK_RED : INK_FADED;
+    const char *label = tr(T_ADD);
+    const float wide = ui_text_width(FONT_STEP, label) / LETTERS, size = SDL_min(92.0f, 520 / wide);
+
+    if (!ui_paper(PAPER_PASSPORT, 1900, 1300))
+        return;
+    ui_slip(stamps[place].x, stamps[place].y, stamps[place].degrees, 1);
+    for (int side = -1; side < 2; side += 2) {
+        draw_dashes(0, side * HALF_H, HALF_W - CORNER, false, ink);
+        draw_dashes(side * HALF_W, 0, HALF_H - CORNER, true, ink);
+    }
+    ui_line(-PLUS, -62, PLUS, -62, 12, ink);
+    ui_line(0, -62 - PLUS, 0, -62 + PLUS, 12, ink);
+    ui_sized(FONT_STEP, size, -wide * size / 2, 72, pointed ? INK_RED : INK_THIN, label);
+}
+
+/* A stamp to choose for each disc that is ready, and the empty place of the next one. */
+static void draw_passport(void)
+{
+    bool offered = false;
+
+    for (int i = 0; i < DISCS; i++) {
+        const float w = stamps[i].w, h = stamps[i].h;
+        bool pointed;
+
+        if (!installed[i] && offered)
+            continue;
+        if (!ui_beside(PAPER_PASSPORT))
+            return;
+        if (ui_area(stamps[i].at_x - w / 2, stamps[i].at_y - h / 2, w, h, tr(installed[i] ? disc_names[i] : T_ADD), &pointed)) {
+            if (installed[i])
+                choose_disc(i);
+            else
+                ask_for_image();
+        }
+        if (pointed)
+            ui_light(THING_DISCS);
+        if (!installed[i]) {
+            offered = true;
+            draw_empty_place(i, pointed);
+        } else if (i == chosen) {
+            ui_slip(stamps[i].at_x, stamps[i].at_y, stamps[i].turn, 1);
+            ui_ring(0, 0, 0.47f * (w + 26), 0.45f * (h + 26), 6, INK_RING);
+        }
+    }
+    ui_flat();
+}
+
+static void date_text(SDL_Time time, char *text, size_t room)
+{
+    SDL_DateTime at;
+
+    text[0] = 0;
+    if (!time || !SDL_TimeToDateTime(time, &at, true))
+        return;
+    if (german)
+        SDL_snprintf(text, room, "%d.%d.%04d, %02d:%02d", at.day, at.month, at.year, at.hour, at.minute);
+    else
+        SDL_snprintf(text, room, "%04d-%02d-%02d, %02d:%02d", at.year, at.month, at.day, at.hour, at.minute);
+}
+
+/* What of a saved game is told in one line. */
+static void save_line(const SavedGame *save, bool with_date, char *text, size_t room)
+{
+    char date[64];
+
+    SDL_snprintf(text, room, tr(T_SAVE_DETAILS), save->percent, save->hours, save->minutes);
+    date_text(save->saved, date, sizeof date);
+    if (with_date && date[0]) {
+        SDL_strlcat(text, ", ", room);
+        SDL_strlcat(text, date, room);
+    }
+}
+
+/* The page of the notebook with the disc, Play and the newest saved game. */
+static void draw_right_page(void)
+{
+    const int newest = newest_save();
+    char line[128];
+
+    if (!ui_paper(PAPER_RIGHT_PAGE, 760, 720))
+        return;
+    ui_sized(FONT_STEP, 44, 60, 72, INK_THIN, tr(T_DISCS));
+    ui_sized(FONT_STEP, 70, 58, 159, INK, tr(disc_names[chosen]));
+    ui_sized(FONT_PLAY, 172, 46, 321, INK_PAINT, tr(T_PLAY));
+    ui_line(52, 424, 660, 421, 11, INK_PAINT);
+    if (newest >= 0) {
+        SDL_snprintf(line, sizeof line, "%d  %s", newest + 1, places[newest].title[0] ? places[newest].title : tr(T_UNKNOWN_LEVEL));
+        ui_sized(FONT_STEP, 44, 60, 499, INK_THIN, line);
+        save_line(&places[newest], false, line, sizeof line);
+        ui_sized(FONT_STEP, 44, 60, 568, INK_THIN, line);
+    }
+    if (update_state() != UPDATE_OFFERED)
+        draw_older_pack(60, 650);
+}
+
+/* What is written on the papers while no page lies over them. */
+static void draw_papers(void)
+{
+    const char *discord = tr(T_DISCORD), *gap = strchr(discord, ' ');
+    char first[32];
+
+    if (ui_paper(PAPER_LEFT_PAGE, 760, 720)) {
+        ui_sized(FONT_STEP, 43, 62, 263, INK_THIN, tr(T_RECOMPILATION));
+        ui_sized(FONT_STEP, 43, 62, 331, INK_THIN, "Pitfall: The Lost Expedition (Xbox)");
+    }
+    if (!ui_paper(PAPER_POSTCARD, 760, 456))
+        return;
+    if (gap && ui_text_width(FONT_STEP, discord) * 76 / 44 > 330) {
+        SDL_snprintf(first, sizeof first, "%.*s", (int)(gap - discord), discord);
+        ui_sized(FONT_STEP, 76, 40, 126, INK_BLUE, first);
+        ui_sized(FONT_STEP, 76, 40, 210, INK_BLUE, gap + 1);
+    } else {
+        ui_sized(FONT_STEP, 76, 40, 126, INK_BLUE, discord);
+    }
+    ui_flat();
+}
+
+static void draw_build(void)
+{
+    char build[160];
+
+    version_short_line(build, sizeof build);
+    ui_near(STAGE_W / 2.0f, 1057);
+    ui_text(FONT_SMALL, STAGE_W / 2.0f - ui_text_width(FONT_SMALL, build) / 2, 1057, INK_WHITE, build);
+}
+
+/* The lamp goes out before the window closes. */
+static Uint64 leaving;
+
+static void open_settings(int which)
+{
+    page = PAGE_SETTINGS;
+    settings_page = which;
+    packs_look(user_dir);
+}
+
+enum {
+    SETTINGS_DISPLAY, SETTINGS_GRAPHICS, SETTINGS_EFFECTS, SETTINGS_SOUND, SETTINGS_CONTROLS, SETTINGS_GAME, SETTINGS_CHEATS,
+    SETTINGS_SYSTEM
+};
+
+/* The things on the table, each of which leads to its page. */
+static void draw_things(void)
+{
+    if (ui_thing(THING_SOUND, tr(T_SOUND), 330, 338, -3))
+        open_settings(SETTINGS_SOUND);
+    if (ui_thing(THING_PICTURE, tr(T_ON_GRAPHICS), 1484, 462, 3))
+        open_settings(SETTINGS_GRAPHICS);
+    if (ui_thing(THING_SETTINGS, tr(T_SETTINGS), 1786, 449, -2))
+        open_settings(SETTINGS_DISPLAY);
+    if (ui_thing(THING_CONTROLS, tr(T_CONTROLS), page == PAGE_WELCOME ? 500.0f : 588.0f, page == PAGE_WELCOME ? 470.0f : 503.0f, -2))
+        open_settings(SETTINGS_CONTROLS);
+    if (ui_thing(THING_SAVES, tr(T_SAVES), 1640, 795, -4))
         open_saves();
-    if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_DISCORD)))
+    if (ui_thing(THING_TOOLS, tr(T_TOOLS), 1600, 170, 3))
+        page = PAGE_TOOLS;
+    if (ui_thing(THING_DISCORD, tr(T_DISCORD), 0, 0, 0))
         open_page(DISCORD);
-    if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_QUIT)) || ui_key(SDLK_ESCAPE))
-        *quit = true;
-    draw_offer(RIGHT_X + PAGE_W, 362);
-    draw_github();
+    if (ui_thing(THING_GITHUB, "GitHub", 0, 0, 0))
+        open_page(GITHUB);
+    /* Only Escape: the last of many presses to go back on a controller should not quit. */
+    if (ui_thing(THING_QUIT, tr(T_QUIT), 1131, 308, -2) || ui_key(SDLK_ESCAPE))
+        leaving = SDL_GetTicks();
+}
+
+static void draw_welcome(void)
+{
+    float y = 0;
+
+    draw_papers();
+    draw_offer();
+    ui_card(430, 550);
+    ui_text(FONT_HEAD, 0, y + 22, INK, tr(T_WELCOME));
+    y += 62;
+    y += ui_paragraph(FONT_TEXT, 0, y, NOTE_W, INK, tr(T_WELCOME_TEXT)) + 14;
+    y += ui_paragraph(FONT_SMALL, 0, y, NOTE_W, INK_PENCIL, tr(T_WELCOME_TIME)) + 38;
+    if (ui_entry(FONT_HEAD, 0, y, tr(T_CHOOSE)))
+        ask_for_image();
+    ui_line(-2, y + 30, ui_text_width(FONT_HEAD, tr(T_CHOOSE)) + 4, y + 28, 6, INK_RED);
+    if (ui_entry(FONT_ENTRY, 0, y + 76, tr(T_LANGUAGE))) {
+        setting_change(SETTING_LANGUAGE, german ? 1 : 2);
+        choose_language();
+    }
+    ui_flat();
+    draw_things();
+    draw_build();
+}
+
+static void draw_main(void)
+{
+    bool plays;
+
+    draw_papers();
+    /* Before the notebook what lies on it, so that an entry there goes first. */
+    draw_right_page();
+    draw_offer();
+    plays = ui_thing(THING_PLAY, tr(T_PLAY), 0, 0, 0);
+    draw_passport();
+    ui_tag(tr(T_DISCS), 300, 512, -4, false, true);
+    draw_things();
+    draw_build();
+    if (page == PAGE_MAIN && !leaving && (plays || ui_key(SDLK_RETURN) || ui_asked(UI_PLAY)))
+        play();
+}
+
+/* The way on the map shows how far something is, and a sign at its end says it. */
+static void draw_way(float done)
+{
+    char now[16], all[16];
+
+    done = SDL_clamp(done, 0.0f, 1.0f);
+    way = WAY_BEGIN + (1 - WAY_BEGIN) * done;
+    SDL_snprintf(now, sizeof now, tr(T_PERCENT), (int)(100 * done));
+    SDL_snprintf(all, sizeof all, tr(T_PERCENT), 100);
+    ui_way_sign(now, all);
 }
 
 static void draw_update(void)
 {
     const UpdateState state = update_state();
-    float y = PAGE_TOP - 8, done;
     int loaded, all;
     char text[96];
 
-    done = state == UPDATE_LOADING ? update_progress(&loaded, &all) : 1;
-    draw_left_page(done);
-    ui_text(FONT_HEAD, RIGHT_X, y, INK, tr(T_NEW_VERSION));
-    y += 52;
-    ui_text(FONT_SMALL, RIGHT_X, y, INK_PENCIL, update_version());
-    y += 62;
-    ui_text(FONT_ENTRY, RIGHT_X, y, INK_RED, tr(state == UPDATE_LOADING ? T_LOADING : T_INSTALLING));
-    y += 40;
+    draw_papers();
+    if (state == UPDATE_LOADING)
+        draw_way(update_progress(&loaded, &all));
+    ui_card(BELOW_WAY, 480);
+    ui_text(FONT_HEAD, 0, 22, INK, tr(T_NEW_VERSION));
+    ui_text(FONT_SMALL, 0, 72, INK_PENCIL, update_version());
+    ui_text(FONT_STEP, 0, 136, INK_RED, tr(state == UPDATE_LOADING ? T_LOADING : T_INSTALLING));
     if (state == UPDATE_LOADING) {
         SDL_snprintf(text, sizeof text, tr(T_MEGABYTES), loaded, all);
-        ui_text(FONT_TEXT, RIGHT_X, y, INK, text);
+        ui_text(FONT_NOTE, 0, 195, INK, text);
     }
-    y += 62;
-    ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK_PENCIL, tr(T_STARTS_AGAIN));
+    ui_paragraph(FONT_SMALL, 0, 228, NOTE_W, INK_PENCIL, tr(T_STARTS_AGAIN));
     ui_disabled(state != UPDATE_LOADING);
-    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_CANCEL)) || ui_key(SDLK_ESCAPE))
+    if (ui_entry(FONT_TAB, 0, 360, tr(T_CANCEL)) || ui_key(SDLK_ESCAPE))
         update_cancel();
     ui_disabled(false);
 }
 
-/* Where the next row of the settings goes, and what the left page says about the one
- * that is pointed at. */
-static float row;
-static LauncherText hint;
+/* What is said about the setting that was pointed at last. */
+static LauncherText hint = T_COUNT;
 
-enum { ROW = 31 };
-
-static int option(LauncherText caption, LauncherText about, const char *value)
+static int option(LauncherText caption, LauncherText about, const char *value, int at, int steps)
 {
     bool pointed;
-    const int step = ui_option(RIGHT_X, row, PAGE_W, tr(caption), value, &pointed);
+    const int step = boards_option(tr(caption), value, at, steps, &pointed);
 
-    row += ROW;
-    if (pointed)
+    if (pointed || hint == T_COUNT)
         hint = about;
     return step;
 }
@@ -804,13 +1005,28 @@ static int option(LauncherText caption, LauncherText about, const char *value)
 static void list(LauncherText caption, LauncherText about, SettingId id, const int *values, int count,
                  const char *value)
 {
-    const int step = option(caption, about, value);
-    int at = 0;
+    int at = 0, step;
 
     while (at < count - 1 && values[at] < setting(id))
         at++;
+    step = option(caption, about, value, at, count);
     if (step)
         setting_change(id, values[(at + step + count) % count]);
+}
+
+/* One whose values are 0, 1 and so on, each with a name. */
+static void named(LauncherText caption, LauncherText about, SettingId id, const LauncherText *names, int count)
+{
+    static const int values[] = { 0, 1, 2, 3, 4, 5 };
+
+    list(caption, about, id, values, count, tr(names[SDL_clamp(setting(id), 0, count - 1)]));
+}
+
+static void switched(LauncherText caption, LauncherText about, SettingId id)
+{
+    static const LauncherText names[] = { T_OFF, T_ON };
+
+    named(caption, about, id, names, 2);
 }
 
 static const char *times(int value)
@@ -859,15 +1075,13 @@ static void updates_option(void)
     static const int channels[] = { UPDATES_OFF, UPDATES_STABLE, UPDATES_NIGHTLY };
     static const LauncherText names[] = { T_OFF, T_STABLE, T_NIGHTLY };
     const int at = update_channel() - UPDATES_OFF;
-    const int step = option(T_UPDATES, T_UPDATES_HINT, tr(names[at]));
+    const int step = option(T_UPDATES, T_UPDATES_HINT, tr(names[at]), at, 3);
 
     if (step) {
         setting_change(SETTING_UPDATES, channels[(at + step + 3) % 3]);
         update_look(user_dir);
     }
 }
-
-static const int switched[] = { 0, 1 };
 
 static void frame_rate_option(void)
 {
@@ -884,23 +1098,39 @@ static void packs_option(void)
 {
     const int now = packs_choice(), count = packs_choices();
     const int step = option(T_PACKS, T_PACKS_HINT, count == 1 ? tr(T_NO_PACKS) : packs_name(now) ? packs_name(now)
-                            : tr(now ? T_ALL_PACKS : T_OFF));
+                            : tr(now ? T_ALL_PACKS : T_OFF), now, count);
 
     if (step)
         packs_choose((now + step + count) % count);
 }
 
-static void picture_options(void)
+static void display_options(void)
+{
+    static const LauncherText displays[] = { T_IN_WINDOW, T_BORDERLESS, T_WHOLE_SCREEN };
+
+    named(T_DISPLAY, T_DISPLAY_HINT, SETTING_FULLSCREEN, displays, SDL_arraysize(displays));
+    ui_disabled(setting(SETTING_FULLSCREEN));
+    window_option();
+    ui_disabled(false);
+    frame_rate_option();
+    switched(T_VSYNC, T_VSYNC_HINT, SETTING_VSYNC);
+    ui_disabled(setting(SETTING_ORIGINAL_PICTURE));
+    switched(T_WIDESCREEN, T_WIDESCREEN_HINT, SETTING_WIDESCREEN);
+    ui_disabled(false);
+    switched(T_FRAME_RATE, T_FRAME_RATE_HINT, SETTING_SHOW_FRAME_RATE);
+    graphics_option();
+}
+
+static void graphics_options(void)
 {
     static const LauncherText stages[] = { T_ORIGINAL, T_GOOD, T_BEST, T_OWN };
+    static const LauncherText details[] = { T_NORMAL, T_DETAIL_MORE, T_DETAIL_MOST };
     static const int scales[] = { 0, 1, 2, 3, 4, 5, 6, 8 }, samples[] = { 1, 2, 4, 8 };
     static const int anisotropy[] = { 1, 2, 4, 8, 16 };
-    static const int displays[] = { DISPLAY_WINDOW, DISPLAY_BORDERLESS, DISPLAY_FULLSCREEN };
-    static const LauncherText display_names[] = { T_IN_WINDOW, T_BORDERLESS, T_WHOLE_SCREEN };
     const int stage = picture_stage();
     char lines[16];
     /* Custom is what the rows below make of it, not a step of its own. */
-    const int step = option(T_PICTURE, T_PICTURE_HINT, tr(stages[stage]));
+    const int step = option(T_PICTURE, T_PICTURE_HINT, tr(stages[stage]), stage, 3);
 
     if (step)
         picture_stage_change((PictureStage)(stage == PICTURE_OWN ? PICTURE_GOOD : (stage + step + 3) % 3));
@@ -912,87 +1142,128 @@ static void picture_options(void)
          times(setting(SETTING_ANTI_ALIASING)));
     list(T_TEXTURES, T_TEXTURES_HINT, SETTING_ANISOTROPY, anisotropy, SDL_arraysize(anisotropy),
          times(setting(SETTING_ANISOTROPY)));
+    named(T_DETAIL, T_DETAIL_HINT, SETTING_DETAIL, details, SDL_arraysize(details));
     packs_option();
-    list(T_WIDESCREEN, T_WIDESCREEN_HINT, SETTING_WIDESCREEN, switched, 2,
-         tr(setting(SETTING_WIDESCREEN) ? T_ON : T_OFF));
     ui_disabled(false);
+}
 
-    list(T_DISPLAY, T_DISPLAY_HINT, SETTING_FULLSCREEN, displays, SDL_arraysize(displays),
-         tr(display_names[setting(SETTING_FULLSCREEN)]));
-    frame_rate_option();
-    list(T_VSYNC, T_VSYNC_HINT, SETTING_VSYNC, switched, 2, tr(setting(SETTING_VSYNC) ? T_ON : T_OFF));
-    list(T_FRAME_RATE, T_FRAME_RATE_HINT, SETTING_SHOW_FRAME_RATE, switched, 2,
-         tr(setting(SETTING_SHOW_FRAME_RATE) ? T_ON : T_OFF));
-    ui_disabled(setting(SETTING_FULLSCREEN));
-    window_option();
+static void effects_options(void)
+{
+    static const LauncherText sharpen[] = { T_OFF, T_LIGHT, T_STRONG }, bloom[] = { T_OFF, T_SOFT, T_STRONG };
+    static const LauncherText colors[] = { T_NORMAL, T_RICHER, T_VIVID };
+
+    ui_disabled(setting(SETTING_ORIGINAL_PICTURE));
+    named(T_SHARPEN, T_SHARPEN_HINT, SETTING_SHARPEN, sharpen, SDL_arraysize(sharpen));
+    named(T_BLOOM, T_BLOOM_HINT, SETTING_BLOOM, bloom, SDL_arraysize(bloom));
+    named(T_COLORS, T_COLORS_HINT, SETTING_COLORS, colors, SDL_arraysize(colors));
     ui_disabled(false);
-    graphics_option();
 }
 
 static void sound_options(void)
 {
-    static const int modes[] = { SOUND_AUTOMATIC, SOUND_STEREO, SOUND_SURROUND, SOUND_PRO_LOGIC, SOUND_MONO };
-    static const LauncherText names[] = { T_AUTOMATIC, T_STEREO, T_SURROUND, T_PRO_LOGIC, T_MONO };
+    static const LauncherText modes[] = { T_AUTOMATIC, T_STEREO, T_SURROUND, T_PRO_LOGIC, T_MONO };
+    static const LauncherText reverbs[] = { T_OFF, T_OF_THE_PLACE, T_STRONG };
 
-    list(T_SOUND_MODE, T_SOUND_MODE_HINT, SETTING_SOUND_MODE, modes, SDL_arraysize(modes),
-         tr(names[setting(SETTING_SOUND_MODE)]));
+    named(T_SOUND_MODE, T_SOUND_MODE_HINT, SETTING_SOUND_MODE, modes, SDL_arraysize(modes));
+    named(T_REVERB, T_REVERB_HINT, SETTING_REVERB, reverbs, SDL_arraysize(reverbs));
 }
 
 static void controls_options(void)
 {
-    list(T_TURNING, T_TURNING_HINT, SETTING_QUICK_TURN, switched, 2,
-         tr(setting(SETTING_QUICK_TURN) ? T_AT_ONCE : T_ORIGINAL));
+    static const char *const signs[] = { NULL, NULL, "Xbox", "PlayStation" };
+    static const int values[] = { 0, 1, 2, 3 };
+    static const LauncherText turns[] = { T_ORIGINAL, T_AT_ONCE };
+    const int buttons = SDL_clamp(setting(SETTING_BUTTON_PICTURES), 0, 3);
+
+    list(T_BUTTONS, T_BUTTONS_HINT, SETTING_BUTTON_PICTURES, values, SDL_arraysize(values),
+         signs[buttons] ? signs[buttons] : tr(buttons ? T_ORIGINAL : T_OF_CONTROLLER));
+    named(T_TURNING, T_TURNING_HINT, SETTING_QUICK_TURN, turns, SDL_arraysize(turns));
+}
+
+static void game_options(void)
+{
+    static const LauncherText speeds[] = { T_NORMAL, T_FASTER, T_MUCH_FASTER }, heights[] = { T_NORMAL, T_HIGHER, T_MUCH_HIGHER };
+    static const LauncherText damages[] = { T_NORMAL, T_LESS, T_NO_DAMAGE }, distances[] = { T_NORMAL, T_FARTHER, T_MUCH_FARTHER };
+
+    named(T_RUNNING, T_RUNNING_HINT, SETTING_RUN_SPEED, speeds, SDL_arraysize(speeds));
+    named(T_JUMPING, T_JUMPING_HINT, SETTING_JUMP_HEIGHT, heights, SDL_arraysize(heights));
+    named(T_FALLING, T_FALLING_HINT, SETTING_FALL_DAMAGE, damages, SDL_arraysize(damages));
+    named(T_CAMERA, T_CAMERA_HINT, SETTING_CAMERA_DISTANCE, distances, SDL_arraysize(distances));
+}
+
+static void cheats_options(void)
+{
+    static const LauncherText outfits[] = { T_OFF, T_NICOLE, T_NATIVE, T_RETRO_HARRY }, speeds[] = { T_OFF, T_SLOW, T_VERY_SLOW, T_FAST };
+    static const LauncherText canteens[] = { T_OFF, T_BOTTOMLESS }, games[] = { T_OFF, T_UNLOCKED };
+
+    named(T_OUTFIT, T_OUTFIT_HINT, SETTING_CHEAT_OUTFIT, outfits, SDL_arraysize(outfits));
+    named(T_GAME_SPEED, T_GAME_SPEED_HINT, SETTING_CHEAT_SPEED, speeds, SDL_arraysize(speeds));
+    named(T_CANTEEN, T_CANTEEN_HINT, SETTING_CHEAT_CANTEEN, canteens, SDL_arraysize(canteens));
+    switched(T_HYPERPUNCH, T_HYPERPUNCH_HINT, SETTING_CHEAT_HYPERPUNCH);
+    switched(T_STINK_BOMBS, T_STINK_BOMBS_HINT, SETTING_CHEAT_STINK_BOMBS);
+    named(T_ATARI, T_ATARI_HINT, SETTING_CHEAT_ATARI, games, SDL_arraysize(games));
 }
 
 static void system_options(void)
 {
     static const int levels[] = { LOG_TRACE, LOG_DEBUG, LOG_INFO, LOG_WARN, LOG_ERROR };
     static const char *const level_names[] = { NULL, "Trace", "Debug", "Info", "Warn", "Error" };
+    static const LauncherText starts[] = { T_FULL, T_QUICK };
 
-    list(T_START, T_START_HINT, SETTING_QUICK_START, switched, 2,
-         tr(setting(SETTING_QUICK_START) ? T_QUICK : T_FULL));
-    list(T_DISCORD_PROFILE, T_DISCORD_HINT, SETTING_DISCORD, switched, 2,
-         tr(setting(SETTING_DISCORD) ? T_ON : T_OFF));
+    named(T_START, T_START_HINT, SETTING_QUICK_START, starts, SDL_arraysize(starts));
+    switched(T_DISCORD_PROFILE, T_DISCORD_HINT, SETTING_DISCORD);
     if (update_packaged())
         updates_option();
-    if (option(T_LANGUAGE_CAPTION, T_COUNT, tr(T_LANGUAGE_NAME))) {
+    if (option(T_LANGUAGE_CAPTION, T_LANGUAGE_HINT, tr(T_LANGUAGE_NAME), german, 2)) {
         setting_change(SETTING_LANGUAGE, german ? 1 : 2);
         choose_language();
     }
+    switched(T_SAVE_TEXTURES, T_SAVE_TEXTURES_HINT, SETTING_WRITE_TEXTURES);
     list(T_LOG_LEVEL, T_LOG_LEVEL_HINT, SETTING_LOG_LEVEL, levels, SDL_arraysize(levels),
          level_names[setting(SETTING_LOG_LEVEL)]);
 }
 
-/* The first one leads to the others. */
 static const struct { LauncherText name; void (*options)(void); } settings_pages[] = {
-    { T_SETTINGS, NULL }, { T_PICTURE, picture_options }, { T_SOUND, sound_options },
-    { T_CONTROLS, controls_options }, { T_SYSTEM, system_options }
+    [SETTINGS_DISPLAY] = { T_ON_DISPLAY, display_options }, [SETTINGS_GRAPHICS] = { T_ON_GRAPHICS, graphics_options },
+    [SETTINGS_EFFECTS] = { T_ON_EFFECTS, effects_options }, [SETTINGS_SOUND] = { T_SOUND, sound_options },
+    [SETTINGS_CONTROLS] = { T_CONTROLS, controls_options }, [SETTINGS_GAME] = { T_ON_GAME, game_options },
+    [SETTINGS_CHEATS] = { T_ON_CHEATS, cheats_options }, [SETTINGS_SYSTEM] = { T_SYSTEM, system_options }
 };
 
 static void draw_settings(void)
 {
     const int shown = settings_page;
-    float y = PAGE_TOP + 62;
 
-    draw_left_page(chosen < 0 ? 0.0f : 1.0f);
-    ui_text(FONT_HEAD, RIGHT_X, PAGE_TOP - 8, INK, tr(settings_pages[shown].name));
-    row = PAGE_TOP + 46;
-    hint = T_COUNT;
-    if (settings_pages[shown].options)
-        settings_pages[shown].options();
-    else
-        for (int i = 1; i < (int)SDL_arraysize(settings_pages); i++, y += 52)
-            if (ui_entry(FONT_ENTRY, RIGHT_X, y, tr(settings_pages[i].name)))
-                settings_page = i;
-    if (hint != T_COUNT)
-        ui_paragraph(FONT_SMALL, LEFT_X, PAGE_TOP + 114, PAGE_W, INK_PENCIL, tr(hint));
-    hint_on_left = hint != T_COUNT;
-    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_BACK)) || ui_key(SDLK_ESCAPE)) {
-        if (shown)
-            settings_page = 0;
+    boards_begin(tr(settings_pages[shown].name));
+    settings_pages[shown].options();
+    boards_hint(tr(hint));
+    for (int i = 0; i < (int)SDL_arraysize(settings_pages); i++)
+        if (boards_sign(tr(settings_pages[i].name), i == shown))
+            settings_page = i;
+    if (leaves(T_BACK))
+        find_discs();
+}
+
+/* The signs beside the pages that are not settings. True when one was followed. */
+static bool tools_signs(Page shown)
+{
+    static const struct { LauncherText name; Page page; } signs[] = {
+        { T_TOOLS, PAGE_TOOLS }, { T_TEXTURES_PAGE, PAGE_TEXTURES }, { T_PACKS, PAGE_PACKS }, { T_SYSTEM, PAGE_SETTINGS }
+    };
+    bool followed = false;
+
+    for (int i = 0; i < (int)SDL_arraysize(signs); i++) {
+        if (!boards_sign(tr(signs[i].name), signs[i].page == shown))
+            continue;
+        followed = true;
+        if (signs[i].page == PAGE_PACKS)
+            open_packs();
+        else if (signs[i].page == PAGE_SETTINGS)
+            open_settings(SETTINGS_SYSTEM);
         else
-            find_discs();
+            page = signs[i].page;
     }
+    return followed;
 }
 
 /* "Save all textures", on a thread of its own. `written` is -2 before the first time. */
@@ -1010,8 +1281,8 @@ static int SDLCALL write_all_textures(void *unused)
     return 0;
 }
 
-/* The entry, and under it how far it is or how it went. Returns the height of that line. */
-static float write_all_option(float y)
+/* The entry, and beside it how far it is or how it went. */
+static void write_all_option(void)
 {
     const bool running = SDL_GetAtomicInt(&all_textures.running);
     const int written = SDL_GetAtomicInt(&all_textures.written);
@@ -1025,12 +1296,10 @@ static float write_all_option(float y)
     else if (written > -2)
         SDL_snprintf(line, sizeof line, tr(written < 0 ? T_WRITE_ALL_FAILED : T_WRITTEN_ALL), written);
     ui_disabled(running);
-    clicked = ui_entry(FONT_ENTRY, RIGHT_X, y, tr(T_WRITE_ALL));
+    clicked = boards_link(BOARD_GLASS, tr(T_WRITE_ALL), line, INK_CREAM);
     ui_disabled(false);
-    if (line[0])
-        ui_text(FONT_SMALL, RIGHT_X, y + 34, INK_PENCIL, line);
     if (!clicked)
-        return line[0] ? 22.0f : 0.0f;
+        return;
     SDL_strlcpy(all_textures.game, folder_of(chosen), sizeof all_textures.game);
     SDL_SetAtomicInt(&all_textures.done, 0);
     SDL_SetAtomicInt(&all_textures.total, 0);
@@ -1040,33 +1309,28 @@ static float write_all_option(float y)
         SDL_DetachThread(thread);
     else
         SDL_SetAtomicInt(&all_textures.running, 0);
-    return 22.0f;
 }
 
 static void draw_textures(void)
 {
     const bool disc = chosen >= 0 && installed[chosen];
     char folder[1100];
-    float y = PAGE_TOP + 62;
 
-    hint_on_left = true;
-    draw_left_page(1.0f);
-    ui_paragraph(FONT_SMALL, LEFT_X, PAGE_TOP + 114, PAGE_W, INK_PENCIL, tr(T_TEXTURES_TEXT));
-    ui_text(FONT_HEAD, RIGHT_X, PAGE_TOP - 8, INK, tr(T_TEXTURES_PAGE));
-    if (disc && ui_entry(FONT_ENTRY, RIGHT_X, y, tr(T_REMASTER))) {
+    boards_begin(tr(T_TEXTURES_PAGE));
+    if (disc && boards_link(BOARD_BRUSH, tr(T_REMASTER), NULL, INK_CREAM)) {
         remaster_from = PAGE_TEXTURES;
         page = PAGE_REMASTER;
     }
-    if (ui_entry(FONT_ENTRY, RIGHT_X, y += disc ? 46 : 0, tr(T_MANAGE_PACKS)))
-        open_packs();
     if (disc)
-        y += 46 + write_all_option(y + 46);
-    if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_OPEN_WRITTEN))) {
+        write_all_option();
+    if (boards_link(BOARD_FOLDER, tr(T_OPEN_WRITTEN), NULL, INK_CREAM)) {
         SDL_snprintf(folder, sizeof folder, "%s/Textures of the game", user_dir);
         open_folder(folder);
     }
-    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_BACK)) || ui_key(SDLK_ESCAPE))
-        page = PAGE_TOOLS;
+    boards_hint(tr(T_TEXTURES_TEXT));
+    tools_signs(PAGE_TEXTURES);
+    if (leaves(T_BACK))
+        find_discs();
 }
 
 static int remaster_model;
@@ -1079,7 +1343,7 @@ static void time_left(char *text, size_t room, int seconds, LauncherText minutes
         SDL_strlcpy(text, tr(minute), room);
 }
 
-static void draw_remaster_choice(float y)
+static void draw_remaster_choice(void)
 {
     static const LauncherText about[] = {
         [REMASTER_ULTRASHARP] = T_ABOUT_ULTRASHARP, [REMASTER_HDCUBE] = T_ABOUT_HDCUBE, [REMASTER_REMACRI] = T_ABOUT_REMACRI,
@@ -1087,80 +1351,90 @@ static void draw_remaster_choice(float y)
     };
     const RemasterModel *model = &remaster_models[remaster_model];
     const int missing = remaster_missing(remaster_model, user_dir);
-    const int step = ui_option(RIGHT_X, y, PAGE_W, tr(T_MODEL), model->name, &(bool){ false });
+    const int step = boards_option(tr(T_MODEL), model->name, remaster_model, REMASTER_MODELS, &(bool){ false });
     char text[200];
 
-    if (step)
-        remaster_model = (remaster_model + step + REMASTER_MODELS) % REMASTER_MODELS;
-    y += 42;
-    y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, tr(about[remaster_model])) + 14;
+    boards_text();
+    boards_say(FONT_NOTE, INK_CREAM, tr(about[remaster_model]));
     SDL_snprintf(text, sizeof text, tr(model->commercial ? T_MODEL_FROM : T_MODEL_NOT_SOLD), model->name, model->author, model->license);
-    y += ui_paragraph(FONT_SMALL, RIGHT_X, y, PAGE_W, INK_PENCIL, text) + 12;
+    boards_say(FONT_TEXT, INK_CREAM, text);
     if (missing)
         SDL_snprintf(text, sizeof text, tr(T_WILL_LOAD), missing);
-    y += ui_paragraph(FONT_SMALL, RIGHT_X, y, PAGE_W, INK_PENCIL, missing ? text : tr(T_ALL_LOADED)) + 30;
-    if (ui_entry(FONT_ENTRY, RIGHT_X, y, tr(missing ? T_LOAD_AND_TEST : T_TEST)))
+    boards_say(FONT_TEXT, INK_CREAM, missing ? text : tr(T_ALL_LOADED));
+    boards_text_end();
+    if (step)
+        remaster_model = (remaster_model + step + REMASTER_MODELS) % REMASTER_MODELS;
+    else if (boards_action(tr(missing ? T_LOAD_AND_TEST : T_TEST)))
         remaster_test(remaster_model, user_dir, folder_of(chosen));
 }
 
 /* The end of the way: from here on the pack is used, so OK leads to Play. */
-static void draw_remaster_done(float y)
+static void end_remaster(void)
 {
     char text[200];
 
     SDL_snprintf(text, sizeof text, tr(T_PACK_READY), remaster_pack(remaster_model));
-    y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, text) + 26;
-    if (ui_entry(FONT_ENTRY, RIGHT_X, y, tr(T_OK)) || ui_key(SDLK_RETURN) || ui_key(SDLK_ESCAPE)) {
+    boards_say(FONT_NOTE, INK_CREAM, text);
+    boards_text_end();
+    if (boards_action(tr(T_OK)) || ui_key(SDLK_RETURN) || ui_asked(UI_BACK)) {
         remaster_forget();
-        page = PAGE_MAIN;
+        find_discs();
     }
 }
 
-static void draw_remaster_ready(float y, const RemasterReport *report)
+static void draw_remaster_ready(const RemasterReport *report)
 {
     char text[200], time[64];
 
+    boards_text();
     SDL_snprintf(text, sizeof text, "%s: %s", report->card[0] ? report->card : tr(T_CARD), tr(T_WORKS));
-    y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, text) + 8;
+    boards_say(FONT_NOTE, INK_CREAM, text);
     SDL_snprintf(text, sizeof text, "%s: %s", remaster_models[remaster_model].name, tr(T_WORKS));
-    y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, text) + 26;
+    boards_say(FONT_NOTE, INK_CREAM, text);
     if (!report->all) {
-        draw_remaster_done(y);
+        end_remaster();
         return;
     }
     time_left(time, sizeof time, report->seconds, T_ABOUT_MINUTES, T_ABOUT_A_MINUTE);
     SDL_snprintf(text, sizeof text, tr(T_WORK_AHEAD), report->all, time);
-    y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK_PENCIL, text) + 12;
+    boards_say(FONT_TEXT, INK_CREAM, text);
     if (report->seconds > 45 * 60)
-        y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK_PENCIL, tr(T_LONG)) + 12;
-    if (ui_entry(FONT_ENTRY, RIGHT_X, y + 18, tr(T_START_IT)))
+        boards_say(FONT_TEXT, INK_CREAM, tr(T_LONG));
+    boards_text_end();
+    if (boards_action(tr(T_START_IT)))
         remaster_start();
 }
 
-static void draw_remaster_work(float y, RemasterState state, const RemasterReport *report)
+static void draw_remaster_work(RemasterState state, const RemasterReport *report)
 {
     const LauncherText what = state == REMASTER_LOADING ? T_LOADING : state == REMASTER_UNPACKING ? T_UNPACKING
                               : state == REMASTER_TESTING ? T_TESTING : T_REMASTERING;
     char text[96];
 
-    ui_text(FONT_ENTRY, RIGHT_X, y, INK_RED, tr(what));
-    y += 44;
+    boards_text();
+    boards_say(FONT_STEP, INK_AMBER, tr(what));
     if (state == REMASTER_LOADING || state == REMASTER_WORKING) {
         SDL_snprintf(text, sizeof text, tr(state == REMASTER_LOADING ? T_MEGABYTES : T_TEXTURES_DONE), report->done,
                      report->all);
-        ui_text(FONT_TEXT, RIGHT_X, y, INK, text);
-        y += 32;
+        boards_say(FONT_NOTE, INK_CREAM, text);
     }
-    if (state != REMASTER_WORKING)
-        return;
-    if (report->seconds >= 0) {
-        time_left(text, sizeof text, report->seconds, T_MINUTES, report->seconds < 45 ? T_SECONDS : T_MINUTE);
-        ui_text(FONT_TEXT, RIGHT_X, y, INK, text);
+    if (state == REMASTER_WORKING) {
+        if (report->seconds >= 0) {
+            time_left(text, sizeof text, report->seconds, T_MINUTES, report->seconds < 45 ? T_SECONDS : T_MINUTE);
+            boards_say(FONT_NOTE, INK_CREAM, text);
+        }
+        boards_say(FONT_TEXT, INK_CREAM, tr(T_GOES_ON));
     }
-    ui_paragraph(FONT_TEXT, RIGHT_X, y + 62, PAGE_W, INK_PENCIL, tr(T_GOES_ON));
+    boards_text_end();
 }
 
-static void draw_remaster_problem(float y, const RemasterReport *report)
+static void draw_log_entry(void)
+{
+    if (boards_link(BOARD_BOOK, tr(T_OPEN_LOG), NULL, INK_CREAM))
+        open_log();
+}
+
+static void draw_remaster_problem(const RemasterReport *report)
 {
     static const LauncherText problems[] = {
         [REMASTER_NO_SYSTEM] = T_NO_UPSCALER, [REMASTER_NO_NET] = T_NO_NET, [REMASTER_DAMAGED] = T_BAD_FILE,
@@ -1170,15 +1444,15 @@ static void draw_remaster_problem(float y, const RemasterReport *report)
         [REMASTER_NO_DISC] = T_DISC_UNREADABLE, [REMASTER_NOT_WRITTEN] = T_CANNOT_WRITE
     };
 
-    ui_text(FONT_ENTRY, RIGHT_X, y, INK_RED, tr(T_FAILED));
-    y += 44;
-    y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, tr(problems[report->problem])) + 12;
+    boards_text();
+    boards_say(FONT_STEP, INK_AMBER, tr(T_FAILED));
+    boards_say(FONT_NOTE, INK_CREAM, tr(problems[report->problem]));
     if (report->detail[0])
-        y += ui_paragraph(FONT_SMALL, RIGHT_X, y, PAGE_W, INK_PENCIL, report->detail) + 12;
-    if (report->problem != REMASTER_NO_SYSTEM && ui_entry(FONT_ENTRY, RIGHT_X, y + 12, tr(T_AGAIN)))
+        boards_say(FONT_SMALL, INK_CREAM, report->detail);
+    boards_text_end();
+    draw_log_entry();
+    if (report->problem != REMASTER_NO_SYSTEM && boards_action(tr(T_AGAIN)))
         remaster_test(remaster_model, user_dir, folder_of(chosen));
-    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 46, tr(T_OPEN_LOG)))
-        open_log();
 }
 
 /* The new pack is the one that is drawn. */
@@ -1197,31 +1471,39 @@ static void draw_remaster(void)
     const RemasterState state = remaster_state(&report);
     const bool working = remaster_working();
     const bool done = state == REMASTER_DONE || (state == REMASTER_READY && !report.all);
-    const float y = PAGE_TOP + 62;
 
-    if (state != before && done)
-        switch_on_remaster();
+    if (state != before) {
+        ui_new_page(THING_NONE);
+        if (done)
+            switch_on_remaster();
+    }
     before = state;
-    hint_on_left = true;
-    draw_left_page(state == REMASTER_WORKING && report.all ? (float)report.done / (float)report.all : 1.0f);
-    ui_paragraph(FONT_SMALL, LEFT_X, PAGE_TOP + 114, PAGE_W, INK_PENCIL, tr(T_REMASTER_TEXT));
-    ui_text(FONT_HEAD, RIGHT_X, PAGE_TOP - 8, INK, tr(T_REMASTER));
+    boards_begin(tr(T_REMASTER));
     if (working) {
-        draw_remaster_work(y, state, &report);
-        if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_CANCEL)) || ui_key(SDLK_ESCAPE))
+        draw_remaster_work(state, &report);
+        if (leaves(T_CANCEL))
             remaster_cancel();
+        ui_disabled(true);
+        tools_signs(remaster_from);
+        ui_disabled(false);
         return;
     }
     if (state == REMASTER_READY) {
-        draw_remaster_ready(y, &report);
+        draw_remaster_ready(&report);
     } else if (state == REMASTER_FAILED) {
-        draw_remaster_problem(y, &report);
+        draw_remaster_problem(&report);
     } else if (done) {
-        draw_remaster_done(y);
+        boards_text();
+        end_remaster();
     } else {
-        draw_remaster_choice(y);
+        draw_remaster_choice();
+        boards_hint(tr(T_REMASTER_TEXT));
     }
-    if (!done && (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_BACK)) || ui_key(SDLK_ESCAPE))) {
+    if (page != PAGE_REMASTER)
+        return;
+    if (tools_signs(remaster_from)) {
+        remaster_forget();
+    } else if (!done && leaves(T_BACK)) {
         /* From a result back to the choice, from there to the page before. A pack has no choice. */
         remaster_forget();
         if (remaster_from == PAGE_PACKS)
@@ -1268,54 +1550,55 @@ static bool pack_is_on(const PackEntry *pack)
     return packs == TEXTURE_PACKS_ALL || packs == texture_pack_key(pack->name);
 }
 
-/* In pencil what is in it, and in red what is to be done about it. */
-static void pack_line(float x, float y, const PackEntry *pack)
+/* What is in it, and what is to be done about it: then the ink is another. */
+static UiInk pack_line(const PackEntry *pack, char *text, size_t room)
 {
-    char size[32], pictures[48], text[120];
+    char size[32], pictures[48];
+    const bool lacks = pack->counted && (pack->older || pack->missing);
 
     if (!pack->counted) {
-        ui_text(FONT_SMALL, x, y, INK_PENCIL, tr(T_COUNTING));
-        return;
+        SDL_strlcpy(text, tr(T_COUNTING), room);
+        return INK_CREAM;
     }
     size_text(size, sizeof size, pack->bytes);
     SDL_snprintf(pictures, sizeof pictures, tr(pack->pictures == 1 ? T_ONE_PICTURE : T_PICTURES), pack->pictures);
-    SDL_snprintf(text, sizeof text, "%s, %s%s%s", pictures, size, pack_is_on(pack) ? ", " : "",
-                 pack_is_on(pack) ? tr(T_IS_ON) : "");
-    x += ui_text(FONT_SMALL, x, y, INK_PENCIL, text) + 12;
-    if (pack->older || pack->missing)
-        ui_text(FONT_SMALL, x, y, INK_RED, tr(pack->older ? T_OLDER_VERSION : T_NOT_FINISHED));
+    SDL_snprintf(text, room, "%s, %s%s%s%s%s", pictures, size, pack_is_on(pack) ? ", " : "", pack_is_on(pack) ? tr(T_IS_ON) : "",
+                 lacks ? ", " : "", lacks ? tr(pack->older ? T_OLDER_VERSION : T_NOT_FINISHED) : "");
+    return lacks ? INK_AMBER : INK_CREAM;
 }
 
 static void draw_packs(void)
 {
-    enum { ON_PAGE = 6 };
-    float y = PAGE_TOP + 46;
-    char folder[1100];
+    enum { ON_PAGE = 5, NAME = 560 };
+    char folder[1100], line[160];
     PackEntry pack;
 
-    hint_on_left = true;
-    draw_left_page(1.0f);
-    ui_paragraph(FONT_SMALL, LEFT_X, PAGE_TOP + 114, PAGE_W, INK_PENCIL, tr(T_MANAGE_TEXT));
-    ui_text(FONT_HEAD, RIGHT_X, PAGE_TOP - 8, INK, tr(T_PACKS));
-    if (!pack_list_count())
-        ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, tr(T_NO_PACKS_YET));
+    boards_begin(tr(T_PACKS));
+    if (!pack_list_count()) {
+        boards_text();
+        boards_say(FONT_NOTE, INK_CREAM, tr(T_NO_PACKS_YET));
+        boards_text_end();
+    }
     if (first_pack >= pack_list_count())
         first_pack = 0;
-    for (int i = first_pack; i < first_pack + ON_PAGE && pack_list_get(i, &pack); i++, y += 60) {
-        if (ui_entry(FONT_TEXT, RIGHT_X, y, fitting(FONT_TEXT, pack.name, PAGE_W))) {
+    for (int i = first_pack; i < first_pack + ON_PAGE && pack_list_get(i, &pack); i++) {
+        const UiInk ink = pack_line(&pack, line, sizeof line);
+
+        if (boards_link(BOARD_CHEST, fitting(FONT_ENTRY, pack.name, NAME), line, ink)) {
             pack_shown = i;
             page = PAGE_PACK;
         }
-        pack_line(RIGHT_X, y + 31, &pack);
     }
-    if (pack_list_count() > ON_PAGE && ui_entry(FONT_TEXT, RIGHT_X + 230, PAGE_BOTTOM - 46, tr(T_MORE)))
+    if (pack_list_count() > ON_PAGE && boards_link(BOARD_COUNT, tr(T_MORE), NULL, INK_CREAM))
         first_pack += ON_PAGE;
-    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 46, tr(T_FOLDER))) {
+    if (boards_link(BOARD_FOLDER, tr(T_FOLDER), NULL, INK_CREAM)) {
         SDL_snprintf(folder, sizeof folder, "%s/Texture packs", user_dir);
         open_folder(folder);
     }
-    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_BACK)) || ui_key(SDLK_ESCAPE))
-        page = PAGE_TEXTURES;
+    boards_hint(tr(T_MANAGE_TEXT));
+    tools_signs(PAGE_PACKS);
+    if (leaves(T_BACK))
+        find_discs();
 }
 
 static void switch_pack(const PackEntry *pack, bool on)
@@ -1325,53 +1608,63 @@ static void switch_pack(const PackEntry *pack, bool on)
         setting_change(SETTING_ORIGINAL_PICTURE, 0);
 }
 
-static void draw_pack_entries(float y, const PackEntry *pack)
+/* The name and what is in it, on the board that boards_text() has begun. */
+static void say_pack(const PackEntry *pack)
+{
+    char line[160];
+    const UiInk ink = pack_line(pack, line, sizeof line);
+
+    boards_say(FONT_TAB, INK_AMBER, fitting(FONT_TAB, pack->name, 1050));
+    boards_say(FONT_TEXT, ink, line);
+}
+
+static void draw_pack_entries(const PackEntry *pack)
 {
     const bool all = !setting(SETTING_ORIGINAL_PICTURE) && setting(SETTING_TEXTURE_PACKS) == TEXTURE_PACKS_ALL;
     const bool on = pack_is_on(pack);
-    char text[240], folder[1300];
+    char folder[1300];
 
-    if (pack->older || pack->missing) {
-        SDL_snprintf(text, sizeof text, tr(pack->older ? T_OLDER_TEXT : T_MISSING_TEXT),
-                     pack->older ? pack->older : pack->missing);
-        y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, text) + 14;
-        if (ui_entry(FONT_ENTRY, RIGHT_X, y, tr(pack->older ? T_BRING_UP_TO_DATE : T_GO_ON))) {
-            remaster_from = PAGE_PACKS;
-            remaster_model = pack->model;
-            page = PAGE_REMASTER;
-            remaster_test(remaster_model, user_dir, folder_of(chosen));
-        }
-        y += 46;
+    if ((pack->older || pack->missing)
+        && boards_link(BOARD_HAMMER, tr(pack->older ? T_BRING_UP_TO_DATE : T_GO_ON), NULL, INK_CREAM)) {
+        remaster_from = PAGE_PACKS;
+        remaster_model = pack->model;
+        page = PAGE_REMASTER;
+        remaster_test(remaster_model, user_dir, folder_of(chosen));
     }
-    if (ui_entry(FONT_ENTRY, RIGHT_X, y, tr(all ? T_ONLY_THIS : on ? T_SWITCH_OFF : T_SWITCH_ON)))
+    if (boards_link(BOARD_BRUSH, tr(all ? T_ONLY_THIS : on ? T_SWITCH_OFF : T_SWITCH_ON), NULL, INK_CREAM))
         switch_pack(pack, all || !on);
-    if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_FOLDER))) {
+    if (boards_link(BOARD_FOLDER, tr(T_FOLDER), NULL, INK_CREAM)) {
         SDL_snprintf(folder, sizeof folder, "%s/Texture packs/%s", user_dir, pack->name);
         open_folder(folder);
     }
-    if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_DELETE)))
+    if (boards_link(BOARD_AXE, tr(T_DELETE), NULL, INK_CREAM))
         page = PAGE_DELETE_PACK;
 }
 
 static void draw_pack(void)
 {
-    const float y = PAGE_TOP + 46;
+    char text[240];
     PackEntry pack;
 
     if (!pack_list_get(pack_shown, &pack)) {
         page = PAGE_PACKS;
         return;
     }
-    hint_on_left = true;
-    draw_left_page(1.0f);
-    ui_paragraph(FONT_SMALL, LEFT_X, PAGE_TOP + 114, PAGE_W, INK_PENCIL, tr(T_MANAGE_TEXT));
-    ui_text(FONT_HEAD, RIGHT_X, PAGE_TOP - 8, INK, tr(T_PACK));
-    ui_text(FONT_ENTRY, RIGHT_X, y, INK, fitting(FONT_ENTRY, pack.name, PAGE_W));
-    pack_line(RIGHT_X, y + 36, &pack);
+    boards_begin(tr(T_PACK));
+    boards_text();
+    say_pack(&pack);
+    if (pack.counted && (pack.older || pack.missing)) {
+        SDL_snprintf(text, sizeof text, tr(pack.older ? T_OLDER_TEXT : T_MISSING_TEXT), pack.older ? pack.older : pack.missing);
+        boards_say(FONT_TEXT, INK_CREAM, text);
+    }
+    boards_text_end();
     /* What is offered depends on the count, and nothing should move under the pointer. */
     if (pack.counted)
-        draw_pack_entries(y + 78, &pack);
-    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_BACK)) || ui_key(SDLK_ESCAPE))
+        draw_pack_entries(&pack);
+    if (page != PAGE_PACK)
+        return;
+    tools_signs(PAGE_PACKS);
+    if (leaves(T_BACK))
         page = PAGE_PACKS;
 }
 
@@ -1379,7 +1672,6 @@ static void draw_delete_pack(void)
 {
     static bool asked;
     const bool deleting = pack_list_deleting();
-    float y = PAGE_TOP + 46;
     PackEntry pack;
 
     pack_list_get(pack_shown, &pack);
@@ -1392,129 +1684,96 @@ static void draw_delete_pack(void)
             fail(T_NOT_DELETED, 0, pack.name);
         return;
     }
-    hint_on_left = true;
-    draw_left_page(1.0f);
-    ui_paragraph(FONT_SMALL, LEFT_X, PAGE_TOP + 114, PAGE_W, INK_PENCIL, tr(T_MANAGE_TEXT));
-    ui_text(FONT_HEAD, RIGHT_X, PAGE_TOP - 8, INK, tr(T_DELETE_PACK));
-    ui_text(FONT_ENTRY, RIGHT_X, y, INK, fitting(FONT_ENTRY, pack.name, PAGE_W));
-    pack_line(RIGHT_X, y + 36, &pack);
-    y += 78;
-    if (deleting) {
-        ui_text(FONT_ENTRY, RIGHT_X, y, INK_RED, tr(T_DELETING));
+    boards_begin(tr(T_DELETE_PACK));
+    boards_text();
+    say_pack(&pack);
+    boards_say(deleting ? FONT_STEP : FONT_NOTE, deleting ? INK_AMBER : INK_CREAM, tr(deleting ? T_DELETING : T_DELETE_TEXT));
+    boards_text_end();
+    if (deleting)
         return;
-    }
-    y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, tr(T_DELETE_TEXT)) + 26;
     /* The harmless one first, where the keyboard starts. */
-    if (ui_entry(FONT_ENTRY, RIGHT_X, y, tr(T_KEEP)) || ui_key(SDLK_ESCAPE))
+    if (boards_link(BOARD_CHEST, tr(T_KEEP), NULL, INK_CREAM) || ui_asked(UI_BACK))
         page = PAGE_PACK;
-    if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_DELETE))) {
+    if (boards_link(BOARD_AXE, tr(T_DELETE), NULL, INK_CREAM)) {
         pack_list_delete(pack_shown);
         asked = true;
     }
+}
+
+/* What there is to say beside "Look for a new version". */
+static const char *update_line(bool asked)
+{
+    if (update_channel() == UPDATES_OFF)
+        return tr(T_UPDATES_ARE_OFF);
+    if (asked && update_state() == UPDATE_LOOKING)
+        return tr(T_LOOKING);
+    return asked && update_state() == UPDATE_NONE ? tr(T_NEWEST) : NULL;
 }
 
 /* What the launcher does besides playing and the settings. */
 static void draw_tools(void)
 {
     static bool asked;
-    float y = PAGE_TOP + 62;
+    char line[160];
 
-    hint_on_left = true;
-    draw_left_page(1.0f);
-    ui_paragraph(FONT_SMALL, LEFT_X, PAGE_TOP + 114, PAGE_W, INK_PENCIL, tr(T_TOOLS_TEXT));
-    ui_text(FONT_HEAD, RIGHT_X, PAGE_TOP - 8, INK, tr(T_TOOLS));
-    if (chosen >= 0 && installed[chosen] && ui_entry(FONT_ENTRY, RIGHT_X, y, tr(T_PREPARE_AGAIN))) {
+    boards_begin(tr(T_TOOLS));
+    if (chosen >= 0 && installed[chosen] && boards_link(BOARD_HAMMER, tr(T_PREPARE_AGAIN), tr(disc_names[chosen]), INK_CREAM)) {
         prepare(NULL, chosen);
         return;
     }
-    if (!all_installed() && ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_ADD)))
+    if (!all_installed() && boards_link(BOARD_DISC, tr(T_ADD), NULL, INK_CREAM))
         ask_for_image();
-    if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_TEXTURES_PAGE)))
-        page = PAGE_TEXTURES;
-    if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_OPEN_USER_FOLDER)))
+    if (boards_link(BOARD_FOLDER, tr(T_OPEN_USER_FOLDER), NULL, INK_CREAM))
         open_folder(user_dir);
-    if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_OPEN_LOG)))
+    if (boards_link(BOARD_BOOK, tr(T_OPEN_LOG), NULL, INK_CREAM))
         open_log();
     if (update_packaged()) {
-        if (ui_entry(FONT_ENTRY, RIGHT_X, y += 46, tr(T_LOOK_FOR_UPDATE))) {
+        if (boards_link(BOARD_SPYGLASS, tr(T_LOOK_FOR_UPDATE), update_line(asked), INK_CREAM)) {
             update_look(user_dir);
             asked = true;
         }
-        if (update_state() == UPDATE_OFFERED) {
-            char line[160];
-
-            SDL_snprintf(line, sizeof line, "%s: %s", tr(T_INSTALL), update_version());
-            if (ui_entry(FONT_SMALL, RIGHT_X, y + 34, line)) {
-                update_start(home_dir, user_dir);
-                if (update_state() == UPDATE_LOADING)
-                    page = PAGE_UPDATE;
-            }
-        } else if (update_channel() == UPDATES_OFF) {
-            ui_text(FONT_SMALL, RIGHT_X, y + 34, INK_PENCIL, tr(T_UPDATES_ARE_OFF));
-        } else if (asked && update_state() == UPDATE_LOOKING) {
-            ui_text(FONT_SMALL, RIGHT_X, y + 34, INK_PENCIL, tr(T_LOOKING));
-        } else if (asked && update_state() == UPDATE_NONE) {
-            ui_text(FONT_SMALL, RIGHT_X, y + 34, INK_PENCIL, tr(T_NEWEST));
+        SDL_snprintf(line, sizeof line, "%s: %s", tr(T_INSTALL), update_version());
+        if (update_state() == UPDATE_OFFERED && boards_action(line)) {
+            update_start(home_dir, user_dir);
+            if (update_state() == UPDATE_LOADING)
+                page = PAGE_UPDATE;
         }
-    } else if (update_by_recomplauncher()) {
-        ui_text(FONT_SMALL, RIGHT_X, y + 58, INK_PENCIL, tr(T_KEPT_UP_TO_DATE));
     }
-    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_BACK)) || ui_key(SDLK_ESCAPE))
-        page = PAGE_MAIN;
+    if (update_state() != UPDATE_OFFERED)
+        boards_hint(tr(!update_packaged() && update_by_recomplauncher() ? T_KEPT_UP_TO_DATE : T_TOOLS_TEXT));
+    if (page != PAGE_TOOLS)
+        return;
+    tools_signs(PAGE_TOOLS);
+    if (leaves(T_BACK))
+        find_discs();
 }
 
-/* A saved game in two lines: the level, and below it how far and when. */
-static bool draw_save(float y, const char *number, const SavedGame *save, bool can_choose)
+static void saves_signs(bool backups)
 {
-    char title[128], details[96];
-    SDL_DateTime at;
-    bool chosen_now = false;
-
-    SDL_snprintf(title, sizeof title, "%s%s", number,
-                 !save ? tr(T_EMPTY) : save->title[0] ? save->title : tr(T_UNKNOWN_LEVEL));
-    if (can_choose)
-        chosen_now = ui_entry(FONT_TEXT, RIGHT_X, y, title);
-    else
-        ui_text(FONT_TEXT, RIGHT_X, y, save ? INK : INK_PENCIL, title);
-    if (!save)
-        return chosen_now;
-    SDL_snprintf(details, sizeof details, tr(T_SAVE_DETAILS), save->percent, save->hours, save->minutes);
-    if (save->saved && SDL_TimeToDateTime(save->saved, &at, true)) {
-        const size_t length = strlen(details);
-
-        if (german)
-            SDL_snprintf(details + length, sizeof details - length, ", %d.%d.%04d, %02d:%02d", at.day, at.month,
-                         at.year, at.hour, at.minute);
-        else
-            SDL_snprintf(details + length, sizeof details - length, ", %04d-%02d-%02d, %02d:%02d", at.year, at.month,
-                         at.day, at.hour, at.minute);
-    }
-    ui_text(FONT_SMALL, RIGHT_X + ui_text_width(FONT_TEXT, number), y + 33, INK_PENCIL, details);
-    return chosen_now;
+    if (boards_sign(tr(T_SAVES), !backups))
+        open_saves();
+    if (boards_sign(tr(T_BACKUPS), backups))
+        open_backups();
 }
 
-/* How far the player is on the map: as far as the newest saved game. */
-static float way_done(void)
+static const char *title_of(const SavedGame *save)
 {
-    int newest = -1;
-
-    for (int i = 0; i < SAVE_PLACES; i++)
-        if (filled[i] && (newest < 0 || places[i].saved > places[newest].saved))
-            newest = i;
-    return newest < 0 ? 0.0f : SDL_min(places[newest].percent, 100) / 100.0f;
+    return !save ? tr(T_EMPTY) : save->title[0] ? save->title : tr(T_UNKNOWN_LEVEL);
 }
 
+/* The places as photos, with what is saved there. */
 static void draw_saves(void)
 {
-    float y = PAGE_TOP + 46;
+    boards_begin(tr(picked ? T_WHICH_PLACE : T_SAVES));
+    for (int i = 0; i < SAVE_PLACES; i++) {
+        const SavedGame *save = filled[i] ? &places[i] : NULL;
+        char line[96] = "", date[64] = "";
 
-    draw_left_page(way_done());
-    ui_text(FONT_HEAD, RIGHT_X, PAGE_TOP - 8, INK, tr(picked ? T_WHICH_PLACE : T_SAVES));
-    for (int i = 0; i < SAVE_PLACES; i++, y += 62) {
-        char number[8];
-
-        SDL_snprintf(number, sizeof number, "%d  ", i + 1);
-        if (!draw_save(y, number, filled[i] ? &places[i] : NULL, picked != NULL))
+        if (save) {
+            save_line(save, false, line, sizeof line);
+            date_text(save->saved, date, sizeof date);
+        }
+        if (!boards_photo(i, developed(i), picked != NULL, title_of(save), line, date))
             continue;
         if (saves_put(picked, i))
             open_saves();
@@ -1522,17 +1781,18 @@ static void draw_saves(void)
             fail(T_SAVE_FAILED, 0, NULL);
         return;
     }
-    ui_paragraph(FONT_SMALL, LEFT_X, PAGE_TOP + 114, PAGE_W, INK_PENCIL, tr(picked ? T_PLACE_KEPT : T_IMPORT_HINT));
     if (!picked) {
-        y += 12;
-        if (ui_entry(FONT_TEXT, RIGHT_X, y, tr(T_IMPORT)))
+        if (boards_link(BOARD_CHEST, tr(T_IMPORT), NULL, INK_CREAM))
             ask_for_file(true);
-        if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_BACKUPS)))
-            open_backups();
-        if (ui_entry(FONT_TEXT, RIGHT_X, y += 36, tr(T_FOLDER)))
+        if (boards_link(BOARD_FOLDER, tr(T_FOLDER), NULL, INK_CREAM))
             open_folder(saves_folder());
     }
-    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_BACK)) || ui_key(SDLK_ESCAPE)) {
+    boards_hint(tr(picked ? T_PLACE_KEPT : T_IMPORT_HINT));
+    if (page != PAGE_SAVES)
+        return;
+    if (!picked)
+        saves_signs(false);
+    if (leaves(T_BACK)) {
         if (picked) {
             picked = NULL;
             page = PAGE_PICK;
@@ -1545,47 +1805,164 @@ static void draw_saves(void)
 static void draw_pick(void)
 {
     enum { ON_PAGE = 6 };
-    float y = PAGE_TOP + 46;
+    char line[96];
 
-    draw_left_page(way_done());
-    ui_text(FONT_HEAD, RIGHT_X, PAGE_TOP - 8, INK, tr(choosing_backup ? T_BACKUPS : T_WHICH_SAVE));
-    if (!choice_count)
-        ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, tr(T_NO_BACKUPS));
-    else if (choosing_backup)
-        ui_paragraph(FONT_SMALL, LEFT_X, PAGE_TOP + 114, PAGE_W, INK_PENCIL, tr(T_BACKUPS_HINT));
-    for (int i = first_choice; i < choice_count && i < first_choice + ON_PAGE; i++, y += 62)
-        if (draw_save(y, "", &choices[i], true)) {
+    boards_begin(tr(choosing_backup ? T_BACKUPS : T_WHICH_SAVE));
+    if (!choice_count) {
+        boards_text();
+        boards_say(FONT_NOTE, INK_CREAM, tr(T_NO_BACKUPS));
+        boards_text_end();
+    }
+    for (int i = first_choice; i < choice_count && i < first_choice + ON_PAGE; i++) {
+        save_line(&choices[i], true, line, sizeof line);
+        if (boards_link(BOARD_BOOK, title_of(&choices[i]), line, INK_CREAM)) {
             picked = &choices[i];
             page = PAGE_SAVES;
         }
-    if (choice_count > ON_PAGE && ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 46, tr(T_OLDER)))
+    }
+    if (choice_count > ON_PAGE && boards_link(BOARD_COUNT, tr(T_OLDER), NULL, INK_CREAM))
         first_choice = first_choice + ON_PAGE < choice_count ? first_choice + ON_PAGE : 0;
-    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_BACK)) || ui_key(SDLK_ESCAPE))
+    if (choice_count && choosing_backup)
+        boards_hint(tr(T_BACKUPS_HINT));
+    if (page != PAGE_PICK)
+        return;
+    saves_signs(choosing_backup);
+    if (leaves(T_BACK))
         open_saves();
+}
+
+static const char *place_name(const BrowsePlace *place)
+{
+    static const LauncherText names[] = {
+        [BROWSE_DOWNLOADS] = T_DOWNLOADS, [BROWSE_DESKTOP] = T_DESKTOP, [BROWSE_DOCUMENTS] = T_DOCUMENTS, [BROWSE_HOME] = T_HOME,
+        [BROWSE_DRIVE] = T_DRIVE, [BROWSE_COMPUTER] = T_COMPUTER
+    };
+    static char text[100];
+
+    if (place->start != BROWSE_DRIVE)
+        return tr(names[place->start]);
+    /* Only Windows has letters, elsewhere a drive has a name. */
+    SDL_snprintf(text, sizeof text, strchr(place->name, ':') ? tr(T_DRIVE) : "%s", place->name);
+    return text;
+}
+
+/* The end of a path says more than its beginning. */
+static void path_line(char *text, size_t room, const char *path, float width)
+{
+    const char *from = path;
+
+    SDL_strlcpy(text, path, room);
+    while (*from && ui_text_width(FONT_SMALL, text) > width) {
+        do
+            from++;
+        while (((unsigned char)*from & 0xC0) == 0x80);
+        SDL_snprintf(text, room, "...%s", from);
+    }
+}
+
+static void draw_file(int number)
+{
+    const BrowseEntry *entry = browse_entry(number);
+    char note[64] = "", path[1400];
+
+    if (!entry->folder && wants_save)
+        date_text(entry->changed, note, sizeof note);
+    else if (!entry->folder)
+        size_text(note, sizeof note, entry->size);
+    if (!boards_link(entry->folder ? BOARD_FOLDER : wants_save ? BOARD_BOOK : BOARD_DISC, fitting(FONT_ENTRY, entry->name, 690), note,
+                     INK_CREAM))
+        return;
+    if (entry->folder) {
+        browse_into(number);
+        return;
+    }
+    SDL_snprintf(path, sizeof path, "%s%s", browse_folder(), entry->name);
+    take_file(path);
+}
+
+/* The rows of the open folder: all of them, or a part and a plank that turns to the others. */
+static void draw_folder(int left)
+{
+    enum { MOST = 6 };
+    const int count = browse_count(), rows = SDL_min(count, count > MOST ? MOST - 1 : MOST), parts = rows ? (count + rows - 1) / rows : 1;
+    char text[32];
+    int first, step = 0;
+
+    if (left >= 0)
+        files_part = left / rows;
+    files_part = SDL_clamp(files_part - ui_wheel(), 0, parts - 1);
+    /* The last part is as long as the others, so that nothing moves away from under the pointer. */
+    first = SDL_min(files_part * rows, count - rows);
+    if (left >= 0)
+        ui_start_at(left - first);
+    for (int i = first; i < first + rows; i++)
+        draw_file(i);
+    if (parts > 1) {
+        SDL_snprintf(text, sizeof text, tr(T_PART_OF), files_part + 1, parts);
+        step = boards_option(tr(T_PART), text, files_part, parts, &(bool){ false });
+    }
+    files_part = (files_part + step + parts) % parts;
+}
+
+static void leave_files(void)
+{
+    if (files_from == PAGE_TOOLS || files_from == PAGE_SAVES)
+        page = files_from;
+    else
+        find_discs();
+}
+
+static void draw_files(void)
+{
+    char text[1400];
+    int left = -1;
+
+    if (browse_arrived(&left)) {
+        files_part = 0;
+        ui_new_page(THING_NONE);
+    }
+    boards_begin(browse_name()[0] ? fitting(FONT_PLAY, browse_name(), 760) : place_name(browse_place(browse_at())));
+    if (browse_waits() || browse_count() == 0) {
+        boards_text();
+        boards_say(FONT_NOTE, INK_CREAM, tr(browse_waits() ? T_READING_FOLDER : browse_failed() ? T_FOLDER_CLOSED : T_NOTHING_HERE));
+        boards_text_end();
+    } else if (browse_count() > 0) {
+        draw_folder(left);
+    }
+    if (page != PAGE_FILES)
+        return;
+    if (boards_link(BOARD_GLASS, tr(T_SYSTEM_WINDOW), NULL, INK_CREAM))
+        open_file_window();
+    path_line(text, sizeof text, browse_folder(), 420);
+    SDL_strlcat(text, "\n", sizeof text);
+    SDL_strlcat(text, tr(wants_save ? T_IMPORT_HINT : T_DISC_HINT), sizeof text);
+    boards_hint(text);
+    for (int i = 0; i < browse_places(); i++)
+        if (boards_sign(fitting(FONT_ENTRY, place_name(browse_place(i)), 300), i == browse_at()))
+            browse_go(i);
+    if (leaves(T_BACK) && !browse_up())
+        leave_files();
 }
 
 static void draw_prepare(void)
 {
-    float y = PAGE_TOP - 8;
-    char left[96] = "";
+    char text[128];
 
-    draw_left_page(progress.done);
-    ui_text(FONT_HEAD, RIGHT_X, y, INK, tr(T_PREPARING));
-    y += 52;
-    if (progress.disc >= 0)
-        ui_text(FONT_ENTRY, RIGHT_X, y, INK, tr(disc_names[progress.disc]));
-    y += 62;
-    ui_text(FONT_ENTRY, RIGHT_X, y, INK_RED, tr(progress.step));
-    y += 40;
+    draw_papers();
+    draw_way(progress.done);
+    ui_card(BELOW_WAY, progress.again ? 480.0f : 380.0f);
+    SDL_snprintf(text, sizeof text, progress.disc >= 0 ? "%s: %s" : "%s", tr(T_PREPARING), progress.disc >= 0 ? tr(disc_names[progress.disc]) : "");
+    ui_sized(FONT_HEAD, 40, 0, 22, INK, text);
+    ui_text(FONT_STEP, 0, 96, INK_RED, tr(progress.step));
     if (progress.seconds >= 90)
-        SDL_snprintf(left, sizeof left, tr(T_MINUTES), (progress.seconds + 30) / 60);
-    else if (progress.seconds >= 0)
-        SDL_strlcpy(left, tr(progress.seconds >= 45 ? T_MINUTE : T_SECONDS), sizeof left);
-    ui_text(FONT_TEXT, RIGHT_X, y, INK, left);
-    y += 62;
-    ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK_PENCIL, tr(progress.again ? T_AFTER_UPDATE : T_ONCE));
+        SDL_snprintf(text, sizeof text, tr(T_MINUTES), (progress.seconds + 30) / 60);
+    else
+        SDL_strlcpy(text, progress.seconds < 0 ? "" : tr(progress.seconds >= 45 ? T_MINUTE : T_SECONDS), sizeof text);
+    ui_text(FONT_NOTE, 0, 155, INK, text);
+    if (progress.again)
+        ui_paragraph(FONT_SMALL, 0, 192, NOTE_W, INK_PENCIL, tr(T_AFTER_UPDATE));
     ui_disabled(progress.cancelled);
-    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_CANCEL)) || (ui_key(SDLK_ESCAPE) && !progress.cancelled)) {
+    if (ui_entry(FONT_TAB, 0, progress.again ? 358.0f : 234.0f, tr(T_CANCEL)) || (ui_key(SDLK_ESCAPE) && !progress.cancelled)) {
         progress.cancelled = true;
         /* It ends by itself, with all it started. */
         if (preparing.process)
@@ -1597,27 +1974,72 @@ static void draw_prepare(void)
 static void draw_error(void)
 {
     char text[512];
-    float y = PAGE_TOP - 8;
 
-    draw_left_page(chosen < 0 ? 0.0f : 1.0f);
-    ui_text(FONT_HEAD, RIGHT_X, y, INK, tr(T_FAILED));
-    y += 58;
+    boards_begin(tr(T_FAILED));
     SDL_snprintf(text, sizeof text, tr(failure.text), failure.code);
-    y += ui_paragraph(FONT_TEXT, RIGHT_X, y, PAGE_W, INK, text) + 14;
+    boards_text();
+    boards_say(FONT_NOTE, INK_CREAM, text);
     if (failure.detail[0])
-        y += ui_paragraph(FONT_SMALL, RIGHT_X, y, PAGE_W, INK_PENCIL, failure.detail);
-    y += 12;
+        boards_say(FONT_SMALL, INK_CREAM, failure.detail);
+    boards_text_end();
+    draw_log_entry();
     if (failure.text == T_NO_SAVES || (failure.text == T_NO_FILE && wants_save)) {
-        if (ui_entry(FONT_ENTRY, RIGHT_X, y, tr(T_IMPORT)))
+        if (boards_action(tr(T_IMPORT)))
             ask_for_file(true);
     } else if (failure.text == T_NO_FILE || failure.text == T_NOT_A_DISC || failure.text == T_UNKNOWN_DISC) {
-        if (ui_entry(FONT_ENTRY, RIGHT_X, y, tr(T_CHOOSE)))
+        if (boards_action(tr(T_CHOOSE)))
             ask_for_image();
     }
-    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 46, tr(T_OPEN_LOG)))
-        open_log();
-    if (ui_entry(FONT_TEXT, RIGHT_X, PAGE_BOTTOM - 10, tr(T_BACK)) || ui_key(SDLK_ESCAPE))
+    if (page == PAGE_ERROR && leaves(T_BACK))
         find_discs();
+}
+
+/* From 1 to 0 as the lamp goes out. */
+static float lamp_light(bool *quit)
+{
+    enum { GOES_OUT = 900 };
+    const float t = leaving ? SDL_min(1.0f, (float)(SDL_GetTicks() - leaving) / GOES_OUT) : 0;
+
+    if (leaving && (t >= 1 || !ui_moves()))
+        *quit = true;
+    return 1 - t * t * (3 - 2 * t);
+}
+
+/* Whether a page hangs in the grove behind the table. */
+static bool in_grove(Page which)
+{
+    return which != PAGE_WELCOME && which != PAGE_MAIN && which != PAGE_PREPARE && which != PAGE_UPDATE;
+}
+
+/* Only to be seen, while the camera moves. */
+static void draw_all_papers(void)
+{
+    ui_disabled(true);
+    draw_lasting();
+    draw_papers();
+    if (chosen >= 0) {
+        draw_right_page();
+        draw_passport();
+    }
+    draw_offer();
+    ui_disabled(false);
+    ui_forget_entries();
+}
+
+/* Back on the table the thing that led away is marked, and after anything else the notebook. */
+static TableThing first_thing(Page before)
+{
+    if (page != PAGE_MAIN && page != PAGE_WELCOME)
+        return THING_NONE;
+    return in_grove(before) ? ui_opened() : page == PAGE_MAIN ? THING_PLAY : THING_NONE;
+}
+
+static void begin_page(Page before)
+{
+    ui_new_page(first_thing(before));
+    /* Cancel is all there is, and a second press on what led here should not reach it. */
+    if (page == PAGE_PREPARE || page == PAGE_UPDATE)
+        ui_unmark();
 }
 
 static void draw(bool *quit)
@@ -1625,14 +2047,38 @@ static void draw(bool *quit)
     static Page before = PAGE_WELCOME;
     static int settings_before;
 
-    if (page != before || settings_page != settings_before)
-        ui_new_page();
+    if (page != before || settings_page != settings_before) {
+        begin_page(before);
+        hint = T_COUNT;
+    }
     before = page;
     settings_before = settings_page;
-    ui_begin();
+    ui_begin(way, lamp_light(quit), in_grove(page) ? PLACE_GROVE : PLACE_TABLE);
+    way = 1;
+    ui_steady(diving != 0);
+    if (diving && (SDL_GetTicks() < diving || ui_dive((float)(SDL_GetTicks() - diving) / 1000))) {
+        draw_all_papers();
+        return;
+    }
+    if (diving) {
+        diving = 0;
+        hide_for_game();
+        return;
+    }
+    if (!ui_there()) {
+        draw_all_papers();
+        if (!in_grove(page))
+            boards_leave();
+        /* The boards come down while the camera is still rising. */
+        if (!in_grove(page) || ui_risen() < 0.6f)
+            return;
+    }
+    ui_disabled(leaving != 0);
+    if (!in_grove(page))
+        draw_lasting();
     switch (page) {
-    case PAGE_WELCOME: draw_welcome(quit); break;
-    case PAGE_MAIN: draw_main(quit); break;
+    case PAGE_WELCOME: way = 0; draw_welcome(); break;
+    case PAGE_MAIN: draw_main(); break;
     case PAGE_PREPARE: draw_prepare(); break;
     case PAGE_ERROR: draw_error(); break;
     case PAGE_TOOLS: draw_tools(); break;
@@ -1645,7 +2091,11 @@ static void draw(bool *quit)
     case PAGE_PACKS: draw_packs(); break;
     case PAGE_PACK: draw_pack(); break;
     case PAGE_DELETE_PACK: draw_delete_pack(); break;
+    case PAGE_FILES: draw_files(); break;
     }
+    if (in_grove(before))
+        boards_end();
+    ui_disabled(false);
 }
 
 /* True when the launcher has to make room for the new version. */
@@ -1666,8 +2116,9 @@ static bool follow_update(void)
     return state == UPDATE_RESTART;
 }
 
-/* For tests: FE_LAUNCHER_SCRIPT names a file with a step a line, wait MS, click X Y, key NAME, shot FILE, answer
- * FILE for the next dialog, quit, or until with a page, "game", "looked" (update) or "rested" (remaster). */
+/* For tests: FE_LAUNCHER_SCRIPT names a file with a step a line, wait MS, choose ENTRY, point X Y, click X Y,
+ * key NAME, controller KIND, pad BUTTON, stick X Y, shot FILE, answer FILE in place of the page Files, folder DIR for it, motion, quit, or until
+ * with a page, "game", "looked" (update) or "rested" (remaster). ENTRY is the name of its text in texts.h without T_, or the text. */
 static struct {
     char *text, *next;
     Uint64 ready;
@@ -1677,8 +2128,25 @@ static void load_script(void)
 {
     const char *path = SDL_getenv("FE_LAUNCHER_SCRIPT");
 
-    if (path && !(script.text = script.next = SDL_LoadFile(path, NULL)))
+    if (!path)
+        return;
+    script.text = script.next = SDL_LoadFile(path, NULL);
+    if (!script.text)
         fprintf(stderr, "Cannot read %s: %s\n", path, SDL_GetError());
+    ui_calm(true);
+    pads_only_made();
+}
+
+static const char *entry_named(const char *name)
+{
+#define NAME(id, english, german) #id,
+    static const char *const names[] = { LAUNCHER_TEXTS(NAME) };
+#undef NAME
+
+    for (int i = 0; i < T_COUNT; i++)
+        if (!strcmp(names[i] + 2, name))
+            return tr((LauncherText)i);
+    return name;
 }
 
 static bool run_script(bool *quit)
@@ -1687,13 +2155,13 @@ static bool run_script(bool *quit)
         [PAGE_WELCOME] = "welcome", [PAGE_MAIN] = "main", [PAGE_PREPARE] = "prepare", [PAGE_ERROR] = "error",
         [PAGE_TOOLS] = "tools", [PAGE_SETTINGS] = "settings", [PAGE_SAVES] = "saves", [PAGE_PICK] = "pick",
         [PAGE_UPDATE] = "update", [PAGE_TEXTURES] = "textures", [PAGE_REMASTER] = "remaster",
-        [PAGE_PACKS] = "packs", [PAGE_PACK] = "pack", [PAGE_DELETE_PACK] = "delete"
+        [PAGE_PACKS] = "packs", [PAGE_PACK] = "pack", [PAGE_DELETE_PACK] = "delete", [PAGE_FILES] = "files"
     };
     const char *now = game.process ? "game" : pages[page];
     char line[2100], word[32] = "", rest[2048] = "";
     size_t length;
 
-    if (!script.next || !*script.next || SDL_GetTicks() < script.ready)
+    if (!script.next || !*script.next || SDL_GetTicks() < script.ready || ui_choosing())
         return false;
     length = strcspn(script.next, "\r\n");
     SDL_snprintf(line, sizeof line, "%.*s", (int)length, script.next);
@@ -1703,12 +2171,20 @@ static bool run_script(bool *quit)
         && (strcmp(rest, "rested") || remaster_working()))
         return false;
     script.next += length + strspn(script.next + length, "\r\n");
+    printf("script: %s, on page %s, at %s\n", line, now, ui_marked());
+    fflush(stdout);
     if (!strcmp(word, "wait"))
         script.ready = SDL_GetTicks() + (Uint64)atoi(rest);
     else if (!strcmp(word, "shot"))
         ui_shot(rest);
     else if (!strcmp(word, "answer"))
         SDL_strlcpy(script_answer, rest, sizeof script_answer);
+    else if (!strcmp(word, "folder"))
+        browse_only(rest);
+    else if (!strcmp(word, "choose"))
+        ui_choose(entry_named(rest));
+    else if (!strcmp(word, "motion"))
+        ui_calm(false);
     else if (!strcmp(word, "quit"))
         *quit = true;
     else if (!strcmp(word, "key")) {
@@ -1716,14 +2192,16 @@ static bool run_script(bool *quit)
 
         event.key.key = SDL_GetKeyFromName(rest);
         ui_event(&event);
-    } else if (!strcmp(word, "click")) {
+    } else if (!strcmp(word, "controller"))
+        pads_make(rest);
+    else if (!strcmp(word, "pad"))
+        pads_push(rest);
+    else if (!strcmp(word, "click") || !strcmp(word, "point") || !strcmp(word, "stick")) {
         float x = 0, y = 0;
 
         sscanf(rest, "%f %f", &x, &y);
-        ui_click(x, y);
+        (*word == 'c' ? ui_click : *word == 'p' ? ui_point : pads_tilt)(x, y);
     }
-    printf("script: %s, on page %s\n", line, now);
-    fflush(stdout);
     return true;
 }
 
@@ -1879,13 +2357,30 @@ int launcher_play(const char *home, const char *user, const char *const *more, i
     return code;
 }
 
+/* How long to wait for something to happen before the next picture, in milliseconds. With a picture that
+ * moves, the screen's own pace is the pause. */
+static int pause_after(bool again, bool busy)
+{
+    const SDL_WindowFlags flags = SDL_GetWindowFlags(ui_window());
+
+    if (game.process && !diving)
+        return 60;
+    if (flags & SDL_WINDOW_HIDDEN)
+        return again ? 5 : 15;
+    if (flags & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_OCCLUDED))
+        return 200;
+    if (ui_moves())
+        return flags & SDL_WINDOW_INPUT_FOCUS ? 0 : 33;
+    return again ? 0 : busy ? 60 : 500;
+}
+
 int launcher_run(const char *home, const char *user)
 {
-    bool quit = false, again = true;
+    bool quit = false, again = true, drawn = false;
 
     open_folders(home, user);
     answer_lock = SDL_CreateMutex();
-    if (!ui_open("The Found Expedition")) {
+    if (!ui_open("The Found Expedition", setting(SETTING_GRAPHICS) == 1 ? "vulkan" : setting(SETTING_GRAPHICS) == 2 ? "direct3d12" : NULL)) {
         log_line(LOG_ERROR, "launcher", "cannot open the window: %s", SDL_GetError());
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "The Found Expedition", SDL_GetError(), NULL);
         return 1;
@@ -1904,22 +2399,27 @@ int launcher_run(const char *home, const char *user)
                           || page == PAGE_UPDATE || remaster_working() || SDL_GetAtomicInt(&all_textures.running);
         SDL_Event event;
 
-        if (SDL_WaitEventTimeout(&event, again ? 0 : busy ? 60 : 500)) {
+        /* Looking for controllers takes a moment, so the table is there before. */
+        pads_follow(drawn && !game.process);
+        if (SDL_WaitEventTimeout(&event, pause_after(again, busy))) {
             do {
                 if ((event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
                     && !game.process)
                     quit = true;
                 ui_event(&event);
+                pads_event(&event);
             } while (SDL_PollEvent(&event));
         }
         follow_dialog();
         follow_children();
         quit |= follow_update();
         again = run_script(&quit);
-        if (game.process)
+        if (game.process && !diving)
             continue;
+        again |= pads_repeat();
         draw(&quit);
         again |= ui_end();
+        drawn = true;
     }
 
     if (preparing.process)

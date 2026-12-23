@@ -70,7 +70,8 @@ The game runs on Windows, Linux and Macs with Apple silicon.
 - The settings have their own pages in Harry's notebook, inside the game.
 - All versions of the disc share four saved games, with backups. Saves from an
   Xbox and from the PlayStation 2 version can be imported.
-- The launcher prepares your disc image once and fetches newer versions.
+- The launcher prepares your disc image once and fetches newer versions. All of
+  it works with a controller too.
 - Your Discord profile can show the level you are in.
 - RecompLauncher can set the game up, change its settings and start it.
 

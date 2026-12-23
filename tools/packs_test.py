@@ -26,7 +26,7 @@ from run import ROOT, read_bmp, version_here, write_png
 OUT = ROOT / "build" / "packs-test"
 OLDER, UNFINISHED, OWN = "Remaster UltraSharp", "Remaster Remacri", "Eigene Bilder, die einen sehr langen Namen haben"
 LACKS, OLD_ONES = 40, 60
-HINT, FIRST_ROW = "click 560 358", "click 560 128"
+TO_TEXTURES = ["choose TOOLS", "until tools", "choose TEXTURES_PAGE", "until textures", "wait 200"]
 COUNTED = ["until pack", "wait 2500"]
 
 
@@ -91,12 +91,11 @@ def go(case, language, steps, version, url="http://127.0.0.1:9"):
 
 def case_delete(language, version):
     packs, log, chosen = go("delete", language, [
-        "shot 1-main", HINT, *COUNTED, "shot 2-pack",
-        *keys(*["Tab"] * 2, "Return"), "shot 3-only-this",               # of all packs only this one
-        *keys(*["Tab"] * 2, "Return"), "until delete", "shot 4-question",
-        *keys("Return"), "until pack", "wait 200",                        # kept: on a new page the first is marked
-        *keys(*["Tab"] * 3, "Return"), "until delete", *keys("Tab", "Return"),
-        "until packs", "wait 2500", "shot 5-packs", FIRST_ROW, "until pack", "wait 300", "shot 6-own"], version)
+        "shot 1-main", "choose OLDER_PACK", *COUNTED, "shot 2-pack",
+        "choose ONLY_THIS", "wait 200", "shot 3-only-this", "choose DELETE", "until delete", "wait 200", "shot 4-question",
+        *keys("Tab", "Return"), "until pack", "wait 200",       # the first one keeps it
+        "choose DELETE", "until delete", "wait 200", "choose DELETE",
+        "until packs", "wait 2500", "shot 5-packs", *keys("Tab", "Return"), "until pack", "wait 300", "shot 6-own"], version)
     left = {folder.name: sum(1 for _ in folder.rglob("*.png")) for folder in packs.iterdir()}
     return (set(left) == {UNFINISHED, OWN} and left[OWN] == 1 and left[UNFINISHED] > 1000 and chosen == 0
             and (packs.parent / "Elsewhere" / "keep.png").exists() and f"texture pack {OLDER}: deleted" in log), (left, chosen)
@@ -105,19 +104,18 @@ def case_delete(language, version):
 def case_refresh(language, version):
     server = serve(FILES)
     packs, log, chosen = go("refresh", language, [
-        "click 546 392", "wait 200", "click 566 238", "until textures", "wait 200", *keys("Tab", "Tab", "Return"),
-        "until packs", "wait 2500", "shot 1-packs", "click 560 248", "until pack", "wait 300", "shot 2-pack",
-        *keys("Tab", "Return"), "until remaster", "until rested", "wait 300", "shot 3-ready", *keys("Return"), "wait 300",
-        "until rested", "wait 400", "shot 4-done", *keys("Return"), "until main", "wait 1200", "shot 5-main"], version, server)
+        *TO_TEXTURES, "choose PACKS", "until packs", "wait 2500", "shot 1-packs", f"choose {OLDER}", "until pack",
+        "wait 300", "shot 2-pack", "choose BRING_UP_TO_DATE", "until remaster", "until rested", "wait 300", "shot 3-ready",
+        "choose START_IT", "wait 300", "until rested", "wait 400", "shot 4-done", "choose OK", "until main", "wait 1200",
+        "shot 5-main"], version, server)
     made = sum(1 for file in (packs / OLDER).glob("*.png") if file.stat().st_size)
     asked = re.search(r"\] (\d+) textures to make, (\d+) of them once more", log)
     return (asked and 0 < made <= int(asked[1]) and asked[1] == asked[2] and "is complete" in log and chosen > 1), (made, asked and asked[0], chosen)
 
 
 def case_none(language, version):
-    packs, log, chosen = go("none", language, ["click 546 392", "wait 200", "click 566 238", "until textures", "wait 200",
-                                               "shot 1-textures", *keys("Tab", "Tab", "Return"), "until packs", "wait 200",
-                                               "shot 2-packs", "key Escape", "until textures"], version)
+    packs, log, chosen = go("none", language, [*TO_TEXTURES, "shot 1-textures", "choose PACKS", "until packs", "wait 200",
+                                               "shot 2-packs", "key Escape", "until main"], version)
     return not packs.exists() or not any(packs.iterdir()), chosen
 
 

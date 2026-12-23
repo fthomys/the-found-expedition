@@ -39,7 +39,7 @@ The renderer in `runtime/gpu/` is in [renderer.md](renderer.md), the launcher in
 | File | Does |
 |---|---|
 | `window.c` | the window and its keyboard (F3 the frame rate, F9 the next texture pack, F10 the picture of 2004, F11 the full screen); shows the renderer's pictures, with VSync or, when `vsync` is off, without waiting where the system can |
-| `gamepads.c` | controllers through SDL3, in place of the toolkit's XInput and SDL2; off without a window, so that tests do not follow someone else's controller. Tells `button_pictures.c` what the lowest face button of the one on port 1 is labelled |
+| `gamepads.c` | controllers through SDL3, in place of the toolkit's XInput and SDL2; off without a window, so that tests do not follow someone else's controller. Tells `button_pictures.c` which signs the one on port 1 has |
 | `widescreen.c` | answers the game's question for the shape of the screen, and keeps its cameras up to date when the window changes |
 | `detail.c` | detail in the distance: makes a camera's level-of-detail scale smaller, after the game worked it out ([graphics.md](../game-notes/graphics.md#camera-and-shape-of-the-screen)) |
 | `frame_pace.c` | at the rate `frame-rate` names, 60 to 1000: the blank at that rate through patch 0017, and each frame measured to the nanosecond in place of the game's whole milliseconds, with the shortest frame time set to it, while films keep a clock at the disc's rate ([frame-time.md](../game-notes/frame-time.md)) |

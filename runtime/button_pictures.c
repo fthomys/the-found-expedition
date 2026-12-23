@@ -39,6 +39,15 @@ static SDL_AtomicInt made, wanted = { -1 };
 static SDL_Mutex *lock;
 static int shown = -1;
 
+ButtonStyle button_style_of(SDL_Gamepad *gamepad)
+{
+    switch (SDL_GetGamepadButtonLabel(gamepad, SDL_GAMEPAD_BUTTON_SOUTH)) {
+    case SDL_GAMEPAD_BUTTON_LABEL_CROSS: return BUTTONS_PLAYSTATION;
+    case SDL_GAMEPAD_BUTTON_LABEL_B:     return BUTTONS_NINTENDO;
+    default:                             return BUTTONS_XBOX;
+    }
+}
+
 static void use(int button, int instead)
 {
     if (game[button] >= 0)

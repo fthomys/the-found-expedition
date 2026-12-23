@@ -8,10 +8,10 @@
     X(T_RECOMPILATION, "Static recompilation of", "Statische Rekompilierung von") \
     X(T_WELCOME_TEXT, \
       "The Found Expedition plays Pitfall: The Lost Expedition from your own Xbox disc. " \
-      "Choose the image of your disc, an .iso file. The German, the European and the US version work.", \
+      "Choose the image of your disc, an .iso file. The German, French, European and US versions work.", \
       "The Found Expedition spielt Pitfall: The Lost Expedition von deiner eigenen Xbox-Disc. " \
-      "Wähle das Abbild deiner Disc, eine .iso-Datei. Es gehen die deutsche, die europäische " \
-      "und die US-Version.") \
+      "Wähle das Abbild deiner Disc, eine .iso-Datei. Es gehen die deutsche, die französische, " \
+      "die europäische und die US-Version.") \
     X(T_WELCOME_TIME, \
       "The game is then prepared for this computer. That takes some minutes, once for each disc, " \
       "and about 1.5 GB of space.", \
@@ -20,6 +20,19 @@
     X(T_CHOOSE, "Choose disc image", "Disc-Abbild wählen") \
     X(T_IMAGES, "Disc images", "Disc-Abbilder") \
     X(T_ALL_FILES, "All files", "Alle Dateien") \
+    X(T_DOWNLOADS, "Downloads", "Downloads") \
+    X(T_DESKTOP, "Desktop", "Desktop") \
+    X(T_DOCUMENTS, "Documents", "Dokumente") \
+    X(T_HOME, "Home folder", "Eigener Ordner") \
+    X(T_COMPUTER, "Computer", "Computer") \
+    X(T_DRIVE, "Drive %s", "Laufwerk %s") \
+    X(T_DISC_HINT, "Choose the image of your disc, an .iso file.", "Wähle das Abbild deiner Disc, eine .iso-Datei.") \
+    X(T_PART, "Part of the list", "Teil der Liste") \
+    X(T_PART_OF, "%d of %d", "%d von %d") \
+    X(T_SYSTEM_WINDOW, "Use the system's file window", "Dateifenster des Systems öffnen") \
+    X(T_READING_FOLDER, "Reading the folder", "Ordner wird gelesen") \
+    X(T_NOTHING_HERE, "There is no matching file and no folder in here.", "Hier gibt es keine passende Datei und keinen Ordner.") \
+    X(T_FOLDER_CLOSED, "This folder cannot be opened.", "Dieser Ordner lässt sich nicht öffnen.") \
     X(T_QUIT, "Quit", "Beenden") \
     X(T_DISCS, "Your discs", "Deine Discs") \
     X(T_GERMANY, "Germany", "Deutschland") \
@@ -36,10 +49,9 @@
     X(T_SYSTEM, "System", "System") \
     X(T_SOUND, "Sound", "Ton") \
     X(T_SOUND_MODE, "Sound mode", "Tonmodus") \
-    X(T_SOUND_MODE_HINT, "Automatic gives surround 5.1 to a device with six channels or more and to headphones "\
-      "with spatial sound on in Windows, stereo to the rest. A change counts at once.", \
-      "Automatisch gibt Geräten mit sechs oder mehr Kanälen und Kopfhörern mit Raumklang in Windows "\
-      "Surround 5.1, allen anderen Stereo. Ein Wechsel gilt sofort.") \
+    X(T_SOUND_MODE_HINT, \
+      "Automatic is surround 5.1 with six channels or more and with spatial sound on headphones in Windows, else stereo.", \
+      "Automatisch ist Surround 5.1 ab sechs Kanälen und bei Kopfhörern mit räumlichem Klang in Windows, sonst Stereo.") \
     X(T_STEREO, "Stereo", "Stereo") \
     X(T_SURROUND, "Surround 5.1", "Surround 5.1") \
     X(T_PRO_LOGIC, "Pro Logic II", "Pro Logic II") \
@@ -64,6 +76,83 @@
     X(T_WIDESCREEN, "Widescreen", "Breitbild") \
     X(T_WIDESCREEN_HINT, "Shows more to the left and right instead of stretching.", \
       "Zeigt links und rechts mehr, statt zu verzerren.") \
+    X(T_ON_DISPLAY, "Display", "Anzeige") \
+    X(T_ON_GRAPHICS, "Graphics", "Grafik") \
+    X(T_ON_EFFECTS, "Effects", "Effekte") \
+    X(T_ON_GAME, "Gameplay", "Spiel") \
+    X(T_ON_CHEATS, "Cheats", "Cheats") \
+    X(T_NORMAL, "Normal", "Normal") \
+    X(T_DETAIL, "Distant detail", "Ferne Details") \
+    X(T_DETAIL_HINT, "How far away characters, plants and platforms keep their detailed models.", \
+      "Bis in welche Entfernung Figuren, Pflanzen und Plattformen ihre genauen Modelle behalten.") \
+    X(T_DETAIL_MORE, "More", "Mehr") \
+    X(T_DETAIL_MOST, "Most", "Maximal") \
+    X(T_SHARPEN, "Sharpening", "Schärfe") \
+    X(T_SHARPEN_HINT, "Brings out the fine detail of textures, without light seams at edges.", \
+      "Holt feine Einzelheiten aus den Texturen, ohne helle Säume an Kanten.") \
+    X(T_LIGHT, "Light", "Leicht") \
+    X(T_STRONG, "Strong", "Stark") \
+    X(T_BLOOM, "Bloom", "Bloom") \
+    X(T_BLOOM_HINT, "Sky, fire and lamps glow a little into what is around them.", \
+      "Himmel, Feuer und Lampen leuchten ein wenig in ihre Umgebung hinein.") \
+    X(T_SOFT, "Soft", "Sanft") \
+    X(T_COLORS, "Colors", "Farben") \
+    X(T_COLORS_HINT, "Stronger colors and more contrast. This changes the look of the game, so no stage of the picture sets it.", \
+      "Mehr Farbe und Kontrast. Das verändert den Look des Spiels, deshalb stellt keine Bildstufe es ein.") \
+    X(T_RICHER, "Richer", "Kräftiger") \
+    X(T_VIVID, "Vivid", "Lebhaft") \
+    X(T_REVERB, "Reverb", "Hall") \
+    X(T_REVERB_HINT, "Sounds get the echo of the place: longer in temples and caves. The Xbox had none.", \
+      "Geräusche bekommen den Hall des Ortes: länger in Tempeln und Höhlen. Auf der Xbox gab es keinen.") \
+    X(T_OF_THE_PLACE, "Of the place", "Wie der Ort") \
+    X(T_BUTTONS, "Buttons", "Tasten") \
+    X(T_BUTTONS_HINT, "The buttons that the game's hints show. Controller follows the one you play with.", \
+      "Welche Tasten die Hinweise im Spiel zeigen. Controller richtet sich nach dem, mit dem du spielst.") \
+    X(T_OF_CONTROLLER, "Controller", "Controller") \
+    X(T_RUNNING, "Running", "Laufen") \
+    X(T_RUNNING_HINT, "Harry runs, sneaks and rolls 15 or 30 percent faster.", \
+      "Harry läuft, schleicht und rollt 15 oder 30 Prozent schneller.") \
+    X(T_FASTER, "Faster", "Schneller") \
+    X(T_MUCH_FASTER, "Much faster", "Viel schneller") \
+    X(T_JUMPING, "Jumping", "Springen") \
+    X(T_JUMPING_HINT, "Harry jumps 15 or 30 percent higher.", "Harry springt 15 oder 30 Prozent höher.") \
+    X(T_HIGHER, "Higher", "Höher") \
+    X(T_MUCH_HIGHER, "Much higher", "Viel höher") \
+    X(T_FALLING, "Falling damage", "Fallschaden") \
+    X(T_FALLING_HINT, "Less lets Harry fall twice as long before it hurts, none as far as he likes.", \
+      "Weniger lässt Harry doppelt so lange fallen, bevor es wehtut. Bei Keiner tut es nie weh.") \
+    X(T_LESS, "Less", "Weniger") \
+    X(T_NO_DAMAGE, "None", "Keiner") \
+    X(T_CAMERA, "Camera", "Kamera") \
+    X(T_CAMERA_HINT, "The camera follows 20 or 40 percent further behind Harry.", \
+      "Die Kamera folgt Harry mit 20 oder 40 Prozent mehr Abstand.") \
+    X(T_FARTHER, "Farther", "Weiter weg") \
+    X(T_MUCH_FARTHER, "Much farther", "Viel weiter weg") \
+    X(T_OUTFIT, "Outfit", "Kleidung") \
+    X(T_OUTFIT_HINT, "How Harry looks. Counts from the next level that loads.", \
+      "Wie Harry aussieht. Gilt ab dem nächsten Level, das geladen wird.") \
+    X(T_NICOLE, "Nicole", "Nicole") \
+    X(T_NATIVE, "Native", "Ureinwohner") \
+    X(T_RETRO_HARRY, "Retro Harry", "Retro-Harry") \
+    X(T_GAME_SPEED, "Game speed", "Spieltempo") \
+    X(T_GAME_SPEED_HINT, "The whole game runs slower or faster.", "Das ganze Spiel läuft langsamer oder schneller.") \
+    X(T_SLOW, "Slow", "Langsam") \
+    X(T_VERY_SLOW, "Very slow", "Sehr langsam") \
+    X(T_FAST, "Fast", "Schnell") \
+    X(T_CANTEEN, "Canteen", "Feldflasche") \
+    X(T_CANTEEN_HINT, "Bottomless never runs dry.", "Unerschöpflich wird nie leer.") \
+    X(T_BOTTOMLESS, "Bottomless", "Unerschöpflich") \
+    X(T_HYPERPUNCH, "Hyperpunch", "Hyperschlag") \
+    X(T_HYPERPUNCH_HINT, "The game's own cheat for Harry's punch.", "Der Cheat des Spiels für Harrys Schlag.") \
+    X(T_STINK_BOMBS, "Stink bombs", "Stinkbomben") \
+    X(T_STINK_BOMBS_HINT, "Harry gets stink bombs.", "Harry bekommt Stinkbomben.") \
+    X(T_ATARI, "Atari games", "Atari-Spiele") \
+    X(T_ATARI_HINT, "Pitfall! and Pitfall II appear in the game's main menu.", \
+      "Pitfall! und Pitfall II erscheinen im Hauptmenü des Spiels.") \
+    X(T_UNLOCKED, "Unlocked", "Freigeschaltet") \
+    X(T_SAVE_TEXTURES, "Save textures", "Texturen speichern") \
+    X(T_SAVE_TEXTURES_HINT, "Writes every texture that the game shows into a folder, to make a pack from.", \
+      "Schreibt jede Textur, die das Spiel zeigt, in einen Ordner, um ein Paket daraus zu machen.") \
     X(T_DISPLAY, "Display mode", "Anzeigemodus") \
     X(T_DISPLAY_HINT, "Borderless is a window as large as the screen. F11 switches while playing.", \
       "Randlos ist ein Fenster, so groß wie der Bildschirm. Im Spiel schaltet F11 um.") \
@@ -112,6 +201,7 @@
     X(T_INSTALL, "Install", "Installieren") \
     X(T_LOADING, "Downloading", "Wird heruntergeladen") \
     X(T_INSTALLING, "Installing", "Wird installiert") \
+    X(T_PERCENT, "%d%%", "%d %%") \
     X(T_MEGABYTES, "%d of %d MB", "%d von %d MB") \
     X(T_STARTS_AGAIN, \
       "The Found Expedition restarts afterwards. Discs and saved games are kept.", \
@@ -123,6 +213,8 @@
     X(T_ON, "On", "An") \
     X(T_LANGUAGE_CAPTION, "Language", "Sprache") \
     X(T_LANGUAGE_NAME, "English", "Deutsch") \
+    X(T_LANGUAGE_HINT, "The language of the launcher. The game speaks the one of its disc.", \
+      "Die Sprache des Launchers. Das Spiel spricht die seiner Disc.") \
     X(T_SAVES, "Saved games", "Spielstände") \
     X(T_SAVES_FILES, "Saved games", "Spielstände") \
     X(T_EMPTY, "empty", "leer") \
@@ -194,13 +286,10 @@
     X(T_MISSING, "Missing: %s", "Es fehlt: %s") \
     X(T_OPEN_LOG, "Open the log", "Protokoll öffnen") \
     X(T_TOOLS, "Tools", "Werkzeuge") \
-    X(T_TOOLS_TEXT, "Prepare a disc again, make and open textures, open the user folder and the log, look for " \
-      "a new version.", \
-      "Eine Disc neu vorbereiten, Texturen machen und öffnen, den Benutzerordner und das Protokoll öffnen, " \
-      "nach einer neuen Version suchen.") \
+    X(T_TOOLS_TEXT, "Settings, saved games and the log are in the user folder.", \
+      "Einstellungen, Spielstände und Protokoll liegen im Benutzerordner.") \
     X(T_PREPARE_AGAIN, "Prepare the disc again", "Disc neu vorbereiten") \
     X(T_OPEN_USER_FOLDER, "Open the user folder", "Benutzerordner öffnen") \
-    X(T_MANAGE_PACKS, "Manage texture packs", "Texturpakete verwalten") \
     X(T_MANAGE_TEXT, "Choose a pack to switch it on or off, bring it up to date or delete it.", \
       "Wähle ein Paket, um es ein- oder auszuschalten, aufzufrischen oder zu löschen.") \
     X(T_NO_PACKS_YET, "There is no texture pack yet. \"Remaster the textures\" makes one, and a folder with " \

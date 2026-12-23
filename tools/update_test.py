@@ -33,8 +33,9 @@ OUT = ROOT / "build" / "update-test"
 NAME = "the-found-expedition"
 WINDOWS, MAC = sys.platform == "win32", sys.platform == "darwin"
 OLD, NEW = "nightly-20260101-0000000", "nightly-20991231-fffffff"
-# The middle of the note with the offer on the first page, in design pixels, and Cancel.
-OFFER, CANCEL = "click 276 256", "click 560 550"
+# The telegram with the offer on the first page, and Cancel, by their names in texts.h. The click is for
+# when there is none: nothing would answer to the name.
+OFFER, CANCEL, NO_OFFER = "choose INSTALL", "choose CANCEL", "click 1720 910"
 LOG = NAME + ".log"
 
 
@@ -213,14 +214,14 @@ def expect(said, *wanted):
 
 
 def away(package, folder):
-    expect(start(package, None, folder, OFFER, "wait 200", "quit", url="http://127.0.0.1:9"),
+    expect(start(package, None, folder, NO_OFFER, "wait 200", "quit", url="http://127.0.0.1:9"),
            "GitHub cannot be reached")
 
 
 def current(package, folder):
     github = GitHub(package.offered)
     github.newer = False
-    expect(start(package, github, folder, OFFER, "wait 200", "quit"), f"offers {NEW}")
+    expect(start(package, github, folder, NO_OFFER, "wait 200", "quit"), f"offers {NEW}")
     if len(github.asked) != 1:
         raise RuntimeError(f"It asked for {github.asked}.")
 

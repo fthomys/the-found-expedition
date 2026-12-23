@@ -15,12 +15,18 @@ player brings their own disc.
 | [SPIRV-Cross](https://github.com/KhronosGroup/SPIRV-Cross) 1.4.370 by the Khronos Group and contributors: translates shaders for Direct3D 12 and Metal | downloaded by the build | Apache-2.0 |
 | [Capstone](https://www.capstone-engine.org/), the disassembler of the translator | 5.0.7, downloaded by the build | BSD 3-clause |
 | [stb_truetype](https://github.com/nothings/stb) 1.28 by Sean Barrett and contributors: draws the launcher's writing | `third_party/stb/` | public domain or MIT |
+| [stb_image](https://github.com/nothings/stb) 2.34 by Sean Barrett and contributors: reads the launcher's pictures | `third_party/stb/` | public domain or MIT |
 | [Patrick Hand](https://fonts.google.com/specimen/Patrick+Hand) by Patrick Wagesreiter: the launcher's handwriting | `third_party/fonts/hand.ttf` | OFL 1.1 |
-| [IM Fell English](https://fonts.google.com/specimen/IM+Fell+English) by Igino Marini: the launcher's title | `third_party/fonts/title.ttf` | OFL 1.1 |
+| [IM Fell English](https://fonts.google.com/specimen/IM+Fell+English) by Igino Marini: the title of the installer and the disk image, and the compass on the launcher's table | `third_party/fonts/title.ttf` | OFL 1.1 |
+| [Skranji](https://fonts.google.com/specimen/Skranji) by Font Diner: the launcher's title and headings | `third_party/fonts/heading.ttf` | OFL 1.1 |
+| [Special Elite](https://fonts.google.com/specimen/Special+Elite) by Astigmatic: the small print of the stamps, only in the picture | `third_party/fonts/typewriter.ttf` | Apache-2.0 |
 
 OpenSSL (Apache-2.0) is linked on Linux and macOS and built into the packages there.
 The Linux AppImage carries the [AppImage runtime](https://github.com/AppImage/type2-runtime)
 (MIT); the Windows installer is made with Inno Setup.
+
+The launcher's table is a scene of our own, made with [Blender](https://www.blender.org/), which is not part of
+the program.
 
 The packages also carry clang and lld of the [LLVM project](https://llvm.org/) (Apache-2.0 with
 LLVM exceptions), as [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) by Martin Storsjö

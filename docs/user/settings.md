@@ -6,8 +6,8 @@ You find the settings in two places. The launcher has them before the game start
 the game they are in Harry's notebook: main menu or pause menu, then "Options", then
 "Found Expedition" at the top. A change counts at once and is kept for the next start.
 
-In the notebook "Picture" opens three pages: Display, Graphics and Effects. The launcher
-has the rows of the first two together on its page "Picture".
+Both have the same pages. In the notebook, Display, Graphics and Effects are behind
+"Picture"; in the launcher all of them are signs on one post.
 
 Four keys work while you play:
 

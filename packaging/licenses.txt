@@ -7,9 +7,9 @@ The Found Expedition is under the GNU General Public License 3 or later
   SDL3: zlib (SDL3.txt)
   glslang: BSD 3-clause and others (glslang.txt)
   SPIRV-Cross: Apache 2.0 (SPIRV-Cross.txt)
-  stb_truetype: public domain
-  Patrick Hand and IM Fell English, the launcher's fonts: SIL Open Font
-  License 1.1 (Patrick-Hand.txt, IM-Fell-English.txt)
+  stb_truetype and stb_image: public domain
+  Patrick Hand and Skranji, the launcher's fonts: SIL Open Font License 1.1
+  (Patrick-Hand.txt, Skranji.txt)
   OpenSSL, on Linux and macOS: Apache 2.0 (OpenSSL.txt)
   The AppImage's runtime, on Linux: MIT, with libraries under the terms it
   names (AppImage-runtime.txt)

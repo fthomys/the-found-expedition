@@ -6,14 +6,16 @@ the game. It comes first at every start.
 
 | In the program | Made on the player's computer |
 |---|---|
-| the launcher, its fonts, the runtime | `orig/<version>/`, the unpacked disc |
+| the launcher, its pictures and fonts, the runtime | `orig/<version>/`, the unpacked disc |
 | nothing of the game | `gen/<version>/`, the translated code and the game library |
 
 The disc image is not needed any more afterwards.
 
 | Page | What |
 |---|---|
-| [pages.md](pages.md) | what each page of the notebook holds |
+| [pages.md](pages.md) | the things on the table, and what each page holds |
+| [table.md](table.md) | how the table is lit and drawn, and how its pictures are made |
+| [boards.md](boards.md) | the pages in the jungle behind it: planks, signs and how they move |
 | [preparing.md](preparing.md) | how a disc is prepared |
 | [log.md](log.md) | the log and its levels |
 | [updates.md](updates.md) | newer versions of the program |
@@ -24,7 +26,13 @@ The disc image is not needed any more afterwards.
 | File in `runtime/launcher/` | Does |
 |---|---|
 | `launcher.c` | the pages, and what their entries do |
-| `ui.c` | the window and the pen everything is drawn with |
+| `boards.c` | planks, signs, tools and photos: how they look, hang and turn over |
+| `scene.c` | the table and the jungle behind it: their light, what moves there, the flights between |
+| `ui.c` | the window, the papers and the pen everything is written with |
+| `browse.c` | the places and folders of the page Files, read by a thread |
+| `pads.c` | the controllers: what their buttons ask for, a direction that is held. Lets go of them while the game runs |
+| `art.c` | the pictures of `assets/launcher/`, built into the program |
+| `table_places.c` | where everything on the table is, written by `tools/launcher_art.py` |
 | `texts.h` | the texts, English and German side by side |
 | `update.c` | looks for, fetches and installs a newer version |
 | `remaster.c`, `upscale.c`, `checkpoint.c` | the remaster: the way through it, a texture before and after the upscaler, a model from PyTorch |
@@ -55,6 +63,7 @@ The disc image is not needed any more afterwards.
 ## Starting the game
 
 The game is the same program in a process of its own, with `--game`,
-`--library` and `--user-dir`. The launcher hides while it runs and comes back
-afterwards. A crash cannot take the launcher along, and the page then offers
+`--library` and `--user-dir`. While it starts, the launcher shows the
+way down to the cross on the map; then it hides, gives the graphics card's memory back, and comes
+back afterwards. A crash cannot take the launcher along, and the page then offers
 the log.

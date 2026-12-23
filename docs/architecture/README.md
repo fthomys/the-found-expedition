@@ -33,7 +33,7 @@ runtime/, toolkit's src/, SDL3 ------> CMake --------------> the-found-expeditio
 | `tools/` | translating, building, running, checking ([testing.md](../development/testing.md)) |
 | `packaging/` | what the installer, the Linux packages and the Mac app are made with |
 | `xboxrecomp/` | the toolkit, an unmodified submodule: translator, Xbox kernel, GPU, sound, USB |
-| `assets/` | the icons (`tools/icons.py`) |
-| `third_party/` | fonts and the font renderer of the launcher |
+| `assets/` | the icons (`tools/icons.py`) and the launcher's table ([table.md](../launcher/table.md)) |
+| `third_party/` | the launcher's fonts, and what reads fonts and pictures for it |
 | `docs/` | this documentation |
 | `orig/`, `gen/`, `build/` | the discs, the translated code, the programs; ignored by git |
