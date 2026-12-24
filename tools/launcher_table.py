@@ -432,6 +432,91 @@ def broad_leaf(name, material, seed, length=2.6, width=.36, droop=.8):
     return mesh(name, points, faces, material, vein=vein, add=False)
 
 
+def painted_leaf(name, dark, light, rib, veins=11, gloss=.36):
+    """Leaves of wild_leaf(): a pale rib, veins that leave it at a slant with the green bulging between them."""
+    m = Material(name)
+    place = m.n("SeparateXYZ", v0=m.n("TexCoord").outputs["UV"])
+    along, side = place.outputs[0], m.math("MULTIPLY", m.math("ABSOLUTE", m.math("SUBTRACT", place.outputs[1], .5)), 2)
+    phase = m.math("FRACT", m.math("MULTIPLY", m.math("SUBTRACT", along, m.math("MULTIPLY", side, .24)), veins))
+    beside = m.math("MULTIPLY", m.math("ABSOLUTE", m.math("SUBTRACT", phase, .5)), 2)
+    lines = m.math("MULTIPLY", m.spread(beside, .80, 1.0), m.spread(side, 1.0, .55))
+    ribs = m.math("MAXIMUM", m.spread(side, .10, .02), m.math("MULTIPLY", lines, .62))
+    own = m.math("FRACT", m.math("ADD", m.n("ObjectInfo").outputs["Random"], m.n("Attribute", attribute_name="vein").outputs["Fac"]))
+    spots = m.noise(3.4, 5, .6)
+    colour = m.mix(m.math("ADD", m.math("MULTIPLY", own, .70), m.math("MULTIPLY", spots, .35)), dark, light)
+    colour = m.mix(m.spread(side, .35, 1.0, 0, .50), colour, tuple(part * .45 for part in dark))
+    colour = m.mix(m.math("MULTIPLY", m.spread(beside, .55, .05), .22), colour, tuple(min(1, part * 1.5) for part in light))
+    # Some are old and dry at the rim.
+    dry = m.math("MULTIPLY", m.spread(m.math("ADD", side, m.math("MULTIPLY", spots, .7)), 1.18, 1.42), m.spread(own, .62, .80))
+    colour = m.mix(m.math("MULTIPLY", dry, .55), colour, (.24, .16, .045))
+    colour = m.mix(ribs, colour, rib)
+    bulge = m.math("SUBTRACT", m.math("SUBTRACT", 1, m.math("POWER", beside, 3.0)), m.math("MULTIPLY", ribs, .4))
+    material = m.finish(colour, m.spread(spots, .3, .7, gloss - .06, gloss + .12), 0, m.bump(bulge, .55, .030), .5)
+    through = m.n("BsdfTranslucent", i_Color=m.mix(.5, colour, (.42, .56, .07)))
+    both = m.n("MixShader", v0=.30, v1=m.surface.outputs[0], v2=through.outputs[0])
+    output = next(node for node in m.tree.nodes if node.type == "OUTPUT_MATERIAL")
+    m.tree.links.new(both.outputs[0], output.inputs[0])
+    return material
+
+
+def wild_leaf(name, material, shape, seed=1, stalk=0.0, droop=.7, rise=.55, steps=34, half=7):
+    """A leaf of length 1 along x, on a stalk that rises and bends over with it. Shapes: heart, split, oval, lance."""
+    own = np.random.default_rng(seed)
+    t, side = np.meshgrid(np.linspace(0, 1, steps + 1), np.linspace(-1, 1, 2 * half + 1), indexing="ij")
+    if shape in ("heart", "split"):
+        wide = .66 * np.maximum(t, 1e-4) ** .34 * (1 - t) ** .66
+    elif shape == "oval":
+        wide = .27 * np.sin(np.pi * t ** .74) ** .85 * (1 - .25 * t)
+    else:
+        wide = .125 * np.sin(np.pi * t ** .66) ** .8
+    away = np.abs(side)
+    if shape == "split":
+        # Cut in from the rim between the veins, deeper in some places.
+        for i in range(5):
+            for which in (-1, 1):
+                at, deep = .17 + .145 * i + own.uniform(-.02, .02), own.uniform(.42, .66)
+                wide = np.where(np.sign(side) == which, wide * (1 - deep * np.exp(-((t - at) / .020) ** 2) * away ** .5), wide)
+    y = side * wide * (1 + .035 * np.sin(t * 40 + side * 3 + seed))
+    long = 1 + stalk
+    path = (stalk + t - .10 * away * (shape in ("heart", "split")) * (1 - t) ** 3 * 2.2 + .05 * away * wide) / long
+    def height(p):
+        return long * (rise * p - droop * p ** 2.2 * .62)
+
+    ripple = .010 * np.sin(t * 34 - away * 9) * away * (1 - t)
+    points = np.stack([long * path * (1 - .10 * droop * path), y, height(path) + np.abs(y) * .30 - away ** 2 * wide * .22 + ripple], -1).reshape(-1, 3)
+    uv = np.stack([t, side * .5 + .5], -1).reshape(-1, 2)
+    faces = grid(2 * half + 1, steps + 1)
+    if stalk:
+        p, turn = np.linspace(0, (stalk + .06) / long, 12), np.arange(4) * math.pi / 2
+        thick = np.linspace(.030, .016, 12)[:, None]
+        tube_ = np.stack([np.repeat((long * p * (1 - .10 * droop * p))[:, None], 4, 1), thick * np.cos(turn), height(p)[:, None] - .012 + thick * np.sin(turn)], -1)
+        faces = np.concatenate([faces, grid(4, 12, True) + len(points)])
+        points, uv = np.concatenate([points, tube_.reshape(-1, 3)]), np.concatenate([uv, np.full((48, 2), (.5, .5))])
+    return mesh(name, points, faces, material, uv=uv, vein=np.zeros(len(points)), add=False)
+
+
+def shrub(name, material, shape, count, seed, size=.62, spread=(.45, 1.0)):
+    """Many small leaves around a ball, each of its own green, for undergrowth and the roof of the jungle."""
+    own, leaf = random.Random(seed), wild_leaf("part", material, shape, seed, .12, .75, .45, 14, 3)
+    corners_ = np.empty(len(leaf.vertices) * 3, "float32")
+    leaf.vertices.foreach_get("co", corners_)
+    corners_ = corners_.reshape(-1, 3) * size
+    faces, uv = np.empty(len(leaf.loops), "int32"), np.empty(len(leaf.loops) * 2, "float32")
+    leaf.loops.foreach_get("vertex_index", faces)
+    leaf.uv_layers["uv"].data.foreach_get("uv", uv)
+    flat = np.zeros((len(corners_), 2), "float32")
+    flat[faces] = uv.reshape(-1, 2)
+    points, sides, tones = [], [], []
+    for i in range(count):
+        up, angle = own.uniform(-.35, 1), own.uniform(0, 2 * math.pi)
+        out = Vector((math.cos(angle) * math.sqrt(1 - up * up), math.sin(angle) * math.sqrt(1 - up * up), up))
+        turned = np.array((out + Vector((0, 0, -.30))).to_track_quat("X", "Z").to_matrix()) * own.uniform(.7, 1.25)
+        points.append(corners_ @ turned.T + np.array(out) * own.uniform(*spread))
+        sides.append(faces.reshape(-1, 4) + i * len(corners_))
+        tones.append(np.full(len(corners_), own.random()))
+    return mesh(name, np.concatenate(points), np.concatenate(sides), material, uv=np.tile(flat, (count, 1)), vein=np.concatenate(tones), add=False)
+
+
 def put(data, at, turned, scale):
     thing = link(bpy.data.objects.new("leaf", data))
     thing.location, thing.rotation_euler, thing.scale = at, turned, (scale,) * 3
@@ -522,8 +607,10 @@ def make_dividers(m, book, height):
 def make_papers(m):
     def folded(x, y):
         edge = .05 * np.exp(-((np.abs(x) - 4.9) / .35) ** 2) * (1 + .6 * np.sin(y))
-        return (.035 + edge + .018 * np.sin(x * 1.7 + y) + .022 * np.abs(((x / 9.8 + .5) * 4) % 1 - .5)
-                + .02 * np.abs(((y / 6.5 + .5) * 2) % 1 - .5))
+        height = (.035 + edge + .018 * np.sin(x * 1.7 + y) + .022 * np.abs(((x / 9.8 + .5) * 4) % 1 - .5)
+                  + .02 * np.abs(((y / 6.5 + .5) * 2) % 1 - .5))
+        # The camera stands on its edge and presses it down.
+        return .014 + (height - .014) * (1 - np.exp(-((x - 4.6) / 1.5) ** 4 - ((y + .05) / 1.2) ** 4))
 
     sheet("map", *MAP_SIZE, printed("map", "map", way=True), (.25, 1.35, 0), -3.5, folded, 200, 140, thick=.012)
 
@@ -879,15 +966,15 @@ def make_film(m, camera):
     frame = plain("frame", (.21, .105, .040), .30, 0, .75, 9, .05)
     turn = math.radians(118)
     towards = Vector((-math.sin(turn), math.cos(turn), 0))
-    can = Vector((.99, -.58, .150))
+    can = Vector((.99, -.58, .118))
     roll = spot(camera, can, (0, math.pi / 2, turn))
     lathe("can", [(0, -.222), (.132, -.222), (.146, -.212), (.146, -.182), (.132, -.176), (.132, .176), (.146, .182), (.146, .212), (.132, .222), (.058, .222),
                   (.058, .275), (.046, .282), (.040, .250), (0, .250)], m["brass"], 48, roll)
     lathe("label", [(.1335, -.120), (.1345, -.118), (.1345, .118), (.1335, .120)], m["wine"], 48, roll)
     for z in (-.088, .088):
         lathe("line", [(.1348, z - .010), (.1354, z - .008), (.1354, z + .008), (.1348, z + .010)], m["cream"], 48, roll)
-    start = can + Vector((0, 0, -.09))
-    ways = [(0, .05), (.16, .000), (.34, -.012), (.52, -.006), (.68, .035), (.80, .115)]
+    start = can + Vector((0, 0, .01))
+    ways = [(0, 0), (.16, -.066), (.34, -.084), (.52, -.076), (.68, -.030), (.80, .050)]
     strip = Strap([start + towards * (.08 + far) + Vector((0, 0, high)) for far, high in ways], tuple(Vector((0, 0, 1)).cross(towards)))
     strip.band(.34, .006, base, camera)
     for side in (-1, 1):
@@ -940,7 +1027,7 @@ def make_strap(m, camera):
 
 def make_camera(m):
     """A small camera for film, as reporters had it in the thirties, half in its case."""
-    camera = group("camera", (4.74, 1.37, .05), -14, "picture")
+    camera = group("camera", (4.74, 1.37, .03), -14, "picture")
     camera.scale = (1.03,) * 3
     long, deep, lens = 1.17, .30, (-.08, .70, .455)
     make_leather_case(m, camera, long, deep, lens)
@@ -1262,8 +1349,11 @@ def make_jungle():
     green = leaf_green("fern", (.03, .085, .016), (.14, .27, .045))
     ferns = [fern(f"fern{i}", green, droop=.9 + .25 * i, seed=i) for i in range(3)]
     broad = [broad_leaf(f"broad{i}", leaf_green(f"broad{i}", (.025, .08, .015), (.10, .22, .035)), i) for i in range(2)]
+    large = [wild_leaf(f"large{i}", painted_leaf(f"large{i}", (.018, .075, .018), (.085, .220, .042), (.34, .44, .14)), shape, i + 3, .35, .95, .60, 90, 12) for i, shape in enumerate(("split", "heart"))]
+    for leaf in large:
+        leaf.transform(Matrix.Scale(1.75, 4))
     for i in range(26):
-        clump(ferns if i % 3 else broad, (-13 + i * 1.05, rng.uniform(6.4, 9.0), rng.uniform(-2.4, -1.2)), 7,
+        clump(ferns if i % 3 else large, (-13 + i * 1.05, rng.uniform(6.4, 9.0), rng.uniform(-2.4, -1.2)), 7,
               rng.uniform(1.0, 1.7), (.2, 1.0))
     for x, y in ((-9.8, 2.6), (9.9, 1.5), (-9.9, -2.5), (9.7, -3.0)):
         clump(ferns, (x, y, -1.0), 7, 1.15, (.2, .8))
@@ -1304,45 +1394,134 @@ def rough(x, y, seed, octaves=5):
     return total
 
 
-def trunk(x, y, radius, low, high, seed, lean, material):
-    across, down = 260, 300
-    angle, t = np.meshgrid(np.linspace(0, 2 * np.pi, across, endpoint=False), np.linspace(0, 1, down))
-    z, foot = low + (high - low) * t, np.exp(-t * 6)
-    turn = angle / (2 * np.pi) * 64
-    reach = (radius * (1 + 1.2 * foot * (.5 + .5 * np.cos(angle * 5 + seed)) ** 2)
-             + radius * .30 * (rough(turn * .125, z * .12 + seed, seed) - .5)
-             + radius * .16 * (rough(turn * .5, z * .25, seed + 1) - .5))
-    points = np.stack([x + lean * t + reach * np.cos(angle), y + reach * np.sin(angle), z], -1)
-    mesh("trunk", points.reshape(-1, 3), grid(across, down, True), material)
+def bark(name, relief=True):
+    """Dark in the furrows, pale on the ridges, with lichen, and moss where it is damp: low down and on top of things.
+    Without `relief`, for roots and vines, the furrows are only painted."""
+    m = Material(name)
+    place = m.place()
+    if relief:
+        deep = m.n("Attribute", attribute_name="vein").outputs["Fac"]
+    else:
+        deep = m.spread(m.noise(1.4, 5, .6, m.n("Mapping", i_Vector=place, i_Scale=(6, 6, .9)).outputs[0], .8), .32, .66)
+    fine, broad = m.noise(9, 6, .62), m.noise(.55, 4, .55)
+    ridge = m.math("ADD", deep, m.math("MULTIPLY", m.math("SUBTRACT", fine, .5), .55))
+    colour = m.ramp(ridge, [(.05, (.012, .008, .006)), (.42, (.070, .043, .026)), (.70, (.150, .098, .060)), (1.0, (.300, .215, .140))])
+    colour = m.mix(m.spread(broad, .48, .62, 0, .45), colour, m.mix(deep, (.022, .026, .020), (.205, .215, .165)))
+    lichen = m.math("MULTIPLY", m.spread(m.noise(2.6, 3, .5), .60, .66), m.spread(fine, .40, .56))
+    colour = m.mix(m.math("MULTIPLY", lichen, .55), colour, (.38, .43, .30))
+    up = m.n("SeparateXYZ", v0=m.n("NewGeometry").outputs["Normal"]).outputs[2]
+    low = m.spread(m.n("SeparateXYZ", v0=place).outputs[2], 6.5, -.5, 0, .30)
+    damp = m.math("ADD", m.math("ADD", m.math("MULTIPLY", m.noise(.9, 4, .6), .75), m.math("MULTIPLY", fine, .30)), m.math("ADD", m.math("MULTIPLY", up, .26), low))
+    moss = m.spread(damp, .72, .86)
+    fuzz = m.noise(26, 3, .6)
+    colour = m.mix(moss, colour, m.mix(m.spread(m.math("ADD", fuzz, m.math("MULTIPLY", broad, .5)), .5, 1.0), (.026, .058, .010), (.200, .300, .050)))
+    height = m.math("ADD", m.math("MULTIPLY", fine, m.math("SUBTRACT", 1, moss)), m.math("MULTIPLY", m.math("ADD", fuzz, .6), moss))
+    return m.finish(colour, .86, 0, m.bump(height, .75, .055), .22)
 
 
-def bush(name, material, count, seed):
-    """Leaves all over a ball, for undergrowth and the roof of the jungle."""
-    own, leaf = random.Random(seed), broad_leaf("part", material, seed, .62, .45, .7)
-    corners = np.empty(len(leaf.vertices) * 3, "float32")
-    leaf.vertices.foreach_get("co", corners)
-    corners = corners.reshape(-1, 3)
-    faces = np.empty(len(leaf.loops), "int32")
-    leaf.loops.foreach_get("vertex_index", faces)
-    points, sides = [], []
+def trunk(x, y, radius, low, high, seed, lean, material, fine=True, roots=6):
+    """A tree of the jungle: furrowed bark, and roots that stand out from its foot like walls. Returns what tells the place
+    on it at an angle and a height, and the way out from there."""
+    across, down, own = *((620, 760) if fine else (220, 260)), np.random.default_rng(seed)
+    fins = [(own.uniform(-.25, .25) + 2 * math.pi * i / roots, own.uniform(1.0, 2.0), own.uniform(.13, .20), own.uniform(2.2, 3.6)) for i in range(roots)]
+
+    def shape(angle, z):
+        # The seam of the noise lies behind the tree.
+        turn, share = (angle - math.pi / 2) % (2 * math.pi) / (2 * math.pi) * 64, (z - low) / (high - low)
+        reach = radius * (1.06 - .22 * share + .26 * (rough(turn * .125, z * .10 + seed, seed) - .48))
+        for at, long, wide, tall in fins:
+            off = (angle - at + .10 * np.sin(z * .9 + at) + math.pi) % (2 * math.pi) - math.pi
+            reach = reach + radius * long * np.exp(-np.maximum(z + 1.2, -.6) / tall) * np.exp(-(off / (wide * (1.25 + .15 * np.maximum(z, 0)))) ** 2)
+        warp = rough(turn * .25, z * .40 + seed, seed + 2, 3)
+        long_ = rough(turn * .5 + 5 * warp, z * .30 + seed, seed + 3, 4)
+        short = rough(turn * .75 + 3 * warp, z * 1.25 + seed, seed + 4, 3)
+        furrow = np.maximum(np.exp(-((long_ - .47) / .042) ** 2), .72 * np.exp(-((short - .43) / .026) ** 2))
+        ridge = (1 - furrow) * (.62 + .38 * np.clip(rough(turn * 1.0, z * 1.1, seed + 5, 3) * 1.6 - .2, 0, 1))
+        return reach + radius * .105 * (ridge - 1), ridge, share
+
+    angle, z = np.meshgrid(np.linspace(0, 2 * np.pi, across, endpoint=False), low + (high - low) * np.linspace(0, 1, down) ** 1.12)
+    reach, ridge, share = shape(angle, z)
+    points = np.stack([x + lean * share + reach * np.cos(angle), y + reach * np.sin(angle), z], -1)
+    mesh("trunk", points.reshape(-1, 3), grid(across, down, True), material, vein=ridge.ravel())
+
+    def on(angle, z):
+        reach, _, share = shape(np.array([angle]), np.array([z]))
+        return Vector((x + lean * share[0] + reach[0] * math.cos(angle), y + reach[0] * math.sin(angle), z)), Vector((math.cos(angle), math.sin(angle), 0))
+
+    return on
+
+
+def root(points, radii, material):
+    """A tube that changes its thickness, for roots, vines and boughs."""
+    thing = tube(points, 1, material)
+    for bend, radius in zip(thing.data.splines[0].bezier_points, radii):
+        bend.radius = radius
+    return thing
+
+
+def strangle(on, count, seed, material, top=11.5, foot=-1.5, front=(-2.9, -.25)):
+    """Roots of a fig that has grown down around a tree."""
+    own = random.Random(seed)
     for i in range(count):
-        up, angle = own.uniform(-.35, 1), own.uniform(0, 2 * math.pi)
-        out = Vector((math.cos(angle) * math.sqrt(1 - up * up), math.sin(angle) * math.sqrt(1 - up * up), up))
-        turned = np.array((out + Vector((0, 0, -.35))).to_track_quat("X", "Z").to_matrix())
-        points.append(corners @ turned.T + np.array(out) * own.uniform(.55, .95))
-        sides.append(faces.reshape(-1, 4) + i * len(corners))
-    return mesh(name, np.concatenate(points), np.concatenate(sides), material, vein=np.zeros(count * len(corners)), add=False)
+        angle, swing, phase, thick = front[0] + (front[1] - front[0]) * (i + own.random()) / count, own.uniform(.12, .40), own.uniform(0, 6), own.uniform(.055, .135)
+        points, radii = [], []
+        for z in np.linspace(top, foot, 26):
+            at, out = on(angle + swing * math.sin(z * .55 + phase) + .10 * math.sin(z * 1.7 + phase * 2), z)
+            points.append(tuple(at + out * thick * .45))
+            radii.append(thick * (1.15 + .55 * (top - z) / (top - foot) + .15 * math.sin(z * 3 + phase)))
+        root(points, radii, material)
 
 
-def liana(x, y, high, length, material, leaves):
-    steps = max(4, int(length))
-    points = [(x + .16 * math.sin(i * 1.3 + x), y + .1 * math.sin(i * .9), high - length * i / steps) for i in range(steps + 1)]
-    tube(points, .045, material)
-    for _ in range(int(length * 5)):
-        i = rng.random() * steps
-        a, b, share = points[int(i)], points[min(int(i) + 1, steps)], i % 1
-        put(rng.choice(leaves), [p + (q - p) * share for p, q in zip(a, b)],
-            (rng.uniform(-.8, .8), rng.uniform(.3, 1.2), rng.uniform(-3, 3)), rng.uniform(.10, .22))
+def fungus_finish():
+    """Bands from the dark middle to a pale rim, and pores below."""
+    m = Material("fungus")
+    place = m.n("SeparateXYZ", v0=m.n("TexCoord").outputs["UV"])
+    out = m.math("ADD", place.outputs[0], m.math("MULTIPLY", m.math("SUBTRACT", m.noise(3.2, 4, .6), .5), .16))
+    bands = m.ramp(out, [(.10, (.050, .020, .012)), (.30, (.200, .070, .026)), (.40, (.105, .038, .018)), (.56, (.420, .165, .045)), (.64, (.250, .090, .030)),
+                         (.80, (.640, .330, .100)), (.90, (.860, .640, .330)), (.99, (.950, .860, .640))])
+    below = m.mix(m.spread(m.noise(34, 2, .5), .42, .60), (.60, .44, .25), (.90, .78, .54))
+    colour = m.mix(m.n("Attribute", attribute_name="vein").outputs["Fac"], bands, below)
+    return m.finish(colour, .52, 0, m.bump(m.math("ADD", m.noise(16, 4, .6), m.math("MULTIPLY", m.math("SINE", m.math("MULTIPLY", out, 46)), .5)), .5, .035), .4)
+
+
+def bracket(name, material, seed):
+    """A fungus like a shelf, growing out of a trunk along x: a fan with a wavy rim, domed above, flat below."""
+    own = np.random.default_rng(seed)
+    phases = own.uniform(0, 6, 3)
+    far, turn = np.meshgrid(np.concatenate([np.linspace(0, 1, 26), np.linspace(.985, 0, 14)]), np.linspace(-1.72, 1.72, 64), indexing="ij")
+    below = np.zeros_like(far)
+    below[26:] = 1
+    wave = 1 + .07 * np.sin(turn * 3 + phases[0]) + .035 * np.sin(turn * 8 + phases[1]) + .015 * np.sin(turn * 17 + phases[2])
+    reach = far * wave * (1 - .10 * np.abs(turn / 1.72) ** 3)
+    above = .58 * (1 - far ** 1.5) + .020 * np.sin(far * 25) * far - .06 * far ** 6 + .05 * np.sin(turn * 5 + phases[1]) * far ** 3
+    under = -.07 + .05 * np.sin(turn * 5 + phases[1]) * far ** 3 - .24 * (1 - far) ** .8
+    points = np.stack([reach * np.cos(turn), reach * np.sin(turn) * .92, np.where(below > 0, under, above)], -1)
+    return mesh(name, points.reshape(-1, 3), grid(64, 40), material, uv=np.stack([far, turn / 3.44 + .5], -1).reshape(-1, 2), vein=below.ravel(), add=False)
+
+
+def shelves(on, kinds, places):
+    """A colony on a trunk: angle in degrees, height, size of each."""
+    for i, (degrees, z, size) in enumerate(places):
+        at, out = on(math.radians(degrees), z)
+        thing = put(kinds[i % len(kinds)], at - out * size * .16, (rng.uniform(-.07, .07), rng.uniform(.04, .16), math.radians(degrees) + rng.uniform(-.12, .12)), size)
+        thing.scale.z = size * rng.uniform(.85, 1.15)
+
+
+def liana(points, thick, material, leaves, dense=4.0, size=(.16, .34)):
+    """A vine through these points, a thinner one winding around it, with leaves."""
+    line = Strap(points)
+    count = max(6, int(line.length / .35))
+    places = [np.array([np.interp(gone, line.gone, line.at[:, i]) for i in range(3)]) for gone in np.linspace(0, line.length, count)]
+    turn = rng.uniform(0, 6)
+    root([tuple(p + .05 * np.array((math.sin(i * 1.9 + turn), math.cos(i * 1.3), 0))) for i, p in enumerate(places)],
+         [thick * (1 + .22 * math.sin(i * 1.1 + turn)) for i in range(count)], material)
+    fine = np.linspace(0, line.length, count * 3)
+    root([tuple(np.array([np.interp(gone, line.gone, line.at[:, i]) for i in range(3)]) + thick * 1.35 * np.array((math.cos(gone * 3.1 + turn), math.sin(gone * 3.1 + turn), 0)))
+          for gone in fine], [thick * .38] * len(fine), material)
+    for _ in range(int(line.length * dense)):
+        gone = rng.random() * line.length
+        at = [float(np.interp(gone, line.gone, line.at[:, i])) for i in range(3)]
+        put(rng.choice(leaves), at, (rng.uniform(-.7, .7), rng.uniform(.5, 1.4), rng.uniform(-3.1, .1)), rng.uniform(*size))
 
 
 POST = (-5.55, 5.6)
@@ -1356,49 +1535,66 @@ def make_grove(scene, m):
     before = [thing for thing in scene.objects if thing.type not in ("LIGHT", "EMPTY", "CAMERA")]
     grove, rng = bpy.data.collections.new("grove"), random.Random(77)
     scene.collection.children.link(grove)
-    bark = wood("bark", (.048, .037, .021), (.135, .105, .056), .9, 2, .85, .9)
-    green = [leaf_green(f"wild{i}", (.018, .060, .014), (.085, .19, .035)) for i in range(2)]
-    ferns = [fern(f"wild fern{i}", green[0], droop=.95 + .22 * i, seed=i + 5) for i in range(3)]
-    bushes = [bush(f"bush{i}", green[i % 2], 170, i) for i in range(3)]
-    leaves = [broad_leaf(f"small{i}", green[1], i, 1, .4, .6) for i in range(2)]
+    tree, vine = bark("bark"), bark("vine", False)
+    greens = [painted_leaf("deep green", (.014, .060, .018), (.050, .165, .040), (.26, .36, .12)), painted_leaf("fresh green", (.030, .095, .014), (.135, .270, .040), (.42, .50, .16)),
+              painted_leaf("blue green", (.012, .052, .030), (.040, .140, .072), (.22, .36, .20), 13, .28)]
+    frond = leaf_green("wild fern", (.020, .070, .014), (.115, .240, .036))
+    ferns = [fern(f"wild fern{i}", frond, pairs=40, droop=.95 + .22 * i, seed=i + 5) for i in range(3)]
+    shrubs = [shrub("shrub0", greens[0], "oval", 210, 1), shrub("shrub1", greens[1], "oval", 240, 2, .52), shrub("shrub2", greens[2], "heart", 130, 3, .55),
+              shrub("shrub3", greens[1], "lance", 260, 4, .80)]
+    large = [wild_leaf("split0", greens[0], "split", 3, .75, .95, .95, 90, 12), wild_leaf("heart0", greens[2], "heart", 2, .85, .90, 1.0, 44, 9),
+             wild_leaf("split1", greens[2], "split", 8, .60, 1.05, .90, 90, 12), wild_leaf("heart1", greens[1], "heart", 5, .70, 1.0, .95, 44, 9)]
+    small = [wild_leaf("ivy0", greens[1], "heart", 1, .20, .7, .3, 16, 4), wild_leaf("ivy1", greens[0], "heart", 4, .20, .8, .3, 16, 4)]
+    on = {}
     for x, y, radius, lean in ((-9.4, 14, 1.25, .5), (-3.4, 19, .95, -.4), (3.4, 21, 1.15, .6), (8.6, 14.5, 1.35, -.7), (13.5, 19, 1.1, .3),
                                (-14.5, 19, 1.4, .8), (5.9, 28, .9, -.3), (-.6, 29, .95, .4), (-7.2, 27, .9, .2), (17, 27, 1.2, 0)):
-        trunk(x, y, radius, -4.5, 22, int(x * 3) % 60 + 60, lean, bark)
+        on[x] = trunk(x, y, radius, -4.5, 15 + .22 * y, int(x * 3) % 60 + 60, lean, tree, y < 22, 5 + int(abs(x) * 7) % 3)
     for _ in range(95):
         y = rng.uniform(10.5, 32)
-        put(rng.choice(bushes), (rng.uniform(-1, 1) * (8 + y * .55), y, rng.uniform(-3.6, -1.6) + y * .045),
-            (rng.uniform(-.3, .3), 0, rng.uniform(0, 6)), rng.uniform(1.5, 3.0))
-    for _ in range(46):
+        put(rng.choice(shrubs), (rng.uniform(-1, 1) * (8 + y * .55), y, rng.uniform(-3.6, -1.7) + y * .045),
+            (rng.uniform(-.3, .3), 0, rng.uniform(0, 6)), rng.uniform(1.4, 2.7))
+    for _ in range(60):
         y = rng.uniform(9, 26)
-        put(rng.choice(bushes), (rng.uniform(-1, 1) * (8 + y * .5), y, 8.4 + y * .16 + rng.uniform(0, 2.6)),
-            (3.14 + rng.uniform(-.4, .4), 0, rng.uniform(0, 6)), rng.uniform(1.6, 3.0))
+        put(rng.choice(shrubs), (rng.uniform(-1, 1) * (8 + y * .5), y, 8.6 + y * .16 + rng.uniform(0, 2.6)),
+            (3.14 + rng.uniform(-.4, .4), 0, rng.uniform(0, 6)), rng.uniform(1.4, 2.6))
     for i in range(22):
         clump(ferns, (-15 + i * 1.45, rng.uniform(9.5, 13), rng.uniform(-2.2, -1.0)), 7, rng.uniform(1.0, 1.6), (.2, 1.0))
-    for x, y, length in ((-7.9, 8.6, 4.6), (-6.7, 9.5, 2.7), (-11.4, 10, 6), (6.9, 9, 3.4), (9.4, 9.8, 6.2), (11.2, 11, 4.4), (-2.6, 13, 4.2),
-                         (1.7, 14, 3.4), (4.9, 12, 5.0), (-4.9, 11, 5.6)):
-        liana(x, y, 11.5, length + 2, bark, leaves)
-    # Shelves of fungus, ivy and some flowers, for the pages that leave the jungle in view.
-    fungus, petal = plain("fungus", (.62, .34, .13), .7, 0, .55, 5, .4), plain("petal", (.80, .30, .24), .6, 0, .3, 3, .1)
-    for x, y, radius, at in ((-3.4, 19, .95, ((-70, 3.1, .42), (-88, 3.6, .30), (-58, 4.2, .24))),
-                             (3.4, 21, 1.15, ((-104, 2.6, .46), (-118, 3.3, .34), (-96, 3.9, .26))),
-                             (8.6, 14.5, 1.35, ((-128, 3.4, .36), (-112, 3.9, .28), (-140, 4.4, .24), (-120, 1.9, .40)))):
-        for degrees, z, size in at:
-            a = math.radians(degrees)
-            shelf = lathe("fungus", [(0, .30), (.55, .26), (.92, .12), (1, 0), (.88, -.06), (0, -.16)], fungus, 28,
-                          None, (x + radius * 1.10 * math.cos(a), y + radius * 1.10 * math.sin(a), z))
-            shelf.scale = (size, size * .8, size * 1.05)
-    for x, y, radius, first, wide in ((-9.4, 14, 1.25, -66, 20), (8.6, 14.5, 1.35, -84, 24), (3.4, 21, 1.15, -72, 18)):
-        for i in range(70):
-            z, a = i * .13 - 1.0, math.radians(first + wide * math.sin(i * .16) + rng.uniform(-14, 14))
-            put(rng.choice(leaves), (x + radius * (1.10 - .015 * z) * math.cos(a), y + radius * (1.10 - .015 * z) * math.sin(a), z),
-                (rng.uniform(-.5, .5), rng.uniform(.5, 1.2), a + rng.uniform(-.8, .8)), rng.uniform(.28, .46) * (1.15 - z * .06))
-    petals = broad_leaf("petal", petal, 3, 1, .42, .5)
+    # What grows in front, large enough to see how it is made.
+    for x, y, z, scale in ((-3.7, 9.6, -1.3, 1.75), (-1.2, 10.3, -1.2, 1.55), (3.9, 9.4, -1.5, 1.85), (6.4, 9.0, -1.4, 1.95), (8.6, 9.8, -.9, 1.7), (-7.9, 9.8, -.8, 1.8),
+                           (1.5, 11.6, -.9, 1.5), (10.6, 10.8, -.6, 1.9), (-10.4, 11.0, -.4, 1.9), (5.2, 12.2, -.4, 1.6), (-5.9, 11.8, -.3, 1.6)):
+        for i in range(7):
+            put(rng.choice(large), (x + rng.uniform(-.2, .2), y + rng.uniform(-.2, .2), z), (rng.uniform(-.3, .3), -rng.uniform(.15, .75), 2 * math.pi * (i + rng.random() * .8) / 7),
+                scale * rng.uniform(.65, 1.1))
+    strangle(on[-9.4], 9, 5, vine)
+    strangle(on[3.4], 8, 9, vine)
+    # Vines straight down, and some from tree to tree.
+    for x, y, foot, bend in ((-7.9, 8.6, 5.0, .3), (-6.7, 9.5, 7.4, -.2), (-11.4, 10, 2.6, .5), (6.9, 9, 6.2, -.3), (9.4, 9.8, 3.4, .4), (11.2, 11, 5.6, -.4), (-2.6, 13, 6.4, .3),
+                             (1.7, 14, 7.6, .2), (4.9, 12, 5.4, -.3), (-4.9, 11, 4.4, .25)):
+        liana([(x + bend * math.sin(i * 1.1), y + .2 * math.cos(i), 13.5 + (foot - 13.5) * i / 5) for i in range(6)], rng.uniform(.045, .085), vine, small)
+    for (x0, y0, z0), (x1, y1, z1), sag in (((-9.0, 13, 9.6), (-3.4, 18, 10.2), 2.6), ((3.6, 19.6, 10.4), (8.2, 13.4, 9.2), 3.0), ((-3.2, 17.8, 11), (3.2, 19.6, 11.2), 2.2),
+                                            ((8.8, 13, 10), (13.4, 17.6, 10.4), 2.2)):
+        liana([(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t - 4 * sag * t * (1 - t)) for t in np.linspace(0, 1, 7)], rng.uniform(.07, .10), vine, small, 5.5)
+    # Colonies of fungus, ivy and some flowers, for the pages that leave the jungle in view.
+    kinds = [bracket(f"bracket{i}", fungus_finish() if not i else bpy.data.materials["fungus"], i) for i in range(4)]
+    shelves(on[-3.4], kinds, ((-78, 2.55, .78), (-58, 2.95, .46), (-97, 3.10, .40), (-72, 3.35, .52)))
+    shelves(on[3.4], kinds, ((-108, 3.55, .62), (-90, 3.95, .40), (-122, 4.02, .34)))
+    shelves(on[8.6], kinds, ((-122, 2.00, .72), (-101, 2.25, .44), (-137, 2.62, .40), (-116, 2.78, .50), (-128, 4.60, .34), (-114, 4.82, .24)))
+    for x, first, wide in ((-9.4, -66, 20), (8.6, -72, 22), (3.4, -62, 16), (-14.5, -50, 20)):
+        for i in range(150):
+            z = i * .065 - 1.0
+            at, out = on[x](math.radians(first + wide * math.sin(z * 1.2) + rng.uniform(-13, 13)), z)
+            put(rng.choice(small), at + out * .03, (rng.uniform(-.5, .5), rng.uniform(.7, 1.3), math.atan2(out.y, out.x) + rng.uniform(-.8, .8)),
+                rng.uniform(.26, .46) * (1.15 - z * .05))
+    petal = painted_leaf("petal", (.70, .10, .13), (.95, .32, .26), (1.0, .80, .45), 5, .45)
+    petals = wild_leaf("petal", petal, "oval", 3, 0, .9, .75, 18, 5)
     for x, y, z in ((-6.2, 9.4, .55), (-5.0, 9.8, .15), (4.7, 9.2, .35), (6.3, 9.0, -.1), (5.6, 10.2, .9), (-1.9, 10.4, .4), (9.0, 9.6, .8)):
         turn = rng.uniform(0, 1)
-        for i in range(6):
-            put(petals, (x, y - .2, z), (0, -.75, turn + i * math.pi / 3), .27)
-        put(rng.choice(leaves), (x, y - .2, z - .1), (0, .3, -1.6 + turn), .5)
-        many("stamen", dome(.055, 1), [((x, y - .25, z + .06), (.6, 0, 0))], m_gold, None)
+        for ring_, (count, tilt, scale) in enumerate(((6, -.25, .46), (5, -.80, .34))):
+            for i in range(count):
+                put(petals, (x, y - .2, z + .03 * ring_), (0, tilt, turn + ring_ * .5 + i * 2 * math.pi / count), scale)
+        for i in range(3):
+            put(rng.choice(small), (x, y - .2, z - .08), (0, .15, -1.6 + turn + i * 2.1), .55)
+        many("stamen", dome(.026, 1), [((x + .07 * math.cos(i * 1.26), y - .2 + .07 * math.sin(i * 1.26), z + .17), (.3, 0, 0)) for i in range(5)] + [((x, y - .2, z + .20), (.3, 0, 0))], m_gold, None)
     post = wood("post", (.12, .06, .025), (.32, .18, .08), .9, 2, .6, .9)
     x, y = POST
     turn = np.linspace(0, 5 * 2 * np.pi, 700)

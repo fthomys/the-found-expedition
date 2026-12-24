@@ -149,6 +149,8 @@ def convert_ids():
 
 # How far around a thing its outline is known, in pixels of the stage, and how many numbers of outlines.png one of them is.
 AROUND, STEPS = 17, 7.4
+# Gaps up to twice as wide as this are filled: the camera has film, case and strap close together.
+CLOSED = {"picture": 9}
 
 
 def distance(solid, reach):
@@ -163,7 +165,18 @@ def distance(solid, reach):
     return np.minimum(np.sqrt(nearest), reach + 1)
 
 
-def outline(number, index):
+def shut(solid, reach):
+    """Without the gaps that are narrower than twice `reach`."""
+    return distance(distance(solid, reach) > reach, reach) > reach
+
+
+def spread(area):
+    """One pixel further in all four directions."""
+    wide = np.pad(area, 1)
+    return area | wide[2:, 1:-1] | wide[:-2, 1:-1] | wide[1:-1, 2:] | wide[1:-1, :-2]
+
+
+def outline(number, index, closed=0):
     """The distance to the edge of one thing, below 0 inside of it, and where that is on the stage. From a picture of twice
     the size, so that it is smooth."""
     pad = 2 * AROUND + 2
@@ -174,6 +187,13 @@ def outline(number, index):
     solid = solid[:len(solid) // 2 * 2, :solid.shape[1] // 2 * 2]
     # What peeps out behind something else is too small to have a light of its own.
     solid &= distance(distance(~solid, 4) > 2.5, 14) < 14
+    # Neither has a gap in which the lines of both sides would run into each other.
+    if closed:
+        solid, wide = shut(solid, 2 * closed), ~shut(solid, 3 * closed)
+        # Of the holes only those stay that are wide somewhere.
+        while (grown := spread(wide) & ~solid).sum() > wide.sum():
+            wide = grown
+        solid = ~wide
     away = np.where(solid, .5 - distance(~solid, 2 * AROUND), distance(solid, 2 * AROUND) - .5) / 2
     wide, (high, across) = np.pad(away, 1, mode="edge"), away.shape
     away = sum(wide[y:y + high, x:x + across] for y in range(3) for x in range(3)) / 9
@@ -184,7 +204,7 @@ def outline(number, index):
 def convert_outlines():
     """All of them on one sheet, and beside it where each one is on the stage and there."""
     index, names = load("outlines")["Index"].round().astype(int), places()["things"]
-    found = {name: outline(i, index) for i, name in enumerate(names, 1)}
+    found = {name: outline(i, index, CLOSED.get(name, 0)) for i, name in enumerate(names, 1)}
     wide, x, y, row, boxes = 2048, 0, 0, 0, {}
     for name in sorted(names, key=lambda name: -found[name][0].shape[0]):
         high, across = found[name][0].shape
