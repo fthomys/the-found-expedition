@@ -48,31 +48,34 @@ static void call(const char *line)
     uint32_t function = strtoul(line, &arguments, 16);
     recomp_func_t code = recomp_lookup(function);
     uint32_t eax = g_eax, ecx = g_ecx, edx = g_edx, ebp = g_ebp, esp = g_esp;
-    uint32_t context, cell, strings;
+    uint32_t context, cells, strings;
     uint32_t count = 0;
 
     if (!code) {
         fprintf(stderr, "[SCRIPT] no function at %08X\n", function);
         return;
     }
+    for (const char *at = arguments; *at; at++)
+        count += *at == ':';
+    if (count > MAX_ARGUMENTS) {
+        fprintf(stderr, "[SCRIPT] %08X: more than %d arguments\n", function, MAX_ARGUMENTS);
+        return;
+    }
     g_esp -= WORK_SIZE;
     context = g_esp;
     memset((void *)XBOX_PTR(context), 0, WORK_SIZE);
-    cell = context + CONTEXT_CELLS + 4 * (MAX_ARGUMENTS + 1);
-    strings = cell + (MAX_ARGUMENTS + 1) * CELL_SIZE;
+    cells = context + CONTEXT_CELLS + 4 * (MAX_ARGUMENTS + 1);
+    strings = cells + (MAX_ARGUMENTS + 1) * CELL_SIZE;
+    for (uint32_t i = 0; i <= count; i++) {
+        MEM32(context + CONTEXT_CELLS + 4 * i) = cells + i * CELL_SIZE;
+        MEM32(cells + i * CELL_SIZE + CELL_REFERENCES) = 0x10000;
+    }
+    /* The first argument is on top, and the cell at the bottom takes the result. */
+    for (uint32_t i = count; i; i--) {
+        const size_t length = strcspn(++arguments, ":");
 
-    /* The cell at the bottom takes the result. */
-    for (;; count++, cell += CELL_SIZE) {
-        MEM32(context + CONTEXT_CELLS + 4 * count) = cell;
-        MEM32(cell + CELL_REFERENCES) = 0x10000;
-        if (count) {
-            size_t length = strcspn(arguments, ":");
-            store_argument(cell, arguments, length, &strings);
-            arguments += length;
-        }
-        if (count == MAX_ARGUMENTS || *arguments != ':')
-            break;
-        arguments++;
+        store_argument(cells + i * CELL_SIZE, arguments, length, &strings);
+        arguments += length;
     }
     MEM32(context + CONTEXT_TOP) = count;
 

@@ -79,6 +79,8 @@ def encode_argument(kind, text):
         return "/".join(struct.pack(">f", float(word)).hex() for word in text.split("/"))
     if kind == "i":
         return f"{int(text, 0) & 0xFFFFFFFF:08X}"
+    if kind == "p":     # an address, as FindInstance and GetHarryPointer answer it
+        return f"{int(text, 16):08X}"
     # Everything else is a resource, known by the hash of its name.
     return f"{name_hash(text):08X}"
 

@@ -49,15 +49,16 @@ python tools/call.py --keep NAME     # when the owner writes "jetzt"
 | into his hand, or put away | `HarryQueueInventoryItem:torch`, `HarryQueueInventoryItem:emptyhands` |
 | full health | `GetHarryMaxHealth`, then `SetHarryCurHealth:` with that number |
 | another level | `LoadLevel:c09`, then wait for its `[LEVEL]` line in `build/runs/visit/run.log` |
-| damage an instance | `DamageInstance:StClair01:100`, names from `level_info.py LEVEL --words` |
+| damage an instance | `DamageInstance:StClair01:100`, names from `level_info.py LEVEL --words`, with `_` for a space |
+| Harry to a place in the level | `GetHarryPointer`, then `ResetCharacterPosition:POINTER:X/Y/Z` |
 
 More functions: `python tools/script_functions.py germany Harry`, with the disc played.
 
 ## Limits
 
-- Harry cannot be put at a place inside a level yet: where the game keeps his position is
-  not in `docs/game-notes/`. `MoveHarryToStartInstance` only reaches start instances,
-  and most levels have just `EIPlayerStart`. Say so rather than guess an address.
+- A place in a level is three numbers and has no name. Read them from a beast that stands
+  there (`docs/game-notes/objects.md`), `FindInstance:NAME` says where it is in memory; do not
+  guess them.
 - A torch given without a player is held but not lit; the owner takes it out.
 - It is a copy of the program and the library that runs, so both can be built meanwhile. What
   is built then is not in the game that is open.

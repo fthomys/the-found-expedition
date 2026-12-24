@@ -13,8 +13,8 @@ four words a row:
 
 `tools/script_functions.py` lists them. A function gets the
 [context](objects.md#scripts-and-levels) of its script with a stack of cells. A resource in
-a cell is the hash of its name. 0x002DE3D0 takes the top cell off, and the cell below the
-arguments receives the result.
+a cell is the hash of its name. 0x002DE3D0 takes the top cell off, which is the first
+argument, and the cell below the arguments receives the result.
 
 | Function | What |
 |---|---|
@@ -22,5 +22,12 @@ arguments receives the result.
 | `StartLevel(r)` | calls the level manager's start itself instead of asking for it |
 | `GetCurLevel()` | the hash of the running level's name, 0 in the menus |
 | `StartSaveUi()` | opens the page for saving |
+| `FindInstance(r)` | where an instance of the level is in memory |
+| `ResetCharacterPosition(p, v)` | puts Harry at a place; 1 when it worked |
+| `SetBeastPosition(r, v)` | the same with a beast |
+| `BreakHavokBreakable(r, v, f, i)` | breaks a crate, a vase or a cage: direction and force |
+
+An instance's name has an underscore wherever the level's data shows a space, such as
+`HAVOK_Breakable15`.
 
 Those for Harry's things are in [harry.md](harry.md#his-things).
