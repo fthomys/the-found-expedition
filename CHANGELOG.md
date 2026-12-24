@@ -3,6 +3,40 @@
 What changed for players in each release. The packages are on the
 [releases page](https://github.com/fthomys/the-found-expedition/releases).
 
+## v1.2.0 (2026-12-24)
+
+**Finally: keyboard and mouse.** You no longer need a controller. The mouse turns the camera and aims the sling,
+W, A, S and D move Harry, and nothing pretends to be a controller: the keys carry out Harry's own moves.
+
+- The hints in the game show your keys and mouse buttons, and change at once when you take a controller in your hand.
+- Every key can be changed in the launcher, two for each action: "Controls", then "Assign keys and buttons".
+- The keys of the PC version of 2004 work from the start, beside the new ones. "Keyboard" set to "PC 2004" gives you
+  only those, without the mouse.
+- Mouse speed, up and down reversed, and whether and when the camera turns back by itself are settings of their own.
+- The game's menus take the mouse too: point, click, and the right button goes back.
+- All keys are on [a page of their own](docs/user/controls.md).
+
+More for controllers:
+
+- Every button of a controller can get another action, on the same page of the launcher. Paddles too, if your system
+  passes them on as buttons.
+- With several controllers connected, the game follows the one you use.
+- On a Switch controller A confirms in the menus and B goes back, as their letters say, and the hints show plus, minus
+  and its other buttons.
+- The Pro Controller of the Switch 2 works on Windows, on a USB cable. It does not rumble there.
+- "Button pictures" can show the buttons of the GameCube version, which are on your disc.
+
+The launcher:
+
+- The jungle behind the pages is new, with old trees, vines and a stream that flows. A new camera lies on the table.
+- The flights from the table to the pages and down to the map are smooth, with 120 pictures a second instead of 30 to 40.
+- The game opens its window when the way down to the map is over. On fast computers it burst in before.
+
+After the update your disc is prepared again once. That takes some seconds on a fast PC.
+
+Keyboard and mouse were tried on Windows, with all four versions of the disc. If a key does not do what it should,
+please [tell us](README.md#something-went-wrong).
+
 ## v1.1.1 (2026-12-24)
 
 - After you free an explorer from his cage and take his idol, you always get the controls
