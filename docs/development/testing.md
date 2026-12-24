@@ -37,7 +37,7 @@ in `orig/`. The pictures show the game's artwork: look at them, never commit the
 | a commit | `check.py`: dashes, links, files of the game |
 | `recomp/` | `compare_stages.py`: our translator and the toolkit's stages it replaces have to write the same files for every disc, and unpack every image alike. It belongs to every change in `recomp/` and every update of the toolkit |
 | Discord | `discord_test.py`: stands in for the Discord app, so nobody's profile changes |
-| the keys and buttons a player can change | `build/release/bin/controls-check` (`tools/controls_check.c`), which every build runs; with `--controllers` it lists what is connected, which signs it gets and how many paddles arrive |
+| the keys and buttons a player can change | `build/release/bin/controls-check` (`tools/controls_check.c`), which every build runs; with `--controllers` it lists what is connected, which signs it gets and how many paddles arrive, with `--press 60` what is pressed on them for a minute |
 | the keyboard, the mouse and a controller's buttons | `keys_test.py`: presses the keys in a level and reads what Harry did from the game's memory; `--only sling throw` for a part of it, several discs side by side |
 | the launcher | [its own page](../launcher/testing.md), `log_test.py` for the log levels, `update_test.py`, `remaster_test.py`, `packs_test.py` |
 | `recomplauncher.json` | `recomplauncher_test.py`: sets a disc up and plays as RecompLauncher does ([recomplauncher.md](../launcher/recomplauncher.md)) |

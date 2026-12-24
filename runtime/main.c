@@ -25,6 +25,7 @@
 #include "sha256.h"
 #include "sound_mix.h"
 #include "streams.h"
+#include "switch2.h"
 #include "threads.h"
 #include "version.h"
 #include "window.h"
@@ -199,6 +200,7 @@ int main(int argc, char **argv)
         return library_test(options.test_library);
     /* Linux finds the desktop entry, and with it the icon, under this name. */
     SDL_SetAppMetadata("The Found Expedition", NULL, "io.github.fthomys.the_found_expedition");
+    switch2_teach();
     if (options.prepare)
         return launcher_prepare(options.home_dir, options.user_dir, options.game_dir);
     if (options.play)

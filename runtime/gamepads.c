@@ -8,6 +8,7 @@
 
 #include "button_pictures.h"
 #include "controls.h"
+#include "switch2.h"
 #include "xinput_xbox.h"
 
 static SDL_Gamepad *pads[XBOX_MAX_CONTROLLERS];
@@ -43,6 +44,8 @@ static void search(void)
         pads[port] = SDL_OpenGamepad(ids[i]);
         if (pads[port])
             fprintf(stderr, "[PAD] %s on port %d\n", SDL_GetGamepadName(pads[port]), port + 1);
+        if (pads[port])
+            switch2_opened(pads[port]);
         /* Until a key is pressed the hints show its buttons. */
         if (pads[port] && port == 0)
             controls_pad_used();
@@ -61,6 +64,11 @@ static SDL_Gamepad *pad(DWORD port)
     return pads[port];
 }
 
+static SHORT axis_of(SDL_Gamepad *gamepad, SDL_GamepadAxis axis)
+{
+    return switch2_axis(gamepad, axis, SDL_GetGamepadAxis(gamepad, axis));
+}
+
 static BYTE pressed(SDL_Gamepad *gamepad, SDL_GamepadButton button)
 {
     return SDL_GetGamepadButton(gamepad, button) ? 255 : 0;
@@ -69,7 +77,7 @@ static BYTE pressed(SDL_Gamepad *gamepad, SDL_GamepadButton button)
 /* SDL's Y axes point down, the Xbox's up; -1 - v keeps -32768 in range. */
 static SHORT upward(SDL_Gamepad *gamepad, SDL_GamepadAxis axis)
 {
-    return (SHORT)(-1 - SDL_GetGamepadAxis(gamepad, axis));
+    return (SHORT)(-1 - axis_of(gamepad, axis));
 }
 
 static void read_pad(SDL_Gamepad *gamepad, XBOX_GAMEPAD *out)
@@ -98,9 +106,9 @@ static void read_pad(SDL_Gamepad *gamepad, XBOX_GAMEPAD *out)
         (BYTE)(SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) >> 7);
     out->bAnalogButtons[XBOX_BUTTON_RTRIGGER] =
         (BYTE)(SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) >> 7);
-    out->sThumbLX = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTX);
+    out->sThumbLX = axis_of(gamepad, SDL_GAMEPAD_AXIS_LEFTX);
     out->sThumbLY = upward(gamepad, SDL_GAMEPAD_AXIS_LEFTY);
-    out->sThumbRX = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHTX);
+    out->sThumbRX = axis_of(gamepad, SDL_GAMEPAD_AXIS_RIGHTX);
     out->sThumbRY = upward(gamepad, SDL_GAMEPAD_AXIS_RIGHTY);
 }
 

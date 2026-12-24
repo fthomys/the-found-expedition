@@ -126,11 +126,11 @@ Right after it:
       animals Harry rides
 - [ ] Changing keys in the notebook too
 - [x] Buttons of a controller of one's own choice in the launcher, paddles included. Tried with controllers made by SDL
-- [ ] Paddles of a real controller. An Elite Series 2 is known as an Xbox controller on Windows, but none of SDL's
-      drivers there passes its paddles on. A handheld's and those on Linux were not tried
-- [ ] Controllers of the Switch 2. SDL reaches them through libusb, which our build on Windows has not. With it built in,
-      looking for controllers took 3.5 to 4.7 s on a computer with many USB devices, without it 0.1 s; so only when
-      Windows has seen such a controller, and tried with a real one
+- [ ] Paddles of more controllers. Those of the Switch 2 Pro Controller arrive. An Elite Series 2 is known as an Xbox
+      controller on Windows, but none of SDL's drivers there passes its paddles on. A handheld's and those on Linux were
+      not tried
+- [x] The Switch 2 Pro Controller on a cable on Windows, every button tried with a real one
+- [ ] Rumble of the Switch 2 Pro Controller on Windows, its other controllers there, and Bluetooth
 - [x] Higher render resolutions, sharper textures at an angle, smooth edges
 - [x] Widescreen without stretching, the interface in place. Scenes with black
       bars fill a 16:9 screen, films and the legal notice stay 4:3

@@ -51,6 +51,9 @@ buttons of their own. The hints in the game follow. In menus every button stays 
 In the menus of a Switch controller A chooses and B leads back, as its letters say. In a level the place counts: B, below,
 jumps. The page "Map" shows the buttons as they are in a level, and there B chooses too.
 
+On Windows the Pro Controller of the Switch 2 works on a USB cable that carries data, not over Bluetooth. It does not
+rumble there.
+
 ## Menus
 
 Point and click, or use W, A, S, D or the arrow keys and Enter. A click on the left or the right side of a value changes

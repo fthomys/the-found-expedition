@@ -84,6 +84,7 @@ set(RUNTIME_SOURCES
     runtime/sound_spatial.c
     runtime/startup.c
     runtime/streams.c
+    runtime/switch2.c
     runtime/threads.c
     runtime/version.c
     runtime/widescreen.c
@@ -214,7 +215,8 @@ if(WIN32)
     set_source_files_properties("${CMAKE_BINARY_DIR}/generated/art.rc" PROPERTIES OBJECT_DEPENDS "${art_files}")
     target_sources(${target} PRIVATE "${CMAKE_BINARY_DIR}/generated/art.rc" packaging/windows/the-found-expedition.rc
         packaging/windows/the-found-expedition.manifest)
-    target_link_libraries(${target} PRIVATE d3d11 d3dcompiler dxgi dxguid winmm dbghelp shell32 ole32)
+    target_link_libraries(${target} PRIVATE d3d11 d3dcompiler dxgi dxguid winmm dbghelp shell32 ole32
+        winusb cfgmgr32)
 endif()
 if(MSVC)
     target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
@@ -240,9 +242,10 @@ if(NOT WIN32)
 endif()
 
 # The keys and buttons a player can give away (tools/controls_check.c); not in the packages.
-add_executable(controls-check tools/controls_check.c runtime/keys.c runtime/pad_buttons.c runtime/settings.c)
+add_executable(controls-check tools/controls_check.c runtime/keys.c runtime/pad_buttons.c runtime/settings.c
+    runtime/switch2.c)
 target_include_directories(controls-check PRIVATE runtime)
-target_link_libraries(controls-check PRIVATE SDL3::SDL3)
+target_link_libraries(controls-check PRIVATE SDL3::SDL3 $<$<BOOL:${WIN32}>:winusb> $<$<BOOL:${WIN32}>:cfgmgr32>)
 
 # What needs no disc: ctest --preset release. The game itself is tested with tools/run.py and the like.
 enable_testing()

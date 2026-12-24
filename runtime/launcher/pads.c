@@ -5,6 +5,7 @@
 
 #include "../button_pictures.h"
 #include "../log.h"
+#include "../switch2.h"
 #include "ui.h"
 
 enum { TILTED = 18000, UPRIGHT = 11000 };                   /* of 32767 */
@@ -82,6 +83,7 @@ static void add(SDL_JoystickID id)
         return;
     }
     log_line(LOG_INFO, "launcher", "controller: %s", SDL_GetGamepadName(pad));
+    switch2_opened(pad);
     /* Who starts with a controller in hand sees at once where it is. */
     if (ui_untouched()) {
         in_use(id);
@@ -144,7 +146,8 @@ static void release(Uint8 button)
 static void lean(SDL_JoystickID id)
 {
     SDL_Gamepad *pad = SDL_GetGamepadFromID(id);
-    const int x = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX), y = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTY);
+    const int x = switch2_axis(pad, SDL_GAMEPAD_AXIS_LEFTX, SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX));
+    const int y = switch2_axis(pad, SDL_GAMEPAD_AXIS_LEFTY, SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTY));
     const int most = SDL_max(abs(x), abs(y)), less = SDL_min(abs(x), abs(y));
     const int to_x = abs(x) > abs(y) ? (x > 0) - (x < 0) : 0, to_y = to_x ? 0 : (y > 0) - (y < 0);
     const bool leans = held.by_stick && (held.x || held.y);

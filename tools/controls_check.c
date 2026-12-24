@@ -3,10 +3,12 @@
        python tools/build.py --program
        build/release/bin/controls-check
        build/release/bin/controls-check --controllers     what is connected, and as what it is known
+       build/release/bin/controls-check --press 60        what is pressed on them for so many seconds
 
    One line a check. Ends with 1 when one of them fails. */
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <SDL3/SDL.h>
@@ -14,6 +16,7 @@
 #include "disc.h"
 #include "keys.h"
 #include "pad_buttons.h"
+#include "switch2.h"
 
 static int failed;
 
@@ -141,7 +144,13 @@ static int list_controllers(void)
         printf("%s (%04X:%04X)", SDL_GetJoystickNameForID(all[i]), SDL_GetJoystickVendorForID(all[i]),
                SDL_GetJoystickProductForID(all[i]));
         if (!pad) {
-            printf(": not known as a gamepad\n");
+            SDL_Joystick *stick = SDL_OpenJoystick(all[i]);
+            char guid[40];
+
+            SDL_GUIDToString(SDL_GetJoystickGUIDForID(all[i]), guid, sizeof guid);
+            printf(": not known as a gamepad, %s with %d axes, %d buttons, %d hats\n", guid, SDL_GetNumJoystickAxes(stick),
+                   SDL_GetNumJoystickButtons(stick), SDL_GetNumJoystickHats(stick));
+            SDL_CloseJoystick(stick);
             continue;
         }
         for (int button = SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1; button <= SDL_GAMEPAD_BUTTON_LEFT_PADDLE2; button++)
@@ -155,10 +164,58 @@ static int list_controllers(void)
     return 0;
 }
 
+/* The names are SDL's, by place: "a" is the lowest face button. */
+static int watch_controllers(int seconds)
+{
+    const Uint64 end = SDL_GetTicks() + (Uint64)seconds * 1000;
+    int far[SDL_GAMEPAD_AXIS_COUNT] = { 0 };
+
+    if (!SDL_Init(SDL_INIT_GAMEPAD)) {
+        fprintf(stderr, "%s\n", SDL_GetError());
+        return 1;
+    }
+    while (SDL_GetTicks() < end) {
+        SDL_Event event;
+
+        SDL_Delay(5);
+        while (SDL_PollEvent(&event)) {
+            if (event.type == SDL_EVENT_GAMEPAD_ADDED) {
+                SDL_Gamepad *pad = SDL_OpenGamepad(event.gdevice.which);
+
+                printf("%s\n", SDL_GetGamepadName(pad));
+                switch2_opened(pad);
+            } else if (event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
+                SDL_Gamepad *pad = SDL_GetGamepadFromID(event.gbutton.which);
+                const PadButton button = pad_pressed_by(&event);
+
+                printf("%s: %s, for us %s\n", SDL_GetGamepadName(pad),
+                       SDL_GetGamepadStringForButton((SDL_GamepadButton)event.gbutton.button),
+                       button == PAD_BUTTONS ? "nothing" : pad_name(button, button_style_of(pad), ENGLISH));
+            } else if (event.type == SDL_EVENT_GAMEPAD_AXIS_MOTION) {
+                SDL_Gamepad *pad = SDL_GetGamepadFromID(event.gaxis.which);
+                const int value = switch2_axis(pad, (SDL_GamepadAxis)event.gaxis.axis, event.gaxis.value);
+
+                /* Once for each end a stick or a trigger reaches. */
+                if (abs(value) > 30000 && far[event.gaxis.axis] != (value > 0 ? 1 : -1))
+                    printf("%s: %s %d, measured %d\n", SDL_GetGamepadName(pad),
+                           SDL_GetGamepadStringForAxis((SDL_GamepadAxis)event.gaxis.axis), value, event.gaxis.value);
+                if (abs(value) > 30000 || abs(value) < 8000)
+                    far[event.gaxis.axis] = abs(value) < 8000 ? 0 : value > 0 ? 1 : -1;
+            }
+            fflush(stdout);
+        }
+    }
+    SDL_Quit();
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     int same = 1;
 
+    switch2_teach();
+    if (argc > 2 && !strcmp(argv[1], "--press"))
+        return watch_controllers(atoi(argv[2]));
     if (argc > 1 && !strcmp(argv[1], "--controllers"))
         return list_controllers();
 

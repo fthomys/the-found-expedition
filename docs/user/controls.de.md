@@ -52,6 +52,9 @@ Start macht immer Pause.
 In den Menüs bestätigt auf einem Switch-Controller A, und B geht zurück, wie die Buchstaben es sagen. Im Level zählt die
 Lage: B, unten, springt. Die Seite "Zuweisen" zeigt die Tasten, wie sie im Level sind, und dort bestätigt auch B.
 
+Der Pro Controller der Switch 2 geht unter Windows an einem USB-Kabel, das Daten überträgt, nicht über Bluetooth. Er
+vibriert dort nicht.
+
 ## Menüs
 
 Zeigen und klicken, oder W, A, S, D oder die Pfeiltasten und Enter. Ein Klick auf die linke oder rechte Seite eines
