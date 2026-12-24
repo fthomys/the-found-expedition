@@ -13,6 +13,7 @@
 #include "../disc.h"
 #include "../gpu/gpu.h"
 #include "../gpu/texture_packs.h"
+#include "../keys.h"
 #include "../library_host.h"
 #include "../log.h"
 #include "../packs.h"
@@ -33,7 +34,8 @@
 
 typedef enum {
     PAGE_WELCOME, PAGE_MAIN, PAGE_PREPARE, PAGE_ERROR, PAGE_TOOLS, PAGE_SETTINGS, PAGE_SAVES, PAGE_PICK, PAGE_UPDATE,
-    PAGE_TEXTURES, PAGE_REMASTER, PAGE_PACKS, PAGE_PACK, PAGE_DELETE_PACK, PAGE_FILES
+    PAGE_TEXTURES, PAGE_REMASTER, PAGE_PACKS, PAGE_PACK, PAGE_DELETE_PACK, PAGE_FILES,
+    PAGE_KEYS
 } Page;
 
 static const char *const texts[2][T_COUNT] = {
@@ -1168,13 +1170,111 @@ static void sound_options(void)
     named(T_REVERB, T_REVERB_HINT, SETTING_REVERB, reverbs, SDL_arraysize(reverbs));
 }
 
+/* The pages behind "Keys and mouse". The acts of each, up to KEYS. */
+enum { KEYS_MOVE, KEYS_ACT, KEYS_ITEMS, KEYS_HANDS, KEYS_MOUSE, KEYS_PAGES };
+static const struct { LauncherText name, about; KeyAct acts[8]; } keys_pages[KEYS_PAGES] = {
+    [KEYS_MOVE] = { T_KEYS_MOVE, T_KEYS_HINT, { KEY_FORWARD, KEY_BACK, KEY_LEFT, KEY_RIGHT, KEY_JUMP, KEY_CROUCH, KEY_SNEAK, KEYS } },
+    [KEYS_ACT] = { T_KEYS_ACT, T_KEYS_HINT, { KEY_STRIKE, KEY_USE, KEY_RUN, KEY_LOOK, KEY_TURN_LEFT, KEY_TURN_RIGHT, KEYS } },
+    [KEYS_ITEMS] = { T_KEYS_ITEMS, T_KEYS_ITEMS_HINT, { KEY_ITEM_UP, KEY_ITEM_RIGHT, KEY_ITEM_DOWN, KEY_ITEM_LEFT, KEY_ITEM_NEXT,
+                                                        KEY_ITEM_BEFORE, KEY_ITEMS, KEYS } },
+    [KEYS_HANDS] = { T_KEYS_HANDS, T_KEYS_HANDS_HINT, { KEY_HANDS_UP, KEY_HANDS_DOWN, KEY_HANDS_LEFT, KEY_HANDS_RIGHT, KEYS } },
+    [KEYS_MOUSE] = { T_KEYS_MOUSE, T_MOUSE_CAMERA_HINT, { KEYS } }
+};
+static int keys_page;
+static struct { KeyAct act; int which; bool on; } key_wait;
+
+/* Before anything else gets it: the key that was asked for. */
+static bool take_new_key(const SDL_Event *event)
+{
+    const int code = key_pressed_by(event);
+
+    if (!key_wait.on)
+        return false;
+    if (event->type == SDL_EVENT_KEY_DOWN && event->key.scancode == SDL_SCANCODE_ESCAPE) {
+        key_wait.on = false;
+    } else if (code) {
+        key_change(key_wait.act, key_wait.which, code == SDL_SCANCODE_DELETE ? 0 : code);
+        key_wait.on = false;
+    }
+    return event->type == SDL_EVENT_KEY_DOWN || event->type == SDL_EVENT_MOUSE_BUTTON_DOWN || event->type == SDL_EVENT_MOUSE_WHEEL;
+}
+
+static void key_option(KeyAct act)
+{
+    static const int language[] = { ENGLISH, GERMAN };
+    char *caption = SDL_iconv_string("UTF-8", "ISO-8859-1", key_act_name(act, language[german]),
+                                     strlen(key_act_name(act, language[german])) + 1);
+    const bool waits = key_wait.on && key_wait.act == act;
+    char names[2][64];
+    const char *shown[2] = { names[0], names[1] };
+    bool pointed;
+    int which;
+
+    for (int i = 0; i < 2; i++)
+        key_name(names[i], sizeof names[i], key_of(act, i), language[german]);
+    if (waits)
+        shown[key_wait.which] = tr(T_PRESS_KEY);
+    which = boards_keys(caption ? caption : "", shown, waits ? key_wait.which : -1, &pointed);
+    SDL_free(caption);
+    if (which >= 0) {
+        key_wait.act = act;
+        key_wait.which = which;
+        key_wait.on = true;
+    }
+}
+
+static void mouse_options(void)
+{
+    static const int speeds[] = { 25, 50, 75, 100, 125, 150, 200, 300 }, seconds[] = { 0, 1, 2, 3, 5, 10 };
+    static const LauncherText ways[] = { T_NORMAL, T_REVERSED };
+    char text[32];
+
+    switched(T_MOUSE_CAMERA, T_MOUSE_CAMERA_HINT, SETTING_MOUSE_CAMERA);
+    ui_disabled(!setting(SETTING_MOUSE_CAMERA));
+    SDL_snprintf(text, sizeof text, "%d %%", setting(SETTING_MOUSE_SPEED));
+    list(T_MOUSE_SPEED, T_MOUSE_SPEED_HINT, SETTING_MOUSE_SPEED, speeds, SDL_arraysize(speeds), text);
+    named(T_MOUSE_INVERT, T_MOUSE_INVERT_HINT, SETTING_MOUSE_INVERT, ways, SDL_arraysize(ways));
+    SDL_snprintf(text, sizeof text, tr(T_AFTER_SECONDS), setting(SETTING_CAMERA_RETURN));
+    list(T_CAMERA_RETURN, T_CAMERA_RETURN_HINT, SETTING_CAMERA_RETURN, seconds, SDL_arraysize(seconds),
+         setting(SETTING_CAMERA_RETURN) ? text : tr(T_NEVER));
+    ui_disabled(false);
+}
+
+static void draw_keys(void)
+{
+    const int shown = keys_page;
+
+    boards_begin(tr(keys_pages[shown].name));
+    if (shown == KEYS_MOUSE)
+        mouse_options();
+    for (const KeyAct *act = keys_pages[shown].acts; *act != KEYS; act++)
+        key_option(*act);
+    boards_hint(tr(shown == KEYS_MOUSE && hint != T_COUNT ? hint : keys_pages[shown].about));
+    for (int i = 0; i < KEYS_PAGES; i++)
+        if (boards_sign(tr(keys_pages[i].name), i == shown) && !key_wait.on) {
+            keys_page = i;
+            hint = T_COUNT;
+        }
+    if (leaves(T_BACK)) {
+        if (!key_wait.on)
+            page = PAGE_SETTINGS;
+        key_wait.on = false;
+    }
+}
+
 static void controls_options(void)
 {
+    static const LauncherText sets[] = { T_KEY_SET_OURS, T_KEY_SET_2004, T_OWN };
     static const char *const signs[] = { NULL, NULL, "Xbox", "PlayStation" };
     static const int values[] = { 0, 1, 2, 3 };
     static const LauncherText turns[] = { T_ORIGINAL, T_AT_ONCE };
-    const int buttons = SDL_clamp(setting(SETTING_BUTTON_PICTURES), 0, 3);
+    const int set = key_set(), buttons = SDL_clamp(setting(SETTING_BUTTON_PICTURES), 0, 3);
 
+    /* Custom is what the page with the keys makes of it, not a step of its own. */
+    if (option(T_KEY_SET, T_KEY_SET_HINT, tr(sets[set]), set, 2))
+        key_set_change(set == KEYS_OURS ? KEYS_2004 : KEYS_OURS);
+    if (boards_link(BOARD_COG, tr(T_KEYS), NULL, INK_CREAM))
+        page = PAGE_KEYS;
     list(T_BUTTONS, T_BUTTONS_HINT, SETTING_BUTTON_PICTURES, values, SDL_arraysize(values),
          signs[buttons] ? signs[buttons] : tr(buttons ? T_ORIGINAL : T_OF_CONTROLLER));
     named(T_TURNING, T_TURNING_HINT, SETTING_QUICK_TURN, turns, SDL_arraysize(turns));
@@ -2092,6 +2192,7 @@ static void draw(bool *quit)
     case PAGE_PACK: draw_pack(); break;
     case PAGE_DELETE_PACK: draw_delete_pack(); break;
     case PAGE_FILES: draw_files(); break;
+    case PAGE_KEYS: draw_keys(); break;
     }
     if (in_grove(before))
         boards_end();
@@ -2155,7 +2256,8 @@ static bool run_script(bool *quit)
         [PAGE_WELCOME] = "welcome", [PAGE_MAIN] = "main", [PAGE_PREPARE] = "prepare", [PAGE_ERROR] = "error",
         [PAGE_TOOLS] = "tools", [PAGE_SETTINGS] = "settings", [PAGE_SAVES] = "saves", [PAGE_PICK] = "pick",
         [PAGE_UPDATE] = "update", [PAGE_TEXTURES] = "textures", [PAGE_REMASTER] = "remaster",
-        [PAGE_PACKS] = "packs", [PAGE_PACK] = "pack", [PAGE_DELETE_PACK] = "delete", [PAGE_FILES] = "files"
+        [PAGE_PACKS] = "packs", [PAGE_PACK] = "pack", [PAGE_DELETE_PACK] = "delete", [PAGE_FILES] = "files",
+        [PAGE_KEYS] = "keys"
     };
     const char *now = game.process ? "game" : pages[page];
     char line[2100], word[32] = "", rest[2048] = "";
@@ -2191,7 +2293,9 @@ static bool run_script(bool *quit)
         SDL_Event event = { .type = SDL_EVENT_KEY_DOWN };
 
         event.key.key = SDL_GetKeyFromName(rest);
-        ui_event(&event);
+        event.key.scancode = SDL_GetScancodeFromKey(event.key.key, NULL);
+        if (!take_new_key(&event))
+            ui_event(&event);
     } else if (!strcmp(word, "controller"))
         pads_make(rest);
     else if (!strcmp(word, "pad"))
@@ -2406,7 +2510,8 @@ int launcher_run(const char *home, const char *user)
                 if ((event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
                     && !game.process)
                     quit = true;
-                ui_event(&event);
+                if (!take_new_key(&event))
+                    ui_event(&event);
                 pads_event(&event);
             } while (SDL_PollEvent(&event));
         }

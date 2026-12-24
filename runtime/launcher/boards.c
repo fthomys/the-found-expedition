@@ -14,7 +14,7 @@ enum {
 enum { HEAD, ROWS, PHOTOS = ROWS + 12, HINT = PHOTOS + 4, SIGNS, BACK = SIGNS + 10, BOARDS };
 enum { MOST_SAID = 6 };
 
-typedef enum { KIND_NONE, KIND_HEAD, KIND_OPTION, KIND_LINK, KIND_ACTION, KIND_TEXT, KIND_PHOTO, KIND_HINT, KIND_SIGN, KIND_BACK } Kind;
+typedef enum { KIND_NONE, KIND_HEAD, KIND_OPTION, KIND_KEYS, KIND_LINK, KIND_ACTION, KIND_TEXT, KIND_PHOTO, KIND_HINT, KIND_SIGN, KIND_BACK } Kind;
 
 /* All that is on a board, so that it can still be drawn when the page has gone on. */
 typedef struct {
@@ -223,6 +223,25 @@ static void draw_option(const Face *face, const UiTouch *touch, float w, float h
                i == face->at && !face->faded ? INK_AMBER : INK_CREAM_FADED);
 }
 
+enum { KEY_W = 268, KEY_H = 58, KEY_GAP = 12, KEYS_W = 2 * KEY_W + KEY_GAP };
+
+/* `value` and `note` are the two keys, `at` the one that waits. */
+static void draw_keys(const Face *face, const UiTouch *touch, float w, float h, float light, float extra)
+{
+    const float left = w - CAPTION - KEYS_W + 26;
+
+    paint(FONT_ENTRY, 35, CAPTION, h / 2, left - CAPTION - 30, 0, paint_of(face, INK_CREAM), face->label);
+    for (int i = 0; i < 2; i++) {
+        const float x = left + (float)(i * (KEY_W + KEY_GAP));
+        const bool hot = face->at == i || (touch && touch->pointed && touch->x >= x && touch->x < x + KEY_W);
+
+        ui_shadow(x + 6, h / 2 - KEY_H / 2.0f + 8, KEY_W - 12, KEY_H - 8, 0.4f, 10);
+        wood(BOARD_HEADER, x, h / 2 - KEY_H / 2.0f, KEY_W, KEY_H, light, extra + (hot ? 0.34f : 0.1f));
+        paint(FONT_ENTRY, 30, x + KEY_W / 2.0f, h / 2, KEY_W - 44, 0.5f,
+              paint_of(face, face->at == i ? INK_CREAM : INK_AMBER), i ? face->note : face->value);
+    }
+}
+
 static void draw_link(const Face *face, float w, float h)
 {
     const float text = face->tool == BOARD_COUNT ? CAPTION : 192;
@@ -278,10 +297,13 @@ static void draw_face(const Board *board, const Face *face, const UiTouch *touch
         paint(FONT_PLAY, 62, w / 2, h / 2, w - 130, 0.5f, INK_CREAM, face->label);
         break;
     case KIND_OPTION:
+    case KIND_KEYS:
     case KIND_LINK:
         wood(BOARD_PLANK_0 + number % 4, 0, 0, w, h, light, extra);
         if (face->kind == KIND_OPTION)
             draw_option(face, touch, w, h);
+        else if (face->kind == KIND_KEYS)
+            draw_keys(face, touch, w, h, light, extra);
         else
             draw_link(face, w, h);
         break;
@@ -586,6 +608,25 @@ int boards_option(const char *caption, const char *value, int at, int steps, boo
         board->turn.speed += 14 * step;
     }
     return step;
+}
+
+int boards_keys(const char *caption, const char *const keys[2], int waits, bool *pointed)
+{
+    Face face = { .kind = KIND_KEYS, .at = waits };
+    const float second = WIDE - CAPTION - KEYS_W + 26 + KEY_W;
+    UiTouch touch;
+
+    SDL_strlcpy(face.label, caption, sizeof face.label);
+    SDL_strlcpy(face.value, keys[0], sizeof face.value);
+    SDL_strlcpy(face.note, keys[1], sizeof face.note);
+    touch = present(next_row(WIDE, HIGH), &face, true);
+    ui_takes_sides();
+    *pointed = touch.pointed || touch.focused;
+    if (touch.focused && ui_key(SDLK_RIGHT))
+        return 1;
+    if (touch.focused && ui_key(SDLK_LEFT))
+        return 0;
+    return !touch.chosen ? -1 : touch.clicked && touch.x >= second;
 }
 
 bool boards_link(BoardPart tool, const char *label, const char *note, UiInk ink)

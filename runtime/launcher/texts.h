@@ -105,7 +105,7 @@
     X(T_REVERB_HINT, "Sounds get the echo of the place: longer in temples and caves. The Xbox had none.", \
       "Geräusche bekommen den Hall des Ortes: länger in Tempeln und Höhlen. Auf der Xbox gab es keinen.") \
     X(T_OF_THE_PLACE, "Of the place", "Wie der Ort") \
-    X(T_BUTTONS, "Buttons", "Tasten") \
+    X(T_BUTTONS, "Button pictures", "Tastenbilder") \
     X(T_BUTTONS_HINT, "The buttons that the game's hints show. Controller follows the one you play with.", \
       "Welche Tasten die Hinweise im Spiel zeigen. Controller richtet sich nach dem, mit dem du spielst.") \
     X(T_OF_CONTROLLER, "Controller", "Controller") \
@@ -169,6 +169,39 @@
     X(T_START_HINT, "Quick goes straight to the title, without logos and film.", \
       "Schnell geht direkt zum Titel, ohne Logos und Film.") \
     X(T_QUICK, "Quick", "Schnell") \
+    X(T_KEY_SET, "Keyboard", "Tastatur") \
+    X(T_KEY_SET_HINT, "Found Expedition has the keys of the PC version and new ones beside them. PC 2004 has only the old ones, without the mouse.", \
+      "Found Expedition hat die Tasten der PC-Version und neue daneben. PC 2004 hat nur die alten, ohne Maus.") \
+    X(T_KEY_SET_OURS, "Found Expedition", "Found Expedition") \
+    X(T_KEY_SET_2004, "PC 2004", "PC 2004") \
+    X(T_KEYS, "Keys and mouse", "Tasten und Maus") \
+    X(T_KEYS_HINT, "Choose a key to change it. Then press the new one. Delete leaves it empty, Escape keeps it.", \
+      "Wähle eine Taste, um sie zu ändern. Drücke dann die neue. Entf lässt sie leer, Escape behält sie.") \
+    X(T_KEYS_ITEMS_HINT, "Item above is on the up arrow of the item cross. Hold its key to put something else there.", \
+      "Gegenstand oben liegt im Gegenstandskreuz oben. Halte seine Taste, um dort etwas anderes hinzulegen.") \
+    X(T_KEYS_HANDS_HINT, "Harry's empty hands, or what he holds. The mouse does the same while the key for Use is down.", \
+      "Harrys leere Hände oder was er hält. Die Maus tut dasselbe, solange die Taste für Benutzen gedrückt ist.") \
+    X(T_PRESS_KEY, "Press a key", "Taste drücken") \
+    X(T_KEYS_MOVE, "Moving", "Bewegung") \
+    X(T_KEYS_ACT, "Actions", "Aktionen") \
+    X(T_KEYS_ITEMS, "Items", "Gegenstände") \
+    X(T_KEYS_HANDS, "Hands", "Hände") \
+    X(T_KEYS_MOUSE, "Mouse", "Maus") \
+    X(T_MOUSE_CAMERA, "Mouse turns the camera", "Maus dreht die Kamera") \
+    X(T_MOUSE_CAMERA_HINT, "Off leaves the camera to the game, as in the PC version. The mouse stays free then.", \
+      "Aus überlässt die Kamera dem Spiel, wie in der PC-Version. Die Maus bleibt dann frei.") \
+    X(T_MOUSE_SPEED, "Mouse speed", "Mausgeschwindigkeit") \
+    X(T_MOUSE_SPEED_HINT, "How far the camera and the sling turn with the mouse.", \
+      "Wie weit sich Kamera und Schleuder mit der Maus drehen.") \
+    X(T_MOUSE_INVERT, "Up and down", "Hoch und runter") \
+    X(T_MOUSE_INVERT_HINT, "Reversed looks down when the mouse moves away from you.", \
+      "Umgekehrt schaut nach unten, wenn du die Maus von dir weg bewegst.") \
+    X(T_REVERSED, "Reversed", "Umgekehrt") \
+    X(T_CAMERA_RETURN, "Camera returns", "Kamera kehrt zurück") \
+    X(T_CAMERA_RETURN_HINT, "When the game turns the camera behind Harry again after you moved the mouse.", \
+      "Wann das Spiel die Kamera wieder hinter Harry dreht, nachdem du die Maus bewegt hast.") \
+    X(T_NEVER, "Never", "Nie") \
+    X(T_AFTER_SECONDS, "After %d s", "Nach %d s") \
     X(T_TURNING, "Turning round", "Umdrehen") \
     X(T_TURNING_HINT, "How fast Harry changes direction while running.", "Wie schnell Harry beim Laufen die Richtung wechselt.") \
     X(T_AT_ONCE, "At once", "Sofort") \
