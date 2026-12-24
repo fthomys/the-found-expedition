@@ -20,6 +20,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
@@ -31,6 +33,8 @@ public class LauncherActivity extends SDLActivity {
     private static final String STORAGE = "com.android.externalstorage.documents";
     private static final int GAME = 4100, FOLDER = 4101, NOTIFY = 4102, DISC = 4103, SAVE = 4104;
     private boolean askedToNotify;
+    private volatile HttpURLConnection fetching;
+    private volatile String fetched;
 
     private static native void gameEnded(int code);
     private static native void filePicked(String address, boolean save);
@@ -166,6 +170,49 @@ public class LauncherActivity extends SDLActivity {
                 }
             }
         });
+    }
+
+    /** What tools/android.py was given: "dev", a nightly's name or a release's. */
+    public String versionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (PackageManager.NameNotFoundException e) {
+            return "";
+        }
+    }
+
+    /** Gets a file from the net on a thread of its own; fetchEnded() tells when it is there. */
+    public void startFetch(String from, String to, String accept) {
+        fetched = null;
+        new Thread(() -> {
+            String wrong = "";
+            try {
+                HttpURLConnection connection = (HttpURLConnection) new URL(from).openConnection();
+                fetching = connection;
+                connection.setConnectTimeout(15000);
+                connection.setReadTimeout(30000);
+                connection.setRequestProperty("User-Agent", "the-found-expedition");
+                connection.setRequestProperty("Accept", accept);
+                if (connection.getResponseCode() != 200)
+                    throw new IOException("answer " + connection.getResponseCode());
+                copy(connection.getInputStream(), new File(to));
+            } catch (IOException | RuntimeException e) {
+                wrong = e.toString();
+            }
+            fetching = null;
+            fetched = wrong;
+        }, "fetch").start();
+    }
+
+    public void stopFetch() {
+        HttpURLConnection connection = fetching;
+        if (connection != null)
+            new Thread(connection::disconnect).start();
+    }
+
+    /** Null while it goes on, then what went wrong, or an empty text. */
+    public String fetchEnded() {
+        return fetched;
     }
 
     /** Any kind of file: Android has none for disc images and saved games. */

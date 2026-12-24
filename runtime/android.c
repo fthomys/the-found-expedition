@@ -282,6 +282,49 @@ void android_usual_folder(char *path, size_t room)
     ask_text("usualFolder", path, room);
 }
 
+bool android_version(char *name, size_t room)
+{
+    return ask_text("versionName", name, room);
+}
+
+/* False while it goes on. */
+static bool fetch_ended(char *why, size_t room)
+{
+    Call call;
+    jstring answer;
+    const char *given;
+
+    if (!begin(&call, "fetchEnded", "()Ljava/lang/String;"))
+        return false;
+    answer = (*call.env)->CallObjectMethod(call.env, call.activity, call.method);
+    if (answer && (given = (*call.env)->GetStringUTFChars(call.env, answer, NULL))) {
+        SDL_strlcpy(why, given, room);
+        (*call.env)->ReleaseStringUTFChars(call.env, answer, given);
+    }
+    end(&call);
+    return answer != NULL;
+}
+
+bool android_fetch(const char *from, const char *to, const char *accept, SDL_AtomicInt *cancelled, char *why, size_t room)
+{
+    Call call;
+
+    why[0] = 0;
+    if (!begin(&call, "startFetch", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V"))
+        return false;
+    (*call.env)->CallVoidMethod(call.env, call.activity, call.method, (*call.env)->NewStringUTF(call.env, from),
+                                (*call.env)->NewStringUTF(call.env, to), (*call.env)->NewStringUTF(call.env, accept));
+    end(&call);
+    while (!fetch_ended(why, room)) {
+        if (SDL_GetAtomicInt(cancelled)) {
+            tell("stopFetch");
+            return false;
+        }
+        SDL_Delay(50);
+    }
+    return !why[0];
+}
+
 void android_pick_file(bool save)
 {
     Call call;

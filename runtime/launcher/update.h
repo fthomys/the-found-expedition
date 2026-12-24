@@ -35,7 +35,7 @@ const char *update_error(void);
 float update_progress(int *done, int *all);
 
 /* The new version gets the folders of this one. A package that cannot be replaced opens the
- * release's page instead. */
+ * release's page instead, and on Android the browser fetches the app. */
 void update_start(const char *home_dir, const char *user_dir);
 void update_cancel(void);
 /* Before the program ends: stops what runs and tidies up. */

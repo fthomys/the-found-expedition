@@ -7,6 +7,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include <SDL3/SDL_atomic.h>
+
 /* An app has no terminal: what is printed goes to Android's log, and what the game prints to the log in the user
  * folder too, as the launcher sleeps meanwhile. */
 void android_follow_output(const char *user_folder_of_game);
@@ -41,6 +43,11 @@ bool android_is_weak(void);
 bool android_has_access(void);
 void android_ask_access(void);
 void android_usual_folder(char *path, size_t room);
+/* The version of the package. */
+bool android_version(char *name, size_t room);
+/* A file from the net, until it is there or `cancelled` is set. False with the reason when it did not come. */
+bool android_fetch(const char *from, const char *to, const char *accept, SDL_AtomicInt *cancelled, char *why, size_t room);
+
 /* The system's own page for a disc image or a saved game. The answer waits even when Android ended the launcher
  * meanwhile to have its memory. */
 void android_pick_file(bool save);

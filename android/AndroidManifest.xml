@@ -8,6 +8,8 @@
 
     <!-- the data folder in shared storage, written with plain paths (docs/android.md) -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <!-- the launcher asks GitHub for a newer version (PRIVACY.md), and nothing else goes online -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- preparing a disc goes on behind another app and with the screen off -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />

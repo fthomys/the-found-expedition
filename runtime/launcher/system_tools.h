@@ -15,8 +15,8 @@ SDL_Process *tool_launch(const char *const *arguments, bool alone);
 bool tool_run(const char *const *arguments, SDL_AtomicInt *cancelled);
 
 typedef enum { FETCHED, FETCH_NOT_STARTED, FETCH_FAILED } Fetched;
-/* A file from the net with curl, so the program needs no encryption of its own. `why` gets
- * what curl said. `accept` may be NULL. */
+/* A file from the net with curl, or on Android with its own classes, so the program needs no encryption of its own.
+ * `why` gets what they said. `accept` may be NULL. */
 Fetched tool_fetch(const char *from, const char *to, const char *accept, SDL_AtomicInt *cancelled, char *why,
                    size_t room);
 
