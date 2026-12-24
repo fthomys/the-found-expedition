@@ -28,7 +28,7 @@ static const struct { char name; const char *lines[4]; } letters[] = {
     { '0', { "103042493b1b090210" } }, { '1', { "03202b" } }, { '2', { "02103042440b4b" } },
     { '3', { "011030414435", "1535464a3b1b0a" } }, { '4', { "3b300848" } }, { '5', { "40000535464a3b1b0a" } },
     { '6', { "41301002091b3b4a463505" } }, { '7', { "00401b" } }, { '8', { "103041443515040110", "15060a1b3b4a4635" } },
-    { '9', { "46160502103042493b1b0a" } }, { '-', { "0646" } }, { '+', { "0646", "222a" } },
+    { '9', { "46160502103042493b1b0a" } }, { '-', { "0646" } }, { '+', { "0646", "2428" } },
     { ',', { "1a0d" } }, { '.', { "0b0b" } }, { '/', { "400b" } }, { '\\', { "004b" } }, { '\'', { "0003" } },
     { ';', { "1a0d", "1515" } }, { '#', { "0444", "0848", "120a", "423a" } }, { '<', { "42064a" } }, { '=', { "0444", "0848" } },
     { '[', { "30101b3b" } }, { ']', { "00202b0b" } },
@@ -187,15 +187,15 @@ static void draw_lines(uint32_t *pixels, const char *lines, float x, float y, fl
         }
 }
 
-/* One word in a box, as large as it goes in there but not larger than the letters of the game's buttons. */
-static void draw_word(uint32_t *pixels, const char *word, size_t length, float x, float y, float w, float h, float grey)
+/* One word in a box, as large as it goes in there but not larger than `most` times the letters on L and R. */
+static void draw_word(uint32_t *pixels, const char *word, size_t length, float x, float y, float w, float h, float most, float grey)
 {
     float wide = -1.5f, sx, sy, at;
 
     for (size_t i = 0; i < length; i++)
         wide += letter_width(word[i]) + 1.5f;
-    sx = SDL_min(UNIT, w / wide);
-    sy = SDL_min(SDL_min(UNIT, h / 13), 1.6f * sx);
+    sx = SDL_min(most * UNIT, w / wide);
+    sy = SDL_min(SDL_min(most * UNIT, h / 13), 1.6f * sx);
     for (int pass = 0; pass < 2; pass++) {
         at = x - wide * sx / 2;
         for (size_t i = 0; i < length; i++) {
@@ -214,11 +214,11 @@ static void draw_label(uint32_t *pixels, const char *label, float x, float y, fl
     const char *second = strchr(label, '\n');
 
     if (!second) {
-        draw_word(pixels, label, strlen(label), x, y, w, h, 220);
+        draw_word(pixels, label, strlen(label), x, y, w, h, 1, 220);
         return;
     }
-    draw_word(pixels, label, (size_t)(second - label), x, y - h * 0.32f, w * 0.72f, h * 0.34f, 170);
-    draw_word(pixels, second + 1, strlen(second + 1), x, y + h * 0.2f, w, h * 0.58f, 220);
+    draw_word(pixels, label, (size_t)(second - label), x, y - h * 0.32f, w * 0.72f, h * 0.34f, 1, 170);
+    draw_word(pixels, second + 1, strlen(second + 1), x, y + h * 0.2f, w, h * 0.58f, 1, 220);
 }
 
 /* The mouse, with the part that is meant in the colour of the letters. */
@@ -247,9 +247,9 @@ static void draw_mouse(uint32_t *pixels, int code, const uint32_t *base)
             lay(pixel, code == MOUSE_MIDDLE || wheel ? 220.0f : 96.0f, cover(scroll));
         }
     if (wheel)
-        draw_word(pixels, code == MOUSE_WHEEL_UP ? "^" : "v", 1, 27 * UNIT, y, 9 * UNIT, 16 * UNIT, 220);
+        draw_word(pixels, code == MOUSE_WHEEL_UP ? "^" : "v", 1, 27 * UNIT, y, 9 * UNIT, 16 * UNIT, 1, 220);
     if (code == MOUSE_BACK || code == MOUSE_FORWARD)
-        draw_word(pixels, code == MOUSE_BACK ? "4" : "5", 1, x, y + 6.5f * UNIT, 12 * UNIT, 9 * UNIT, 220);
+        draw_word(pixels, code == MOUSE_BACK ? "4" : "5", 1, x, y + 6.5f * UNIT, 12 * UNIT, 9 * UNIT, 1, 220);
 }
 
 void key_art_word(uint32_t *pixels, const char *word, const uint32_t *base)
@@ -259,6 +259,20 @@ void key_art_word(uint32_t *pixels, const char *word, const uint32_t *base)
     memset(pixels, 0, 4 * SIZE * SIZE);
     draw_body(pixels, base, middle, middle, (word[1] ? 31.0f : 27.0f) * UNIT, 26 * UNIT, 4 * UNIT);
     draw_label(pixels, word, middle, middle, (word[1] ? 25.0f : 20.0f) * UNIT, 20 * UNIT);
+}
+
+void key_art_round(uint32_t *pixels, char sign, const uint32_t *base)
+{
+    const bool small = sign == '+' || sign == '-';
+    const float middle = SIZE / 2.0f, across = (small ? 22.0f : 28.0f) * UNIT;
+
+    memset(pixels, 0, 4 * SIZE * SIZE);
+    draw_body(pixels, base, middle, middle, across, across, across / 2);
+    /* + and - lie half a row below the middle of a letter. */
+    if (small)
+        draw_word(pixels, &sign, 1, middle, middle - UNIT, 14 * UNIT, 26 * UNIT, 2, 226);
+    else
+        draw_word(pixels, &sign, 1, middle, middle, 18 * UNIT, 18 * UNIT, 1.35f, 226);
 }
 
 int key_art_make(uint32_t *pixels, int code, int language, const uint32_t *base)

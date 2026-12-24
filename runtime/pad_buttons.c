@@ -107,12 +107,14 @@ const char *pad_name(PadButton button, ButtonStyle style, int language)
         [PAD_NORTH] = { "Triangle", "Dreieck", "Triangle" }, [PAD_EAST] = { "Circle", "Kreis", "Rond" },
         [PAD_SOUTH] = { "Cross", "Kreuz", "Croix" }, [PAD_WEST] = { "Square", "Quadrat", "Carr\xC3\xA9" }
     };
-    static const char *const nintendo[] = { "R", "L", "ZL", "ZR", "X", "A", "B", "Y" };
+    static const char *const nintendo[] = { "R", "L", "ZL", "ZR", "X", "A", "B", "Y", "Minus" };
     static const char *const gamecube[] = { "Z", "L1", "L", "R", "Y", "X", "A", "B" };
 
     if (button <= PAD_WEST && style == BUTTONS_PLAYSTATION)
         return playstation[button][language];
-    if (button <= PAD_WEST && (style == BUTTONS_NINTENDO || style == BUTTONS_GAMECUBE))
-        return (style == BUTTONS_NINTENDO ? nintendo : gamecube)[button];
+    if (button <= PAD_BACK && style == BUTTONS_NINTENDO)
+        return nintendo[button];
+    if (button <= PAD_WEST && style == BUTTONS_GAMECUBE)
+        return gamecube[button];
     return everywhere[button][language];
 }

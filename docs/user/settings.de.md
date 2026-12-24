@@ -84,7 +84,7 @@ Anzeige, Menüs und Texte bleiben, wie sie sind.
 | Mausgeschwindigkeit | 25 bis 300 Prozent | wie weit sich Kamera und Schleuder mit der Maus drehen |
 | Hoch und runter | normal, umgekehrt | umgekehrt schaut nach unten, wenn du die Maus von dir weg bewegst |
 | Kamera kehrt zurück | nie, nach 1 bis 10 Sekunden | wann das Spiel die Kamera wieder dreht, nachdem du die Maus bewegt hast. Im Notizbuch steht es unter "Spiel" |
-| Tastenbilder | Controller, original, Xbox, PlayStation, GameCube | die Tasten, die die Hinweise zeigen. Controller richtet sich nach dem, mit dem du spielst: Ein PlayStation-Controller bekommt seine eigenen Zeichen, ein Xbox-Controller LB, RB, LT und RT statt Schwarz, Weiß, L und R von 2004, ein Nintendo-Controller A und B vertauscht, ein GameCube-Controller die Zeichen der GameCube-Version, die auch auf deiner Disc sind. Spielst du mit Tastatur und Maus, zeigen die Hinweise diese |
+| Tastenbilder | Controller, original, Xbox, PlayStation, Switch, GameCube | die Tasten, die die Hinweise zeigen. Controller richtet sich nach dem, mit dem du spielst: Ein PlayStation-Controller bekommt seine eigenen Zeichen, ein Xbox-Controller LB, RB, LT und RT statt Schwarz, Weiß, L und R von 2004, ein Switch-Controller A, B, X und Y, wo sie dort liegen, mit L, R, ZL, ZR, Plus und Minus, ein GameCube-Controller die Zeichen der GameCube-Version, die auch auf deiner Disc sind. Spielst du mit Tastatur und Maus, zeigen die Hinweise diese |
 | Umdrehen | original, sofort | Harry dreht sich sofort um, wenn du den Stick zurückziehst, ohne den Bogen des Originals |
 
 ## Spiel

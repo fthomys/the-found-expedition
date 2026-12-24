@@ -1319,8 +1319,8 @@ static void draw_keys(void)
 static void controls_options(void)
 {
     static const LauncherText sets[] = { T_KEY_SET_OURS, T_KEY_SET_2004, T_OWN };
-    static const char *const signs[] = { NULL, NULL, "Xbox", "PlayStation", "Nintendo", "GameCube" };
-    static const int values[] = { 0, 1, 2, 3, 5 };
+    static const char *const signs[] = { NULL, NULL, "Xbox", "PlayStation", "Switch", "GameCube" };
+    static const int values[] = { 0, 1, 2, 3, 4, 5 };
     static const LauncherText turns[] = { T_ORIGINAL, T_AT_ONCE };
     const int set = key_set(), buttons = setting(SETTING_BUTTON_PICTURES);
 

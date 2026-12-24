@@ -13,7 +13,7 @@ typedef enum {
     BUTTONS_2001,               /* as the game has them */
     BUTTONS_XBOX,               /* LB, RB, LT and RT */
     BUTTONS_PLAYSTATION,
-    BUTTONS_NINTENDO,           /* B below, A to the right */
+    BUTTONS_NINTENDO,           /* B below, A to the right, as on the Switch */
     BUTTONS_GAMECUBE,           /* A below, B to the left */
     BUTTONS_KEYS                /* the player's keys and mouse */
 } ButtonStyle;

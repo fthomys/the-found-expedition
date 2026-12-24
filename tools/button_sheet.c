@@ -43,7 +43,7 @@ static int key_sheet(const char *out, const char *from)
     static const char *const ways[] = { "1111", "1000", "0010", "0101", "1010" };
     size_t size = 0;
     uint32_t *base = SDL_LoadFile(from, &size);
-    SDL_Surface *sheet = SDL_CreateSurface(COLUMNS * CELL, 18 * CELL, SDL_PIXELFORMAT_ARGB8888);
+    SDL_Surface *sheet = SDL_CreateSurface(COLUMNS * CELL, 19 * CELL, SDL_PIXELFORMAT_ARGB8888);
     int count = 0;
 
     if (!base || size != 4 * KEY_ART_BASE_SIZE * KEY_ART_BASE_SIZE || !sheet || !SDL_InitSubSystem(SDL_INIT_VIDEO))
@@ -66,6 +66,21 @@ static int key_sheet(const char *out, const char *from)
             if (++count == COLUMNS * 18)
                 break;
         }
+    /* The Switch's, as button_pictures.c makes them. */
+    for (int i = 0; i < 10; i++) {
+        static const char *const signs[] = { "A", "B", "X", "Y", " L", " R", "ZL", "ZR", "+", "-" };
+
+        if (signs[i][1])
+            key_art_word(pixels, signs[i] + (signs[i][0] == ' '), base);
+        else
+            key_art_round(pixels, signs[i][0], base);
+        for (int y = 0; y < KEY_ART_SIZE / 2; y++)
+            for (int x = 0; x < KEY_ART_SIZE / 2; x++) {
+                uint32_t *to = &row_of(sheet, 18 * CELL + 4 + y)[i * CELL + 4 + x];
+
+                *to = over(*to, pixels[2 * y * KEY_ART_SIZE + 2 * x]);
+            }
+    }
     printf("%d pictures in %s\n", count, out);
     return SDL_SavePNG(sheet, out) ? 0 : 1;
 }

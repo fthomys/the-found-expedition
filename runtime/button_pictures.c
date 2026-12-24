@@ -51,6 +51,8 @@ static int key_pictures[KEY_CODES], walking[STICKS];
 static int walking_keys[4];
 /* The back button and the paddles, for which the disc has none: PAD_BACK, then PAD_PADDLE_1 on. */
 static int pad_pictures[1 + PAD_BUTTONS - PAD_PADDLE_1];
+/* The Switch's from A to START, in the order of the game's buttons, and its minus. */
+static int switch_pictures[START + 1], switch_minus;
 static SDL_AtomicInt made, wanted = { -1 };
 static SDL_Mutex *lock;
 static int shown = -1, shown_revision;
@@ -130,14 +132,16 @@ static int picture_of_button(ButtonStyle style, PadButton button)
     };
     const int at = button < PAD_PADDLE_1 ? buttons[button] : -1;
 
+    if (button == PAD_BACK && style == BUTTONS_NINTENDO)
+        return switch_minus;
     if (at < 0)
         return pad_pictures[button == PAD_BACK ? 0 : 1 + button - PAD_PADDLE_1];
     if (style == BUTTONS_PLAYSTATION || style == BUTTONS_GAMECUBE)
         return (style == BUTTONS_PLAYSTATION ? playstation : gamecube)[at];
+    if (style == BUTTONS_NINTENDO && at <= START)
+        return switch_pictures[at];
     if (style != BUTTONS_2001 && at >= BLACK && at <= RIGHT)
         return ours[at - BLACK];
-    if (style == BUTTONS_NINTENDO && at <= Y)
-        return game[at ^ 1];
     return game[at];
 }
 
@@ -157,8 +161,6 @@ static void show_changed(ButtonStyle style)
 
 static void show(ButtonStyle style, bool menu)
 {
-    static const int nintendo[4] = { B, A, Y, X };
-
     for (int i = 0; i < BUTTONS; i++)
         use(i, -1);
     switch (style) {
@@ -171,9 +173,9 @@ static void show(ButtonStyle style, bool menu)
             use(i, gamecube[i]);
         break;
     case BUTTONS_NINTENDO:
-        for (int i = 0; i < 4; i++)
-            use(i, game[nintendo[i]]);
-        /* fallthrough */
+        for (int i = A; i <= START; i++)
+            use(i, switch_pictures[i]);
+        break;
     case BUTTONS_XBOX:
         for (int i = 0; i < 4; i++)
             use(BLACK + i, ours[i]);
@@ -202,6 +204,9 @@ static void update(void)
     }
     SDL_UnlockMutex(lock);
 }
+
+/* From A to START by their place. L and R are wide although they have one letter. */
+static const char *const switch_signs[START + 1] = { "B", "A", "Y", "X", " L", " R", "ZL", "ZR", "+" };
 
 static void make_keys(void)
 {
@@ -241,6 +246,17 @@ static void make_keys(void)
         SDL_snprintf(name, sizeof name, "found_button_%s", words[i]);
         pad_pictures[i] = fits ? texture_add(name, KEY_ART_SIZE, KEY_ART_SIZE, pixels) : -1;
     }
+    for (int i = A; i <= START; i++) {
+        SDL_snprintf(name, sizeof name, "found_switch_%s", switch_signs[i]);
+        if (fits && switch_signs[i][1])
+            key_art_word(pixels, switch_signs[i] + (switch_signs[i][0] == ' '), base);
+        else if (fits)
+            key_art_round(pixels, switch_signs[i][0], base);
+        switch_pictures[i] = fits ? texture_add(name, KEY_ART_SIZE, KEY_ART_SIZE, pixels) : -1;
+    }
+    if (fits)
+        key_art_round(pixels, '-', base);
+    switch_minus = fits ? texture_add("found_switch_-", KEY_ART_SIZE, KEY_ART_SIZE, pixels) : -1;
     free(base);
 }
 
