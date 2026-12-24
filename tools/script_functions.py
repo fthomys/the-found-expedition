@@ -61,9 +61,10 @@ class Program:
                 yield name, parameters, result, function, start + place
 
     def encode_call(self, text):
-        """StartLevel:a01, set:NAME:VALUE, poke:ADDRESS:WORD or peek:ADDRESS:OFFSET as runtime/script.c reads it."""
+        """StartLevel:a01, set:NAME:VALUE, poke:ADDRESS:WORD, peek:ADDRESS:OFFSET,
+        key:w+space:1500, mouse:200:0 or point:0.5:0.3 as runtime/script.c reads it."""
         wanted, *arguments = text.split(":")
-        if wanted in ("set", "poke", "peek"):
+        if wanted in ("set", "poke", "peek", "key", "mouse", "point"):
             return " ".join([wanted, *arguments])
         for name, parameters, _, function, _ in self.script_functions():
             parameters = parameters.replace("0", "")

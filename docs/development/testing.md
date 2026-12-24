@@ -18,7 +18,7 @@ in `orig/`. The pictures show the game's artwork: look at them, never commit the
 | see every page of the menus | `menu_pictures.py`: button by button from the title |
 | put pictures of several runs into one file | `compare_pictures.py 60 70`: those seconds of every version |
 | see one place with different options | `compare_options.py`, `effect_pictures.py` for sharpening and bloom |
-| see the button pictures side by side | `buttons.py` into `build/buttons-all.png`, with the code the game uses (`tools/button_sheet.c`) |
+| see the button pictures side by side | `buttons.py` into `build/buttons-all.png`, and the keys into `build/keys.png`, with the code the game uses (`tools/button_sheet.c`) |
 
 | To measure | Tool |
 |---|---|
@@ -37,6 +37,7 @@ in `orig/`. The pictures show the game's artwork: look at them, never commit the
 | a commit | `check.py`: dashes, links, files of the game |
 | `recomp/` | `compare_stages.py`: our translator and the toolkit's stages it replaces have to write the same files for every disc, and unpack every image alike. It belongs to every change in `recomp/` and every update of the toolkit |
 | Discord | `discord_test.py`: stands in for the Discord app, so nobody's profile changes |
+| the keyboard and the mouse | `keys_test.py`: presses the keys in a level and reads what Harry did from the game's memory; `--only sling throw` for a part of it, several discs side by side |
 | the launcher | [its own page](../launcher/testing.md), `log_test.py` for the log levels, `update_test.py`, `remaster_test.py`, `packs_test.py` |
 | `recomplauncher.json` | `recomplauncher_test.py`: sets a disc up and plays as RecompLauncher does ([recomplauncher.md](../launcher/recomplauncher.md)) |
 | packages and the installer | `install_compare.py`, `installer_test.py` ([packages.md](packages.md)) |
@@ -76,6 +77,10 @@ python tools/run.py usa --call 60000:LoadLevel:b01 --call 90000:StartSaveUi
 
 `--call 60000:set:render-scale:3` changes a setting instead, as the player
 would.
+
+`--call 60000:key:w+space:1500` holds keys, by SDL's names with `_` for a space or as `mouse-left` and `wheel-up`,
+`mouse:200:0` moves the mouse and `point:0.36:0.4` puts its pointer somewhere in a menu. They go through the window's
+events as real ones do.
 
 Buttons are pressed with the toolkit's `RECOMP_PAD_SCRIPT`, such as
 `--env "RECOMP_PAD_SCRIPT=6000:start,10000:down"`. The title screen is there two

@@ -10,6 +10,10 @@ The level comes first, then in this order:
     shot            a picture
     press:start     a button, the stick or both, in the words of the toolkit's
                     RECOMP_PAD_SCRIPT, such as press:lup+a:700; then one second
+    key:w+space:700 keys and the mouse's buttons for so many milliseconds, by SDL's names with _ for a
+                    space (left_shift), and mouse-left, mouse-right, wheel-up and so on; then as long
+    mouse:200:0     moves the mouse to the right, down with the second number
+    point:0.3:0.5   puts its pointer there in a menu, from the left and from the top
     wait:5          seconds
     anything else   a call as tools/run.py --call takes it: a function of the game's
                     scripts, set:NAME:VALUE or poke:ADDRESS:WORD
@@ -67,6 +71,9 @@ def walk(session, xbe, level, actions):
             time.sleep(1)
         elif kind == "wait":
             time.sleep(float(rest))
+        elif kind == "key":
+            append_line(session.calls, xbe.encode_call(action))
+            time.sleep(int(rest.split(":")[1]) / 1000 + 0.3)
         else:
             append_line(session.calls, xbe.encode_call(action))
             time.sleep(0.5)
