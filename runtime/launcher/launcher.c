@@ -335,8 +335,13 @@ static void take_progress(const char *line)
 }
 
 /* A line of the game, whose notebook changes the same settings. */
+/* The game's window is there, or it was started without waiting for us. */
+static bool game_open;
+
 static void take_game(const char *line)
 {
+    if (!strcmp(line, "[WINDOW] open"))
+        game_open = true;
     if (strstr(line, "[SETTINGS] log-level = "))
         settings_load(user_dir);
 }
@@ -403,6 +408,10 @@ static bool start_game(const char *const *more, int count)
 /* When the way down to the cross begins, which is seen while the game starts. The table comes to rest before. */
 enum { REST = 160 };
 static Uint64 diving;
+/* Since when it is over and dark. The game loads meanwhile and opens its window when it is told to; on a slow computer
+ * the dark lasts until then, but not longer than this. */
+enum { LONGEST_DARK = 20000 };
+static Uint64 dark;
 /* How much of the way on the map is red in the next picture. */
 static float way = 1;
 /* Where a card leaves all of it in view. */
@@ -416,12 +425,29 @@ static void hide_for_game(void)
 
 static void play(void)
 {
-    if (!start_game(NULL, 0))
+    static const char *const wait[] = { "--wait" };
+    const bool dive = ui_moves();
+
+    game_open = false;
+    dark = 0;
+    if (!start_game(wait, dive))
         fail(T_GAME_FAILED, -1, own_program());
-    else if (ui_moves())
+    else if (dive)
         diving = SDL_GetTicks() + REST;
     else
         hide_for_game();
+}
+
+static void let_game_begin(void)
+{
+    SDL_IOStream *input = SDL_GetProcessInput(game.process);
+
+#ifdef _WIN32
+    /* Its window may come to the front, as ours is there now. */
+    AllowSetForegroundWindow(ASFW_ANY);
+#endif
+    if (!input || SDL_WriteIO(input, "\n", 1) != 1 || !SDL_FlushIO(input))
+        log_line(LOG_WARN, "launcher", "the game cannot be told to begin: %s", SDL_GetError());
 }
 
 /* True once, when the translator has ended. One that is done but stays is ended: its work is whole. */
@@ -2215,8 +2241,15 @@ static void draw(bool *quit)
         return;
     }
     if (diving) {
-        diving = 0;
-        hide_for_game();
+        ui_dark();
+        if (!dark) {
+            dark = SDL_GetTicks();
+            let_game_begin();
+        } else if (game_open || SDL_GetTicks() - dark > LONGEST_DARK) {
+            log_line(LOG_INFO, "launcher", "the game was there %d ms after the way down", (int)(SDL_GetTicks() - dark));
+            diving = 0;
+            hide_for_game();
+        }
         return;
     }
     if (!ui_there()) {

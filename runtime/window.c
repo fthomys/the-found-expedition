@@ -359,7 +359,30 @@ static void handle(const SDL_Event *event)
     }
 }
 
-int window_run(int (*game)(void), int visible)
+/* Until the game has a picture. A new window can be white. */
+static void show_black(void)
+{
+    SDL_GPUCommandBuffer *commands = SDL_AcquireGPUCommandBuffer(gpu_device());
+    SDL_GPUColorTargetInfo target = { .load_op = SDL_GPU_LOADOP_CLEAR, .store_op = SDL_GPU_STOREOP_STORE, .clear_color = { 0, 0, 0, 1 } };
+
+    if (!commands)
+        return;
+    if (SDL_WaitAndAcquireGPUSwapchainTexture(commands, window, &target.texture, NULL, NULL) && target.texture)
+        SDL_EndGPURenderPass(SDL_BeginGPURenderPass(commands, &target, 1, NULL));
+    SDL_SubmitGPUCommandBuffer(commands);
+}
+
+static void wait_for_line(void)
+{
+    int c;
+
+    printf("[WINDOW] waiting\n");
+    do
+        c = getchar();
+    while (c != '\n' && c != EOF);
+}
+
+int window_run(int (*game)(void), int visible, int wait)
 {
     int width, height;
     SDL_PropertiesID properties = SDL_CreateProperties();
@@ -373,7 +396,7 @@ int window_run(int (*game)(void), int visible)
         start_size(&width, &height);
         window = SDL_CreateWindow("The Found Expedition", width, height,
                                   SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY
-                                  | (getenv("FE_HIDE_WINDOW") ? SDL_WINDOW_HIDDEN : 0));
+                                  | (wait || getenv("FE_HIDE_WINDOW") ? SDL_WINDOW_HIDDEN : 0));
         if (!window || !SDL_ClaimWindowForGPUDevice(gpu_device(), window)) {
             fprintf(stderr, "[WINDOW] %s\n", SDL_GetError());
             return 1;
@@ -382,6 +405,15 @@ int window_run(int (*game)(void), int visible)
     }
     use_settings();
     gpu_on_frame(frame_ready);
+    if (wait) {
+        wait_for_line();
+        if (window && !getenv("FE_HIDE_WINDOW")) {
+            SDL_ShowWindow(window);
+            SDL_RaiseWindow(window);
+            show_black();
+        }
+        printf("[WINDOW] open\n");
+    }
 
     game_start = game;
     SDL_SetPointerProperty(properties, SDL_PROP_THREAD_CREATE_ENTRY_FUNCTION_POINTER,

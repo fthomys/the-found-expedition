@@ -31,6 +31,7 @@ picture, and adds it up in every frame. Nothing of it comes from the game.
 | The way on the map grows as far as something is; where its end is at each step stands in `way_places` | `ui.c`, `ui_way_sign()` |
 | Papers and entries. What is written on a paper goes through the perspective of its four corners, the pointer goes the same way back | `ui.c`, `ui_paper()` |
 | Threads of their own unpack the next eight pictures of a flight before they are needed, because one takes longer than a fast screen shows it. The way up, or down again, is read while the table, or a page, is at rest. Of what is not ready in time the last one stays | `scene.c`, `scene_film_ahead()` |
+| The game loads during the way down and waits (`--wait`). When it is over and dark, the launcher tells it to open its window and to begin, and hides its own once that is there. On a slow computer it stays dark until then, 20 s at most | `launcher.c`, `let_game_begin()`; `window.c`, `window_run()` |
 | During both flights the same is written with the corners of the picture that is shown, so it stays on the paper | `table_places.c` |
 
 Vulkan comes first, as for the game; the page Display can choose DirectX 12 for both. Without a graphics

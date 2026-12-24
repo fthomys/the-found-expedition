@@ -67,6 +67,7 @@ static void usage(const char *program)
            "  --library FILE   the translated code of that disc (gen/<version>/game" LIBRARY_SUFFIX ")\n"
            "  --user-dir DIR   saved games and cache\n"
            "  --headless       no window\n"
+           "  --wait           load, then wait for a line on the input before the window opens\n"
            "  --mute           no sound\n"
            "  --gpu NAME       vulkan, direct3d12 or metal; the best there is when left out\n"
            "  --software       draw on the CPU with the toolkit's renderer, slow\n"
@@ -204,6 +205,8 @@ int options_parse(Options *o, int argc, char **argv)
             o->play = 1;
         } else if (!strcmp(arg, "--headless")) {
             o->headless = 1;
+        } else if (!strcmp(arg, "--wait")) {
+            o->wait = 1;
         } else if (!strcmp(arg, "--mute")) {
             o->mute = 1;
         } else if (!strcmp(arg, "--help")) {

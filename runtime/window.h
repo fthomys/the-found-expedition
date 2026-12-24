@@ -3,7 +3,9 @@
 
 /* Runs `game` on a thread of its own and shows its pictures from this one, which has to be the process's
  * first on macOS. After gpu_start(). Returns what `game` returned; closing the window ends the process. */
-int window_run(int (*game)(void), int visible);
+/* With `wait` everything is loaded, but the window opens and the game begins only after a line on the input, for the
+ * launcher, whose way down to the cross is seen meanwhile. Says "[WINDOW] open" then. */
+int window_run(int (*game)(void), int visible, int wait);
 
 /* What the frame rate's lines tell of the picture, on any thread. */
 typedef struct {

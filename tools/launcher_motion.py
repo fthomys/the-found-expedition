@@ -116,8 +116,10 @@ def dive():
         else:
             subprocess.run(["pkill", "-P", str(launcher.pid)])
             launcher.kill()
-    print(f"the game {'came up' if game else 'DID NOT COME UP'} behind the dive, {seen} of 4 pictures of it")
-    return game and seen == 4
+    after = re.search(r"the game was there (\d+) ms after the way down", log)
+    print(f"the game {'came up' if game else 'DID NOT COME UP'} behind the dive, {seen} of 4 pictures of it, "
+          f"{f'its window {after[1]} ms after the end' if after else 'ITS WINDOW DID NOT WAIT'}")
+    return bool(game and seen == 4 and after)
 
 
 def flight():

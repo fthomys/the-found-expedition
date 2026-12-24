@@ -1652,6 +1652,13 @@ void ui_steady(bool on)
     motion.steady = on;
 }
 
+void ui_dark(void)
+{
+    flush();
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    SDL_RenderClear(renderer);
+}
+
 bool ui_dive(float seconds)
 {
     static const float rate = 30, dark = 0.35f, length = DIVE_FRAMES / 30.0f;

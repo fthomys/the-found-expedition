@@ -15,6 +15,7 @@ the same as `--name value`.
 | `--library FILE` | the translated code of that disc; default `gen/<version>/game.dll` (`.so`, `.dylib`) |
 | `--user-dir DIR` | [saved games](../architecture/saved-games.md), settings and logs; default `%LOCALAPPDATA%\The Found Expedition`, `~/Library/Application Support/The Found Expedition` or `~/.local/share/the-found-expedition` |
 | `--headless` | no window |
+| `--wait` | load, then wait for a line on the input before the window opens and the game begins. The launcher uses it |
 | `--mute` | no sound |
 | `--shots DIR` | save the picture once a second |
 | `--dump-threads N` | print the call stack of every thread every `N` seconds (Windows) |

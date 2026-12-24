@@ -223,9 +223,12 @@ int main(int argc, char **argv)
     if (start_gpu()) {
         if (options.shots_dir[0])
             screenshots_start(options.shots_dir, gpu_screenshot);
-        return window_run(boot, !options.headless);
+        return window_run(boot, !options.headless, options.wait);
     }
 #ifdef _WIN32
+    /* The toolkit opens its window itself. */
+    if (options.wait)
+        printf("[WINDOW] open\n");
     options_use_software();
     if (options.shots_dir[0])
         screenshots_start(options.shots_dir, NULL);

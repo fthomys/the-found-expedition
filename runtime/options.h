@@ -16,6 +16,7 @@ typedef struct {
     int software;
     char shots_dir[1024];
     int headless;
+    int wait;           /* for a line on the input before the window opens and the game begins */
     int mute;
     int dump_threads;
     /* What --play hands on to the game. */
