@@ -35,6 +35,9 @@ is shown. Lists have their length in front.
 | 3, slider | `UIDDSliderIconDef`, 76 bytes | x and y at +0x24 and +0x2C, font +0x40, text +0x44, size +0x48; the slider itself to the right of that by +0x00, its start value +0x18, its step +0x1C |
 | 4, choice | `UIDDAdjustableIconDef`, 104 bytes | as the slider; +0x18 the list of texts to choose from, +0x1C the one "Default Values" sets |
 
+`PauseOptionsControlsRemapXBox` gives the buttons their actions and shows a controller; the disc has the same page for
+the PlayStation 2 and the GameCube.
+
 `PauseTest` is a page without items on
 blank paper that nothing opens. The main menu is `FrontEndMain`, the one in a
 running game `PauseMain`.

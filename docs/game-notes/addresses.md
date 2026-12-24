@@ -145,6 +145,28 @@ about are in [coverage.md](../coverage.md#functions-the-analysis-cannot-see).
 | 0x0008F510 | 0x0008F4B0 | takes a treasure his hands reach |
 | 0x000A1B90 | 0x000A1B30 | state `grab`, every frame |
 
+## Controls
+
+[controls.md](controls.md)
+
+| Germany | Europe, USA | What |
+|---|---|---|
+| 0x0047DBB8 | 0x00481098 | address of the list of the four controllers |
+| 0x002B0EE0 | 0x002B35E0 | reads all controllers, once a frame |
+| 0x002B0BE0 | 0x002B32E0 | reads one: its buttons as a mask and its sticks |
+| 0x002AFFE0 | 0x002B26E0 | makes the actions from a mask and four axes, its one argument; `this` is the object that is asked |
+| 0x002AFBA0, 0x002AFD90, 0x002AFE80 | 0x002B22A0, 0x002B2490, 0x002B2580 | whether an action is held, was just pressed, was just let go |
+| 0x002AFCC0, 0x002AFE30 | 0x002B23C0, 0x002B2530 | the last two again, using the press up |
+| 0x002AED40 | 0x002B1440 | an axis: the stick, then 0 for sideways and 1 for upwards |
+| 0x00457A10 | 0x0045ACF0 | the table of the actions and their buttons |
+| 0x0045D6AC | 0x004609A4 | address of Harry |
+| 0x00089E40 | 0x00089DE0 | reads what Harry shall do; only while he can be moved |
+| 0x00098EF0 | 0x00098E90 | aiming with the sling, every frame |
+| 0x000A13F0 | 0x000A1390 | aiming to throw, every frame |
+| 0x00096190 | 0x00096130 | the strokes of the ice picks |
+| 0x0004D840 | 0x0004D840 | the follow camera, every frame; `this` is the camera |
+| 0x00043C00 | 0x00043C00 | moves its three values towards the ones it wants |
+
 ## Explorers
 
 [explorers.md](explorers.md)
@@ -211,6 +233,9 @@ about are in [coverage.md](../coverage.md#functions-the-analysis-cannot-see).
 | 0x0047C620 | 0x0047FB00 | the menus' colours, four floats each with the alpha last; the first three are the dark ink |
 | 0x0045D0FC | 0x004603F4 | the dark ink's alpha, 0.784 |
 | 0x0011E6F0 | 0x00120ED0 | fills the menus' colours |
+| 0x00293D20 | 0x00296420 | a page or a question, every frame: goes to the next item when a direction is held |
+| 0x00422838 | 0x00425A80 | virtual methods of an item that is only a text |
+| 0x0047C5E0 | 0x0047FAC0 | points to the function that plays the sound of going to another item |
 
 ## Sound
 

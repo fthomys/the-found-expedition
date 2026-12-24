@@ -10,7 +10,7 @@ für den nächsten Start.
 Beide haben dieselben Seiten. Im Notizbuch liegen Anzeige, Grafik und Effekte hinter
 "Bild", im Launcher sind alle Schilder an einem Pfosten.
 
-Vier Tasten wirken beim Spielen:
+Die Tasten zum Spielen haben [eine eigene Seite](controls.de.md). Vier weitere wirken beim Spielen:
 
 | Taste | Was sie tut |
 |---|---|
@@ -78,7 +78,13 @@ Anzeige, Menüs und Texte bleiben, wie sie sind.
 
 | Einstellung | Auswahl | Was sie tut |
 |---|---|---|
-| Tasten | Controller, original, Xbox, PlayStation | die Tasten, die die Hinweise zeigen. Controller richtet sich nach dem, mit dem du spielst: Ein PlayStation-Controller bekommt seine eigenen Zeichen, ein Xbox-Controller LB, RB, LT und RT statt Schwarz, Weiß, L und R von 2004, ein Nintendo-Controller A und B vertauscht. Mit der Tastatur bleiben die des Spiels |
+| Tastatur | Found Expedition, PC 2004, eigenes | die [Tasten](controls.de.md). Found Expedition hat die der PC-Version und neue daneben, PC 2004 nur die alten, ohne Maus. Eigenes ist, was du daraus gemacht hast |
+| Tasten und Maus | | jede Taste einzeln. Nur im Launcher |
+| Maus dreht die Kamera | an, aus | aus überlässt die Kamera dem Spiel, und die Maus bleibt frei |
+| Mausgeschwindigkeit | 25 bis 300 Prozent | wie weit sich Kamera und Schleuder mit der Maus drehen |
+| Hoch und runter | normal, umgekehrt | umgekehrt schaut nach unten, wenn du die Maus von dir weg bewegst |
+| Kamera kehrt zurück | nie, nach 1 bis 10 Sekunden | wann das Spiel die Kamera wieder dreht, nachdem du die Maus bewegt hast. Im Notizbuch steht es unter "Spiel" |
+| Tastenbilder | Controller, original, Xbox, PlayStation | die Tasten, die die Hinweise zeigen. Controller richtet sich nach dem, mit dem du spielst: Ein PlayStation-Controller bekommt seine eigenen Zeichen, ein Xbox-Controller LB, RB, LT und RT statt Schwarz, Weiß, L und R von 2004, ein Nintendo-Controller A und B vertauscht. Spielst du mit Tastatur und Maus, zeigen die Hinweise diese |
 | Umdrehen | original, sofort | Harry dreht sich sofort um, wenn du den Stick zurückziehst, ohne den Bogen des Originals |
 
 ## Spiel

@@ -1,5 +1,6 @@
 #include "activity.h"
 #include "cheats.h"
+#include "controls.h"
 #include "credit.h"
 #include "d3d.h"
 #include "detail.h"
@@ -32,6 +33,11 @@ static const TextAddresses text = {
 };
 
 static const CheatAddresses cheats = { .flags = 0x0046C350 };
+
+static const ControlAddresses controls = {
+    .pads = 0x00481098, .make_actions = 0x002B26E0, .menu_moved = 0x0047FAC0,
+    .text_item = 0x00425A80
+};
 
 static const FramePaceAddresses pace = { .shortest_frame = 0x004786C0 };
 
@@ -92,6 +98,16 @@ static void camera_used(void)
     widescreen_camera_used(0x0028C820);
 }
 
+static void make_actions(void)
+{
+    controls_feed(&controls);
+}
+
+static void menu_page_frame(void)
+{
+    controls_page(&controls);
+}
+
 static void read_menu_value(void)
 {
     menu_read_value(&menu);
@@ -148,6 +164,13 @@ static const DiscHook hooks[] = {
     HOOK_REPLACE(0x0029E560, lod_scale),
     HOOK_REPLACE(0x0029ED10, lod_scale_projected),
     HOOK_ENTER(0x002C2990, tweaks_registered),
+    HOOK_ENTER(0x002B35E0, controls_frame),
+    HOOK_REPLACE(0x002B26E0, make_actions),
+    HOOK_ENTER(0x00089DE0, controls_harry),
+    HOOK_ENTER(0x00296420, menu_page_frame),
+    HOOK_ENTER(0x0004D840, controls_camera),
+    HOOK_ENTER(0x00098E90, controls_aim),
+    HOOK_ENTER(0x000A1390, controls_aim),
     HOOK_ENTER(0x0036E4D0, device_made),
     HOOK_ENTER(0x00279A00, frame_ends),
     HOOK_ENTER(0x00279890, frame_measured),

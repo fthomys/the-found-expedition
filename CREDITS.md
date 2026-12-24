@@ -34,6 +34,11 @@ builds them, on Windows with parts of the [MinGW-w64](https://www.mingw-w64.org/
 compile the game on the player's computer. Every license text is in the folder `licenses` of a
 package.
 
+## What helped to understand the game
+
+The notes of [Pitfall Expanded Edition](https://github.com/rams95blue/Pitfall-Expanded-Edition) on the PC version told
+where to look for the follow camera, the sling, the raft and the ice picks. None of its code is used.
+
 ## What the launcher downloads for the remaster
 
 Nothing of this is in the program. Players who use "Remaster the textures" get it from these

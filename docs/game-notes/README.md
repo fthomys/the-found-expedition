@@ -13,6 +13,7 @@ as one.
 | [graphics.md](graphics.md) | Direct3D, a frame, text, camera, films |
 | [frame-time.md](frame-time.md) | how the game measures time |
 | [harry.md](harry.md) | his states, how he turns, his things, the torch |
+| [controls.md](controls.md) | the actions and their buttons, what the sticks do, the follow camera, the keys of the PC version |
 | [explorers.md](explorers.md) | the people in the cages: their states, and how they leave |
 | [tuning.md](tuning.md) | the developers' values, and the cheats |
 | [scripts.md](scripts.md) | the functions the levels' scripts call |

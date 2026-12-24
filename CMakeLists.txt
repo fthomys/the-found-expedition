@@ -53,6 +53,7 @@ set(RUNTIME_SOURCES
     runtime/game_text.c
     runtime/button_art.c
     runtime/cheats.c
+    runtime/controls.c
     runtime/keys.c
     runtime/key_art.c
     runtime/frame_pace.c

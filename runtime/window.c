@@ -5,11 +5,11 @@
 
 #include <SDL3/SDL.h>
 
+#include "controls.h"
 #include "disc.h"
 #include "gpu/gpu.h"
 #include "gpu/timing.h"
 #include "icon.h"
-#include "keyboard.h"           /* the toolkit's key table */
 #include "notice.h"
 #include "packs.h"
 #include "recomp_exit_hook.h"
@@ -24,62 +24,6 @@ static Uint32 frame_event, end_event;
 static SDL_AtomicInt frame_waiting;
 static int frames;
 static SDL_AtomicInt frame_width, frame_height, refresh_hundredths;
-
-/* The key table is indexed by Windows key codes on every system. */
-static int key_code(SDL_Keycode key)
-{
-    static const struct { SDL_Keycode key; int code; } keys[] = {
-        { SDLK_RETURN, XBOX_VK_RETURN }, { SDLK_KP_ENTER, XBOX_VK_RETURN },
-        { SDLK_BACKSPACE, XBOX_VK_BACK }, { SDLK_TAB, XBOX_VK_TAB },
-        { SDLK_ESCAPE, XBOX_VK_ESCAPE }, { SDLK_SPACE, XBOX_VK_SPACE },
-        { SDLK_UP, XBOX_VK_UP }, { SDLK_DOWN, XBOX_VK_DOWN },
-        { SDLK_LEFT, XBOX_VK_LEFT }, { SDLK_RIGHT, XBOX_VK_RIGHT },
-        { SDLK_LSHIFT, XBOX_VK_LSHIFT }, { SDLK_RSHIFT, XBOX_VK_RSHIFT },
-        { SDLK_LCTRL, XBOX_VK_LCONTROL }, { SDLK_RCTRL, XBOX_VK_RCONTROL },
-        { SDLK_LALT, XBOX_VK_LMENU }, { SDLK_RALT, XBOX_VK_RMENU },
-        { SDLK_PAUSE, XBOX_VK_PAUSE }, { SDLK_CAPSLOCK, XBOX_VK_CAPITAL },
-        { SDLK_PAGEUP, XBOX_VK_PRIOR }, { SDLK_PAGEDOWN, XBOX_VK_NEXT },
-        { SDLK_END, XBOX_VK_END }, { SDLK_HOME, XBOX_VK_HOME },
-        { SDLK_INSERT, XBOX_VK_INSERT }, { SDLK_DELETE, XBOX_VK_DELETE },
-        { SDLK_KP_0, XBOX_VK_NUMPAD0 }, { SDLK_KP_MULTIPLY, XBOX_VK_MULTIPLY },
-        { SDLK_KP_PLUS, XBOX_VK_ADD }, { SDLK_KP_MINUS, XBOX_VK_SUBTRACT },
-        { SDLK_KP_PERIOD, XBOX_VK_DECIMAL }, { SDLK_KP_DIVIDE, XBOX_VK_DIVIDE },
-        { SDLK_SEMICOLON, XBOX_VK_OEM_1 }, { SDLK_EQUALS, XBOX_VK_OEM_PLUS },
-        { SDLK_COMMA, XBOX_VK_OEM_COMMA }, { SDLK_MINUS, XBOX_VK_OEM_MINUS },
-        { SDLK_PERIOD, XBOX_VK_OEM_PERIOD }, { SDLK_SLASH, XBOX_VK_OEM_2 }
-    };
-
-    if (key >= SDLK_A && key <= SDLK_Z)
-        return (int)(key - SDLK_A) + 'A';
-    if (key >= SDLK_0 && key <= SDLK_9)
-        return (int)key;
-    if (key >= SDLK_F1 && key <= SDLK_F12)
-        return XBOX_VK_F1 + (int)(key - SDLK_F1);
-    if (key >= SDLK_KP_1 && key <= SDLK_KP_9)
-        return XBOX_VK_NUMPAD0 + 1 + (int)(key - SDLK_KP_1);
-    for (size_t i = 0; i < SDL_arraysize(keys); i++)
-        if (keys[i].key == key)
-            return keys[i].code;
-    return 0;
-}
-
-static void set_key(const SDL_KeyboardEvent *event)
-{
-    int code = key_code(event->key), either = 0;
-
-    if (!code)
-        return;
-    xbox_InputKeySet(code, event->down);
-    /* Shift, Ctrl and Alt also count without their side. */
-    if (code == XBOX_VK_LSHIFT || code == XBOX_VK_RSHIFT)
-        either = XBOX_VK_SHIFT;
-    else if (code == XBOX_VK_LCONTROL || code == XBOX_VK_RCONTROL)
-        either = XBOX_VK_CONTROL;
-    else if (code == XBOX_VK_LMENU || code == XBOX_VK_RMENU)
-        either = XBOX_VK_MENU;
-    if (either)
-        xbox_InputKeySet(either, event->down);
-}
 
 /* The game leaves this many of its 480 lines black at the top and bottom, which
  * a TV hid behind its frame. */
@@ -291,6 +235,22 @@ void window_numbers(WindowNumbers *numbers)
     numbers->refresh = (float)SDL_GetAtomicInt(&refresh_hundredths) / 100.0f;
 }
 
+void window_place(float x, float y, float *across, float *down)
+{
+    const float density = window ? SDL_GetWindowPixelDensity(window) : 1.0f;
+    int width = 4, height = 3;
+    SDL_Rect all, area;
+
+    if (window)
+        SDL_GetWindowSizeInPixels(window, &width, &height);
+    all = free_area(width, height);
+    area = picture_area(all.w, all.h, setting(SETTING_ORIGINAL_PICTURE) ? 4.0f / 3.0f : picture_shape(all.w, all.h));
+    x = (x * density - (float)(all.x + area.x)) / (float)area.w;
+    y = (y * density - (float)(all.y + area.y)) / (float)area.h;
+    *across = 0.5f + (x - 0.5f) * ((float)area.w / (float)area.h) / (4.0f / 3.0f);
+    *down = setting(SETTING_ORIGINAL_PICTURE) ? y : (BLACK_LINES + y * (480 - 2 * BLACK_LINES)) / 480;
+}
+
 static void show_rate(void)
 {
     static Uint64 since;
@@ -361,6 +321,7 @@ static void next_pack(void)
 
 static void handle(const SDL_Event *event)
 {
+    controls_event(event);
     switch (event->type) {
     case SDL_EVENT_QUIT:
     case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
@@ -385,13 +346,6 @@ static void handle(const SDL_Event *event)
         }
         if (event->key.key == SDLK_F10 && !event->key.repeat)
             setting_change(SETTING_ORIGINAL_PICTURE, !setting(SETTING_ORIGINAL_PICTURE));
-        set_key(&event->key);
-        break;
-    case SDL_EVENT_KEY_UP:
-        set_key(&event->key);
-        break;
-    case SDL_EVENT_WINDOW_FOCUS_LOST:
-        xbox_InputKeysClear();
         break;
     case SDL_EVENT_WINDOW_EXPOSED:
         show_frame();
@@ -447,6 +401,7 @@ int window_run(int (*game)(void), int visible)
                 handle(&event);
         }
         use_settings();
+        controls_window(window);
         show_rate();
     }
     SDL_WaitThread(thread, &status);

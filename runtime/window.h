@@ -12,6 +12,10 @@ typedef struct {
 } WindowNumbers;
 void window_numbers(WindowNumbers *numbers);
 
+/* Where a point of the window is in the game's picture of 4:3, 0 to 1 from its upper left corner on, as the game places its
+ * menus; on a wide screen a point beside it is below 0 or above 1. The window's thread. */
+void window_place(float x, float y, float *across, float *down);
+
 /* Ends the program at once, on any thread. */
 void window_close_game(void);
 

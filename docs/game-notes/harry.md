@@ -34,7 +34,7 @@ They are named in `InventoryItemNames` of the data set `ui`: `canteen`, `emptyha
 | `HarryQueueInventoryItem(s)` | puts it into his hand, named by its name |
 | `SetTorchGlowRadius(f)` | how far the torch lights |
 
-The right stick moves his empty hands. With them he takes a treasure he reaches (0x0008F510)
+What the right stick does with each is in [controls.md](controls.md#the-sticks). It moves his empty hands. With them he takes a treasure he reaches (0x0008F510)
 while he stands or walks.
 
 ## The torch

@@ -1,12 +1,13 @@
 /* The controllers behind the emulated USB ports, from SDL3's gamepads. These
  * functions take the place of the toolkit's, which know XInput or SDL2. */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <SDL3/SDL.h>
 
 #include "button_pictures.h"
-#include "keyboard.h"
+#include "controls.h"
 #include "xinput_xbox.h"
 
 static SDL_Gamepad *pads[XBOX_MAX_CONTROLLERS];
@@ -42,6 +43,9 @@ static void search(void)
         pads[port] = SDL_OpenGamepad(ids[i]);
         if (pads[port])
             fprintf(stderr, "[PAD] %s on port %d\n", SDL_GetGamepadName(pads[port]), port + 1);
+        /* Until a key is pressed the hints show its buttons. */
+        if (pads[port] && port == 0)
+            controls_pad_used();
     }
     SDL_free(ids);
 }
@@ -100,23 +104,27 @@ static void read_pad(SDL_Gamepad *gamepad, XBOX_GAMEPAD *out)
     out->sThumbRY = upward(gamepad, SDL_GAMEPAD_AXIS_RIGHTY);
 }
 
-/* The keyboard adds to the pad on port 0, or stands in for a missing one. */
-static void add_keyboard(XBOX_INPUT_STATE *state)
+/* Worn sticks do not rest quite in the middle. */
+static int is_used(const XBOX_GAMEPAD *pad)
 {
-    XBOX_INPUT_STATE keys;
+    enum { REST = 12000 };
+    int used = pad->wButtons != 0 || abs(pad->sThumbLX) > REST || abs(pad->sThumbLY) > REST
+               || abs(pad->sThumbRX) > REST || abs(pad->sThumbRY) > REST;
 
-    if (!xbox_InputKeyboardPoll(&keys))
-        return;
-    state->Gamepad.wButtons |= keys.Gamepad.wButtons;
     for (int i = 0; i < 8; i++)
-        if (keys.Gamepad.bAnalogButtons[i] > state->Gamepad.bAnalogButtons[i])
-            state->Gamepad.bAnalogButtons[i] = keys.Gamepad.bAnalogButtons[i];
-    if (keys.Gamepad.sThumbLX) state->Gamepad.sThumbLX = keys.Gamepad.sThumbLX;
-    if (keys.Gamepad.sThumbLY) state->Gamepad.sThumbLY = keys.Gamepad.sThumbLY;
-    if (keys.Gamepad.sThumbRX) state->Gamepad.sThumbRX = keys.Gamepad.sThumbRX;
-    if (keys.Gamepad.sThumbRY) state->Gamepad.sThumbRY = keys.Gamepad.sThumbRY;
-    /* The game looks for edges: an old packet number would hide the press. */
-    state->dwPacketNumber = keys.dwPacketNumber;
+        used |= pad->bAnalogButtons[i] > 100;
+    return used;
+}
+
+ButtonStyle controller_style(void)
+{
+    ButtonStyle style = BUTTONS_XBOX;
+
+    SDL_LockJoysticks();
+    if (pads[0] && SDL_GamepadConnected(pads[0]))
+        style = button_style_of(pads[0]);
+    SDL_UnlockJoysticks();
+    return style;
 }
 
 DWORD xbox_InputGetState(DWORD port, XBOX_INPUT_STATE *state)
@@ -134,18 +142,19 @@ DWORD xbox_InputGetState(DWORD port, XBOX_INPUT_STATE *state)
         memset(state, 0, sizeof *state);
         state->dwPacketNumber = ++packets[port];
         read_pad(gamepad, &state->Gamepad);
-        if (port == 0)
+        if (port == 0 && is_used(&state->Gamepad))
+            controls_pad_used();
+        if (port == 0 && !controls_by_keys())
             button_pictures_use(button_style_of(gamepad));
     }
     SDL_UnlockJoysticks();
-    /* The keyboard keeps the game's own pictures: it has no buttons of its own yet. */
-    if (!gamepad && port == 0)
-        button_pictures_use(BUTTONS_2001);
-    if (!gamepad)
-        return port == 0 && xbox_InputKeyboardPoll(state) ? ERROR_SUCCESS
-                                                          : ERROR_DEVICE_NOT_CONNECTED;
-    if (port == 0)
-        add_keyboard(state);
+    if (gamepad)
+        return ERROR_SUCCESS;
+    if (port)
+        return ERROR_DEVICE_NOT_CONNECTED;
+    /* The game stops without a controller, so there is one at rest for whoever plays with the keyboard. */
+    memset(state, 0, sizeof *state);
+    state->dwPacketNumber = ++packets[0];
     return ERROR_SUCCESS;
 }
 

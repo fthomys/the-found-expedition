@@ -9,7 +9,7 @@ the game they are in Harry's notebook: main menu or pause menu, then "Options", 
 Both have the same pages. In the notebook, Display, Graphics and Effects are behind
 "Picture"; in the launcher all of them are signs on one post.
 
-Four keys work while you play:
+The keys to play with are on [a page of their own](controls.md). Four more work while you play:
 
 | Key | What it does |
 |---|---|
@@ -77,7 +77,13 @@ The display, menus and texts stay as they are.
 
 | Setting | Choices | What it does |
 |---|---|---|
-| Buttons | controller, original, Xbox, PlayStation | the buttons the hints show. Controller follows the one you play with: a PlayStation controller gets its own signs, an Xbox one LB, RB, LT and RT for the black, white, L and R of 2004, a Nintendo one A and B changed round. With the keyboard the game's own stay |
+| Keyboard | Found Expedition, PC 2004, custom | the [keys](controls.md). Found Expedition has those of the PC version and new ones beside them, PC 2004 only the old ones, without the mouse. Custom is what you made of it |
+| Keys and mouse | | each key, one by one. Only in the launcher |
+| Mouse turns the camera | on, off | off leaves the camera to the game, and the mouse stays free |
+| Mouse speed | 25 to 300 percent | how far the camera and the sling turn with the mouse |
+| Up and down | normal, reversed | reversed looks down when the mouse moves away from you |
+| Camera returns | never, after 1 to 10 seconds | when the game turns the camera again after you moved the mouse. In the notebook it is under "Gameplay" |
+| Button pictures | controller, original, Xbox, PlayStation | the buttons the hints show. Controller follows the one you play with: a PlayStation controller gets its own signs, an Xbox one LB, RB, LT and RT for the black, white, L and R of 2004, a Nintendo one A and B changed round. While you play with the keyboard and the mouse, the hints show those |
 | Turning round | original, at once | Harry turns round at once when you pull the stick back, without the curve of the original |
 
 ## Gameplay

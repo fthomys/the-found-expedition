@@ -38,8 +38,10 @@ The renderer in `runtime/gpu/` is in [renderer.md](renderer.md), the launcher in
 
 | File | Does |
 |---|---|
-| `window.c` | the window and its keyboard (F3 the frame rate, F9 the next texture pack, F10 the picture of 2004, F11 the full screen); shows the renderer's pictures, with VSync or, when `vsync` is off, without waiting where the system can |
-| `gamepads.c` | controllers through SDL3, in place of the toolkit's XInput and SDL2; off without a window, so that tests do not follow someone else's controller. Tells `button_pictures.c` which signs the one on port 1 has |
+| `window.c` | the window and the keys that are not for playing (F3 the frame rate, F9 the next texture pack, F10 the picture of 2004, F11 the full screen); shows the renderer's pictures, with VSync or, when `vsync` is off, without waiting where the system can |
+| `controls.c` | [keyboard and mouse](#keyboard-and-mouse) in the game |
+| `keys.c` | which keys an action has, the two sets to choose from, and what they are called; the launcher uses it too |
+| `gamepads.c` | controllers through SDL3, in place of the toolkit's XInput and SDL2; off without a window, so that tests do not follow someone else's controller. Tells `button_pictures.c` which signs the one on port 1 has. Without one there is a controller at rest, as the game stops when there is none |
 | `widescreen.c` | answers the game's question for the shape of the screen, and keeps its cameras up to date when the window changes |
 | `detail.c` | detail in the distance: makes a camera's level-of-detail scale smaller, after the game worked it out ([graphics.md](../game-notes/graphics.md#camera-and-shape-of-the-screen)) |
 | `frame_pace.c` | at the rate `frame-rate` names, 60 to 1000: the blank at that rate through patch 0017, and each frame measured to the nanosecond in place of the game's whole milliseconds, with the shortest frame time set to it, while films keep a clock at the disc's rate ([frame-time.md](../game-notes/frame-time.md)) |
@@ -54,7 +56,8 @@ The renderer in `runtime/gpu/` is in [renderer.md](renderer.md), the launcher in
 | `credit.c` | the project's name and the build line under the title and the main menu |
 | `notice.c` | a line at the top of the screen for two seconds in the game's font, such as the pack F9 chose |
 | `frame_rate.c` | lines at the top left while `show-frame-rate` is on: the frames a second with the mean and the longest frame time, the picture (interface, size, smooth edges, sharp textures, the game's and the screen's rate), and the renderer's draws, time, waiting, memory on the card and new shaders, pipelines and textures of the last second; only in frames that go to the screen ([graphics.md](../game-notes/graphics.md#drawing-a-frame)) |
-| `button_pictures.c` | the buttons in the hints for the controller in use, through `texture_packs.c`: the PlayStation 2's pictures from the disc for a PlayStation controller, A and B, X and Y changed round for a Nintendo one, and LB, RB, LT and RT for black, white, L and R on the rest. The keyboard keeps the game's own |
+| `button_pictures.c` | the buttons in the hints for the controller in use, through `texture_packs.c`: the PlayStation 2's pictures from the disc for a PlayStation controller, A and B, X and Y changed round for a Nintendo one, and LB, RB, LT and RT for black, white, L and R on the rest; the player's keys while the keyboard or the mouse is in use, with others in menus, where a button means something else |
+| `key_art.c` | makes those keys and the mouse at the start from the marble of the disc's black button |
 | `button_art.c` | makes LB, RB, LT and RT at the start from the disc's L1, R1, L and R: their letters go, two of ours come in the game's style ([textures.md](../game-notes/textures.md#button-pictures)) |
 | `packs.c` | which texture packs there are and which is chosen, for F9, the notebook and the launcher |
 
@@ -95,12 +98,29 @@ toolkit answers at register level:
 |---|---|
 | GPU (NV2A) | the pushbuffer executor, which reads the game's commands (`RECOMP_PB_EXEC`), and our renderer behind it; the 2D blitter, which shows the films, is our patch. A method that the game handles itself holds the GPU until it has; the toolkit gave up after 100 ms, on a busy computer too early, and the picture stood still for good. Patch 0020 gives it 5 s |
 | sound chip (APU) | xemu's voice processor (`RECOMP_AC97_READY`); the DSP stage after the mix bins is ours (`sound_mix.c`). The chip remembers one selected voice, which was enough with one processor ([sound.md](../game-notes/sound.md#streams)); patch 0019 remembers one for each thread, as DirectSound's DPC runs beside the game |
-| controllers | an emulated USB host with one Xbox controller, fed by a gamepad or the keyboard (`RECOMP_USB`) |
+| controllers | an emulated USB host with one Xbox controller, fed by a gamepad (`RECOMP_USB`). The keyboard and the mouse do not go this way |
 | screen timing | vertical blanks at 50 or 60 Hz, as the disc wants; the rate (`RECOMP_VBLANK_HZ`) is our patch, and patch 0017 lets the program change it while the game runs. The game times its frames on `KeTickCount`, which patch 0018 counts every millisecond, as the console does. The GPU waits behind every frame for the next blank (`RECOMP_FLIP_PACING`), also when the game has sent two at once (patches 0012 and 0013) |
 
 `options.c` sets these switches unless the environment already has them.
 All of them are described in
 [the toolkit's list](../../xboxrecomp/docs/runtime/environment-variables.md).
+
+## Keyboard and mouse
+
+`controls.c` does not press the buttons of a controller. The game asks for [actions](../game-notes/controls.md#actions),
+so once a frame each key marks the actions it stands for as held, pressed or let go. Escape is `PAUSE` and `CANCEL`, and
+which of the two counts is up to the place that asks.
+
+| What | How |
+|---|---|
+| walking, the hands | the four axes the actions are made with. For the raft, the ice picks and vines, where each stick has a part of its own, the keys are spread over both |
+| the camera | the mouse changes the follow camera's angle and height, and the ones it wants, before its frame. The game goes on looking after walls. After `camera-return` seconds without the mouse only the game decides |
+| aiming | the mouse changes the direction Harry shall face and the height of his aim |
+| menus | the pointer's place is compared with those of the page's items, and the nearest is chosen |
+| the pointer | belongs to the game while Harry can be moved, which is when it reads his controls, and is free otherwise |
+
+The window's thread notes what is down and counts presses, so that one shorter than a frame is not lost; the game's
+thread takes both when it reads the controllers.
 
 ## Threads
 
@@ -112,7 +132,7 @@ guest thread is a thread of the system.
 
 A hook runs our code before a function of the game or in its place; what it replaces can
 still be called (`library_original()`). `runtime/manual_<version>.c` holds the hooks of a
-disc with their addresses. 18 of them replace a function, 14 of those only to do
+disc with their addresses. 19 of them replace a function, 15 of those only to do
 something around the original:
 
 | Replaced | By |
@@ -125,6 +145,7 @@ something around the original:
 | the seven functions that touch a music stream | the original, with the lock of `streams.c` around it |
 | whether an explorer goes on in a frame | the original, then `fixes.c` |
 | the shape of the screen | `widescreen.c` |
+| making the actions from a controller's state | `controls.c`, before and after the original |
 | finding a menu record, reading and writing a menu's value | `menu.c`, which passes on what is not ours |
 
 ## Fixes

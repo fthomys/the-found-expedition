@@ -252,6 +252,39 @@
       "defaults": {"button-pictures": "0"}
     },
     {
+      "id": "mouse_camera",
+      "label": "Mouse Turns the Camera",
+      "help": "Off leaves the camera to the game, and the mouse stays free.",
+      "group": "Controls",
+      "choices": [{"label": "Off", "set": {"mouse-camera": "0"}}, {"label": "On", "set": {"mouse-camera": "1"}}],
+      "defaults": {"mouse-camera": "1"}
+    },
+    {
+      "id": "mouse_speed",
+      "label": "Mouse Speed",
+      "help": "How far the camera and the sling turn with the mouse.",
+      "group": "Controls",
+      "choices": [
+        {"label": "25 %", "set": {"mouse-speed": "25"}},
+        {"label": "50 %", "set": {"mouse-speed": "50"}},
+        {"label": "75 %", "set": {"mouse-speed": "75"}},
+        {"label": "100 %", "set": {"mouse-speed": "100"}},
+        {"label": "125 %", "set": {"mouse-speed": "125"}},
+        {"label": "150 %", "set": {"mouse-speed": "150"}},
+        {"label": "200 %", "set": {"mouse-speed": "200"}},
+        {"label": "300 %", "set": {"mouse-speed": "300"}}
+      ],
+      "defaults": {"mouse-speed": "100"}
+    },
+    {
+      "id": "mouse_invert",
+      "label": "Mouse Up and Down",
+      "help": "Reversed looks down when the mouse moves away from you.",
+      "group": "Controls",
+      "choices": [{"label": "Normal", "set": {"mouse-invert": "0"}}, {"label": "Reversed", "set": {"mouse-invert": "1"}}],
+      "defaults": {"mouse-invert": "0"}
+    },
+    {
       "id": "quick_turn",
       "label": "Turning Round",
       "help": "At once leaves out the curve Harry runs when you pull the stick back.",

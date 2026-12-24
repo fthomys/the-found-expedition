@@ -5,6 +5,7 @@
 
 #include "disc.h"
 #include "game_text.h"
+#include "keys.h"
 #include "log.h"
 #include "packs.h"
 #include "recomp_types.h"
@@ -74,7 +75,7 @@ static const struct { const char *name, *caption[LANGUAGES]; int above; } pages[
 typedef struct {
     int page;
     const char *name;
-    SettingId setting;          /* SETTINGS for the stage of the picture */
+    SettingId setting;          /* SETTINGS for the stage of the picture, SETTING_KEYS for the set of keys */
     const char *caption[LANGUAGES];     /* Latin-1 */
     int count;
     int values[MOST_VALUES];
@@ -150,7 +151,24 @@ static const Choice choices[] = {
     { PAGE_OF_SOUND, PREFIX "reverb", SETTING_REVERB, { "Reverb", "Hall", "R\xE9verb\xE9ration" }, 3, { 0, 1, 2 },
       { { "Off", "Of the Place", "Strong" }, { "Aus", "Wie der Ort", "Stark" },
         { "Non", "Selon le lieu", "Forte" } } },
-    { PAGE_OF_CONTROLS, PREFIX "button-pictures", SETTING_BUTTON_PICTURES, { "Buttons", "Tasten", "Boutons" }, 4,
+    { PAGE_OF_CONTROLS, PREFIX "keys", SETTING_KEYS, { "Keyboard", "Tastatur", "Clavier" }, 3,
+      { KEYS_OURS, KEYS_2004, KEYS_OWN },
+      { { "Found Expedition", "PC 2004", "Custom" }, { "Found Expedition", "PC 2004", "Eigene" },
+        { "Found Expedition", "PC 2004", "Perso" } } },
+    { PAGE_OF_CONTROLS, PREFIX "mouse-camera", SETTING_MOUSE_CAMERA,
+      { "Mouse Camera", "Mauskamera", "Cam\xE9ra \xE0 la souris" }, 2, { 0, 1 },
+      { { "Off", "On" }, { "Aus", "An" },
+        { "Non", "Oui" } } },
+    { PAGE_OF_CONTROLS, PREFIX "mouse-speed", SETTING_MOUSE_SPEED, { "Mouse Speed", "Maustempo", "Vitesse souris" }, 8,
+      { 25, 50, 75, 100, 125, 150, 200, 300 },
+      { { "25", "50", "75", "100", "125", "150", "200", "300" },
+        { "25", "50", "75", "100", "125", "150", "200", "300" },
+        { "25", "50", "75", "100", "125", "150", "200", "300" } } },
+    { PAGE_OF_CONTROLS, PREFIX "mouse-invert", SETTING_MOUSE_INVERT,
+      { "Mouse Up/Down", "Maus hoch/runter", "Souris haut/bas" }, 2, { 0, 1 },
+      { { "Normal", "Reversed" }, { "Normal", "Umgekehrt" },
+        { "Normal", "Invers\xE9" } } },
+    { PAGE_OF_CONTROLS, PREFIX "button-pictures", SETTING_BUTTON_PICTURES, { "Buttons", "Tastenbilder", "Boutons" }, 4,
       { 0, 1, 2, 3 },
       { { "Controller", "Original", "Xbox", "PlayStation" },
         { "Controller", "Original", "Xbox", "PlayStation" },
@@ -172,6 +190,11 @@ static const Choice choices[] = {
     { PAGE_OF_GAME, PREFIX "camera-distance", SETTING_CAMERA_DISTANCE, { "Camera", "Kamera", "Cam\xE9ra" }, 3,
       { 0, 1, 2 }, { { "Normal", "Farther", "Much Farther" }, { "Normal", "Weiter weg", "Viel weiter weg" },
         { "Normale", "Plus loin", "Tr\xE8s loin" } } },
+    { PAGE_OF_GAME, PREFIX "camera-return", SETTING_CAMERA_RETURN,
+      { "Camera Returns", "Kamera zur\xFC" "ck", "Retour cam\xE9ra" }, 6, { 0, 1, 2, 3, 5, 10 },
+      { { "Never", "After 1 s", "After 2 s", "After 3 s", "After 5 s", "After 10 s" },
+        { "Nie", "Nach 1 s", "Nach 2 s", "Nach 3 s", "Nach 5 s", "Nach 10 s" },
+        { "Jamais", "Apr\xE8s 1 s", "Apr\xE8s 2 s", "Apr\xE8s 3 s", "Apr\xE8s 5 s", "Apr\xE8s 10 s" } } },
     { PAGE_OF_CHEATS, PREFIX "cheat-outfit", SETTING_CHEAT_OUTFIT,
       { "Outfit", "Kleidung", "Tenue" }, 4, { 0, 1, 2, 3 },
       { { "Off", "Nicole", "Native", "Retro Harry" }, { "Aus", "Nicole", "Ureinwohner", "Retro-Harry" },
@@ -256,6 +279,7 @@ static struct {
     uint32_t moved[MOVED];
     uint32_t choice[CHOICES];
     int open;                   /* the game's page that was looked up last */
+    int with_controller;        /* the page looked up last is the one with a drawing of a controller */
 } ours;
 static uint32_t shown[CHOICES]; /* objects on the page */
 
@@ -276,6 +300,19 @@ static uint32_t entries_of(const Choice *choice)
 static uint32_t entry_for(const Choice *choice, int value)
 {
     return choice->setting == SETTING_TEXTURE_PACKS ? (uint32_t)packs_choice_of(value) : entry_of(choice, value);
+}
+
+/* What is set now, as the choice's values have it. */
+static int current(const Choice *choice)
+{
+    return choice->setting == SETTINGS ? (int)picture_stage() : choice->setting == SETTING_KEYS ? (int)key_set()
+           : setting(choice->setting);
+}
+
+static int standard(const Choice *choice)
+{
+    return choice->setting == SETTINGS ? (int)PICTURE_GOOD : choice->setting == SETTING_KEYS ? (int)KEYS_OURS
+           : setting_default(choice->setting);
 }
 
 static int language(void)
@@ -413,8 +450,7 @@ static void write_choice(int i, float y, uint32_t like)
     MEMF(record + CHOICE_Y) = y;
     MEMF(record + CHOICE_VALUE_X) = 0.49f;
     /* The game's own "Default Values" takes it from here. */
-    MEM32(record + CHOICE_DEFAULT) = entry_for(choice, choice->setting == SETTINGS ? PICTURE_GOOD
-                                               : setting_default(choice->setting));
+    MEM32(record + CHOICE_DEFAULT) = entry_for(choice, standard(choice));
     MEM32(record + CHOICE_LIST) = list;
     MEM32(record + CHOICE_CAPTION) = write_text(choice->caption[language()]);
     ours.choice[i] = record;
@@ -617,7 +653,7 @@ static void write_pages(uint32_t types)
 /* Which entry of the list is set now. */
 static uint32_t position(const Choice *choice)
 {
-    return entry_for(choice, choice->setting == SETTINGS ? (int)picture_stage() : setting(choice->setting));
+    return entry_for(choice, current(choice));
 }
 
 /* What stands on the page follows when one choice changes others. */
@@ -648,6 +684,8 @@ static void choose(const Choice *choice, uint32_t value)
         picture_stage_change(choice->values[value]);
     } else if (choice->setting == SETTING_TEXTURE_PACKS) {
         packs_choose((int)value);
+    } else if (choice->setting == SETTING_KEYS) {
+        key_set_change((KeySet)choice->values[value]);
     } else {
         setting_change(choice->setting, choice->values[value]);
         if (of_the_picture(choice->setting))
@@ -696,6 +734,7 @@ static uint32_t find_ours(uint32_t set, uint32_t row, uint32_t name)
     if (same(type, "UIDDMenuDef")) {
         if (ours.types != MEM32(set + SET_TYPES))
             write_pages(MEM32(set + SET_TYPES));
+        ours.with_controller = same(name, "PauseOptionsControlsRemapXBox");
         return ours.start ? find_page(name) : 0;
     }
     if (!ours.start)
@@ -713,6 +752,11 @@ static uint32_t find_ours(uint32_t set, uint32_t row, uint32_t name)
                 return ours.choice[i];
     }
     return 0;
+}
+
+int menu_shows_controller(void)
+{
+    return ours.with_controller;
 }
 
 void menu_find_record(void)

@@ -20,6 +20,8 @@ void menu_find_record(void);
  * reach the game's list of values, which it saves. */
 void menu_read_value(const MenuAddresses *game);
 void menu_write_value(const MenuAddresses *game);
+/* The page that is open gives the buttons of a controller their actions, and shows one. */
+int menu_shows_controller(void);
 /* On entry of the function that makes a choice ready to be shown. */
 void menu_choice_made(void);
 /* On entry of the function that carries out what a menu item or an answer asks for. */

@@ -12,5 +12,4 @@ into something that is not here, please [tell us](README.md#something-went-wrong
 
 - The ambush in the Native Jungle does not end as it should. The Wii version does it right.
 
-What is planned or was never tried, such as keyboard and mouse or the packages for Linux on
-ARM, is on the [roadmap](docs/roadmap.md).
+What is planned or was never tried, such as the packages for Linux on ARM, is on the [roadmap](docs/roadmap.md).

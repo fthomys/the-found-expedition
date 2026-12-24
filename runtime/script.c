@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "controls.h"
 #include "recomp_types.h"
 #include "settings.h"
 
@@ -141,6 +142,29 @@ static int change_setting(const char *line)
     return 1;
 }
 
+/* "key w+space 1500" holds keys for so many milliseconds, "mouse 200 0" moves the mouse and "point 0.5 0.3" puts its
+ * pointer somewhere in a menu. */
+static int use_keys(const char *line)
+{
+    char names[128];
+    float across, down;
+    int x, y, time;
+
+    if (sscanf(line, "point %f %f", &across, &down) == 2) {
+        controls_test_point(across, down);
+        return 1;
+    }
+    if (sscanf(line, "mouse %d %d", &x, &y) == 2) {
+        controls_test_mouse(x, y);
+        return 1;
+    }
+    if (sscanf(line, "key %127s %d", names, &time) != 2)
+        return 0;
+    if (!controls_test_keys(names, time))
+        fprintf(stderr, "[SCRIPT] %s: there is no such key\n", line);
+    return 1;
+}
+
 void script_run_calls(void)
 {
     static const char *path;
@@ -160,7 +184,7 @@ void script_run_calls(void)
     while (fgets(line, sizeof line, file) && strchr(line, '\n')) {
         done = ftell(file);
         line[strcspn(line, "\r\n")] = 0;
-        if (!change_setting(line) && !poke(line) && !peek(line))
+        if (!change_setting(line) && !poke(line) && !peek(line) && !use_keys(line))
             call(line);
     }
     fclose(file);

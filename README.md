@@ -67,6 +67,8 @@ The game runs on Windows, Linux and Macs with Apple silicon.
 
 - The graphics card draws the game at up to eight times the Xbox's resolution,
   in widescreen and with smooth edges. "Original" brings the picture of the Xbox back.
+- Keyboard and mouse: the mouse turns the camera and aims, every key can be changed, and the hints show
+  your keys. The keys of the PC version of 2004 work too.
 - The settings have their own pages in Harry's notebook, inside the game.
 - All versions of the disc share four saved games, with backups. Saves from an
   Xbox and from the PlayStation 2 version can be imported.
@@ -77,7 +79,7 @@ The game runs on Windows, Linux and Macs with Apple silicon.
 
 ## Quick start
 
-You need a controller. Keyboard and mouse are on the [roadmap](docs/roadmap.md).
+You play with a controller or with keyboard and mouse ([the keys](docs/user/controls.md)).
 
 1. Download the package for your system from the
    [latest release](https://github.com/fthomys/the-found-expedition/releases/latest). The

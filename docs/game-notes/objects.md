@@ -87,6 +87,33 @@ A row in the table of his [states](harry.md#states) has 48 bytes:
 | +0x08 | animation |
 | +0x10 | function that runs in every frame |
 
+He also has the object that is asked for actions at +0x73C, his things at +0x93C, where he wants to aim up or down at
++0x1308, and for the ice picks the one that struck last at +0x12C0, whether each may strike at +0x12C4 and the time since
+the last stroke at +0x12C8. +0xB88 and +0xB8C are the right stick. His things are a list of four, up, right, down and left
+on the cross, and the one in his hand at +0x10; virtual method +0x34 of a thing says what it is: 0 sling, 1 torch,
+2 pickaxe, 3 TNT, 4 shield, 5 raft, 6 canteen, 8 stink bomb.
+
+## Controls
+
+| Object | Field | Meaning |
+|---|---|---|
+| controller | +0x58, +0x5C to +0x68 | buttons as a mask, then the left and the right stick, x and y, -1 to 1 |
+| controller | +0x6C, +0x80 | the same again, which the actions are made from |
+| controller | +0x9C | XAPI's state of the gamepad |
+| what is asked | +0x00 | its data: buttons now and before at +0x00 and +0x04, all buttons since the last frame at +0x08 |
+| its data | +0x1AC | first of the actions: number +0x18, state +0x1C (1 held, 2 pressed, 4 let go), next one +0x10 |
+| its data | +0x1B8 | 1 once the press is used up |
+
+## Follow camera
+
+| Field | Meaning |
+|---|---|
+| +0x0B4, +0x0CC | what it looks at, and where it is |
+| +0x140, +0x144, +0x148 | the angle, the distance and the height it wants |
+| +0x14C, +0x150, +0x154 | the distance, the height and the angle it has, in radians. Height 0 is level with what it looks at, more is above |
+| +0x3B0, +0x3D0 | the most and the least height |
+| +0x64C | whom it follows |
+
 ## Beasts
 
 Harry's enemies, animals and the [explorers](explorers.md).
@@ -134,3 +161,7 @@ Only an explorer has these:
 | data set | +0x14 | its types |
 | choice on a page | +0x110 | its record |
 | choice on a page | +0x118 | the entry shown |
+| page, question | +0x64 | its items, each entry an item and at +0x08 the next entry |
+| page, question | +0xB0 | the item that is chosen; virtual method +0xEC chooses another |
+| item | +0x74 | flags, 0x10: it can be chosen |
+| item | virtual method +0xD0 | its place: x, 0 and y, 0 to 1 |

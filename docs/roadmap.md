@@ -32,7 +32,7 @@ the order.
 - [x] The French version: all levels load, saving and loading, our pages in French. Not played
       through
 - [x] Controls, played by the owner
-- [ ] The keyboard as a stand-in for the controller
+- [x] The keyboard without a controller
 - [x] Even frames: each one waits for its own vertical blank
 - [x] Shaders are kept and made before the game needs them, from the second start on
       (`tools/first_start.py` measures the first one)
@@ -119,7 +119,13 @@ Right after it:
 
 ## 6. Better than the original, each switchable
 
-- [ ] Keyboard and mouse: camera on the mouse, keys of one's own choice
+- [x] Keyboard and mouse: they carry out the game's own actions, the camera is on the mouse, every key can be
+      changed in the launcher, and menus take the pointer. The keys of the PC version work beside ours. Tried without a
+      window on all four discs (`tools/keys_test.py`)
+- [ ] Keyboard and mouse played by hand: the pointer's capture and return, the mouse's speed, vines, swimming, and the
+      animals Harry rides
+- [ ] Changing keys in the notebook too
+- [ ] Buttons of a controller of one's own choice in the launcher
 - [x] Higher render resolutions, sharper textures at an angle, smooth edges
 - [x] Widescreen without stretching, the interface in place. Scenes with black
       bars fill a 16:9 screen, films and the legal notice stay 4:3
@@ -179,7 +185,7 @@ Right after it:
 - [x] Button pictures that match the controller in use: LB, RB, LT and RT made from
       the disc's pictures, the PlayStation 2's for a PlayStation controller, A and B
       changed round for a Nintendo one, and a choice on the page "Controls". Seen by
-      the owner in the game. Open: pictures for keyboard and mouse
+      the owner in the game. The keyboard and the mouse have pictures of their own
 - [x] A page "Tools" in the launcher above the settings, for what a player can do that
       is not a setting: preparing a disc again, adding one, opening the folders and the
       log, looking for a new version (`tools/launcher_pictures.py` shows it)

@@ -4,7 +4,8 @@ The PlayStation 2 version's files are in [saved-games.md](saved-games.md#the-pla
 
 ## The PC version
 
-The PC version (Aspyr, 2004) brings no better pictures or sounds. Its archives
+Its keys are in [controls.md](controls.md#the-keys-of-the-pc-version). The PC version (Aspyr, 2004) brings no better
+pictures or sounds. Its archives
 are dated 2003-12-18, a day after the German disc's program, and compared with
 the US and German disc:
 
