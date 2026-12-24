@@ -25,10 +25,16 @@ static uint32_t scale = 1;
 static SDL_GPUSampleCount sample_count = SDL_GPU_SAMPLECOUNT_1;
 static Surface surfaces[SURFACES];
 static uint32_t frame = 1;
+static int resolve_in_pass;
 
 void surfaces_start(SDL_GPUDevice *gpu)
 {
     device = gpu;
+#ifdef __ANDROID__
+    resolve_in_pass = 1;
+#else
+    resolve_in_pass = getenv("FE_GPU_RESOLVE_IN_PASS") != NULL;
+#endif
     /* The game's own format first: its depth bias counts in steps of it. */
     depth_format = SDL_GPUTextureSupportsFormat(gpu, SDL_GPU_TEXTUREFORMAT_D24_UNORM_S8_UINT,
                                                 SDL_GPU_TEXTURETYPE_2D,
@@ -193,9 +199,22 @@ SDL_GPUTexture *surface_target(Surface *surface, int keep)
     return surface->samples;
 }
 
+SDL_GPUTexture *surface_resolved(const Surface *surface)
+{
+    return resolve_in_pass && surface->samples ? surface->picture : NULL;
+}
+
+void surface_was_drawn(Surface *surface, int with_draw)
+{
+    surface->resolves = with_draw && surface_resolved(surface) != NULL;
+}
+
 SDL_GPUTexture *surface_picture(Surface *surface)
 {
-    if (surface->state == SAMPLES_NEWER) {
+    if (surface->state == SAMPLES_NEWER && surface->resolves) {
+        commands_end_pass();
+        surface->state = SAME;
+    } else if (surface->state == SAMPLES_NEWER) {
         const SDL_GPUColorTargetInfo target = {
             .texture = surface->samples, .load_op = SDL_GPU_LOADOP_LOAD,
             .store_op = SDL_GPU_STOREOP_RESOLVE_AND_STORE, .resolve_texture = surface->picture
@@ -227,6 +246,7 @@ static void release_samples(Surface *surface)
     SDL_ReleaseGPUTexture(device, surface->samples);
     surface->samples = NULL;
     surface->state = SAME;
+    surface->resolves = 0;
 }
 
 static void clear_new_depth(const Surface *surface)

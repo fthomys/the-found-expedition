@@ -472,6 +472,7 @@ static void draw(const Nv2aRawBatch *batch)
         return;
     use_effects(batch, color, vertex->flat, state.depth_test);
     targets.color = surface_target(color, 1);
+    targets.resolved = surface_resolved(color);
     targets.depth = depth ? surface_target(depth, 1) : NULL;
     pipeline = known_pipeline(&state);
     if (!pipeline)
@@ -497,6 +498,7 @@ static void draw(const Nv2aRawBatch *batch)
                            range.wide ? SDL_GPU_INDEXELEMENTSIZE_32BIT
                                       : SDL_GPU_INDEXELEMENTSIZE_16BIT);
     SDL_DrawGPUIndexedPrimitives(pass, range.index_count, 1, 0, 0, 0);
+    surface_was_drawn(color, 1);
     color->drawn = 1;
     if (depth)
         depth->drawn = 1;
@@ -517,7 +519,7 @@ static void clear_part(const Targets *targets, const Surface *surface, SDL_Rect 
                        uint32_t color_mask)
 {
     static SDL_GPUShader *vertex, *pixel;
-    Targets keep = { .color = targets->color, .depth = targets->depth };
+    Targets keep = { .color = targets->color, .depth = targets->depth, .resolved = targets->resolved };
     const float depth[4] = { targets->depth_value };
     PipelineState state;
     SDL_GPURenderPass *pass;
@@ -601,11 +603,13 @@ static void clear(uint32_t flags)
     whole = area.w == (int)color->width && area.h == (int)color->height
             && (!color_mask || color_mask == 0xF);
     targets.color = surface_target(color, !whole || !color_mask);
+    targets.resolved = surface_resolved(color);
     targets.depth = depth ? surface_target(depth, 1) : NULL;
     if (whole)
         begin_pass(&targets, color);
     else
         clear_part(&targets, color, area, color_mask);
+    surface_was_drawn(color, !whole);
     color->drawn |= targets.clear_color;
     if (depth)
         depth->drawn = 1;

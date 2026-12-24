@@ -16,6 +16,7 @@ typedef struct {
      * drawn. With anti-aliasing, colours are drawn into `samples` instead. */
     SDL_GPUTexture *picture, *samples;
     enum { SAME, SAMPLES_NEWER, PICTURE_NEWER } state;
+    int resolves;                       /* the pass that drew last makes the picture when it ends */
     int drawn;                          /* holds more than the game's memory does */
 
     SDL_GPUTexture *upload;             /* in the game's size */
@@ -43,6 +44,11 @@ Surface *surface_behind(const Texture *texture);
 
 /* What to draw into. Without `keep` its contents are about to be cleared. */
 SDL_GPUTexture *surface_target(Surface *surface, int keep);
+/* The picture, when the pass that draws shall make it: a phone's card then neither stores nor loads all samples
+ * once more only for that. Else NULL. */
+SDL_GPUTexture *surface_resolved(const Surface *surface);
+/* After each draw, and after a clear without one, which Adreno's driver makes no picture of. */
+void surface_was_drawn(Surface *surface, int with_draw);
 /* What to read from, with everything drawn so far. */
 SDL_GPUTexture *surface_picture(Surface *surface);
 /* The same, for writing to it directly. */

@@ -232,7 +232,8 @@ void commands_end_pass(void)
 SDL_GPURenderPass *commands_pass(const Targets *targets)
 {
     SDL_GPUColorTargetInfo color = {
-        .texture = targets->color, .store_op = SDL_GPU_STOREOP_STORE
+        .texture = targets->color, .resolve_texture = targets->resolved,
+        .store_op = targets->resolved ? SDL_GPU_STOREOP_RESOLVE_AND_STORE : SDL_GPU_STOREOP_STORE
     };
     SDL_GPUDepthStencilTargetInfo depth = {
         .texture = targets->depth,

@@ -20,7 +20,8 @@ launcher says so on a device with less, which can go on all the same.
 | a user folder the system names | the [data folder](#data-folder) |
 | the program goes on behind another window | in a level the game opens its pause menu, then stands still until the player is back (`controls_away()`) |
 | the remaster, Discord's profile, window sizes | left out. Texture packs made on a computer work |
-| a pass that only makes a picture of the samples | has a draw without colour (`draw_nothing()` in `runtime/gpu/surfaces.c`). Adreno's driver leaves out a pass without a draw, and all smooth edges with it |
+| a pass of its own makes the picture of the samples when it is needed | the pass that draws makes it as it ends (`surface_resolved()` in `runtime/gpu/surfaces.c`), as a phone's card would have to load and store all samples once more for the other |
+| | after a clear alone the pass of its own is left, with a draw without colour (`draw_nothing()`): Adreno's driver leaves out a pass without a draw, and the picture with it |
 
 `runtime/android.c` calls the Java side in `android/java`, and nothing else does.
 
