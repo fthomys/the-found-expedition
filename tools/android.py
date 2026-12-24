@@ -173,7 +173,8 @@ def pack(home, program, clang, args):
     shutil.rmtree(libraries, ignore_errors=True)
     libraries.mkdir()
     for path in (program / "bin" / "libmain.so", program / "bin" / "librecomp.so"):
-        run(strip, "--strip-unneeded", "-o", libraries / path.name, path)
+        # With its functions' names a test tells more about a crash and to a profiler.
+        run(strip, "--strip-unneeded" if args.release else "--strip-debug", "-o", libraries / path.name, path)
     shutil.copyfile(clang / "libllvm.so", libraries / "libllvm.so")
     with zipfile.ZipFile(draft, "a", zipfile.ZIP_DEFLATED, compresslevel=9) as apk:
         apk.write(make_classes(home, program), "classes.dex")

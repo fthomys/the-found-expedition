@@ -101,10 +101,50 @@ static void blit(SDL_GPUTexture *from, SDL_GPUBlitRegion source, SDL_GPUTexture 
     SDL_BlitGPUTexture(commands_buffer(), &info);
 }
 
+/* One triangle that covers the whole target. */
+static SDL_GPUShader *all_of_it(void)
+{
+    static SDL_GPUShader *vertex;
+
+    if (!vertex)
+        vertex = shader_compile(device, SDL_GPU_SHADERSTAGE_VERTEX,
+            "#version 450\n"
+            "void main() {\n"
+            "    gl_Position = vec4(gl_VertexIndex == 1 ? 3.0 : -1.0,\n"
+            "                       gl_VertexIndex == 2 ? 3.0 : -1.0, 0.0, 1.0);\n"
+            "}\n", 0, 0);
+    return vertex;
+}
+
+#ifdef __ANDROID__
+/* Adreno's driver leaves out a pass without a draw, and with it the picture it should make of the samples. This
+ * one writes no colour. */
+static void draw_nothing(SDL_GPURenderPass *pass)
+{
+    static SDL_GPUShader *pixel;
+    PipelineState state;
+
+    if (!pixel)
+        pixel = shader_compile(device, SDL_GPU_SHADERSTAGE_FRAGMENT,
+            "#version 450\n"
+            "layout(location = 0) out vec4 result;\n"
+            "void main() { result = vec4(0.0); }\n", 0, 0);
+    if (!all_of_it() || !pixel)
+        return;
+    memset(&state, 0, sizeof state);
+    state.vertex = all_of_it();
+    state.pixel = pixel;
+    state.primitive = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
+    state.samples = sample_count;
+    SDL_BindGPUGraphicsPipeline(pass, known_pipeline(&state));
+    SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+}
+#endif
+
 /* Every sample gets the colour its pixel has in the picture. */
 static void fill_samples(Surface *surface)
 {
-    static SDL_GPUShader *vertex, *pixel;
+    static SDL_GPUShader *pixel;
     static SDL_GPUSampler *sampler;
     const SDL_GPUSamplerCreateInfo nearest = { .min_filter = SDL_GPU_FILTER_NEAREST };
     const SDL_GPUColorTargetInfo target = {
@@ -114,13 +154,7 @@ static void fill_samples(Surface *surface)
     PipelineState state;
     SDL_GPURenderPass *pass;
 
-    if (!vertex) {
-        vertex = shader_compile(device, SDL_GPU_SHADERSTAGE_VERTEX,
-            "#version 450\n"
-            "void main() {\n"
-            "    gl_Position = vec4(gl_VertexIndex == 1 ? 3.0 : -1.0,\n"
-            "                       gl_VertexIndex == 2 ? 3.0 : -1.0, 0.0, 1.0);\n"
-            "}\n", 0, 0);
+    if (!pixel) {
         pixel = shader_compile(device, SDL_GPU_SHADERSTAGE_FRAGMENT,
             "#version 450\n"
             "layout(set = 2, binding = 0) uniform sampler2D picture;\n"
@@ -128,10 +162,10 @@ static void fill_samples(Surface *surface)
             "void main() { result = texelFetch(picture, ivec2(gl_FragCoord.xy), 0); }\n", 1, 0);
         sampler = SDL_CreateGPUSampler(device, &nearest);
     }
-    if (!vertex || !pixel)
+    if (!all_of_it() || !pixel)
         return;
     memset(&state, 0, sizeof state);
-    state.vertex = vertex;
+    state.vertex = all_of_it();
     state.pixel = pixel;
     state.primitive = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
     state.color_mask = 0xF;
@@ -167,8 +201,14 @@ SDL_GPUTexture *surface_picture(Surface *surface)
             .store_op = SDL_GPU_STOREOP_RESOLVE_AND_STORE, .resolve_texture = surface->picture
         };
 
+        SDL_GPURenderPass *pass;
+
         commands_end_pass();
-        SDL_EndGPURenderPass(SDL_BeginGPURenderPass(commands_buffer(), &target, 1, NULL));
+        pass = SDL_BeginGPURenderPass(commands_buffer(), &target, 1, NULL);
+#ifdef __ANDROID__
+        draw_nothing(pass);
+#endif
+        SDL_EndGPURenderPass(pass);
         surface->state = SAME;
     }
     return surface->picture;

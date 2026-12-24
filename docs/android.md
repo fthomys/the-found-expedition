@@ -67,6 +67,12 @@ python tools/android.py --install                              # build/android/t
 - Android installs an update only with the key of the version before. The CI has it in the
   secrets `ANDROID_KEYSTORE` (base64) and `ANDROID_KEYSTORE_PASSWORD`; here `FE_KEYSTORE` names it.
 - `adb logcat -s FoundExpedition` shows the log while it is written.
+- Without `--release` the launcher takes options and variables for the next game, with which the
+  tests of [testing.md](development/testing.md) work here too:
+
+```
+adb shell am start -n io.github.fthomys.the_found_expedition/.LauncherActivity --esa options "--show-frame-rate,1,FE_GPU_DEBUG=1"
+```
 
 The nightly brings the APK, a release does not. When its job fails, the nightly comes out
 without it.

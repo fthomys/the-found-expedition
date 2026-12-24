@@ -1,6 +1,10 @@
 package io.github.fthomys.the_found_expedition;
 
 import android.os.Process;
+import android.system.ErrnoException;
+import android.system.Os;
+
+import java.util.ArrayList;
 
 import org.libsdl.app.SDLActivity;
 
@@ -15,8 +19,24 @@ public class GameActivity extends SDLActivity {
 
     @Override
     protected String[] getArguments() {
-        String[] options = getIntent().getStringArrayExtra(OPTIONS);
-        return options != null ? options : new String[0];
+        ArrayList<String> options = new ArrayList<>();
+        String[] given = getIntent().getStringArrayExtra(OPTIONS);
+        for (String option : given != null ? given : new String[0]) {
+            // Only a test has these: FE_GPU_DEBUG=1 and the like (LauncherActivity.withTestOptions).
+            if (option.matches("(FE|RECOMP)_[A-Z_0-9]+=.*"))
+                setVariable(option.substring(0, option.indexOf('=')), option.substring(option.indexOf('=') + 1));
+            else
+                options.add(option);
+        }
+        return options.toArray(new String[0]);
+    }
+
+    private static void setVariable(String name, String value) {
+        try {
+            Os.setenv(name, value, true);
+        } catch (ErrnoException e) {
+            throw new IllegalArgumentException(name, e);
+        }
     }
 
     /** Called from runtime/android.c when the game is over, with the code the program ends with. */

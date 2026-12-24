@@ -3,6 +3,7 @@ package io.github.fthomys.the_found_expedition;
 import android.Manifest;
 import android.app.ActivityManager;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
@@ -88,7 +89,24 @@ public class LauncherActivity extends SDLActivity {
 
     public void startGame(String[] options) {
         runOnUiThread(() -> startActivityForResult(
-            new Intent(this, GameActivity.class).putExtra(GameActivity.OPTIONS, options), GAME));
+            new Intent(this, GameActivity.class).putExtra(GameActivity.OPTIONS, withTestOptions(options)), GAME));
+    }
+
+    /** For tests, and only in a build that can be debugged, as any app may send this: more options for the game and
+     *  variables for its environment (docs/android.md). */
+    private String[] withTestOptions(String[] options) {
+        String[] more = getIntent().getStringArrayExtra("options");
+        if (more == null || (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) == 0)
+            return options;
+        String[] all = java.util.Arrays.copyOf(options, options.length + more.length);
+        System.arraycopy(more, 0, all, options.length, more.length);
+        return all;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
     }
 
     private static void copy(InputStream input, File file) throws IOException {
