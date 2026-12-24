@@ -2059,7 +2059,7 @@ def make_sheets(scene, camera, telegram, m):
 
 def ascend(scene, camera, first, end, count):
     """Blurred as a film is, because it goes by in half a second."""
-    scene.render.resolution_x, scene.render.resolution_y, scene.cycles.samples = 1280, 720, 64
+    scene.render.resolution_x, scene.render.resolution_y, scene.cycles.samples = 1600, 900, 48
     light_only(SHARES)
     for frame in range(count):
         rise(camera, frame / (count - 1))
@@ -2067,7 +2067,7 @@ def ascend(scene, camera, first, end, count):
             camera.keyframe_insert(what, frame=frame)
         for what in ("focus_distance", "aperture_fstop"):
             camera.data.dof.keyframe_insert(what, frame=frame)
-    scene.render.use_motion_blur, scene.render.motion_blur_shutter = True, .4
+    scene.render.use_motion_blur, scene.render.motion_blur_shutter = True, .8
     for frame in range(first, end):
         scene.frame_set(frame)
         # The first and the last are the pictures that stand still.

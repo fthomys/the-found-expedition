@@ -41,9 +41,12 @@ TableThing scene_thing_at(const SceneState *state, float x, float y);
 SDL_FPoint scene_thing_middle(TableThing thing);
 
 /* A picture of the way down to the cross on the map, or of the way up from the table to the grove.
- * `light` is 0 in the dark. False when there is none with this number. */
+ * `light` is 0 in the dark. Returns the number of the one it drew, which is an earlier one while this is not read yet,
+ * or -1 when there is none. */
 typedef enum { FILM_DIVE, FILM_RISE, FILMS } SceneFilm;
-bool scene_film(SceneFilm film, int number, float light, const SDL_FRect *stage);
+int scene_film(SceneFilm film, int number, float light, const SDL_FRect *stage);
+/* Has this one and those after it read in the background, or with `step` -1 those before it. */
+void scene_film_ahead(SceneFilm film, int number, int step);
 
 /* SHEET_BOARDS has the light of the moon in its upper half, and in the lower one that of the lamp without
  * anything solid, so that it only adds to what is there. */

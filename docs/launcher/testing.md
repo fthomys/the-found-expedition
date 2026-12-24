@@ -33,5 +33,5 @@ Each step is printed with the page and the marked entry before it.
 does, choosing a file, and that Start plays. `tools/launcher_pictures.py` takes pictures of every page with a newer version on offer, in both languages,
 with `--software` as they are without a graphics card, with `--direct3d12` as they are with that. The log says what
 the launcher draws with. `tools/launcher_motion.py` tries what moves: whether the writing goes along with its paper,
-the way up to a page and back, the dive with the real game behind it, and what table and boards cost while nothing
-happens.
+the way up to a page and back, the dive with the real game behind it, how many pictures of the flight are seen
+(`flight`), and what table and boards cost while nothing happens.

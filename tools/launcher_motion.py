@@ -7,12 +7,14 @@
 things the launcher writes on them move: it has to be the same. `grove` goes up to a page, on to the next one and
 back, and puts what is seen on the way beside each other in grove/sheet.png: afterwards the table has to be as it
 was. `dive` starts the real game and takes pictures of
-the way down to the cross. `idle` says how much of the processor table and boards take and how long it is until the table is seen.
+the way down to the cross. `flight` says how many different pictures of the way up to the jungle and back are seen and how long
+one of them stands at most. `idle` says how much of the processor table and boards take and how long it is until the table is seen.
 Needs Pillow and numpy, and for `dive` a disc that is ready in orig/ and gen/.
 """
 
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -38,7 +40,7 @@ def start(case, steps):
     user = folder / "user"
     user.mkdir(parents=True)
     disc = VERSIONS.index(version_here()) + 1
-    (user / "settings.ini").write_text(f"launcher-language = 2\ndisc = {disc}\ndiscord = 0\nwindow-size = 1\n", encoding="utf-8")
+    (user / "settings.ini").write_text(f"launcher-language = 2\ndisc = {disc}\ndiscord = 0\nwindow-size = 1\nlog-level = 2\n", encoding="utf-8")
     lines = [f"shot {folder.as_posix()}/{step[5:]}.bmp" if step.startswith("shot ") else step for step in steps]
     (folder / "script.txt").write_text("\n".join(["until main", "motion", *lines, ""]), encoding="utf-8")
     environment = {**os.environ, "FE_HIDE_WINDOW": "1", "RECOMP_MUTE": "1", "RECOMP_RUMBLE": "0",
@@ -118,6 +120,16 @@ def dive():
     return game and seen == 4
 
 
+def flight():
+    folder, launcher = start("flight", ["wait 1500", *["choose ON_GRAPHICS", "until settings", "wait 1500", "choose BACK", "until main", "wait 1500"] * 2, "quit"])
+    launcher.wait(40)
+    log = (folder / "user" / f"{NAME}.log").read_text(encoding="utf-8", errors="replace")
+    found = [tuple(map(int, line)) for line in re.findall(r"flight: (\d+) of (\d+) pictures in (\d+) ms, one stood for (\d+) ms", log)]
+    for seen, count, took, wait in found:
+        print(f"flight: {seen} of {count} pictures in {took} ms, {1000 * seen / max(took, 1):.0f} a second, none stood longer than {wait} ms")
+    return len(found) == 4 and all(seen > .8 * count and wait <= 34 for seen, count, _, wait in found)
+
+
 def idle():
     def used():
         if sys.platform != "win32":
@@ -141,7 +153,9 @@ def idle():
     return max(shares) < 0.15
 
 
-CASES = {"sway": sway, "grove": grove, "dive": dive, "idle": idle}
+CASES = {"sway": sway, "grove": grove, "dive": dive, "flight": flight, "idle": idle}
+# These measure time and run alone.
+ALONE = ("flight", "idle")
 
 
 def main():
@@ -151,10 +165,9 @@ def main():
     if unknown := [case for case in args.cases if case not in CASES]:
         parser.error(f"no case {unknown[0]}")
     wanted = args.cases or list(CASES)
-    # Side by side, except for the one that measures time.
     with ThreadPoolExecutor(2) as pool:
-        good = list(pool.map(lambda case: CASES[case](), [case for case in wanted if case != "idle"]))
-    return not all(good + [idle()] if "idle" in wanted else good)
+        good = list(pool.map(lambda case: CASES[case](), [case for case in wanted if case not in ALONE]))
+    return not all(good + [CASES[case]() for case in wanted if case in ALONE])
 
 
 if __name__ == "__main__":

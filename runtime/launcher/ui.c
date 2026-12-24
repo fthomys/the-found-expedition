@@ -907,6 +907,29 @@ static void go_to(ScenePlace place)
         motion.risen = goal ? SDL_min(1.0f, motion.risen + motion.step / seconds) : SDL_max(0.0f, motion.risen - motion.step / seconds);
 }
 
+/* How smooth the flight was, for the log. */
+static void count_flight(int picture)
+{
+    static int pictures, last = -1;
+    static float seconds, longest, stood;
+
+    if (picture >= 0) {
+        seconds += last >= 0 ? motion.step : 0;
+        stood = last >= 0 ? stood + motion.step : 0;
+        longest = SDL_max(longest, stood);
+        if (picture != last) {
+            pictures++;
+            stood = 0;
+        }
+    } else if (pictures) {
+        log_line(LOG_DEBUG, "launcher", "flight: %d of %d pictures in %.0f ms, one stood for %.0f ms", pictures, RISE_FRAMES,
+                 seconds * 1000, longest * 1000);
+        pictures = 0;
+        seconds = longest = stood = 0;
+    }
+    last = picture;
+}
+
 void ui_begin(float way, float lamp, ScenePlace place)
 {
     static Uint64 before;
@@ -951,11 +974,17 @@ void ui_begin(float way, float lamp, ScenePlace place)
         .x = motion.mouse_x, .y = motion.mouse_y, .sway = scene.sway, .thing = motion.glow > 0 ? motion.last_thing : THING_NONE,
         .glow = motion.glow
     };
-    picture = (int)(motion.risen * (RISE_FRAMES - 1) + 0.5f);
-    if (motion.risen > 0 && motion.risen < 1 && scene_film(FILM_RISE, picture, 1, &all))
+    picture = -1;
+    if (motion.risen > 0 && motion.risen < 1)
+        picture = scene_film(FILM_RISE, (int)(motion.risen * (RISE_FRAMES - 1) + 0.5f), 1, &all);
+    else if (!calm)
+        /* So that the way up, or down again, begins without waiting. */
+        scene_film_ahead(FILM_RISE, motion.risen < 1 ? 0 : RISE_FRAMES - 1, motion.risen < 1 ? 1 : -1);
+    if (picture >= 0)
         motion.papers = rise_papers[picture];
     else
         scene_draw(&scene, &all);
+    count_flight(picture);
 }
 
 bool ui_there(void)
@@ -1626,10 +1655,13 @@ bool ui_dive(float seconds)
 {
     static const float rate = 30, dark = 0.35f, length = DIVE_FRAMES / 30.0f;
     const SDL_FRect all = { left, top, STAGE_W * scale, STAGE_H * scale };
-    const int picture = SDL_min((int)(seconds * rate), DIVE_FRAMES - 1);
+    int picture = SDL_min((int)(seconds * rate), DIVE_FRAMES - 1);
 
     flush();
-    if (seconds >= length || !scene_film(FILM_DIVE, picture, 1 - smooth(SDL_clamp((seconds - length + dark) / dark, 0.0f, 1.0f)), &all))
+    if (seconds >= length)
+        return false;
+    picture = scene_film(FILM_DIVE, picture, 1 - smooth(SDL_clamp((seconds - length + dark) / dark, 0.0f, 1.0f)), &all);
+    if (picture < 0)
         return false;
     motion.papers = dive_papers[picture];
     return true;

@@ -44,6 +44,25 @@ static struct {
     const unsigned char *data[SDL_max(DIVE_FRAMES, RISE_FRAMES) + 1];
 } films[FILMS] = { { ART_DIVE_MJPEG, DIVE_FRAMES }, { ART_RISE_MJPEG, RISE_FRAMES } };
 
+/* Pictures of the films that are read, or are being read by threads of their own: to unpack one takes longer than a
+ * fast screen shows it. */
+enum { AHEAD = 8, HELD = AHEAD + 3, READERS = 3 };
+static struct {
+    SDL_Mutex *lock;
+    SDL_Condition *wanted;
+    SDL_Thread *readers[READERS];
+    bool leave;
+    SceneFilm film;
+    int from, step;
+    struct Held {
+        SceneFilm film;
+        int number, w, h;
+        unsigned char *pixels;
+        enum { HELD_NOTHING, HELD_SOON, HELD_READY } state;
+        bool shown;
+    } held[HELD];
+} reel;
+
 static const char corner_source[] =
     "#version 450\n"
     "layout(location = 0) out vec2 at;\n"
@@ -292,6 +311,116 @@ static SDL_Texture *open_sheet(ArtFile colour, ArtFile edge)
     return texture;
 }
 
+static struct Held *held_picture(SceneFilm film, int number)
+{
+    for (int i = 0; i < HELD; i++)
+        if (reel.held[i].state != HELD_NOTHING && reel.held[i].film == film && reel.held[i].number == number)
+            return &reel.held[i];
+    return NULL;
+}
+
+/* How many pictures it is until this one is needed, or -1 when it is not. */
+static int needed_in(const struct Held *held)
+{
+    const int away = (held->number - reel.from) * reel.step;
+
+    return held->film == reel.film && away >= 0 && away < AHEAD ? away : -1;
+}
+
+/* The next picture nobody reads yet and a place for it, which one gives up that is not needed any more. */
+static struct Held *next_to_read(void)
+{
+    for (int i = 0; i < AHEAD; i++) {
+        const int number = reel.from + i * reel.step;
+
+        if (!reel.step || number < 0 || number >= films[reel.film].count)
+            return NULL;
+        if (held_picture(reel.film, number))
+            continue;
+        for (int k = 0; k < HELD; k++) {
+            struct Held *held = &reel.held[k];
+
+            if (held->state == HELD_SOON || held->shown || (held->state == HELD_READY && needed_in(held) >= 0))
+                continue;
+            stbi_image_free(held->pixels);
+            *held = (struct Held){ .film = reel.film, .number = number, .state = HELD_SOON };
+            return held;
+        }
+        return NULL;
+    }
+    return NULL;
+}
+
+static int SDLCALL read_ahead(void *unused)
+{
+    (void)unused;
+    SDL_LockMutex(reel.lock);
+    while (!reel.leave) {
+        struct Held *held = next_to_read();
+        const unsigned char *data, *end;
+        unsigned char *pixels;
+        int w = 0, h = 0;
+
+        if (!held) {
+            SDL_WaitCondition(reel.wanted, reel.lock);
+            continue;
+        }
+        data = films[held->film].data[held->number];
+        end = films[held->film].data[held->number + 1];
+        SDL_UnlockMutex(reel.lock);
+        pixels = stbi_load_from_memory(data, (int)(end - data), &w, &h, &(int){ 0 }, 4);
+        SDL_LockMutex(reel.lock);
+        held->pixels = pixels;
+        held->w = w;
+        held->h = h;
+        held->state = pixels ? HELD_READY : HELD_NOTHING;
+        /* A picture that cannot be read would be tried again and again. */
+        if (!pixels)
+            reel.step = 0;
+    }
+    SDL_UnlockMutex(reel.lock);
+    return 0;
+}
+
+static void open_reel(void)
+{
+    const int readers = SDL_clamp(SDL_GetNumLogicalCPUCores() / 2, 1, READERS);
+
+    reel.lock = SDL_CreateMutex();
+    reel.wanted = SDL_CreateCondition();
+    for (int i = 0; reel.lock && reel.wanted && i < readers; i++)
+        reel.readers[i] = SDL_CreateThread(read_ahead, "film", NULL);
+}
+
+static void close_reel(void)
+{
+    if (reel.lock && reel.wanted) {
+        SDL_LockMutex(reel.lock);
+        reel.leave = true;
+        SDL_BroadcastCondition(reel.wanted);
+        SDL_UnlockMutex(reel.lock);
+    }
+    for (int i = 0; i < READERS; i++)
+        SDL_WaitThread(reel.readers[i], NULL);
+    for (int i = 0; i < HELD; i++)
+        stbi_image_free(reel.held[i].pixels);
+    SDL_DestroyCondition(reel.wanted);
+    SDL_DestroyMutex(reel.lock);
+    SDL_zero(reel);
+}
+
+void scene_film_ahead(SceneFilm film, int number, int step)
+{
+    if (!device || !reel.readers[0] || (reel.film == film && reel.from == number && reel.step == step))
+        return;
+    SDL_LockMutex(reel.lock);
+    reel.film = film;
+    reel.from = number;
+    reel.step = step;
+    SDL_BroadcastCondition(reel.wanted);
+    SDL_UnlockMutex(reel.lock);
+}
+
 static void find_frames(SceneFilm film)
 {
     size_t size;
@@ -438,6 +567,8 @@ bool scene_open(SDL_Renderer *of, SDL_GPUDevice *with)
     sheets[SHEET_STAMPS] = open_sheet((ArtFile)0, ART_STAMPS_PNG);
     find_frames(FILM_DIVE);
     find_frames(FILM_RISE);
+    if (device)
+        open_reel();
     for (int i = 0; device && i < PLATES; i++)
         if (plates[PLACE_GROVE][i])
             begin_reading(&grove[i], plates[PLACE_GROVE][i], 4);
@@ -460,6 +591,7 @@ static void drop_picture(void)
 void scene_close(void)
 {
     drop_picture();
+    close_reel();
     for (int i = 0; i < PLATES; i++)
         drop_reading(&grove[i]);
     SDL_WaitThread(boards.thread, NULL);
@@ -778,27 +910,71 @@ void scene_draw(const SceneState *state, const SDL_FRect *stage)
         draw_life(state, stage);
 }
 
-bool scene_film(SceneFilm film, int number, float light, const SDL_FRect *stage)
+static bool show_picture(const unsigned char *pixels, int w, int h)
 {
-    static const unsigned char *shown;
-    const unsigned char *data = number >= 0 && number < films[film].count ? films[film].data[number] : NULL;
+    static int wide, high;
 
-    if (!data)
-        return false;
-    if (data != shown || !screen) {
+    if (!screen || wide != w || high != h) {
+        SDL_DestroyTexture(screen);
+        screen = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STREAMING, w, h);
+        SDL_SetTextureBlendMode(screen, SDL_BLENDMODE_NONE);
+        wide = w;
+        high = h;
+    }
+    return SDL_UpdateTexture(screen, NULL, pixels, 4 * w);
+}
+
+int scene_film(SceneFilm film, int number, float light, const SDL_FRect *stage)
+{
+    static SceneFilm last_film;
+    static int last = -1, asked = -1, step = 1;
+    struct Held *held = NULL;
+    int shown = -1;
+
+    if (number < 0 || number >= films[film].count)
+        return -1;
+    /* The same number again says nothing about the direction. */
+    if (last_film != film || asked < 0)
+        step = number > films[film].count / 2 ? -1 : 1;
+    else if (number != asked)
+        step = number < asked ? -1 : 1;
+    asked = number;
+    scene_film_ahead(film, number, step);
+    if (reel.readers[0]) {
+        SDL_LockMutex(reel.lock);
+        /* The one it should be, or the nearest before it that is there. */
+        for (int i = 0; i < AHEAD && !held; i++) {
+            held = held_picture(film, number - i * step);
+            if (held && held->state != HELD_READY)
+                held = NULL;
+        }
+        if (held)
+            held->shown = true;
+        SDL_UnlockMutex(reel.lock);
+    }
+    if (held && ((screen && last_film == film && last == held->number) || show_picture(held->pixels, held->w, held->h)))
+        shown = held->number;
+    if (held) {
+        SDL_LockMutex(reel.lock);
+        held->shown = false;
+        SDL_UnlockMutex(reel.lock);
+    }
+    if (shown < 0 && screen && last_film == film && last >= 0 && abs(number - last) <= AHEAD)
+        shown = last;
+    if (shown < 0) {
+        const unsigned char *data = films[film].data[number];
         int w, h;
         unsigned char *pixels = stbi_load_from_memory(data, (int)(films[film].data[number + 1] - data), &w, &h, &(int){ 0 }, 4);
 
-        if (!pixels)
-            return false;
-        if (!screen)
-            screen = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STREAMING, w, h);
-        SDL_SetTextureBlendMode(screen, SDL_BLENDMODE_NONE);
-        SDL_UpdateTexture(screen, NULL, pixels, 4 * w);
+        if (pixels && show_picture(pixels, w, h))
+            shown = number;
         stbi_image_free(pixels);
-        shown = data;
     }
+    last_film = film;
+    last = shown;
+    if (shown < 0)
+        return -1;
     SDL_SetTextureColorModFloat(screen, light, light, light);
     SDL_RenderTexture(renderer, screen, NULL, stage);
-    return true;
+    return shown;
 }

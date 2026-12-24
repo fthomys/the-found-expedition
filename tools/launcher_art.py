@@ -42,7 +42,7 @@ from PIL import Image, ImageFilter
 ROOT = Path(__file__).resolve().parent.parent
 WORK, ASSETS = ROOT / "build" / "launcher-art", ROOT / "assets" / "launcher"
 PAPERS, RENDER = WORK / "papers", WORK / "render"
-FRAMES, RISE = 48, 20
+FRAMES, RISE = 48, 60
 # The brightest number each file can hold; the shader multiplies by it.
 SCALES = {"moon": 1.0, "lamp": 4.0, "fire": 2.0}
 # As in tools/launcher_table.py: the share of the moon in the picture, and where the camera is and looks.

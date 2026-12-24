@@ -17,7 +17,7 @@ picture, and adds it up in every frame. Nothing of it comes from the game.
 | `boards-moon.jpg`, `boards-lamp.jpg`, `boards.png` | planks, signs, ropes, tools and photos in both lights, and what is solid of them. Where each one is, is in `table_places.c` |
 | `stamps.png` | the stamps of the four discs |
 | `dive.mjpeg` | 48 pictures of the way down to the cross, 30 a second, one JPEG after the other |
-| `rise.mjpeg` | 20 pictures of the way up from the table to the jungle, in half a second |
+| `rise.mjpeg` | 60 pictures of the way up from the table to the jungle, in half a second, 1600x900 |
 | `sources/` | pictures the papers and the medal are made from; not in the program |
 
 ## Drawing
@@ -29,6 +29,7 @@ picture, and adds it up in every frame. Nothing of it comes from the game.
 | The jungle goes through the same shader with its own pictures, and air that drifts between the trunks instead of the steam. They are read while the table is already there, so that it is seen as early as without them | `scene.c`, `take_grove()` |
 | The way on the map grows as far as something is; where its end is at each step stands in `way_places` | `ui.c`, `ui_way_sign()` |
 | Papers and entries. What is written on a paper goes through the perspective of its four corners, the pointer goes the same way back | `ui.c`, `ui_paper()` |
+| Threads of their own unpack the next eight pictures of a flight before they are needed, because one takes longer than a fast screen shows it. The way up, or down again, is read while the table, or a page, is at rest. Of what is not ready in time the last one stays | `scene.c`, `scene_film_ahead()` |
 | During both flights the same is written with the corners of the picture that is shown, so it stays on the paper | `table_places.c` |
 
 Vulkan comes first, as for the game; the page Display can choose DirectX 12 for both. Without a graphics

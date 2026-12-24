@@ -30,7 +30,7 @@ typedef enum {
 #define FIRE_SCALE "2.0"
 
 #define DIVE_FRAMES 48
-#define RISE_FRAMES 20
+#define RISE_FRAMES 60
 
 /* The corners of the papers in each picture of the way down to the map and of the way up to the
  * grove, the first of which is the table as it always is: top left, top right, bottom right, bottom
