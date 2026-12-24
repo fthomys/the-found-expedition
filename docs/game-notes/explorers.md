@@ -35,6 +35,6 @@ the last frame and is 100 units or more from the camera. The time in his state s
 then, and in `fall` that means for good: the camera does not follow him.
 
 `fall` takes along the speed he has when it begins, which 0x00011670 works out as the way he
-made in the frame before, divided by the length of this one. With even frames that is about 61
-units a second, and in `a03` the second is over just before he is 100 units away. A frame that
-is 4 % shorter than the one before it makes him too fast for that.
+made in the frame before, divided by the [frame time](frame-time.md) of this one. With even
+frames that is about 61 units a second, and in `a03` the second is over just before he is 100
+units away. A frame time only 4 % shorter than the one before makes him too fast for that.
