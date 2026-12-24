@@ -1,7 +1,7 @@
 # Android
 
 An app for phones and tablets with a 64-bit ARM processor and Android 11 or newer, installed
-by hand from the nightly. It is the same program with the same launcher; the disc is prepared
+by hand from a release or the nightly. It is the same program with the same launcher; the disc is prepared
 on the device, and nothing of the game is in the APK. What is open is in the
 [roadmap](roadmap.md#android).
 
@@ -49,6 +49,7 @@ no mouse and no controller is imitated. The launcher takes fingers itself (`take
 | vines | up and down climb, the stick swings |
 | raft | a stick for each thumb, one for each of Harry's arms |
 | ice picks | the stick held in a direction strikes in time |
+| Atari games | the stick, jump, pause, which also begins the game, begin anew and back to the menu |
 | the game's menus | an entry is chosen where the finger is and taken when it lets go |
 | films and dialogs | a tap goes on and shows the way past a film |
 
@@ -116,5 +117,5 @@ python tools/android.py --install                              # build/android/t
 adb shell am start -n io.github.fthomys.the_found_expedition/.LauncherActivity --esa options "--show-frame-rate,1,FE_GPU_DEBUG=1"
 ```
 
-The nightly brings the APK, a release does not. When its job fails, the nightly comes out
-without it.
+Releases and the nightly bring the APK. When its job fails, a release does not come out, and
+the nightly comes out without it.

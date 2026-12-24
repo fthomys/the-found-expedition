@@ -19,14 +19,14 @@ typedef struct {
     unsigned places;            /* a bit for each TouchPlace it is there in */
 } Button;
 
-enum { ACT_ITEM = KEYS, ACT_HAND, ACT_BACK, ACT_SKIP, ACT_UP, ACT_DOWN };
+enum { ACT_ITEM = KEYS, ACT_HAND, ACT_BACK, ACT_SKIP, ACT_UP, ACT_DOWN, ACT_PAUSE, ACT_AGAIN };
 
 #define IN(place) (1u << TOUCH_##place)
 #define LEVEL (IN(WALKS) | IN(LOOKS) | IN(SLINGS) | IN(THROWS) | IN(ON_VINE) | IN(ON_RAFT) | IN(ON_ICE))
 
 /* The large one lies where the thumb rests, the others on an arc around it. */
 static const Button buttons[] = {
-    { ICON_JUMP, AT_RIGHT, 24, 26, 92, KEY_JUMP, IN(WALKS) | IN(ON_VINE) | IN(ON_ICE) },
+    { ICON_JUMP, AT_RIGHT, 24, 26, 92, KEY_JUMP, IN(WALKS) | IN(ON_VINE) | IN(ON_ICE) | IN(PLAYS_ATARI) },
     { ICON_STRIKE, AT_RIGHT, 128, 20, 74, KEY_STRIKE, IN(WALKS) | IN(ON_VINE) },
     { ICON_CROUCH, AT_RIGHT, 116, 106, 64, KEY_CROUCH, IN(WALKS) },
     { ICON_RUN, AT_RIGHT, 32, 134, 64, KEY_RUN, IN(WALKS) },
@@ -39,7 +39,9 @@ static const Button buttons[] = {
     { ICON_SNEAK, AT_LEFT, 192, 26, 56, KEY_SNEAK, IN(WALKS) },
     { ICON_LOOK, ABOVE_RIGHT, 74, 12, 46, KEY_LOOK, IN(WALKS) | IN(LOOKS) | IN(SLINGS) },
     { ICON_PAUSE, ABOVE_RIGHT, 14, 12, 46, ACT_BACK, LEVEL },
-    { ICON_BACK, ABOVE_LEFT, 14, 12, 50, ACT_BACK, IN(IN_MENU) },
+    { ICON_BACK, ABOVE_LEFT, 14, 12, 50, ACT_BACK, IN(IN_MENU) | IN(PLAYS_ATARI) },
+    { ICON_AGAIN, ABOVE_RIGHT, 74, 12, 46, ACT_AGAIN, IN(PLAYS_ATARI) },
+    { ICON_PAUSE, ABOVE_RIGHT, 14, 12, 46, ACT_PAUSE, IN(PLAYS_ATARI) },
     { ICON_SKIP, ABOVE_RIGHT, 14, 12, 50, ACT_SKIP, IN(NOWHERE) },
 };
 enum { BUTTONS = SDL_arraysize(buttons), FINGERS = 10, HOLD = 330, OVERLAP = 150, SKIP_SHOWN = 3000, FLICK = 4 /* frames */ };
@@ -142,10 +144,16 @@ static const Finger *doing(What what, int act)
     return NULL;
 }
 
+/* On the side of the stick. */
+static bool is_left(float x)
+{
+    return (x < wide / 2) != (setting(SETTING_TOUCH_FLIP) != 0);
+}
+
 static void begin(SDL_FingerID id, float x, float y)
 {
     const int button = button_at(x, y, 1.22f);  /* a thumb may miss by a fifth */
-    const bool left = (x < wide / 2) != (setting(SETTING_TOUCH_FLIP) != 0), level = place >= TOUCH_WALKS;
+    const bool left = is_left(x), level = place >= TOUCH_WALKS;
     What what = ON_PAGE;
     Finger *finger;
 
@@ -258,40 +266,45 @@ static void end(Finger *finger, bool cancelled)
     finger->what = FREE;
 }
 
-bool touch_event(const SDL_Event *event, SDL_Window *window)
+bool touch_finger(Uint32 type, SDL_FingerID id, float x, float y, float window_wide, float window_high)
 {
-    const float density = SDL_GetWindowDisplayScale(window);
-    int width, height;
-    float x, y;
     Finger *finger;
     bool page;
+
+    SDL_LockMutex(lock);
+    wide = window_wide;
+    high = window_high;
+    x *= wide;
+    y *= high;
+    if (type == SDL_EVENT_FINGER_DOWN) {
+        if (place == TOUCH_NOWHERE)
+            tapped = SDL_GetTicks();
+        begin(id, x, y);
+    }
+    finger = finger_of(id, FREE);
+    page = finger && finger->what == ON_PAGE;
+    if (finger && type == SDL_EVENT_FINGER_MOTION)
+        move(finger, x, y);
+    else if (finger && type != SDL_EVENT_FINGER_DOWN)
+        end(finger, type == SDL_EVENT_FINGER_CANCELED);
+    SDL_UnlockMutex(lock);
+    controls_touched();
+    return page && type != SDL_EVENT_FINGER_CANCELED;
+}
+
+bool touch_event(const SDL_Event *event, SDL_Window *window)
+{
+    const SDL_TouchFingerEvent *it = &event->tfinger;
+    const float density = SDL_GetWindowDisplayScale(window);
+    int width, height;
 
     if (event->type != SDL_EVENT_FINGER_DOWN && event->type != SDL_EVENT_FINGER_MOTION && event->type != SDL_EVENT_FINGER_UP
         && event->type != SDL_EVENT_FINGER_CANCELED)
         return false;
     if (!SDL_GetWindowSizeInPixels(window, &width, &height) || density <= 0)
         return true;
-    SDL_LockMutex(lock);
-    wide = (float)width / density;
-    high = (float)height / density;
-    x = event->tfinger.x * wide;
-    y = event->tfinger.y * high;
-    if (event->type == SDL_EVENT_FINGER_DOWN) {
-        if (place == TOUCH_NOWHERE)
-            tapped = SDL_GetTicks();
-        begin(event->tfinger.fingerID, x, y);
-    }
-    finger = finger_of(event->tfinger.fingerID, FREE);
-    page = finger && finger->what == ON_PAGE;
-    if (finger && event->type == SDL_EVENT_FINGER_MOTION)
-        move(finger, x, y);
-    else if (finger && event->type != SDL_EVENT_FINGER_DOWN)
-        end(finger, event->type == SDL_EVENT_FINGER_CANCELED);
-    SDL_UnlockMutex(lock);
-    controls_touched();
-    /* Where the finger is, is what it chooses, and letting go takes it. */
-    if (page && event->type != SDL_EVENT_FINGER_CANCELED)
-        controls_tap(event->tfinger.x * (float)width, event->tfinger.y * (float)height, event->type == SDL_EVENT_FINGER_UP);
+    if (touch_finger(event->type, it->fingerID, it->x, it->y, (float)width / density, (float)height / density))
+        controls_tap(it->x * (float)width, it->y * (float)height, event->type == SDL_EVENT_FINGER_UP);
     return true;
 }
 
@@ -330,6 +343,17 @@ static void take_hand(TouchInput *input)
     }
 }
 
+/* The hand's button is another one while he aims, and the finger that began it goes on with that one. */
+static bool stays_on_button(Finger *finger)
+{
+    for (int i = 0; i < (int)BUTTONS; i++)
+        if (is_there(i) && buttons[i].act == buttons[finger->button].act) {
+            finger->button = i;
+            return true;
+        }
+    return false;
+}
+
 void touch_take(TouchPlace now, unsigned now_can, TouchInput *input)
 {
     memset(input, 0, sizeof *input);
@@ -340,9 +364,14 @@ void touch_take(TouchPlace now, unsigned now_can, TouchInput *input)
     can = now_can;
     if (now != place) {
         place = now;
-        /* What a finger began in a menu means nothing in the level, and the other way round. A thumb on the stick stays. */
+        /* What a finger began in a menu means nothing in the level, and the other way round. A thumb on the stick stays, and
+         * one that waits there for the start of a race has it from then on. */
         for (int i = 0; i < FINGERS; i++)
-            if (fingers[i].what == ON_PAGE || (fingers[i].what == ON_BUTTON && !is_there(fingers[i].button)))
+            if (fingers[i].what == ON_PAGE && now >= TOUCH_WALKS && is_left(fingers[i].from_x) && !doing(ON_LEFT_STICK, 0))
+                fingers[i].what = ON_LEFT_STICK;
+            else if (fingers[i].what == ON_PAGE && now == TOUCH_ON_RAFT && !is_left(fingers[i].from_x) && !doing(ON_RIGHT_STICK, 0))
+                fingers[i].what = ON_RIGHT_STICK;
+            else if (fingers[i].what == ON_PAGE || (fingers[i].what == ON_BUTTON && !stays_on_button(&fingers[i])))
                 fingers[i].what = FREE;
         memset(pressed, 0, sizeof pressed);
         for (int i = 0; i < (int)BUTTONS; i++)
@@ -362,6 +391,8 @@ void touch_take(TouchPlace now, unsigned now_can, TouchInput *input)
         input->acts[KEY_ITEM_NEXT] |= act == ACT_ITEM;
         input->back |= act == ACT_BACK;
         input->skip |= act == ACT_SKIP;
+        input->pause |= act == ACT_PAUSE;
+        input->again |= act == ACT_AGAIN;
         if (act == ACT_UP || act == ACT_DOWN)
             input->right_y = act == ACT_UP ? 1.0f : -1.0f;
     }

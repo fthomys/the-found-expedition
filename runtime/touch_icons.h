@@ -17,6 +17,7 @@ enum { TOUCH_ICON_LINES = 10 };
     X(PAUSE, "d9dq", "m9mq") \
     X(SKIP, "79hi7q79", "h9rihqh9", "u9uq") \
     X(BACK, "e76fem", "6fmfrhtlrqmsfs") \
+    X(AGAIN, "qbtftkrposjueuar7o6j7e9ae7", "q4rbkc") \
     X(UP, "iti7", "8gi7rg") \
     X(DOWN, "i6is", "8jisrj") \
     X(LEFT, "ti7i", "g87igr") \

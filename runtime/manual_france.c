@@ -36,7 +36,7 @@ static const CheatAddresses cheats = { .flags = 0x00469070 };
 
 static const ControlAddresses controls = {
     .pads = 0x0047DBD8, .make_actions = 0x002AFFE0, .menu_moved = 0x0047C600,
-    .text_item = 0x00422838
+    .text_item = 0x00422838, .atari = 0x0046D4E4
 };
 
 static const FramePaceAddresses pace = { .shortest_frame = 0x00475200 };

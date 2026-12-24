@@ -56,7 +56,7 @@ static int touch_pictures[ICONS];
 /* The Switch's from A to START, in the order of the game's buttons, and its minus. */
 static int switch_pictures[START + 1], switch_minus;
 /* `wanted` and `shown` are a style times MEANINGS and a meaning. */
-enum { MEANINGS = BUTTONS_IN_SWITCH_MENU + 1 };
+enum { MEANINGS = BUTTONS_IN_ATARI + 1 };
 static SDL_AtomicInt made, wanted = { -1 };
 static SDL_Mutex *lock;
 static int shown = -1, shown_revision;
@@ -80,8 +80,9 @@ static int picture_of(KeyAct act)
     return first >= 0 ? first : picture_of_key(key_of(act, 1));
 }
 
-static void show_keys(bool menu)
+static void show_keys(ButtonMeaning meaning)
 {
+    const bool menu = meaning != BUTTONS_IN_LEVEL && meaning != BUTTONS_IN_ATARI;
     static const struct { int button; KeyAct act; } acts[] = {
         { A, KEY_JUMP }, { B, KEY_RUN }, { X, KEY_STRIKE }, { Y, KEY_CROUCH }, { BLACK, KEY_SNEAK }, { WHITE, KEY_LOOK },
         { LEFT, KEY_TURN_LEFT }, { RIGHT, KEY_TURN_RIGHT }, { DPAD_UP, KEY_ITEM_UP }, { DPAD_DOWN, KEY_ITEM_DOWN },
@@ -105,6 +106,11 @@ static void show_keys(bool menu)
         use(B, picture_of_key(SDL_SCANCODE_ESCAPE));
         use(X, picture_of_key(SDL_SCANCODE_F));
     }
+    if (meaning == BUTTONS_IN_ATARI) {
+        use(START, picture_of_key(SDL_SCANCODE_RETURN));
+        use(LEFT, picture_of_key(SDL_SCANCODE_BACKSPACE));
+        use(RIGHT, picture_of_key(SDL_SCANCODE_ESCAPE));
+    }
     for (int i = 0; i < 4; i++)
         as_made &= key_of(four[i], 0) == walking_keys[i];
     for (int i = 0; i < STICKS; i++) {
@@ -114,16 +120,21 @@ static void show_keys(bool menu)
 }
 
 /* The same signs that are on the screen. In a menu there is nothing to press but the entries themselves. */
-static void show_touch(bool menu)
+static void show_touch(ButtonMeaning meaning)
 {
     static const TouchIcon level[FIXED] = {
         [A] = ICON_JUMP, [B] = ICON_RUN, [X] = ICON_STRIKE, [Y] = ICON_CROUCH, [BLACK] = ICON_SNEAK, [WHITE] = ICON_LOOK,
         [LEFT] = ICON_SWIPE, [RIGHT] = ICON_SWIPE, [START] = ICON_PAUSE,
         [DPAD_UP] = ICON_ITEM, [DPAD_DOWN] = ICON_ITEM, [DPAD_LEFT] = ICON_ITEM, [DPAD_RIGHT] = ICON_ITEM
     };
+    const bool menu = meaning != BUTTONS_IN_LEVEL && meaning != BUTTONS_IN_ATARI;
 
     for (int i = 0; i < FIXED; i++)
         use(i, touch_pictures[!menu ? level[i] : i == B ? ICON_BACK : ICON_TAP]);
+    if (meaning == BUTTONS_IN_ATARI) {
+        use(LEFT, touch_pictures[ICON_AGAIN]);
+        use(RIGHT, touch_pictures[ICON_BACK]);
+    }
     for (int i = 0; i < STICKS; i++) {
         use(FIXED + i, touch_pictures[ICON_STICK]);
         use(FIXED + STICKS + i, touch_pictures[ICON_HAND]);
@@ -190,10 +201,10 @@ static void show(ButtonStyle style, ButtonMeaning meaning)
             use(BLACK + i, ours[i]);
         break;
     case BUTTONS_KEYS:
-        show_keys(meaning != BUTTONS_IN_LEVEL);
+        show_keys(meaning);
         return;
     case BUTTONS_TOUCH:
-        show_touch(meaning != BUTTONS_IN_LEVEL);
+        show_touch(meaning);
         return;
     default:
         break;

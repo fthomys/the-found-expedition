@@ -19,6 +19,7 @@ typedef struct {
     uint32_t make_actions;      /* the function that makes actions from a controller's state */
     uint32_t menu_moved;        /* points to the function that plays the sound of another menu item */
     uint32_t text_item;         /* the virtual methods of an item that is only a text, not a value to change */
+    uint32_t atari;             /* points to the emulator of the Atari games */
 } ControlAddresses;
 
 /* On entry of the function that reads all controllers, once a frame. */
@@ -56,5 +57,7 @@ ButtonMeaning controls_meaning(void);
 bool controls_test_keys(const char *names, int milliseconds);
 void controls_test_mouse(int x, int y);
 void controls_test_point(float x, float y);
+/* A finger goes "down", "move"s or goes "up" at x, y, from 0 to 1, on the screen of a phone. */
+bool controls_test_finger(int finger, const char *what, float x, float y);
 
 #endif

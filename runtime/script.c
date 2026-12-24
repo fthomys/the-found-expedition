@@ -143,7 +143,7 @@ static int change_setting(const char *line)
 }
 
 /* "key w+space 1500" holds keys for so many milliseconds, "mouse 200 0" moves the mouse and "point 0.5 0.3" puts its
- * pointer somewhere in a menu. */
+ * pointer somewhere in a menu. "finger 1 down 0.9 0.8", then "move" and "up", is one on a phone. */
 static int use_keys(const char *line)
 {
     char names[128];
@@ -153,6 +153,11 @@ static int use_keys(const char *line)
     /* "controller 3" makes it one of that ButtonStyle. */
     if (sscanf(line, "controller %d", &x) == 1) {
         controller_test_style((ButtonStyle)x);
+        return 1;
+    }
+    if (sscanf(line, "finger %d %7s %f %f", &x, names, &across, &down) == 4) {
+        if (!controls_test_finger(x, names, across, down))
+            fprintf(stderr, "[SCRIPT] %s: fingers go down, move and up\n", line);
         return 1;
     }
     if (sscanf(line, "point %f %f", &across, &down) == 2) {

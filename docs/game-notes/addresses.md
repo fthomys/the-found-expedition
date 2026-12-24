@@ -164,6 +164,9 @@ about are in [coverage.md](../coverage.md#functions-the-analysis-cannot-see).
 | 0x00098EF0 | 0x00098E90 | aiming with the sling, every frame |
 | 0x000A13F0 | 0x000A1390 | aiming to throw, every frame |
 | 0x00096190 | 0x00096130 | the strokes of the ice picks |
+| 0x0015E4D0 | 0x00160BD0 | the joystick and switches of the Atari games: up 1, down 2, left 4, right 8, fire 0x10 and 0x20, reset 0x40 |
+| 0x0046D4C4 | 0x004709A4 | address of the emulator of the Atari games; +0x18 is the running game, 0 for none |
+| 0x0046B25D | 0x0046E55D | a byte, 1 while an Atari game is paused, as it is at its start |
 | 0x0004D840 | 0x0004D840 | the follow camera, every frame; `this` is the camera |
 | 0x00043C00 | 0x00043C00 | moves its three values towards the ones it wants |
 

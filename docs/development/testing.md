@@ -39,6 +39,7 @@ in `orig/`. The pictures show the game's artwork: look at them, never commit the
 | Discord | `discord_test.py`: stands in for the Discord app, so nobody's profile changes |
 | the keys and buttons a player can change | `build/release/bin/controls-check` (`tools/controls_check.c`), which every build runs; with `--controllers` it lists what is connected, which signs it gets and how many paddles arrive, with `--press 60` what is pressed on them for a minute |
 | the keyboard, the mouse and a controller's buttons | `keys_test.py`: presses the keys in a level and reads what Harry did from the game's memory; `--only sling throw` for a part of it, several discs side by side |
+| playing by touch | `touch_test.py`: puts fingers on the places of the buttons and reads what Harry did, without a phone; `--only sling atari` for a part of it, several discs side by side |
 | the launcher | [its own page](../launcher/testing.md), `log_test.py` for the log levels, `update_test.py`, `remaster_test.py`, `packs_test.py` |
 | `recomplauncher.json` | `recomplauncher_test.py`: sets a disc up and plays as RecompLauncher does ([recomplauncher.md](../launcher/recomplauncher.md)) |
 | packages and the installer | `install_compare.py`, `installer_test.py` ([packages.md](packages.md)) |

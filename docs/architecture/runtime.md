@@ -41,6 +41,7 @@ The renderer in `runtime/gpu/` is in [renderer.md](renderer.md), the launcher in
 |---|---|
 | `window.c` | the window and the keys that are not for playing (F3 the frame rate, F9 the next texture pack, F10 the picture of 2004, F11 the full screen); shows the renderer's pictures, with VSync or, when `vsync` is off, without waiting where the system can |
 | `controls.c` | [keyboard and mouse](#keyboard-and-mouse) in the game |
+| `touch.c` | the fingers on a phone's screen: which button or stick each one is on, what `controls.c` gets of it, and the drawing of the buttons ([android.md](../android.md#touch)) |
 | `keys.c` | which keys an action has, the two sets to choose from, and what they are called; the launcher uses it too |
 | `pad_buttons.c` | which button of a controller does what in a level. `controls.c` changes the buttons with it before the actions are made, once a frame and not in menus, where it only changes A and B of a Switch controller; the launcher uses it too |
 | `gamepads.c` | controllers through SDL3, in place of the toolkit's XInput and SDL2; off without a window, so that tests do not follow someone else's controller. Of several, the one that is used goes to port 1, the only one the game listens to. Tells `button_pictures.c` which signs that one has. Hands over the paddles, which the console did not have, past the USB model. Without one there is a controller at rest, as the game stops when there is none |
@@ -112,7 +113,8 @@ All of them are described in
 
 `controls.c` does not press the buttons of a controller. The game asks for [actions](../game-notes/controls.md#actions),
 so once a frame each key marks the actions it stands for as held, pressed or let go. Escape is `PAUSE` and `CANCEL`, and
-which of the two counts is up to the place that asks.
+which of the two counts is up to the place that asks. An Atari game asks for `PAUSE` and `EXIT_EMULATOR` at once, so
+there Enter pauses.
 
 | What | How |
 |---|---|

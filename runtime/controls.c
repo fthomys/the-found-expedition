@@ -33,6 +33,7 @@ enum {
     HARRY_PICK = 0x12C0, HARRY_PICKS_READY = 0x12C4, HARRY_PICK_TIME = 0x12C8,
     HARRY_BREAKDANCE = 0x1914, HARRY_DASH = 0x191C,
     THINGS_HAND = 0x10, THINGS_PLACES = 4,
+    ATARI_GAME = 0x18,          /* of the emulator, 0 while no game is in it */
 
     CAMERA_YAW_WANTED = 0x140, CAMERA_PITCH_WANTED = 0x148, CAMERA_PITCH = 0x150, CAMERA_YAW = 0x154,
     CAMERA_PITCH_MOST = 0x3B0, CAMERA_PITCH_LEAST = 0x3D0, CAMERA_TARGET = 0x64C,
@@ -48,7 +49,7 @@ enum {
     SPIN_CAMERA_RIGHT, SPIN_CAMERA_LEFT, STRIKE = 13, JUMP, SWIM, CROUCH, SNEAK, SUBMERGE, LOOK_AROUND, HEROIC_SHIFT,
     PENGUIN_SLIDE = 27, PENGUIN_JUMP, SCORPION_ATTACK, MONKEY_JUMP, SKIP_CINEMATIC = 34, DISMISS_DIALOG,
     TOGGLE_QUICK_ITEM = 36, GRID_UP = 40, GRID_DOWN, GRID_LEFT, GRID_RIGHT, EXIT_EMULATOR = 45, EMULATOR_UP,
-    EMULATOR_DOWN, EMULATOR_LEFT, EMULATOR_RIGHT, EMULATOR_FIRE1, EMULATOR_FIRE2, SKIP_THIS_SCREEN = 54,
+    EMULATOR_DOWN, EMULATOR_LEFT, EMULATOR_RIGHT, EMULATOR_FIRE1, EMULATOR_FIRE2, EMULATOR_RESET, SKIP_THIS_SCREEN = 54,
     SKIP_ALL_SCREENS, SLING_ROLL_LEFT, SLING_ROLL_RIGHT, DISPLAY_LEGEND, NEXT, ACTIONS = 64
 };
 
@@ -88,6 +89,7 @@ static float look_x, look_y;
 static int flick;               /* frames for which the sling's band is let go */
 static int item_wanted = -1;
 static TouchInput finger;       /* of this frame */
+static bool plays_atari;
 static uint32_t page_frame;     /* when a menu page was there last */
 static bool on_item;            /* the pointer is on one of its items */
 static int on_value;            /* and that is a value: 1 where a click takes the next one, -1 for the one before */
@@ -273,6 +275,17 @@ void controls_test_point(float x, float y)
     SDL_AddAtomicInt(&point_moves, 1);
 }
 
+bool controls_test_finger(int number, const char *what, float x, float y)
+{
+    const Uint32 type = !strcmp(what, "down") ? SDL_EVENT_FINGER_DOWN : !strcmp(what, "move") ? SDL_EVENT_FINGER_MOTION
+                      : !strcmp(what, "up") ? SDL_EVENT_FINGER_UP : 0;
+
+    /* Without a window window_place() takes 4 by 3 pixels for all of it. */
+    if (type && touch_finger(type, (SDL_FingerID)number, x, y, 832, 384))
+        controls_tap(4 * x, 3 * y, type == SDL_EVENT_FINGER_UP);
+    return type != 0;
+}
+
 static bool playing(void)
 {
     return harry && frame_number - harry_frame <= 2;
@@ -413,6 +426,8 @@ static void take_keys(void)
 
 static TouchPlace place_of(int state)
 {
+    if (plays_atari)
+        return TOUCH_PLAYS_ATARI;
     if (state < 0)
         return frame_number - page_frame <= 2 ? TOUCH_IN_MENU : TOUCH_NOWHERE;
     if (aims_sling(state))
@@ -615,11 +630,12 @@ static void find_wants(int state)
     want(SWIM, jump);
     want(PENGUIN_JUMP, jump);
     want(MONKEY_JUMP, jump);
-    want(EMULATOR_FIRE1, jump || enter);
+    want(EMULATOR_FIRE1, jump);
     want(STRIKE, aims ? by_other_key(KEY_STRIKE) : acts[KEY_STRIKE]);
     want(PENGUIN_SLIDE, acts[KEY_STRIKE]);
     want(SCORPION_ATTACK, acts[KEY_STRIKE]);
     want(EMULATOR_FIRE2, acts[KEY_STRIKE]);
+    want(EMULATOR_RESET, finger.again || keys[SDL_SCANCODE_BACKSPACE]);
     want(HEROIC_SHIFT, acts[KEY_RUN]);
     want(CROUCH, acts[KEY_CROUCH]);
     want(SUBMERGE, acts[KEY_CROUCH]);
@@ -649,7 +665,8 @@ static void find_wants(int state)
     want(SKIP_CINEMATIC, enter || jump || escape);
     want(SKIP_THIS_SCREEN, enter || jump || click);
     want(SKIP_ALL_SCREENS, escape);
-    want(PAUSE, escape || pauses);
+    /* An Atari game begins with a pause, and on Escape it would be left at once. */
+    want(PAUSE, (plays_atari ? enter || finger.pause : escape) || pauses);
     want(EXIT_EMULATOR, escape);
     want(CANCEL, escape || keys[SDL_SCANCODE_BACKSPACE] || acts[KEY_RUN] || (space_is_free && keys[SDL_SCANCODE_SPACE])
                  || (keys[MOUSE_RIGHT] && !level));
@@ -703,7 +720,7 @@ void controls_frame(void)
     take_fingers(state);
     SDL_SetAtomicInt(&playing_now, playing());
     /* The page with the controller names the buttons as they are in a level, so there they stay so. */
-    SDL_SetAtomicInt(&meaning_now, playing() ? BUTTONS_IN_LEVEL : controller_style() == BUTTONS_NINTENDO
+    SDL_SetAtomicInt(&meaning_now, plays_atari ? BUTTONS_IN_ATARI : playing() ? BUTTONS_IN_LEVEL : controller_style() == BUTTONS_NINTENDO
                      && !menu_shows_controller() ? BUTTONS_IN_SWITCH_MENU : BUTTONS_IN_MENU);
     move_sticks(state);
     find_wants(state);
@@ -786,6 +803,7 @@ void controls_feed(const ControlAddresses *game)
     library_original(game->make_actions);
     if (!ours)
         return;
+    plays_atari = MEM32(game->atari) && MEM32(MEM32(game->atari) + ATARI_GAME);
     for (uint32_t at = MEM32(actions + ACTIONS_FIRST); at; at = MEM32(at + ACTION_NEXT)) {
         const uint32_t number = MEM32(at + ACTION_NUMBER);
         uint32_t flags = MEM32(at + ACTION_FLAGS);

@@ -25,7 +25,7 @@ several rows has several ways.
 | 36 to 39 `TOGGLE_QUICK_ITEM0` to `3` | directional pad: up, right, down, left. Held for half a second it opens the choice of another thing for that place |
 | 40 to 43 `DPAD_ONLY_NAVIGATE_...` | directional pad |
 | 44 `ENABLE_CHEAT` | L and R |
-| 45 to 52 `EXIT_EMULATOR`, `EMULATOR_...` | the Atari games: R; directional pad or left stick, A or B, X or Y, L |
+| 45 to 52 `EXIT_EMULATOR`, `EMULATOR_...` | the Atari games: R; directional pad or left stick, A or B, X or Y, L for its reset switch |
 | 54, 55 `SKIP_THIS_INTRO_SCREEN`, `SKIP_ALL_INTRO_SCREENS` | A, Start |
 | 56, 57 `SLING_ROLL_LEFT`, `_RIGHT` | L, R |
 | 58 `DISPLAY_LEGEND`, 59 `NEXT` | X, A |

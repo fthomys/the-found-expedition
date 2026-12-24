@@ -30,6 +30,9 @@ davon selbst, steht dort "Eigenes".
 | Schön | so groß wie das Fenster | 4x | 16x | leicht | aus | mehr |
 | Maximal | so groß wie das Fenster | 8x | 16x | leicht | sanft | maximal |
 
+Auf Android hat "Schön" 1440 Zeilen und 2x glatte Kanten, das schont den Akku. Eine neue
+Installation beginnt damit; was du schon eingestellt hast, bleibt.
+
 "Original" ist das Bild der Xbox: Die Einstellungen von Grafik und Effekte und das
 Breitbild ändern es nicht. Auch Texturpakete bleiben dann weg.
 
@@ -85,6 +88,7 @@ Anzeige, Menüs und Texte bleiben, wie sie sind.
 | Hoch und runter | normal, umgekehrt | umgekehrt schaut nach unten, wenn du die Maus von dir weg bewegst |
 | Kamera kehrt zurück | nie, nach 1 bis 10 Sekunden | wann das Spiel die Kamera wieder dreht, nachdem du die Maus bewegt hast. Im Notizbuch steht es unter "Spiel" |
 | Tastenbilder | Controller, original, Xbox, PlayStation, Switch, GameCube | die Tasten, die die Hinweise zeigen. Controller richtet sich nach dem, mit dem du spielst: Ein PlayStation-Controller bekommt seine eigenen Zeichen, ein Xbox-Controller LB, RB, LT und RT statt Schwarz, Weiß, L und R von 2004, ein Switch-Controller A, B, X und Y, wo sie dort liegen, mit L, R, ZL, ZR, Plus und Minus, ein GameCube-Controller die Zeichen der GameCube-Version, die auch auf deiner Disc sind. Spielst du mit Tastatur und Maus, zeigen die Hinweise diese |
+| Touch-Knöpfe, Deckkraft, Wischen, Knöpfe | 70 bis 140, 20 bis 100, 25 bis 300 Prozent; rechts, links | auf Android: wie groß und wie kräftig die [Knöpfe auf dem Bildschirm](controls.de.md#touch) sind, wie weit ein Wischen die Kamera dreht, und ihre Seite |
 | Umdrehen | original, sofort | Harry dreht sich sofort um, wenn du den Stick zurückziehst, ohne den Bogen des Originals |
 
 ## Spiel

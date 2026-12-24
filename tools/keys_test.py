@@ -43,9 +43,9 @@ def turned(before, after):
 
 
 class Player:
-    def __init__(self, version, group, level, options=()):
+    def __init__(self, version, group, level, options=(), folder=None):
         self.xbe = Program(ROOT / "orig" / version / "default.xbe")
-        self.folder = ROOT / "build" / "runs" / f"keys-{version}-{group}"
+        self.folder = folder or ROOT / "build" / "runs" / f"keys-{version}-{group}"
         self.session = Session(version, self.folder, self.xbe, options)
         self.notes = []
         if not self.session.begin_game() or not self.session.load(name_hash(level)):

@@ -41,6 +41,34 @@ Halte eine der Tasten 1 bis 4, um an diese Stelle im Kreuz einen anderen Gegenst
 | Lianen | W und S schwingen. Mit Umschalt klettern sie hoch und runter, wie die Pfeiltasten hoch und runter. Q und E drehen Harry |
 | Eiswände | W, A, S und D klettern, beide Pickel schlagen abwechselnd. Gehalten bleibt der Takt sicher, Schlag für Schlag im richtigen Moment bist du schneller |
 | Floß | W und S paddeln mit beiden Armen, A und D drehen |
+| Atari-Spiele | Pfeiltasten und die Sprungtaste. Enter beginnt und macht Pause, die Rücktaste startet neu, Escape verlässt das Spiel |
+
+## Touch
+
+Auf [Android](../android.md) erscheinen die Knöpfe auf dem Bildschirm, sobald du ihn berührst, und verschwinden, sobald
+du einen Controller benutzt. Die Hinweise im Spiel zeigen dieselben Zeichen.
+
+| Was | So geht es |
+|---|---|
+| Laufen | Leg den linken Daumen irgendwo links auf und schieb. Dort erscheint ein Stick |
+| Kamera drehen | rechts wischen |
+| Aufwärtssatz | Schlagen, dann sofort weiter auf Springen rutschen |
+| Ansturm | der Renn-Knopf. Er ist da, sobald Harry ihn gelernt hat |
+| Hecht | Rennen, dann sofort Springen |
+| Breakdance | Ducken halten, weiter auf Rennen rutschen, dann sofort Schlagen |
+| Schmetterschlag | zweimal Springen, dann Schlagen |
+| Schleichen, Umsehen | einmal tippen zum Anfangen, noch einmal zum Aufhören |
+| Anderer Gegenstand | die Tasche antippen für den nächsten, oder halten und nach oben, rechts, unten oder links schieben |
+| Schleuder, TNT, Stinkbomben | den großen Knopf nach unten ziehen und loslassen. Zur Seite zielt er |
+| Fackel, Schild, Spitzhacke, Feldflasche, leere Hände | die Hand halten und bewegen |
+| Lianen | Der Stick schwingt, die beiden Pfeile klettern |
+| Floß | für jeden Daumen und Arm ein Stick |
+| Eiswände | den Stick in die Richtung halten, in die du klettern willst |
+| Menüs | einen Eintrag antippen |
+| Filme | tippen, dann das Zeichen oben rechts antippen |
+
+Wie groß und wie kräftig die Knöpfe sind, auf welcher Seite sie liegen und wie weit ein Wischen dreht, stellst du im
+Launcher unter **Steuerung** ein.
 
 ## Controller
 

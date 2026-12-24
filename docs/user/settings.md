@@ -87,6 +87,7 @@ The display, menus and texts stay as they are.
 | Up and down | normal, reversed | reversed looks down when the mouse moves away from you |
 | Camera returns | never, after 1 to 10 seconds | when the game turns the camera again after you moved the mouse. In the notebook it is under "Gameplay" |
 | Button pictures | controller, original, Xbox, PlayStation, Switch, GameCube | the buttons the hints show. Controller follows the one you play with: a PlayStation controller gets its own signs, an Xbox one LB, RB, LT and RT for the black, white, L and R of 2004, a Switch one A, B, X and Y where they are there, with L, R, ZL, ZR, plus and minus, a GameCube one the signs of the GameCube version, which are on your disc too. While you play with the keyboard and the mouse, the hints show those |
+| Touch buttons, Opacity, Swiping, Buttons | 70 to 140, 20 to 100, 25 to 300 percent; right, left | on Android: how large and how solid the [buttons on the screen](controls.md#touch) are, how far a swipe turns the camera, and their side |
 | Turning round | original, at once | Harry turns round at once when you pull the stick back, without the curve of the original |
 
 ## Gameplay

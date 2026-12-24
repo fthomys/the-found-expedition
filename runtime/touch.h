@@ -16,6 +16,7 @@ typedef enum {
     TOUCH_NOWHERE,              /* films, dialogs, loading: a tap goes on */
     TOUCH_IN_MENU,              /* a tap chooses what it is on */
     TOUCH_WALKS, TOUCH_LOOKS, TOUCH_SLINGS, TOUCH_THROWS, TOUCH_ON_VINE, TOUCH_ON_RAFT, TOUCH_ON_ICE,
+    TOUCH_PLAYS_ATARI,
     TOUCH_PLACES
 } TouchPlace;
 
@@ -27,11 +28,15 @@ typedef struct {
     float left_x, left_y, right_x, right_y;     /* -1 to 1, y upwards, as the console's sticks */
     float turn_x, turn_y;       /* how far the camera was swiped, in counts of a mouse */
     bool back, skip;            /* pause or one page back; the rest of a film */
+    bool pause, again;          /* of an Atari game; `again` is the reset switch */
     int item;                   /* one of Harry's four things, above, right, below, left; else -1 */
 } TouchInput;
 
 /* Takes a finger's event of the game's window. True when it was one. `area` is where the game's picture is. */
 bool touch_event(const SDL_Event *event, SDL_Window *window);
+/* The same for a finger at x, y, from 0 to 1, on a window of `wide` by `high` points. True when it is on a page, where
+ * what it touches is chosen, and letting go takes it. */
+bool touch_finger(Uint32 type, SDL_FingerID id, float x, float y, float wide, float high);
 /* The game's thread, once a frame: where Harry is, and what the fingers did since the last time. */
 void touch_take(TouchPlace place, unsigned can, TouchInput *input);
 /* All fingers off, as when the app goes to the background. */
