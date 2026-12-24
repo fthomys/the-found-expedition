@@ -23,7 +23,7 @@ import sys
 
 import bpy
 import numpy as np
-from mathutils import Euler, Quaternion, Vector
+from mathutils import Euler, Matrix, Quaternion, Vector
 
 ARGUMENTS = sys.argv[sys.argv.index("--") + 1:]
 PAPERS, OUT, MODE = ARGUMENTS[:3]
@@ -182,6 +182,25 @@ def wood(name, dark, light, scale=1.0, along=0, rough=.62, bump=.5, knots=False)
         colour = m.mix(m.spread(ring_, 0, .035, .55, 0), colour, tuple(x * .45 for x in dark))
         colour = m.mix(m.spread(spot, .07, .13, .85, 0), colour, tuple(x * .3 for x in dark))
     return m.finish(colour, rough, 0, m.bump(m.math("ADD", grain, m.math("MULTIPLY", fine, .5)), bump, .03))
+
+
+def worn(name, colour, under, rough, metal, under_metal, radius=.030, much=.75, **more):
+    """A finish that is rubbed off at the edges, down to what is under it."""
+    m = Material(name)
+    fine, broad = m.noise(38, 4, .6), m.noise(5, 5, .6)
+    edge = m.n("VectorMath", operation="DOT_PRODUCT", v0=m.n("Bevel", samples=6, i_Radius=radius).outputs[0], v1=m.n("NewGeometry").outputs["Normal"]).outputs["Value"]
+    bare = m.math("MULTIPLY", m.spread(edge, .97, .80), m.spread(m.math("ADD", broad, m.math("MULTIPLY", fine, .4)), .62, .84, 0, much))
+    dirt = m.mix(m.spread(broad, .45, .75, 0, .16), colour, tuple(part * .45 for part in colour))
+    return m.finish(m.mix(bare, dirt, under), m.spread(broad, .3, .7, rough - .04, rough + .06), m.spread(bare, 0, 1, metal, under_metal),
+                    m.bump(fine, .05, .003), **more)
+
+
+def pebbled(name, colour, rough):
+    """Black leather with a grain like small stones."""
+    m = Material(name)
+    cells = m.n("TexVoronoi", i_Vector=m.place(), i_Scale=52.0, feature="SMOOTH_F1").outputs["Distance"]
+    soft = m.mix(m.spread(m.noise(4, 5, .6), .4, .7, 0, .5), colour, tuple(part * 1.9 for part in colour))
+    return m.finish(soft, rough, 0, m.bump(m.math("SUBTRACT", 1, cells), .60, .016), .45)
 
 
 def leaf_green(name, dark, light):
@@ -682,49 +701,302 @@ def make_radio(m):
     tube([(1.25, .35, 1.9), (1.45, .55, 3.2), (1.62, .72, 4.6)], .018, m["steel"], radio)
 
 
-def make_camera(m):
-    camera = group("camera", (4.65, 1.35, .08), -24, "picture")
-    box("body", (2.15, .62, 1.42), (0, .35, .75), m["dark leather"], camera, .13, 6)
-    box("plate", (1.95, .05, 1.24), (0, .03, .75), m["black"], camera, .04)
-    box("bed", (1.25, 1.15, .06), (0, -.52, .17), m["black"], camera, .02)
+def standing(outlines, thick, material, parent, at, bevel=.006):
+    """plate() put up, its front towards the player."""
+    thing = plate(outlines, thick, material, parent, at, 0, bevel)
+    thing.rotation_euler = STAND
+    return thing
+
+
+def spot(parent, at, turned=(0, 0, 0)):
+    """A place of its own on a thing, to build on with z pointing away from it."""
+    empty = link(bpy.data.objects.new("spot", None), parent)
+    empty.location, empty.rotation_euler = at, turned
+    return empty
+
+
+def circle(radius, count=64, deep=0.0):
+    """An outline for plate(); with `deep` it has teeth to hold on to, two points for each and two for each gap."""
+    return [((radius - deep * (i % 4 > 1)) * math.cos(a), (radius - deep * (i % 4 > 1)) * math.sin(a))
+            for i, a in enumerate(np.linspace(0, 2 * math.pi, count, endpoint=False))]
+
+
+def corners(x0, x1, y0, y1, radius, steps=6):
+    turns = np.radians(np.linspace(0, 90, steps + 1))
+    return [(x + radius * math.cos(a + first), y + radius * math.sin(a + first))
+            for x, y, first in ((x1 - radius, y1 - radius, 0), (x0 + radius, y1 - radius, math.pi / 2),
+                                (x0 + radius, y0 + radius, math.pi), (x1 - radius, y0 + radius, 1.5 * math.pi)) for a in turns]
+
+
+def turned_to(x, z):
+    """The angles of a thing whose own x and z point there."""
+    x, z = Vector(x).normalized(), Vector(z)
+    z = (z - x * z.dot(x)).normalized()
+    return tuple(Matrix((x, z.cross(x), z)).transposed().to_euler())
+
+
+def grip(parent, at, radius, high, material, turned=(0, 0, 0), teeth=30):
+    """A wheel to turn with two fingers."""
+    wheel = spot(parent, at, turned)
+    plate([circle(radius, teeth * 4, radius * .07)], high * .72, material, wheel, (0, 0, high * .5), 0, .004)
+    lathe("cap", [(0, high), (radius * .80, high), (radius * .90, high * .93), (radius * .90, high * .8)], material, 48, wheel)
+    lathe("foot", [(radius * .84, 0), (radius * .84, high * .2)], material, 48, wheel)
+    return wheel
+
+
+def ticks(parent, count, radius, z, size, material, first=0.0, last=2 * math.pi):
+    turns = np.linspace(first, last, count, endpoint=last - first < 6)
+    many("ticks", brick(*size), [((radius * math.cos(a), radius * math.sin(a), z), (0, 0, a)) for a in turns], material, parent)
+
+
+class Strap:
+    """Something flat along a line through a few points: it hangs edge on where the line is steep and lies on its side where
+    it is level."""
+
+    def __init__(self, points, hangs=(0, 1, 0), steps=24):
+        p = np.array(points, float)
+        p = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]])
+        t = np.linspace(0, 1, steps, endpoint=False)[:, None]
+        at = [.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)
+              for a, b, c, d in zip(p, p[1:], p[2:], p[3:])]
+        at = np.vstack([*at, p[-2]])
+        gone = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(at, axis=0), axis=1))])
+        self.length = gone[-1]
+        self.gone = np.linspace(0, self.length, max(60, int(self.length / .02)))
+        self.at = np.stack([np.interp(self.gone, gone, at[:, i]) for i in range(3)], -1)
+        for _ in range(6):
+            self.at[1:-1] = (self.at[:-2] + 2 * self.at[1:-1] + self.at[2:]) / 4
+        self.along = self.unit(np.gradient(self.at, axis=0))
+        level = np.stack([self.along[:, 1], -self.along[:, 0], 0 * self.gone], -1)
+        across = level + (1 - np.linalg.norm(level, axis=1, keepdims=True)) * np.array(hangs, float)
+        across = self.unit(across - self.along * (across * self.along).sum(1, keepdims=True))
+        for _ in range(25):
+            across[1:-1] = (across[:-2] + 2 * across[1:-1] + across[2:]) / 4
+        self.across = self.unit(across - self.along * (across * self.along).sum(1, keepdims=True))
+        self.up = np.cross(self.across, self.along)
+
+    @staticmethod
+    def unit(rows):
+        return rows / np.linalg.norm(rows, axis=1, keepdims=True)
+
+    def place(self, gone, aside=0.0, lift=0.0):
+        """A point on it and the angles of what lies there with its x along it."""
+        def value(rows):
+            return np.array([np.interp(gone, self.gone, rows[:, i]) for i in range(3)])
+
+        along, across, up = value(self.along), value(self.across), value(self.up)
+        return tuple(value(self.at) + across * aside + up * lift), turned_to(along, up)
+
+    def band(self, wide, thick, material, parent, first=0.0, last=None, lift=0.0, point=0.0):
+        """The strap itself between two places, `point` being how long its end takes to come to a tip."""
+        last = self.length if last is None else last
+        use = (self.gone >= first) & (self.gone <= last)
+        at, across, up, gone = self.at[use], self.across[use], self.up[use], self.gone[use]
+        half = np.full(len(at), wide / 2)
+        if point:
+            half *= np.sqrt(np.clip((last - gone) / point, .02, 1))
+        soft = thick * .35
+        edge = [(-1, soft, -.5), (-1, 0, -.15), (-1, 0, .15), (-1, soft, .5), (1, soft, .5), (1, 0, .15), (1, 0, -.15), (1, soft, -.5)]
+        rows = np.stack([at + across * (side * (half - less))[:, None] + up * (lift + thick * high) for side, less, high in edge], 1)
+        mesh("strap", rows.reshape(-1, 3), grid(8, len(at), True), material, parent=parent)
+        for end in (0, len(at) - 1):
+            many("end", ([tuple(point_) for point_ in rows[end]], [(0, 1, 2, 3), (0, 3, 4, 7), (7, 4, 5, 6)]), [((0, 0, 0), (0, 0, 0))], material, parent)
+
+    def sewn(self, aside, material, parent, first, last, lift, step=.075, size=(.045, .011, .008)):
+        many("stitches", brick(*size), [self.place(s, aside, lift) for s in np.arange(first, last, step)], material, parent)
+
+
+def make_leather_case(m, camera, long, deep, lens):
+    """The lower half of a leather case, cut out around the lens (its place along the camera, its height, its radius)."""
+    count, straight, round_ = 420, 2 * (long - deep), math.pi * deep
+    gone = np.linspace(0, 2 * (straight + round_), count, endpoint=False)
+    x, y, out = np.empty(count), np.empty(count), np.empty((count, 2))
+    for i, s in enumerate(gone):
+        side = -1 if s < straight + round_ else 1
+        s %= straight + round_
+        if s < straight:
+            x[i], y[i], out[i] = (deep - long + s) * -side, side * deep, (0, side)
+        else:
+            a = (s - straight) / deep - math.pi / 2
+            out[i] = (math.cos(a) * -side, math.sin(a) * -side)
+            x[i], y[i] = (long - deep) * -side + deep * out[i][0], deep * out[i][1]
+    away, high = np.abs(x - lens[0]), np.full(count, .52)
+    cut = (y < 0) & (away < lens[2])
+    high[cut] = np.minimum(high[cut], lens[1] - np.sqrt(lens[2] ** 2 - away[cut] ** 2))
+    for _ in range(14):
+        high = (np.roll(high, 1) + 2 * high + np.roll(high, -1)) / 4
+
+    def row(off, z):
+        return np.stack([x + out[:, 0] * off, y + out[:, 1] * off, z], -1)
+
+    rows = [row(.010, 0 * x), row(.045, 0 * x + .012), row(.066, 0 * x + .05), *[row(.070, .05 + (high - .08) * t) for t in (.25, .5, .75, 1)],
+            row(.066, high - .010), row(.050, high), row(.024, high), row(.010, high - .012), row(.006, high - .10)]
+    mesh("case", np.concatenate(rows), grid(count, len(rows), True), m["saddle"], parent=camera)
+    # Two rows of thread below the edge, and one around the foot.
+    for off, z in ((.074, high - .050), (.074, high - .085), (.073, 0 * x + .075)):
+        line = row(off, z)
+        ahead = np.roll(line, -1, 0) - line
+        many("thread", brick(.040, .011, .010), [(tuple(line[i]), turned_to(ahead[i], (*out[i], 0))) for i in range(0, count, 5)], m["thread"], camera)
+    rim = row(.037, high + .004)[::4]
+    tube([tuple(at) for at in rim], .017, m["dark leather"], camera, True)
     for side in (-1, 1):
-        tube([(side * .58, 0, .52), (side * .52, -.95, .22)], .022, m["steel"], camera)
-    for i in range(9):
-        size = .98 - .052 * i
-        box("bellows", (size, .055, size * .98), (0, -.03 - .088 * i, .78), m["black" if i % 2 == 0 else "dark leather"],
-            camera, .02)
-    box("board", (.78, .07, .86), (0, -.86, .76), m["black"], camera)
-    front = {"steps": 64, "parent": camera, "at": (0, -.88, .78), "turned": STAND}
-    lathe("shutter", [(0, 0), (.36, 0), (.37, .04), (.37, .13), (.34, .16), (.24, .16), (.22, .12), (.20, .10)],
-          m["steel"], **front)
-    lathe("ring", [(.25, .10), (.27, .24), (.24, .26), (.21, .25), (.19, .16)], m["brass"], **front)
-    lens = Material("lens").finish((.012, .015, .04), .04, specular=1.0, Coat_Weight=1.0, Coat_Tint=(.5, .4, 1))
-    lathe("lens", [(0, .20), (.10, .19), (.19, .15)], lens, **front)
-    for i in range(18):
-        angle = i * math.pi / 9
-        box("grip", (.02, .02, .03), (.36 * math.cos(angle), -1.0, .78 + .36 * math.sin(angle)), m["black"], camera, 0)
-    box("finder", (.42, .30, .24), (0, .30, 1.56), m["black"], camera, .04)
-    box("window", (.26, .02, .13), (0, .14, 1.57), lens, camera, .01)
-    for x in (-.75, .78):
-        lathe("knob", [(0, .14), (.15, .14), (.17, .11), (.17, 0)], m["steel"], 32, camera, (x, .32, 1.46))
-    for z in (.075, 1.425):
-        box("strip", (2.17, .64, .035), (0, .35, z), m["steel"], camera, .012, 2)
-    for x in (-1, 1):
-        box("lug", (.05, .16, .16), (x * 1.09, .35, 1.25), m["steel"], camera, .02, 2)
-    many("rivets", dome(.022, .6), [((x, .005, z), STAND) for x in (-.93, .93) for z in (.18, 1.32)], m["steel"], camera)
-    many("stops", brick(.010, .010, .034), [((.292 * math.cos(a), -1.042, .78 + .292 * math.sin(a)), (0, math.pi / 2 - a, 0))
-                                            for a in np.linspace(.3, 2.84, 11)], m["cream"], camera)
-    letters("EXPEDITION", .10, m["brass"], camera, (0, .002, 1.325), STAND, .003)
-    tube([(.26, -.95, 1.03), (.36, -.98, 1.14), (.40, -1.0, 1.17)], .016, m["steel"], camera)
-    many("lever", dome(.034, 1), [((.40, -1.0, 1.165), (0, 0, 0))], m["brass"], camera)
-    tube([(-.30, -.95, .98), (-.52, -1.0, .95), (-.60, -.98, .62), (-.50, -.98, .24)], .013, m["black"], camera)
-    for x, wide in ((-.145, .02), (.145, .02)):
-        box("sight", (wide, .025, .17), (x, .135, 1.57), m["steel"], camera, 0)
-    for z in (1.495, 1.645):
-        box("sight", (.31, .025, .02), (0, .135, z), m["steel"], camera, 0)
-    lathe("release", [(0, .13), (.045, .13), (.055, .11), (.055, .03), (.09, .02), (.09, 0)], m["brass"], 24, camera, (.42, .32, 1.44))
-    tube([(-1.06, .35, 1.25), (-1.45, .1, .75), (-1.35, -.55, .10), (-.6, -1.45, .05), (.55, -1.55, .05), (1.4, -.8, .06),
-          (1.42, 0, .7), (1.06, .35, 1.25)], .045, m["leather"], camera)
+        stud = spot(camera, (side * .93, -deep - .070, .34), STAND)
+        lathe("stud", [(0, .034), (.030, .030), (.044, .016), (.048, .008), (.062, .006), (.066, 0)], m["brass"], 28, stud)
+    letters("T.F.E.", .105, m["dark leather"], camera, (.60, -deep - .0705, .235), STAND, .0012)
+
+
+def make_lens(m, camera, at):
+    lens = spot(camera, at, STAND)
+    lathe("mount", [(.405, -.02), (.405, .030), (.392, .046), (.33, .050)], m["chrome"], 80, lens)
+    many("screws", dome(.019, .5), [((.368 * math.cos(a), .368 * math.sin(a), .046), (0, 0, 0))
+                                    for a in np.linspace(.45, 2 * math.pi + .45, 6, endpoint=False)], m["steel"], lens)
+    plate([circle(.345, 4 * 52, .015)], .085, m["chrome"], lens, (0, 0, .100), 0, .005)
+    # The ring with the distances, to be read from above.
+    lathe("distances", [(.33, .145), (.334, .150), (.318, .262), (.310, .268), (.27, .270)], m["ink"], 80, lens)
+    for number, degrees in (("1", 152), ("1.5", 128), ("2", 106), ("3", 86), ("5", 66), ("10", 44), ("20", 22)):
+        a = math.radians(degrees)
+        away = Vector((math.cos(a), math.sin(a), .14))
+        letters(number, .078, m["cream"], lens, (.330 * math.cos(a), .330 * math.sin(a), .200), turned_to((math.sin(a), -math.cos(a), 0), away), .001)
+    lathe("line", [(.302, .262), (.308, .272), (.306, .290), (.290, .296)], m["brass"], 80, lens)
+    lathe("neck", [(.262, .27), (.262, .37)], m["chrome"], 80, lens)
+    ticks(lens, 26, .263, .325, (.006, .008, .050), m["ink"], .15, 2.99)
+    plate([circle(.292, 4 * 60, .010), circle(.24)], .062, m["chrome"], lens, (0, 0, .400), 0, .005)
+    lathe("front", [(.272, .43), (.280, .445), (.280, .520), (.268, .536), (.250, .538)], m["chrome"], 80, lens)
+    lathe("inside", [(.252, .539), (.240, .536), (.232, .505), (.224, .505), (.216, .475), (.208, .475), (.200, .445), (.190, .440)], m["ink"], 80, lens, smooth=False)
+    lathe("holder", [(.196, .436), (.188, .452), (.176, .452), (.170, .440)], m["steel"], 80, lens)
+    # Curved so far that the lamp above the table is seen in it.
+    bend = np.radians(np.linspace(0, 58, 14))
+    lathe("glass", [(.202 * math.sin(a), .345 + .202 * math.cos(a) - .010) for a in bend], m["lens"], 80, lens)
+    # The knob to set the distance with, which stops at the far end.
+    box("arm", (.05, .15, .030), (-.285, -.285, .100), m["chrome"], lens, .010, 3, turned=(0, 0, -.785))
+    grip(lens, (-.345, -.345, .085), .050, .075, m["brass"], teeth=14)
+    return lens
+
+
+def make_film(m, camera):
+    """A roll of film in its can, the end of it lying out."""
+    base = plain("film", (.075, .034, .014), .24, 0, .3, 5, .05)
+    frame = plain("frame", (.21, .105, .040), .30, 0, .75, 9, .05)
+    turn = math.radians(118)
+    towards = Vector((-math.sin(turn), math.cos(turn), 0))
+    can = Vector((.99, -.58, .150))
+    roll = spot(camera, can, (0, math.pi / 2, turn))
+    lathe("can", [(0, -.222), (.132, -.222), (.146, -.212), (.146, -.182), (.132, -.176), (.132, .176), (.146, .182), (.146, .212), (.132, .222), (.058, .222),
+                  (.058, .275), (.046, .282), (.040, .250), (0, .250)], m["brass"], 48, roll)
+    lathe("label", [(.1335, -.120), (.1345, -.118), (.1345, .118), (.1335, .120)], m["wine"], 48, roll)
+    for z in (-.088, .088):
+        lathe("line", [(.1348, z - .010), (.1354, z - .008), (.1354, z + .008), (.1348, z + .010)], m["cream"], 48, roll)
+    start = can + Vector((0, 0, -.09))
+    ways = [(0, .05), (.16, .000), (.34, -.012), (.52, -.006), (.68, .035), (.80, .115)]
+    strip = Strap([start + towards * (.08 + far) + Vector((0, 0, high)) for far, high in ways], tuple(Vector((0, 0, 1)).cross(towards)))
+    strip.band(.34, .006, base, camera)
+    for side in (-1, 1):
+        many("holes", brick(.022, .030, .003), [strip.place(s, side * .142, .0035) for s in np.arange(.05, strip.length - .02, .046)], m["cream"], camera)
+    many("frames", brick(.165, .215, .003), [strip.place(s, 0, .0035) for s in np.arange(.14, strip.length - .10, .190)], frame, camera)
+
+
+def make_strap(m, camera):
+    """One strap from ring to ring: it falls down on both sides and lies in a bow in front."""
+    strap = Strap([(-1.318, 0, .80), (-1.338, -.01, .60), (-1.375, -.05, .36), (-1.43, -.17, .14), (-1.46, -.38, .03), (-1.42, -.66, .02), (-1.20, -.92, .02),
+                   (-.82, -1.075, .02), (-.28, -1.125, .035), (.32, -1.125, .055), (.86, -1.06, .025), (1.24, -.88, .02), (1.435, -.58, .02), (1.45, -.28, .06),
+                   (1.40, -.09, .28), (1.348, -.015, .58), (1.318, 0, .80)])
+    wide, thick = .168, .030
+    strap.band(wide, thick, m["saddle"], camera)
+    for side in (-1, 1):
+        strap.sewn(side * .064, m["thread"], camera, .16, strap.length - .14, thick / 2 + .001)
+        strap.sewn(side * .064, m["thread"], camera, .16, .95, -thick / 2 - .001)
+        strap.sewn(side * .064, m["thread"], camera, strap.length - .95, strap.length - .14, -thick / 2 - .001)
+    # Where the buckle is, the end with the holes comes out of it on top and goes through a loop.
+    buckle = float(strap.gone[np.argmin(np.abs(strap.at[:, 0] + .66) + (strap.at[:, 1] > -.6))])
+    tail = buckle + .74
+    strap.band(wide * .94, thick, m["saddle"], camera, buckle - .02, tail, thick + .002, .10)
+    for side in (-1, 1):
+        strap.sewn(side * .060, m["thread"], camera, buckle + .10, tail - .12, thick * 1.5 + .003)
+    many("holes", dome(.015, .2), [strap.place(buckle + .30 + i * .095, 0, thick * 1.5 + .002) for i in range(4)], m["ink"], camera)
+    at, angles = strap.place(buckle, 0, thick * 1.5 + .010)
+    frame = spot(camera, at, angles)
+    plate([corners(-.105, .085, -.125, .125, .035), corners(-.070, .050, -.092, .092, .018)], .030, m["brass"], frame, (0, 0, 0), 0, .008)
+    rod((-.088, 0, .014), (.078, 0, .024), [(0, 0), (.013, 0), (.011, .8), (.008, 1), (0, 1)], m["brass"], frame, 12)
+    lathe("hinge", [(.019, -.022), (.019, .022)], m["brass"], 16, frame, (-.088, 0, .010), turned=STAND)
+    for s in (.17, .60):
+        at, angles = strap.place(buckle + s, 0, thick * .5)
+        loop = spot(camera, at, angles)
+        box("loop", (.060, wide + .030, thick * 2 + .034), (0, 0, 0), m["dark leather"], loop, .012, 3)
+    # Folded around a ring at both ends and riveted.
+    for side in (-1, 1):
+        first = 0 if side < 0 else strap.length
+        for s, lift in ((.055, .020), (.055, -.020)):
+            at, angles = strap.place(abs(first - s), 0, lift)
+            box("fold", (.150, wide, .020), (0, 0, 0), m["saddle"], spot(camera, at, angles), .008, 2)
+        at, angles = strap.place(abs(first - .085), 0, 0)
+        rivet = spot(camera, at, angles)
+        many("rivet", dome(.028, .55), [((0, 0, z), (turn, 0, 0)) for z, turn in ((.030, 0), (-.030, math.pi))], m["brass"], rivet)
+        x = side * 1.300
+        tube([(x + side * .012, y, z) for y, z in ((-.095, .80), (-.095, .90), (-.035, .950), (.035, .950), (.095, .90), (.095, .80))], .013, m["steel"], camera, True)
+        lathe("eye", [(.056, -.014), (.060, 0), (.056, .014), (.030, .014), (.026, 0), (.030, -.014), (.056, -.014)], m["chrome"], 28, camera,
+              (side * 1.262, 0, .955), turned=STAND)
+        box("root", (.10, .075, .085), (side * 1.205, 0, .955), m["chrome"], camera, .018, 3)
+
+
+def make_camera(m):
+    """A small camera for film, as reporters had it in the thirties, half in its case."""
+    camera = group("camera", (4.74, 1.37, .05), -14, "picture")
+    camera.scale = (1.03,) * 3
+    long, deep, lens = 1.17, .30, (-.08, .70, .455)
+    make_leather_case(m, camera, long, deep, lens)
+    plate([rounded(-long + .008, long - .008, deep - .008)], 1.00, m["pebbled"], camera, (0, 0, .55), 0, .008)
+    plate([rounded(-long + .006, long - .006, deep - .006)], .020, m["ink"], camera, (0, 0, 1.048), 0, .002)
+    plate([rounded(-long + .014, long - .014, deep - .014)], .150, m["chrome"], camera, (0, 0, 1.130), 0, .022)
+
+    # The housing with the eyes: two to measure the distance, one to look through.
+    face, top = -.232, 1.465
+    plate([corners(-.80, .52, -.212, .222, .085)], .275, m["chrome"], camera, (0, 0, 1.327), 0, .022)
+    for x in (-.655, .375):
+        eye = spot(camera, (x, face, 1.340), STAND)
+        lathe("eye", [(.058, -.002), (.064, .024), (.086, .024), (.094, .012), (.096, -.01)], m["steel"], 40, eye)
+        lathe("pane", [(0, .008), (.062, .006)], m["lens"], 32, eye)
+    standing([corners(-.425, -.125, 1.245, 1.435, .025), corners(-.395, -.155, 1.275, 1.405, .012)], .034, m["steel"], camera, (0, face, 0), .006)
+    box("pane", (.25, .012, .14), (-.275, face - .002, 1.340), m["lens"], camera, 0)
+    many("screws", dome(.016, .4), [((x, face - .001, 1.255), STAND) for x in (-.76, -.50, .20, .48)], m["steel"], camera)
+    shoe = spot(camera, (-.46, .005, top))
+    box("floor", (.27, .26, .014), (0, 0, .006), m["steel"], shoe, .004, 2)
+    for y in (-.112, .112):
+        box("wall", (.27, .022, .050), (0, y * 1.06, .025), m["chrome"], shoe, .006, 2)
+        box("rail", (.27, .058, .014), (0, y * .92, .050), m["chrome"], shoe, .005, 2)
+    many("screws", dome(.017, .4), [((x, 0, .013), (0, 0, 0)) for x in (-.075, .075)], m["chrome"], shoe)
+    letters("EXPEDITION", .118, m["ink"], camera, (.115, .055, top + .0005), deep=.0012)
+    letters("T.F.E.", .070, m["ink"], camera, (.115, -.085, top + .0005), deep=.0012)
+
+    # On the left the wheel that winds the film back, on the right the one that moves it on, with its counter.
+    back = grip(camera, (-1.0, 0, 1.205), .158, .215, m["chrome"], teeth=28)
+    box("slot", (.19, .022, .008), (0, 0, .214), m["ink"], back, 0, turned=(0, 0, .35))
+    lathe("collar", [(.185, 0), (.185, .018), (.17, .028), (.12, .028)], m["steel"], 48, back)
+    wind = grip(camera, (.965, 0, 1.205), .188, .185, m["chrome"], teeth=36)
+    lathe("counter", [(.095, .1865), (.158, .1865)], m["ink"], 48, wind)
+    ticks(wind, 20, .137, .188, (.032, .007, .003), m["cream"])
+    lathe("hub", [(0, .200), (.060, .200), (.074, .192), (.076, .184)], m["chrome"], 40, wind)
+    box("hand", (.018, .018, .004), (-.045, -.075, .189), m["wine"], wind, 0)
+    lathe("collar", [(.212, 0), (.212, .018), (.198, .028), (.14, .028)], m["steel"], 48, wind)
+    speed = spot(camera, (.660, .055, 1.205))
+    lathe("dial", [(0, .215), (.066, .215), (.082, .200), (.084, .125), (.132, .118), (.140, .105), (.140, .030), (.155, .020), (.155, 0)], m["chrome"], 48, speed)
+    plate([circle(.088, 4 * 22, .008)], .055, m["chrome"], speed, (0, 0, .170), 0, .004)
+    ticks(speed, 14, .110, .1225, (.030, .009, .003), m["ink"])
+    lathe("release", [(0, .118), (.030, .112), (.044, .118), (.052, .100), (.052, .034), (.078, .022), (.080, 0)], m["steel"], 32, camera, (.700, -.175, 1.205))
+    lathe("bed", [(0, .104), (.030, .104)], m["ink"], 24, camera, (.700, -.175, 1.216))
+
+    # Below them on the front: the slow times and the lever for winding back.
+    slow = spot(camera, (.640, -deep, .870), STAND)
+    lathe("slow", [(0, .060), (.088, .060), (.104, .046), (.108, .012), (.126, .008), (.130, -.01)], m["chrome"], 48, slow)
+    ticks(slow, 9, .066, .0605, (.032, .009, .003), m["ink"])
+    lathe("middle", [(0, .070), (.018, .068), (.024, .060)], m["steel"], 20, slow)
+    lever = spot(camera, (.905, -deep, .900), STAND)
+    lathe("pin", [(0, .050), (.034, .046), (.044, .030), (.044, -.01)], m["chrome"], 28, lever)
+    standing([[(-.030, .02), (.030, .02), (.022, -.150), (.034, -.185), (0, -.205), (-.034, -.185), (-.022, -.150)]], .018, m["chrome"], camera,
+             (.905, -deep - .028, .900), .005)
+
+    make_lens(m, camera, (lens[0], -deep + .004, lens[1]))
+    make_film(m, camera)
+    make_strap(m, camera)
 
 
 def make_lantern(m):
@@ -1173,7 +1445,11 @@ def materials():
             "dark leather": plain("dark leather", (.055, .035, .025), .5, 0, .4, 14, .6, .02),
             "red": plain("red", (.42, .045, .02), .42, .25, .55, 5, .3), "cloth": plain("cloth", (.33, .24, .14), .95, 0, .5, 30, .9),
             "bakelite": plain("bakelite", (.16, .055, .022), .25, 0, .6, 3, .05), "cream": plain("cream", (.72, .62, .42), .5, 0, .3, 8, .1),
-            "gold": plain("gold", (1.0, .60, .16), .28, 1, .4, 7, .2), "green": plain("green", (.10, .14, .075), .6, .2, .6, 6, .4)}
+            "gold": plain("gold", (1.0, .60, .16), .28, 1, .4, 7, .2), "green": plain("green", (.10, .14, .075), .6, .2, .6, 6, .4),
+            "chrome": worn("chrome", (.76, .75, .72), (.78, .50, .18), .25, .66, .80), "ink": plain("ink", (.016, .015, .014), .38, 0, .2, 20, .1),
+            "saddle": worn("saddle", (.33, .140, .048), (.60, .34, .15), .50, 0, 0, .045, .55), "pebbled": pebbled("pebbled", (.026, .022, .019), .46),
+            "thread": plain("thread", (.80, .64, .38), .85, 0, .2, 30, .2), "wine": plain("wine", (.40, .035, .022), .55, 0, .4, 9, .2),
+            "lens": Material("lens").finish((.008, .010, .030), .045, specular=.9, Coat_Weight=.8, Coat_Roughness=.03, Coat_Tint=(.52, .40, 1))}
 
 
 def light_only(shares):
