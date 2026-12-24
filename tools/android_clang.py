@@ -46,15 +46,18 @@ OFF = ("LLVM_ENABLE_ZLIB", "LLVM_ENABLE_ZSTD", "LLVM_ENABLE_LIBXML2", "LLVM_ENAB
        "LLVM_ENABLE_HTTPLIB", "LLVM_ENABLE_LIBPFM", "LLVM_ENABLE_PLUGINS", "LLVM_ENABLE_ASSERTIONS",
        "LLVM_ENABLE_BINDINGS", "LLVM_INCLUDE_TESTS", "LLVM_INCLUDE_EXAMPLES", "LLVM_INCLUDE_BENCHMARKS",
        "LLVM_INCLUDE_DOCS", "CLANG_ENABLE_STATIC_ANALYZER", "CLANG_ENABLE_OBJC_REWRITER", "CLANG_PLUGIN_SUPPORT",
-       "CLANG_INCLUDE_TESTS", "CLANG_INCLUDE_DOCS", "CLANG_SPAWN_CC1")
+       "CLANG_INCLUDE_TESTS", "CLANG_INCLUDE_DOCS", "CLANG_SPAWN_CC1",
+       # It would name the commit of this repository, and every library would be compiled again after the next one.
+       "LLVM_APPEND_VC_REV")
 # Everything else that would go into the one program too.
 OTHER_TOOLS = ("DSYMUTIL", "LLVM_AR", "LLVM_CGDATA", "LLVM_CXXFILT", "LLVM_DEBUGINFOD_FIND", "LLVM_DWP",
                "LLVM_GSYMUTIL", "LLVM_IFS", "LLVM_LIBTOOL_DARWIN", "LLVM_LIPO", "LLVM_ML", "LLVM_MT", "LLVM_NM",
                "LLVM_OBJCOPY", "LLVM_OBJDUMP", "LLVM_OFFLOAD_BINARY", "LLVM_PROFDATA", "LLVM_RC", "LLVM_READOBJ",
                "LLVM_READTAPI", "LLVM_SIZE", "LLVM_SYMBOLIZER", "LLVM_COV", "SANCOV")
 # The tests are most of the files, and nothing here builds them.
-PARTS, LEFT_OUT = {"cmake", "llvm", "clang", "lld", "libc", "third-party"}, {"test", "unittests"}
-HEADERS = ("core-resource-headers", "arm-common-resource-headers", "aarch64-resource-headers")
+PARTS, LEFT_OUT = {"cmake", "llvm", "clang", "lld", "libc", "libunwind", "third-party"}, {"test", "unittests"}
+# All that the code of a game library asks for (runtime/library/library.h).
+HEADERS = ("std*.h", "__std*.h", "limits.h", "float.h", "__float*.h")
 
 
 def wanted(member, folder):
@@ -104,14 +107,16 @@ def build(out, ndk, work, jobs):
     subprocess.run([cmake, "-G", "Ninja", "-S", source / "llvm", "-B", folder,
                     *(f"-D{name}={value.as_posix() if isinstance(value, Path) else value}" for name, value in settings.items())],
                    env=env, check=True)
-    subprocess.run([cmake, "--build", folder, "-j", str(jobs), "--target", "llvm-driver", *HEADERS], env=env, check=True)
+    subprocess.run([cmake, "--build", folder, "-j", str(jobs), "--target", "llvm-driver"], env=env, check=True)
 
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     strip = next((ndk / "toolchains" / "llvm" / "prebuilt").glob("*/bin/llvm-strip*"))
     subprocess.run([strip, "--strip-all", "-o", out / "libllvm.so", folder / "bin" / "llvm"], check=True)
-    headers = next((folder / "lib" / "clang").glob("*/include"))
-    shutil.copytree(headers, out / "include")
+    (out / "include").mkdir()
+    for pattern in HEADERS:
+        for path in (source / "clang" / "lib" / "Headers").glob(pattern):
+            shutil.copy2(path, out / "include" / path.name)
     shutil.copy2(source / "llvm" / "LICENSE.TXT", out / "LICENSE.txt")
     (out / "version.txt").write_text(f"clang {VERSION} for Android {PLATFORM}\n", encoding="utf-8")
 
