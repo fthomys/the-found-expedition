@@ -19,6 +19,10 @@ typedef struct {
     int overridden;
 } Setting;
 
+#define KEY_SETTINGS(name, text, first, second) \
+    [SETTING_KEYS + 2 * KEY_##name] = { "key-" text, 0, KEY_CODES - 1, first, first, { first } }, \
+    [SETTING_KEYS + 2 * KEY_##name + 1] = { "key-" text "-2", 0, KEY_CODES - 1, second, second, { second } },
+
 static Setting settings[SETTINGS] = {
     [SETTING_WINDOW_SIZE] = { "window-size", 1, 8, 2, 2, { 2 } },
     [SETTING_FULLSCREEN] = { "fullscreen", 0, 2, 0, 0, { 0 } },
@@ -57,6 +61,11 @@ static Setting settings[SETTINGS] = {
     [SETTING_DETAIL] = { "detail", 0, 2, 1, 1, { 1 } },
     [SETTING_FRAME_RATE] = { "frame-rate", 0, FRAME_RATE_UNLIMITED, 0, 0, { 0 } },
     [SETTING_VSYNC] = { "vsync", 0, 1, 1, 1, { 1 } },
+    [SETTING_MOUSE_CAMERA] = { "mouse-camera", 0, 1, 1, 1, { 1 } },
+    [SETTING_MOUSE_SPEED] = { "mouse-speed", 10, 400, 100, 100, { 100 } },
+    [SETTING_MOUSE_INVERT] = { "mouse-invert", 0, 1, 0, 0, { 0 } },
+    [SETTING_CAMERA_RETURN] = { "camera-return", 0, 10, 3, 3, { 3 } },
+    KEY_ACTS(KEY_SETTINGS)
 };
 
 static char path[1200];
@@ -91,11 +100,13 @@ int setting(SettingId id)
 
 void settings_print(void)
 {
-    char line[1024];
+    char line[2048];
     int used = snprintf(line, sizeof line, "[BOOT] settings:");
 
+    /* Of the keys only those the player changed. */
     for (int i = 0; i < SETTINGS && used < (int)sizeof line; i++)
-        used += snprintf(line + used, sizeof line - (size_t)used, " %s %d", settings[i].name, setting(i));
+        if (i < SETTING_KEYS || setting(i) != settings[i].standard)
+            used += snprintf(line + used, sizeof line - (size_t)used, " %s %d", settings[i].name, setting(i));
     fprintf(stderr, "%s\n", line);
 }
 

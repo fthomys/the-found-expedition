@@ -53,6 +53,8 @@ set(RUNTIME_SOURCES
     runtime/game_text.c
     runtime/button_art.c
     runtime/cheats.c
+    runtime/keys.c
+    runtime/key_art.c
     runtime/frame_pace.c
     runtime/detail.c
     runtime/button_pictures.c
@@ -228,7 +230,7 @@ if(NOT WIN32)
 endif()
 
 # Our button pictures as a PNG file to look at (tools/button_sheet.c); not in the packages.
-add_executable(button-sheet tools/button_sheet.c runtime/button_art.c)
+add_executable(button-sheet tools/button_sheet.c runtime/button_art.c runtime/key_art.c runtime/keys.c runtime/settings.c)
 target_include_directories(button-sheet PRIVATE runtime)
 target_link_libraries(button-sheet PRIVATE SDL3::SDL3)
 if(NOT WIN32)

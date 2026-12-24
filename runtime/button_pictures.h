@@ -4,13 +4,15 @@
 #include <SDL3/SDL_gamepad.h>
 
 /* Swaps the game's button pictures for those of another controller: the PlayStation 2's are on
- * the disc, LB, RB, LT and RT come from button_art.c. */
+ * the disc, LB, RB, LT and RT come from button_art.c, keys and the mouse from key_art.c. */
 
 typedef enum {
     BUTTONS_2001,               /* as the game has them */
     BUTTONS_XBOX,               /* LB, RB, LT and RT */
     BUTTONS_PLAYSTATION,
-    BUTTONS_NINTENDO            /* B below, A to the right */
+    BUTTONS_NINTENDO,           /* B below, A to the right */
+    BUTTONS_KEYS,               /* the player's keys and mouse while Harry can be moved */
+    BUTTONS_KEYS_MENU           /* the same in menus, where the buttons mean something else */
 } ButtonStyle;
 
 /* Settings value of `button-pictures`: 0 follows the controller, else a style + 1. */
@@ -18,11 +20,13 @@ enum { BUTTON_PICTURES_AUTOMATIC = 0 };
 
 /* By what its lowest face button says. */
 ButtonStyle button_style_of(SDL_Gamepad *gamepad);
+/* Of the controller on port 1, an Xbox one when there is none. */
+ButtonStyle controller_style(void);
 
 /* Makes our pictures; runs on the renderer's texture thread once the disc's
  * textures are known. */
 void button_pictures_make(void);
-/* The controller on port 1 is of this style. Any thread, as often as wanted. */
+/* What is played with is of this style. Any thread, as often as wanted. */
 void button_pictures_use(ButtonStyle controller);
 
 #endif

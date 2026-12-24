@@ -7,7 +7,10 @@
 #include <SDL3/SDL_mutex.h>
 
 #include "button_art.h"
+#include "disc.h"
 #include "gpu/texture_packs.h"
+#include "key_art.h"
+#include "keys.h"
 #include "settings.h"
 
 /* The game's pictures that change, and what each style puts in their place. */
@@ -35,9 +38,12 @@ static const char *const our_names[4] = {
 };
 
 static int game[BUTTONS], playstation[BUTTONS], ours[4];
+/* Every key that has a picture, as a texture is only added at the start; and the ones for walking. */
+static int key_pictures[KEY_CODES], walking[STICKS];
+static int walking_keys[4];
 static SDL_AtomicInt made, wanted = { -1 };
 static SDL_Mutex *lock;
-static int shown = -1;
+static int shown = -1, shown_revision;
 
 ButtonStyle button_style_of(SDL_Gamepad *gamepad)
 {
@@ -52,6 +58,52 @@ static void use(int button, int instead)
 {
     if (game[button] >= 0)
         texture_show_instead(game[button], instead);
+}
+
+static int picture_of_key(int code)
+{
+    return code > 0 && code < KEY_CODES ? key_pictures[code] : -1;
+}
+
+/* Of an act, the first of its two keys that has one. */
+static int picture_of(KeyAct act)
+{
+    const int first = picture_of_key(key_of(act, 0));
+
+    return first >= 0 ? first : picture_of_key(key_of(act, 1));
+}
+
+static void show_keys(bool menu)
+{
+    static const struct { int button; KeyAct act; } acts[] = {
+        { A, KEY_JUMP }, { B, KEY_RUN }, { X, KEY_STRIKE }, { Y, KEY_CROUCH }, { BLACK, KEY_SNEAK }, { WHITE, KEY_LOOK },
+        { LEFT, KEY_TURN_LEFT }, { RIGHT, KEY_TURN_RIGHT }, { DPAD_UP, KEY_ITEM_UP }, { DPAD_DOWN, KEY_ITEM_DOWN },
+        { DPAD_LEFT, KEY_ITEM_LEFT }, { DPAD_RIGHT, KEY_ITEM_RIGHT }
+    };
+    /* In the order of `sticks`: the one that stands for them all where a stick can go more than one way. */
+    static const KeyAct walk[STICKS] = {
+        KEY_BACK, KEY_LEFT, KEY_RIGHT, KEY_FORWARD, KEY_RIGHT, KEY_FORWARD, KEY_FORWARD
+    };
+    static const KeyAct hands[STICKS] = {
+        KEY_HANDS_DOWN, KEY_HANDS_LEFT, KEY_HANDS_RIGHT, KEY_USE, KEY_HANDS_RIGHT, KEY_USE, KEY_HANDS_UP
+    };
+    static const KeyAct four[4] = { KEY_FORWARD, KEY_LEFT, KEY_BACK, KEY_RIGHT };
+    bool as_made = true;
+
+    for (size_t i = 0; i < SDL_arraysize(acts); i++)
+        use(acts[i].button, picture_of(acts[i].act));
+    use(START, picture_of_key(menu ? SDL_SCANCODE_TAB : SDL_SCANCODE_ESCAPE));
+    if (menu) {
+        use(A, picture_of_key(SDL_SCANCODE_RETURN));
+        use(B, picture_of_key(SDL_SCANCODE_ESCAPE));
+        use(X, picture_of_key(SDL_SCANCODE_F));
+    }
+    for (int i = 0; i < 4; i++)
+        as_made &= key_of(four[i], 0) == walking_keys[i];
+    for (int i = 0; i < STICKS; i++) {
+        use(FIXED + i, as_made && walking[i] >= 0 ? walking[i] : picture_of(walk[i]));
+        use(FIXED + STICKS + i, picture_of(hands[i]));
+    }
 }
 
 static void show(ButtonStyle style)
@@ -73,6 +125,10 @@ static void show(ButtonStyle style)
         for (int i = 0; i < 4; i++)
             use(BLACK + i, ours[i]);
         break;
+    case BUTTONS_KEYS:
+    case BUTTONS_KEYS_MENU:
+        show_keys(style == BUTTONS_KEYS_MENU);
+        break;
     default:
         break;
     }
@@ -85,11 +141,45 @@ static void update(void)
     if (!SDL_GetAtomicInt(&made) || style < 0)
         return;
     SDL_LockMutex(lock);
-    if (style != shown) {
+    if (style != shown || (style >= BUTTONS_KEYS && shown_revision != settings_revision())) {
+        shown_revision = settings_revision();
         show((ButtonStyle)style);
         shown = style;
     }
     SDL_UnlockMutex(lock);
+}
+
+static void make_keys(void)
+{
+    static uint32_t pixels[KEY_ART_SIZE * KEY_ART_SIZE];
+    /* Above, left, below, right for each of `sticks`. */
+    static const char ways[STICKS][4] = {
+        { 0, 0, 1, 0 }, { 0, 1, 0, 0 }, { 0, 1, 0, 1 }, { 1, 1, 1, 1 }, { 0, 0, 0, 1 }, { 1, 0, 0, 0 }, { 1, 0, 1, 0 }
+    };
+    static const KeyAct four[4] = { KEY_FORWARD, KEY_LEFT, KEY_BACK, KEY_RIGHT };
+    uint32_t width = 0, height = 0, *base = texture_disc_pixels(texture_named(KEY_ART_BASE), &width, &height);
+    const bool fits = base && width == KEY_ART_BASE_SIZE && height == KEY_ART_BASE_SIZE;
+    char name[64];
+
+    for (int i = 0; i < KEY_CODES; i++) {
+        SDL_snprintf(name, sizeof name, "found_key_%d", i);
+        key_pictures[i] = fits && i && key_art_make(pixels, i, disc->language, base)
+                          ? texture_add(name, KEY_ART_SIZE, KEY_ART_SIZE, pixels) : -1;
+    }
+    for (int i = 0; i < 4; i++)
+        walking_keys[i] = key_of(four[i], 0);
+    for (int i = 0; i < STICKS; i++) {
+        int codes[4], count = 0;
+
+        for (int k = 0; k < 4; k++) {
+            codes[k] = ways[i][k] ? walking_keys[k] : 0;
+            count += ways[i][k];
+        }
+        SDL_snprintf(name, sizeof name, "found_keys_%s", sticks[i]);
+        walking[i] = fits && count > 1 && key_art_cross(pixels, codes, disc->language, base)
+                     ? texture_add(name, KEY_ART_SIZE, KEY_ART_SIZE, pixels) : -1;
+    }
+    free(base);
 }
 
 void button_pictures_make(void)
@@ -117,6 +207,7 @@ void button_pictures_make(void)
                   ? texture_add(our_names[i], BUTTON_ART_SIZE, BUTTON_ART_SIZE, pixels) : -1;
         free(base);
     }
+    make_keys();
     if (game[A] < 0)
         fprintf(stderr, "[BUTTONS] the disc's button pictures are not there, they stay as they are\n");
     SDL_SetAtomicInt(&made, 1);
@@ -128,8 +219,6 @@ void button_pictures_use(ButtonStyle controller)
     const int chosen = setting(SETTING_BUTTON_PICTURES);
     const int style = chosen == BUTTON_PICTURES_AUTOMATIC ? (int)controller : chosen - 1;
 
-    if (SDL_GetAtomicInt(&wanted) != style) {
-        SDL_SetAtomicInt(&wanted, style);
+    if (SDL_SetAtomicInt(&wanted, style) != style || (style >= BUTTONS_KEYS && shown_revision != settings_revision()))
         update();
-    }
 }

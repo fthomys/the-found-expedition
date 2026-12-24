@@ -1,6 +1,8 @@
 #ifndef FOUND_EXPEDITION_SETTINGS_H
 #define FOUND_EXPEDITION_SETTINGS_H
 
+#include "keys.h"
+
 /* What the player can change, kept in settings.ini in the user folder. Each can
  * be read and changed at any time on any thread. */
 
@@ -42,7 +44,12 @@ typedef enum {
     SETTING_DETAIL,             /* detail in the distance: 0 as in 2004, 1 more, 2 most */
     SETTING_FRAME_RATE,         /* frames a second: 0 the disc's 50 or 60, else 60 to FRAME_RATE_UNLIMITED */
     SETTING_VSYNC,              /* 1 a picture waits for the screen, 0 it is shown at once and may tear */
-    SETTINGS
+    SETTING_MOUSE_CAMERA,       /* the mouse turns the camera */
+    SETTING_MOUSE_SPEED,        /* percent */
+    SETTING_MOUSE_INVERT,       /* mouse forwards looks down */
+    SETTING_CAMERA_RETURN,      /* seconds without the mouse until the game turns the camera again, 0: never */
+    SETTING_KEYS,               /* two for each KeyAct */
+    SETTINGS = SETTING_KEYS + 2 * KEYS
 } SettingId;
 
 /* -1 when there is none with this name. */

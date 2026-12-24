@@ -7,7 +7,8 @@
 The rows are what the game shows for each kind of controller, in the columns of the
 game's own buttons as runtime/button_pictures.c swaps them, then every button picture
 of the disc. Ours are made from the disc's by build/release/bin/button-sheet, with the
-code the game uses. The results are build/buttons-all.png and build/buttons.png; one that
+code the game uses. The results are build/buttons-all.png and build/buttons.png, and in
+build/keys.png the keys and the mouse in each language; one that
 another program holds open gets a number added to its name.
 """
 
@@ -92,14 +93,24 @@ def free_name(path):
     return path
 
 
+def program():
+    return ROOT / "build" / "release" / "bin" / ("button-sheet.exe" if sys.platform == "win32" else "button-sheet")
+
+
+def keys(disc):
+    """The pictures for keyboard and mouse, all from one button of the disc."""
+    base = ROOT / "build" / "key-base.raw"
+    base.write_bytes(struct.pack("<1024I", *(p for row in disc["button_xbx_black"][2] for p in row)))
+    subprocess.run([str(program()), "--keys", str(free_name(ROOT / "build" / "keys.png")), str(base)], check=True)
+
+
 def ours(disc):
     """Our four pictures, made from the disc's as the game makes them."""
-    program = ROOT / "build" / "release" / "bin" / ("button-sheet.exe" if sys.platform == "win32" else "button-sheet")
     folder = ROOT / "build"
     (folder / "button-bases.raw").write_bytes(
         struct.pack("<4096I", *(p for name in BASES for row in disc[name][2] for p in row)))
     sheet = free_name(folder / "buttons.png")
-    subprocess.run([str(program), str(sheet), str(folder / "button-bases.raw"),
+    subprocess.run([str(program()), str(sheet), str(folder / "button-bases.raw"),
                     str(folder / "button-pictures.raw")], check=True)
     words = struct.unpack("<4096I", (folder / "button-pictures.raw").read_bytes())
     return [[list(words[i * 1024 + y * 32:i * 1024 + (y + 1) * 32]) for y in range(32)] for i in range(4)]
@@ -108,6 +119,7 @@ def ours(disc):
 def main():
     version, _ = take_version(sys.argv[1:])
     disc = textures(ROOT / "orig" / version)
+    keys(disc)
     our_pictures = ours(disc)
     lines = [
         [disc.get("button_xbx_" + c) for c in COLUMNS],

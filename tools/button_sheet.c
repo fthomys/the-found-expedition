@@ -3,6 +3,7 @@
        python tools/build.py --program
        python tools/buttons.py                  calls it with the disc's pictures
        build/release/bin/button-sheet OUT.png BASES [PICTURES]
+       build/release/bin/button-sheet --keys OUT.png BASE      all keys, made from one picture
 
    BASES and PICTURES hold four pictures in runtime/button_art.h's order, 32x32
    0xAARRGGBB words each with the rows from the top. */
@@ -12,6 +13,9 @@
 #include <SDL3/SDL.h>
 
 #include "button_art.h"
+#include "disc.h"
+#include "key_art.h"
+#include "keys.h"
 
 enum { SIZE = BUTTON_ART_SIZE, LARGE = 8, GAP = 16, WORDS = SIZE * SIZE };
 
@@ -30,16 +34,55 @@ static uint32_t *row_of(SDL_Surface *sheet, int y)
     return (uint32_t *)((uint8_t *)sheet->pixels + y * sheet->pitch);
 }
 
+/* Every key and the mouse in each language, on the paper of a hint and at a size at which one sees them. */
+static int key_sheet(const char *out, const char *from)
+{
+    enum { COLUMNS = 16, CELL = KEY_ART_SIZE / 2 + 8 };
+    static uint32_t pixels[KEY_ART_SIZE * KEY_ART_SIZE];
+    static const int cross[4] = { SDL_SCANCODE_W, SDL_SCANCODE_A, SDL_SCANCODE_S, SDL_SCANCODE_D };
+    static const char *const ways[] = { "1111", "1000", "0010", "0101", "1010" };
+    size_t size = 0;
+    uint32_t *base = SDL_LoadFile(from, &size);
+    SDL_Surface *sheet = SDL_CreateSurface(COLUMNS * CELL, 18 * CELL, SDL_PIXELFORMAT_ARGB8888);
+    int count = 0;
+
+    if (!base || size != 4 * KEY_ART_BASE_SIZE * KEY_ART_BASE_SIZE || !sheet || !SDL_InitSubSystem(SDL_INIT_VIDEO))
+        return 1;
+    SDL_FillSurfaceRect(sheet, NULL, 0xFFB8A888u);
+    for (int language = 0; language < LANGUAGES; language++)
+        for (int i = -(int)SDL_arraysize(ways); i < KEY_CODES; i++) {
+            int codes[4];
+
+            for (int k = 0; i < 0 && k < 4; k++)
+                codes[k] = ways[-1 - i][k] == '1' ? cross[k] : 0;
+            if (i < 0 ? !key_art_cross(pixels, codes, language, base) : !key_art_make(pixels, i, language, base))
+                continue;
+            for (int y = 0; y < KEY_ART_SIZE / 2; y++)
+                for (int x = 0; x < KEY_ART_SIZE / 2; x++) {
+                    uint32_t *to = &row_of(sheet, count / COLUMNS * CELL + 4 + y)[count % COLUMNS * CELL + 4 + x];
+
+                    *to = over(*to, pixels[2 * y * KEY_ART_SIZE + 2 * x]);
+                }
+            if (++count == COLUMNS * 18)
+                break;
+        }
+    printf("%d pictures in %s\n", count, out);
+    return SDL_SavePNG(sheet, out) ? 0 : 1;
+}
+
 int main(int argc, char **argv)
 {
     const int width = GAP + BUTTON_ART_COUNT * (SIZE * LARGE + GAP);
     const int height = GAP + 2 * (SIZE + GAP) + SIZE * LARGE + GAP;
     size_t size = 0;
-    uint32_t *bases = argc > 2 ? SDL_LoadFile(argv[2], &size) : NULL;
-    SDL_IOStream *pictures = argc > 3 ? SDL_IOFromFile(argv[3], "wb") : NULL;
+    const int keys = argc == 4 && !SDL_strcmp(argv[1], "--keys");
+    uint32_t *bases = argc > 2 && !keys ? SDL_LoadFile(argv[2], &size) : NULL;
+    SDL_IOStream *pictures = argc > 3 && !keys ? SDL_IOFromFile(argv[3], "wb") : NULL;
     SDL_Surface *sheet = SDL_CreateSurface(width, height, SDL_PIXELFORMAT_ARGB8888);
     static uint32_t art[WORDS];
 
+    if (keys)
+        return key_sheet(argv[2], argv[3]);
     if (argc < 3 || !sheet || !bases || size != 4 * WORDS * BUTTON_ART_COUNT || (argc > 3 && !pictures)) {
         fprintf(stderr, "usage: button-sheet OUT.png BASES [PICTURES], BASES of %d bytes\n",
                 4 * WORDS * BUTTON_ART_COUNT);
