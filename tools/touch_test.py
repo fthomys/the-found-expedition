@@ -123,11 +123,9 @@ def buttons(player, hand):
 
 
 def save(player, hand):
-    """A tap on a place saves there."""
-    player.call("StartSaveUi")
-    time.sleep(3)
-    hand.tap((0.62, 0.24))
-    return player.saved()
+    """A tap on a place saves there, and one on "yes" over what is there."""
+    # From the picture's height to the screen's, which leaves out the black lines above and below.
+    return keys.overwrites(player, lambda x, y: hand.tap((x, (480 * y - 14) / 452)))
 
 
 def camera(player, hand):

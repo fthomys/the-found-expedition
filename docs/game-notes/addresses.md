@@ -241,6 +241,8 @@ about are in [coverage.md](../coverage.md#functions-the-analysis-cannot-see).
 | 0x00422338, 0x004226E0 | 0x00425580, 0x00425928 | of one with a value to change: a choice, a slider |
 | 0x0041D3C0, 0x004225C8 | 0x00420608, 0x00425810 | of a place for a saved game, and of a place on the map |
 | 0x0047C5E0 | 0x0047FAC0 | points to the function that plays the sound of going to another item |
+| 0x0003FEC0 | 0x0003FEC0 | a question in a window of its own, every frame: answers with the number of the chosen one, -1 while there is none, -2 for back |
+| 0x0006AA50 | 0x0006A9F0 | another kind of question, in a level; its chosen answer is at +0x1C |
 
 ## Sound
 

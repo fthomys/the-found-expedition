@@ -36,6 +36,9 @@ void controls_aim(void);
 /* On entry of the frame of a menu page or a question: the pointer chooses among its items. */
 void controls_page(const ControlAddresses *game);
 
+/* On entry of the frame of a question that is a window of its own, such as whether to overwrite a saved game. */
+void controls_question(const ControlAddresses *game);
+
 /* The window's thread. */
 void controls_event(const union SDL_Event *event);
 void controls_window(struct SDL_Window *window);

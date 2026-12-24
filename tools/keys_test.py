@@ -323,14 +323,36 @@ def switch(player):
     return bool(menu and goes_on and not JUMPS & after and jumps)
 
 
-def save(player):
-    """A click on a place saves there."""
+def overwrites(player, click):
+    """Saves in the first place twice; the second time the game asks, with "no" chosen."""
+    def saved_at():
+        return [path.stat().st_mtime for path in (player.folder / "user" / "Saved games").glob("*.sav")]
+
     player.call("StartSaveUi")
     time.sleep(3)
-    player.send("point 0.62 0.24")
-    time.sleep(0.3)
-    player.send("key mouse-left 80")
-    return player.saved()
+    click(0.62, 0.24)
+    if not player.saved():
+        return False
+    time.sleep(3)
+    before = saved_at()
+    click(0.5, 0.9)             # "saved", with only an OK
+    time.sleep(2)
+    click(0.62, 0.24)
+    time.sleep(2)
+    click(0.5, 0.6625)          # "yes"
+    time.sleep(4)
+    player.notes.append(f"the same place again {before != saved_at() and len(before) == len(saved_at())}")
+    return before != saved_at() and len(before) == len(saved_at())
+
+
+def save(player):
+    """A click on a place saves there, and one on "yes" over what is there."""
+    def click(x, y):
+        player.send(f"point {x} {y}")
+        time.sleep(0.3)
+        player.send("key mouse-left 80")
+
+    return overwrites(player, click)
 
 
 def pause(player):

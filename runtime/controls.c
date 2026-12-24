@@ -41,7 +41,11 @@ enum {
     /* A menu page: the list of its items, each entry an item and where the next entry is; the one that is
      * chosen; and the virtual method that chooses another. An item has its place from a method of its own. */
     PAGE_ITEMS = 0x64, PAGE_CHOSEN = 0xB0, PAGE_CHOOSE = 0xEC, ENTRY_ITEM = 0x00, ENTRY_NEXT = 0x08,
-    ITEM_FLAGS = 0x74, ITEM_CAN_BE_CHOSEN = 0x10, ITEM_PLACE = 0xD0
+    ITEM_FLAGS = 0x74, ITEM_CAN_BE_CHOSEN = 0x10, ITEM_PLACE = 0xD0,
+
+    /* A question in a window of its own: which answer is chosen, how high the first one stands, how much room all of them
+     * take, and how many there are. */
+    QUESTION_CHOSEN = 0x18, QUESTION_FIRST = 0x3C, QUESTION_HEIGHT = 0x44, QUESTION_ANSWERS = 0x5C
 };
 
 enum {
@@ -892,10 +896,23 @@ static uint32_t item_at(const ControlAddresses *game, uint32_t page, float x, fl
 #define BEFORE_VALUE 0.49f
 #define MIDDLE_OF_VALUE 0.6f
 
+static void sound_of_moving(const ControlAddresses *game)
+{
+    const uint32_t eax = g_eax, ecx = g_ecx, edx = g_edx, sound = MEM32(game->menu_moved);
+
+    if (!sound)
+        return;
+    PUSH32(g_esp, 0);
+    recomp_lookup(sound)();
+    g_eax = eax;
+    g_ecx = ecx;
+    g_edx = edx;
+}
+
 void controls_page(const ControlAddresses *game)
 {
     static int moves;
-    const uint32_t page = g_ecx, chosen = MEM32(page + PAGE_CHOSEN), sound = MEM32(game->menu_moved);
+    const uint32_t page = g_ecx, chosen = MEM32(page + PAGE_CHOSEN);
     const int now = SDL_GetAtomicInt(&point_moves);
     const float x = (float)SDL_GetAtomicInt(&point_x) / 65536;
     uint32_t item;
@@ -910,14 +927,32 @@ void controls_page(const ControlAddresses *game)
              : x > BEFORE_VALUE && x < MIDDLE_OF_VALUE ? -1 : 1;
     if (!item || item == chosen)
         return;
-    if (sound) {
-        const uint32_t eax = g_eax, ecx = g_ecx, edx = g_edx;
-
-        PUSH32(g_esp, 0);
-        recomp_lookup(sound)();
-        g_eax = eax;
-        g_ecx = ecx;
-        g_edx = edx;
-    }
+    sound_of_moving(game);
     ask(page, PAGE_CHOOSE, item);
 }
+
+void controls_question(const ControlAddresses *game)
+{
+    static int moves;
+    const uint32_t question = g_ecx, answers = MEM32(question + QUESTION_ANSWERS);
+    const int now = SDL_GetAtomicInt(&point_moves);
+    const float x = (float)SDL_GetAtomicInt(&point_x) / 65536, y = (float)SDL_GetAtomicInt(&point_y) / 65536;
+    float line, at;
+
+    page_frame = frame_number;
+    on_value = 0;
+    /* Only an OK, for which a click anywhere will do. */
+    if (answers <= 1)
+        on_item = true;
+    if (now == moves || answers <= 1)
+        return;
+    moves = now;
+    line = MEMF(question + QUESTION_HEIGHT) / (float)answers;
+    at = floorf((y - MEMF(question + QUESTION_FIRST)) / line + 0.5f);
+    on_item = at >= 0 && at < (float)answers && !(controls_by_touch() && fabsf(x - 0.5f) > 0.2f);
+    if (!on_item || MEM32(question + QUESTION_CHOSEN) == (uint32_t)at)
+        return;
+    sound_of_moving(game);
+    MEM32(question + QUESTION_CHOSEN) = (uint32_t)at;
+}
+

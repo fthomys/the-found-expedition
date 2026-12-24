@@ -109,6 +109,11 @@ static void menu_page_frame(void)
     controls_page(&controls);
 }
 
+static void question_frame(void)
+{
+    controls_question(&controls);
+}
+
 static void read_menu_value(void)
 {
     menu_read_value(&menu);
@@ -169,6 +174,7 @@ static const DiscHook hooks[] = {
     HOOK_REPLACE(0x002B26E0, make_actions),
     HOOK_ENTER(0x00089DE0, controls_harry),
     HOOK_ENTER(0x00296420, menu_page_frame),
+    HOOK_ENTER(0x0003FEC0, question_frame),
     HOOK_ENTER(0x0004D840, controls_camera),
     HOOK_ENTER(0x00098E90, controls_aim),
     HOOK_ENTER(0x000A1390, controls_aim),
