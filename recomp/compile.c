@@ -282,13 +282,15 @@ static size_t stored_count(const char *state)
     return count;
 }
 
+/* Next to the old one first, as this program can be ended at any time. */
 static void write_state(const char *path, Unit *units, size_t count)
 {
-    FILE *file = fopen(path, "wb");
+    char *draft = text_format("%s.new", path);
+    FILE *file = fopen(draft, "wb");
     bool first = true;
 
     if (!file)
-        fail("Cannot write %s.", path);
+        fail("Cannot write %s.", draft);
     fputs("{", file);
     for (size_t i = 0; i < count; i++) {
         if (units[i].compiled) {
@@ -297,8 +299,28 @@ static void write_state(const char *path, Unit *units, size_t count)
         }
     }
     fputs(first ? "}" : "\n}", file);
-    if (ferror(file) | fclose(file))
+    if (ferror(file) | fclose(file) || !rename_path(draft, path))
         fail("Cannot write %s.", path);
+    free(draft);
+}
+
+/* What clang had begun when it was ended. */
+static void remove_drafts(const char *objects)
+{
+    size_t count;
+    char **names = folder_names(objects, &count);
+
+    for (size_t i = 0; names && i < count; i++) {
+        const size_t length = strlen(names[i]);
+
+        if (length > 6 && !strcmp(names[i] + length - 6, ".o.tmp")) {
+            char *path = path_join(objects, names[i]);
+
+            SDL_RemovePath(path);
+            free(path);
+        }
+    }
+    free_names(names);
 }
 
 typedef struct {
@@ -447,11 +469,13 @@ size_t compile_library(const char *home, const char *version, int jobs, const ch
     uint8_t digest[32];
     Bytes list = { 0 };
     int flag_count = 0, failed = -1;
+    Uint64 written = 0;
 
     if (!(names = folder_names(source, &name_count)))
         fail("Nothing to compile in %s.", source);
     if (!make_folders(objects))
         fail("Cannot make the folder %s.", objects);
+    remove_drafts(objects);
     shared_digest(clang, optimisation, source, digest);
     for (int i = 0; i < FLAG_COUNT; i++)
         flags[flag_count++] = text_copy(FLAGS[i]);
@@ -550,6 +574,11 @@ size_t compile_library(const char *home, const char *version, int jobs, const ch
                 continue;
             }
             job->unit->compiled = !code;
+            /* Whoever cancels ends this program, and what was finished until then shall count. */
+            if (SDL_GetTicks() - written >= 1000) {
+                write_state(state_path, units, unit_count);
+                written = SDL_GetTicks();
+            }
             if (progress)
                 progress(done, todo_count, data);
             free(job->command);
