@@ -65,13 +65,13 @@ the order.
 In the nightly and in releases once it is on `main` ([android.md](android.md)).
 
 - [x] The launcher starts and draws with Vulkan, by touch. Seen on a Galaxy S26 Ultra with Android 17
-- [x] A disc prepared on the phone, picked on the launcher's own page, also while another app is in front: Germany, Europe and USA
-- [ ] The same with the French disc, with the system's file picker, with the screen locked, and after a cancel with what was compiled until then
+- [x] A disc prepared on the phone, picked on the launcher's own page: all four, also behind another app, with the screen locked, and after a cancel from there on
+- [ ] The same with the system's file picker
 - [ ] `-O2` against `-O1`, and more compilers against the heat
 - [x] The game runs: title, menus and the first fight, 50 frames a second
-- [x] Sound, saving, loading, and coming back by the icon to a game that waits in its pause menu
+- [x] Sound, saving, loading, and coming back by the icon to a game that waits in its pause menu, also after half an hour with the screen locked
 - [ ] The music stutters for about three seconds after a first start, 30 ms every 0.3 s from second 6 on, perhaps while the shaders are made
-- [ ] The game with a controller, and going on after the screen was locked
+- [ ] The game with a controller
 - [ ] The other kind of question in a level (0x0006AA50), which mouse and finger cannot answer yet if it is ever asked
 - [x] The CI puts the app into releases and the nightly
 - [ ] The first nightly with the app
