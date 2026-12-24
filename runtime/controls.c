@@ -62,7 +62,7 @@ enum {
 /* What the window's thread writes: whether a key is down, and how often it went down since the last frame, so
  * that a short press is never lost. The mouse's way is in 1/256 of its counts. */
 static SDL_AtomicInt down[KEY_CODES], presses[KEY_CODES], mouse_x, mouse_y;
-static SDL_AtomicInt by_keys = { 1 }, playing_now;
+static SDL_AtomicInt by_keys = { 1 }, playing_now, meaning_now = { BUTTONS_IN_MENU };
 /* Where the free pointer is, in 1/65536 of the picture, and how often it moved. */
 static SDL_AtomicInt point_x, point_y, point_moves;
 
@@ -84,9 +84,9 @@ bool controls_by_keys(void)
     return SDL_GetAtomicInt(&by_keys) != 0;
 }
 
-bool controls_playing(void)
+ButtonMeaning controls_meaning(void)
 {
-    return SDL_GetAtomicInt(&playing_now) != 0;
+    return (ButtonMeaning)SDL_GetAtomicInt(&meaning_now);
 }
 
 void controls_pad_used(void)
@@ -567,10 +567,13 @@ void controls_frame(void)
     take_keys();
     state = harry_state();
     SDL_SetAtomicInt(&playing_now, playing());
+    /* The page with the controller names the buttons as they are in a level, so there they stay so. */
+    SDL_SetAtomicInt(&meaning_now, playing() ? BUTTONS_IN_LEVEL : controller_style() == BUTTONS_NINTENDO
+                     && !menu_shows_controller() ? BUTTONS_IN_SWITCH_MENU : BUTTONS_IN_MENU);
     move_sticks(state);
     find_wants(state);
     if (controls_by_keys())
-        button_pictures_use(menu_shows_controller() && !playing() ? controller_style() : BUTTONS_KEYS, !playing());
+        button_pictures_use(menu_shows_controller() && !playing() ? controller_style() : BUTTONS_KEYS, controls_meaning());
 }
 
 /* The stick that is pushed further counts, the controller's or ours. */
@@ -595,22 +598,26 @@ static uint32_t directions(float x, float y, int shift)
     return bits << shift;
 }
 
-/* The controller's buttons as the player gave them to the acts. What is down while a menu closes or opens does nothing
- * until it is let go, as it means something else on the other side. */
+/* The controller's buttons as the player gave them to the acts, and in the menus of a Switch controller as its letters say.
+ * What is down while they begin to mean something else does nothing until it is let go. */
 static uint32_t given_buttons(uint32_t down)
 {
     enum { BUTTONS = 0xFFFF };
-    static bool was_playing;
+    static ButtonMeaning before = BUTTONS_IN_MENU;
     static uint32_t left_over;
+    const ButtonMeaning meaning = controls_meaning();
     const uint32_t all = (down & BUTTONS) | gamepad_paddles() << PAD_PADDLE_1;
 
-    if (playing() != was_playing)
+    if (meaning != before)
         left_over = all;
-    was_playing = playing();
+    before = meaning;
     left_over &= all;
-    if (pad_as_made())
+    if (pad_as_made() && controller_style() != BUTTONS_NINTENDO)
         return down;
-    return (down & ~(uint32_t)BUTTONS) | (playing() ? pad_translate(all & ~left_over) : all & ~left_over & BUTTONS);
+    down &= ~(uint32_t)BUTTONS;
+    if (meaning == BUTTONS_IN_LEVEL)
+        return down | pad_translate(all & ~left_over);
+    return down | (BUTTONS & (meaning == BUTTONS_IN_SWITCH_MENU ? pad_swap_confirm(all & ~left_over) : all & ~left_over));
 }
 
 void controls_feed(const ControlAddresses *game)

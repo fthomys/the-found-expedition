@@ -48,6 +48,9 @@ The pages "Controller" in the same place of the launcher give its buttons other 
 button you want for it; the two change places. That goes for paddles on the back too, if your system passes them on as
 buttons of their own. The hints in the game follow. In menus every button stays what it is, and Start always pauses.
 
+In the menus of a Switch controller A chooses and B leads back, as its letters say. In a level the place counts: B, below,
+jumps. The page "Map" shows the buttons as they are in a level, and there B chooses too.
+
 ## Menus
 
 Point and click, or use W, A, S, D or the arrow keys and Enter. A click on the left or the right side of a value changes

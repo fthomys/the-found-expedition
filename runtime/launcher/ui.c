@@ -1489,7 +1489,7 @@ void ui_button(UiWish wish, float x, float y)
     enum { RADIUS = 21, WIDE = 62, HIGH = 40, CORNER = 11, SIZE = 27 };
     const ButtonStyle style = entries.controller;
     const bool shoulder = wish == UI_BEFORE || wish == UI_AFTER;
-    const char *label = style == BUTTONS_NINTENDO ? "A" : style == BUTTONS_GAMECUBE ? "X" : "B";
+    const char *label = style == BUTTONS_GAMECUBE ? "X" : "B";
 
     if (style == BUTTONS_2001 || (shoulder && !shoulders[style][wish == UI_AFTER][0]))
         return;

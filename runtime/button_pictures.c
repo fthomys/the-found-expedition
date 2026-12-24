@@ -53,21 +53,11 @@ static int walking_keys[4];
 static int pad_pictures[1 + PAD_BUTTONS - PAD_PADDLE_1];
 /* The Switch's from A to START, in the order of the game's buttons, and its minus. */
 static int switch_pictures[START + 1], switch_minus;
+/* `wanted` and `shown` are a style times MEANINGS and a meaning. */
+enum { MEANINGS = BUTTONS_IN_SWITCH_MENU + 1 };
 static SDL_AtomicInt made, wanted = { -1 };
 static SDL_Mutex *lock;
 static int shown = -1, shown_revision;
-
-ButtonStyle button_style_of(SDL_Gamepad *gamepad)
-{
-    if (SDL_GetGamepadType(gamepad) == SDL_GAMEPAD_TYPE_GAMECUBE
-        || SDL_GetGamepadButtonLabel(gamepad, SDL_GAMEPAD_BUTTON_WEST) == SDL_GAMEPAD_BUTTON_LABEL_B)
-        return BUTTONS_GAMECUBE;
-    switch (SDL_GetGamepadButtonLabel(gamepad, SDL_GAMEPAD_BUTTON_SOUTH)) {
-    case SDL_GAMEPAD_BUTTON_LABEL_CROSS: return BUTTONS_PLAYSTATION;
-    case SDL_GAMEPAD_BUTTON_LABEL_B:     return BUTTONS_NINTENDO;
-    default:                             return BUTTONS_XBOX;
-    }
-}
 
 static void use(int button, int instead)
 {
@@ -159,7 +149,7 @@ static void show_changed(ButtonStyle style)
             use(asked[i], picture_of_button(style, pad_pressed((PadAct)i)));
 }
 
-static void show(ButtonStyle style, bool menu)
+static void show(ButtonStyle style, ButtonMeaning meaning)
 {
     for (int i = 0; i < BUTTONS; i++)
         use(i, -1);
@@ -181,13 +171,17 @@ static void show(ButtonStyle style, bool menu)
             use(BLACK + i, ours[i]);
         break;
     case BUTTONS_KEYS:
-        show_keys(menu);
+        show_keys(meaning != BUTTONS_IN_LEVEL);
         return;
     default:
         break;
     }
-    if (!menu)
+    if (meaning == BUTTONS_IN_LEVEL)
         show_changed(style);
+    if (meaning == BUTTONS_IN_SWITCH_MENU && style != BUTTONS_2001) {
+        use(A, picture_of_button(style, PAD_EAST));
+        use(B, picture_of_button(style, PAD_SOUTH));
+    }
 }
 
 static void update(void)
@@ -199,7 +193,7 @@ static void update(void)
     SDL_LockMutex(lock);
     if (style != shown || shown_revision != settings_revision()) {
         shown_revision = settings_revision();
-        show((ButtonStyle)(style / 2), style % 2);
+        show((ButtonStyle)(style / MEANINGS), (ButtonMeaning)(style % MEANINGS));
         shown = style;
     }
     SDL_UnlockMutex(lock);
@@ -295,10 +289,10 @@ void button_pictures_make(void)
     update();
 }
 
-void button_pictures_use(ButtonStyle controller, bool menu)
+void button_pictures_use(ButtonStyle controller, ButtonMeaning meaning)
 {
     const int chosen = setting(SETTING_BUTTON_PICTURES);
-    const int style = 2 * (chosen == BUTTON_PICTURES_AUTOMATIC ? (int)controller : chosen - 1) + menu;
+    const int style = MEANINGS * (chosen == BUTTON_PICTURES_AUTOMATIC ? (int)controller : chosen - 1) + (int)meaning;
 
     if (SDL_SetAtomicInt(&wanted, style) != style || shown_revision != settings_revision())
         update();

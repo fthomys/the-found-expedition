@@ -62,7 +62,8 @@ the thing up, until the mouse moves. The left half of a value takes the one befo
 | LB, RB | Page Up, Page Down | to the sign above or below on the post |
 | Start | Enter while nothing is marked | plays, from the table |
 
-The buttons are the ones at these places of an Xbox controller. While a controller is in use, its own signs for
+The buttons are the ones at these places of an Xbox controller. Only on a Switch controller A and B are the ones with
+these letters. While a controller is in use, its own signs for
 B, LB and RB are on the boards. Every controller that is connected works, and one that is there at the start has Play
 marked. Back on the table the thing that led away is marked.
 

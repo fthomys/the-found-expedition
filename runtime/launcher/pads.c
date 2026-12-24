@@ -111,9 +111,13 @@ static void wish(UiWish which)
     ui_go(0, 0, false);
 }
 
-static void press(Uint8 button)
+/* On a Switch controller A lies to the right and B below it, and there A chooses too. */
+static void press(Uint8 button, bool a_is_right)
 {
     int x, y;
+
+    if (a_is_right && (button == SDL_GAMEPAD_BUTTON_SOUTH || button == SDL_GAMEPAD_BUTTON_EAST))
+        button = button == SDL_GAMEPAD_BUTTON_SOUTH ? SDL_GAMEPAD_BUTTON_EAST : SDL_GAMEPAD_BUTTON_SOUTH;
 
     if (direction_of(button, &x, &y))
         direct(x, y, false);
@@ -169,7 +173,7 @@ void pads_event(const SDL_Event *event)
     case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
         if (SDL_GetTicks() < deaf_until)
             break;
-        press(event->gbutton.button);
+        press(event->gbutton.button, button_style_of(SDL_GetGamepadFromID(event->gbutton.which)) == BUTTONS_NINTENDO);
         in_use(event->gbutton.which);
         break;
     case SDL_EVENT_GAMEPAD_BUTTON_UP:

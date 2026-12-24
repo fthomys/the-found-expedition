@@ -150,6 +150,11 @@ static int use_keys(const char *line)
     float across, down;
     int x, y, time;
 
+    /* "controller 3" makes it one of that ButtonStyle. */
+    if (sscanf(line, "controller %d", &x) == 1) {
+        controller_test_style((ButtonStyle)x);
+        return 1;
+    }
     if (sscanf(line, "point %f %f", &across, &down) == 2) {
         controls_test_point(across, down);
         return 1;

@@ -49,6 +49,9 @@ die Taste, die du dafür willst; die beiden tauschen die Plätze. Das geht auch 
 System sie als eigene Tasten weitergibt. Die Hinweise im Spiel ziehen mit. In Menüs bleibt jede Taste, was sie ist, und
 Start macht immer Pause.
 
+In den Menüs bestätigt auf einem Switch-Controller A, und B geht zurück, wie die Buchstaben es sagen. Im Level zählt die
+Lage: B, unten, springt. Die Seite "Zuweisen" zeigt die Tasten, wie sie im Level sind, und dort bestätigt auch B.
+
 ## Menüs
 
 Zeigen und klicken, oder W, A, S, D oder die Pfeiltasten und Enter. Ein Klick auf die linke oder rechte Seite eines

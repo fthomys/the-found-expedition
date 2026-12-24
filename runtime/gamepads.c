@@ -116,15 +116,18 @@ static int is_used(const XBOX_GAMEPAD *pad)
     return used;
 }
 
+static SDL_AtomicInt style_now = { BUTTONS_XBOX }, test_style = { -1 };
+
 ButtonStyle controller_style(void)
 {
-    ButtonStyle style = BUTTONS_XBOX;
+    const int test = SDL_GetAtomicInt(&test_style);
 
-    SDL_LockJoysticks();
-    if (pads[0] && SDL_GamepadConnected(pads[0]))
-        style = button_style_of(pads[0]);
-    SDL_UnlockJoysticks();
-    return style;
+    return (ButtonStyle)(test >= 0 ? test : SDL_GetAtomicInt(&style_now));
+}
+
+void controller_test_style(ButtonStyle style)
+{
+    SDL_SetAtomicInt(&test_style, (int)style);
 }
 
 static SDL_AtomicInt paddles;
@@ -166,8 +169,12 @@ DWORD xbox_InputGetState(DWORD port, XBOX_INPUT_STATE *state)
         read_pad(gamepad, &state->Gamepad);
         if (port == 0 && (read_paddles(gamepad) || is_used(&state->Gamepad)))
             controls_pad_used();
+        if (port == 0)
+            SDL_SetAtomicInt(&style_now, (int)button_style_of(gamepad));
         if (port == 0 && !controls_by_keys())
-            button_pictures_use(button_style_of(gamepad), !controls_playing());
+            button_pictures_use(controller_style(), controls_meaning());
+    } else if (port == 0) {
+        SDL_SetAtomicInt(&style_now, BUTTONS_XBOX);
     }
     SDL_UnlockJoysticks();
     if (gamepad)

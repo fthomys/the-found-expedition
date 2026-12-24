@@ -41,7 +41,7 @@ The renderer in `runtime/gpu/` is in [renderer.md](renderer.md), the launcher in
 | `window.c` | the window and the keys that are not for playing (F3 the frame rate, F9 the next texture pack, F10 the picture of 2004, F11 the full screen); shows the renderer's pictures, with VSync or, when `vsync` is off, without waiting where the system can |
 | `controls.c` | [keyboard and mouse](#keyboard-and-mouse) in the game |
 | `keys.c` | which keys an action has, the two sets to choose from, and what they are called; the launcher uses it too |
-| `pad_buttons.c` | which button of a controller does what in a level. `controls.c` changes the buttons with it before the actions are made, once a frame and not in menus; the launcher uses it too |
+| `pad_buttons.c` | which button of a controller does what in a level. `controls.c` changes the buttons with it before the actions are made, once a frame and not in menus, where it only changes A and B of a Switch controller; the launcher uses it too |
 | `gamepads.c` | controllers through SDL3, in place of the toolkit's XInput and SDL2; off without a window, so that tests do not follow someone else's controller. Tells `button_pictures.c` which signs the one on port 1 has. Hands over the paddles, which the console did not have, past the USB model. Without one there is a controller at rest, as the game stops when there is none |
 | `widescreen.c` | answers the game's question for the shape of the screen, and keeps its cameras up to date when the window changes |
 | `detail.c` | detail in the distance: makes a camera's level-of-detail scale smaller, after the game worked it out ([graphics.md](../game-notes/graphics.md#camera-and-shape-of-the-screen)) |

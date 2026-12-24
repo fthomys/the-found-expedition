@@ -50,6 +50,9 @@ bool pad_as_made(void);
 /* What the game shall see of the buttons that are down. Bits from PAD_PADDLE_1 on are the paddles. */
 uint32_t pad_translate(uint32_t down);
 
+/* On a Switch controller A lies to the right and chooses, and B below it leads back. For menus: changes the two. */
+uint32_t pad_swap_confirm(uint32_t down);
+
 /* The one an event presses, PAD_BUTTONS for none and for Start, which always pauses. */
 PadButton pad_pressed_by(const SDL_Event *event);
 /* As it is called on such a controller, in UTF-8. */

@@ -60,6 +60,25 @@ uint32_t pad_translate(uint32_t down)
     return seen | (rest & ((1u << PAD_PADDLE_1) - 1));
 }
 
+uint32_t pad_swap_confirm(uint32_t down)
+{
+    const uint32_t south = down >> PAD_SOUTH & 1, east = down >> PAD_EAST & 1;
+
+    return (down & ~(1u << PAD_SOUTH | 1u << PAD_EAST)) | south << PAD_EAST | east << PAD_SOUTH;
+}
+
+ButtonStyle button_style_of(SDL_Gamepad *gamepad)
+{
+    if (SDL_GetGamepadType(gamepad) == SDL_GAMEPAD_TYPE_GAMECUBE
+        || SDL_GetGamepadButtonLabel(gamepad, SDL_GAMEPAD_BUTTON_WEST) == SDL_GAMEPAD_BUTTON_LABEL_B)
+        return BUTTONS_GAMECUBE;
+    switch (SDL_GetGamepadButtonLabel(gamepad, SDL_GAMEPAD_BUTTON_SOUTH)) {
+    case SDL_GAMEPAD_BUTTON_LABEL_CROSS: return BUTTONS_PLAYSTATION;
+    case SDL_GAMEPAD_BUTTON_LABEL_B:     return BUTTONS_NINTENDO;
+    default:                             return BUTTONS_XBOX;
+    }
+}
+
 PadButton pad_pressed_by(const SDL_Event *event)
 {
     static const struct { SDL_GamepadButton button; PadButton is; } known[] = {

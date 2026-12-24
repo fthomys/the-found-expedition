@@ -8,7 +8,7 @@
 #include "../button_pictures.h"
 
 /* Every controller that is connected drives the launcher: the directions and the left stick go from entry to entry,
- * the lower face button chooses, the right one leads back, the shoulders turn to the sign above or below, Start plays. */
+ * the lower face button chooses, the right one leads back (A and B on a Switch controller), the shoulders turn to the sign above or below, Start plays. */
 
 /* Opens them, or lets go of them while the game has them. As often as wanted. */
 void pads_follow(bool wanted);

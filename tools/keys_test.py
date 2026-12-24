@@ -230,6 +230,28 @@ def buttons(player):
     return bool(jumps and strikes and menu and goes_on)
 
 
+def switch(player):
+    """In the menus of a Switch controller its A, to the right, chooses and its B, below, leads back."""
+    player.send("controller 3")
+    time.sleep(0.5)
+
+    def push(button, seconds):
+        append_line(player.session.pad, button)
+        return set(player.states(seconds))
+
+    push("start", 3)
+    clock = player.floats(CLOCK)
+    push("b", 2)        # to the right: opens the map
+    push("a", 2)        # below: back to the first page
+    menu = clock == player.floats(CLOCK)
+    after = push("a", 2)
+    goes_on = clock != player.floats(CLOCK)
+    jumps = JUMPS & push("a", 1)
+    player.send("controller 1")
+    player.notes.append(f"menu {menu}, goes on {goes_on}, jumps on closing {bool(JUMPS & after)}, jumps {bool(jumps)}")
+    return bool(menu and goes_on and not JUMPS & after and jumps)
+
+
 def pause(player):
     """Escape opens the notebook, goes back in it and closes it again."""
     def stands():
@@ -276,11 +298,12 @@ def climbs(player):
 
 CHECKS = {
     "walk": ("a14", walks), "move": ("a14", moves), "camera": ("a14", camera), "pause": ("a14", pause), "buttons": ("a14", buttons),
+    "switch": ("a14", switch),
     "things": ("a14", things), "sling": ("a14", sling), "throw": ("a14", throw), "raft": ("o02", paddles),
     "ice": ("o04", climbs),
 }
 # Those of a group run one after the other in one program.
-GROUPS = {"feet": ["walk", "move", "camera", "pause", "buttons"], "hands": ["things", "sling", "throw"], "water": ["raft"], "ice": ["ice"]}
+GROUPS = {"feet": ["walk", "move", "camera", "pause", "buttons", "switch"], "hands": ["things", "sling", "throw"], "water": ["raft"], "ice": ["ice"]}
 
 
 def run(version, group, names, show, results):
