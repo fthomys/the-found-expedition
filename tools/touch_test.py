@@ -122,6 +122,14 @@ def buttons(player, hand):
     return good and pages == [True, False]
 
 
+def save(player, hand):
+    """A tap on a place saves there."""
+    player.call("StartSaveUi")
+    time.sleep(3)
+    hand.tap((0.62, 0.24))
+    return player.saved()
+
+
 def camera(player, hand):
     """A swipe turns the camera, to the right to the right."""
     before = player.view()
@@ -265,9 +273,10 @@ def ice(player, hand):
 
 
 CHECKS = {"walk": ("a14", walk), "buttons": ("a14", buttons), "camera": ("a14", camera), "moves": ("a14", moves),
+          "save": ("a14", save),
           "sling": ("a14", sling), "throw": ("a14", throw), "raft": ("o02", raft), "ice": ("o04", ice), "atari": (None, None)}
 # Those of a group run one after the other in one program.
-GROUPS = {"feet": ["walk", "camera", "buttons"], "moves": ["moves"], "hands": ["sling", "throw"], "raft": ["raft"], "ice": ["ice"],
+GROUPS = {"feet": ["walk", "camera", "buttons"], "moves": ["moves", "save"], "hands": ["sling", "throw"], "raft": ["raft"], "ice": ["ice"],
           "atari": ["atari"]}
 
 

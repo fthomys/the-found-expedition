@@ -906,7 +906,8 @@ void controls_page(const ControlAddresses *game)
     moves = now;
     item = item_at(game, page, x, (float)SDL_GetAtomicInt(&point_y) / 65536);
     on_item = item != 0;
-    on_value = !item || MEM32(item) == game->text_item ? 0 : x > BEFORE_VALUE && x < MIDDLE_OF_VALUE ? -1 : 1;
+    on_value = !item || (MEM32(item) != game->choice && MEM32(item) != game->slider) ? 0
+             : x > BEFORE_VALUE && x < MIDDLE_OF_VALUE ? -1 : 1;
     if (!item || item == chosen)
         return;
     if (sound) {

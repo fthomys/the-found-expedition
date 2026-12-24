@@ -18,7 +18,8 @@ typedef struct {
     uint32_t pads;              /* points to the list of the four controllers */
     uint32_t make_actions;      /* the function that makes actions from a controller's state */
     uint32_t menu_moved;        /* points to the function that plays the sound of another menu item */
-    uint32_t text_item;         /* the virtual methods of an item that is only a text, not a value to change */
+    /* The virtual methods of an item that is only a text, and of the two kinds with a value to change. */
+    uint32_t text_item, choice, slider;
     uint32_t atari;             /* points to the emulator of the Atari games */
 } ControlAddresses;
 

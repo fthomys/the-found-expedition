@@ -238,6 +238,8 @@ about are in [coverage.md](../coverage.md#functions-the-analysis-cannot-see).
 | 0x0011E6F0 | 0x00120ED0 | fills the menus' colours |
 | 0x00293D20 | 0x00296420 | a page or a question, every frame: goes to the next item when a direction is held |
 | 0x00422838 | 0x00425A80 | virtual methods of an item that is only a text |
+| 0x00422338, 0x004226E0 | 0x00425580, 0x00425928 | of one with a value to change: a choice, a slider |
+| 0x0041D3C0, 0x004225C8 | 0x00420608, 0x00425810 | of a place for a saved game, and of a place on the map |
 | 0x0047C5E0 | 0x0047FAC0 | points to the function that plays the sound of going to another item |
 
 ## Sound

@@ -49,6 +49,7 @@ class Player:
         self.session = Session(version, self.folder, self.xbe, options)
         self.notes = []
         if not self.session.begin_game() or not self.session.load(name_hash(level)):
+            self.session.close()
             raise RuntimeError(f"{level} does not load, see {self.folder / 'run.log'}")
         time.sleep(5)
         self.harry = self.session.ask("GetHarryPointer")
@@ -90,6 +91,16 @@ class Player:
     def hand(self):
         things = self.read(THINGS)[0]
         return self.session.peek([things + HAND])[0]
+
+    def saved(self, seconds=8):
+        """Whether a saved game comes into the folder."""
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            if found := sorted((self.folder / "user" / "Saved games").glob("*.sav")):
+                self.notes.append(f"saved {found[0].name}")
+                return True
+            time.sleep(0.3)
+        return False
 
     def rest(self):
         time.sleep(0.8)
@@ -312,6 +323,16 @@ def switch(player):
     return bool(menu and goes_on and not JUMPS & after and jumps)
 
 
+def save(player):
+    """A click on a place saves there."""
+    player.call("StartSaveUi")
+    time.sleep(3)
+    player.send("point 0.62 0.24")
+    time.sleep(0.3)
+    player.send("key mouse-left 80")
+    return player.saved()
+
+
 def pause(player):
     """Escape opens the notebook, goes back in it and closes it again."""
     def stands():
@@ -357,13 +378,13 @@ def climbs(player):
 
 
 CHECKS = {
-    "walk": ("a14", walks), "move": ("a14", moves), "learned": ("a14", learned), "camera": ("a14", camera), "pause": ("a14", pause), "buttons": ("a14", buttons),
+    "walk": ("a14", walks), "move": ("a14", moves), "learned": ("a14", learned), "save": ("a14", save), "camera": ("a14", camera), "pause": ("a14", pause), "buttons": ("a14", buttons),
     "switch": ("a14", switch),
     "things": ("a14", things), "sling": ("a14", sling), "throw": ("a14", throw), "raft": ("o02", paddles),
     "ice": ("o04", climbs),
 }
 # Those of a group run one after the other in one program.
-GROUPS = {"feet": ["walk", "move", "camera", "pause", "buttons", "switch"], "learned": ["learned"], "hands": ["things", "sling", "throw"], "water": ["raft"], "ice": ["ice"]}
+GROUPS = {"feet": ["walk", "move", "camera", "pause", "buttons", "switch"], "learned": ["learned", "save"], "hands": ["things", "sling", "throw"], "water": ["raft"], "ice": ["ice"]}
 
 
 def run(version, group, names, show, results):
