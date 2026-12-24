@@ -36,8 +36,8 @@ public class PrepareService extends Service {
     }
 
     private static Notification notification(Context context, Intent about) {
-        PendingIntent open = PendingIntent.getActivity(context, 0, new Intent(context, LauncherActivity.class),
-            PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent open = PendingIntent.getActivity(context, 0,
+            new Intent(context, StartActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(context, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle(about.getStringExtra(TITLE))

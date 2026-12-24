@@ -13,6 +13,7 @@ launcher says so on a device with less, which can go on all the same.
 | Elsewhere | On Android |
 |---|---|
 | a program that starts itself again as the game | two activities in two processes, `LauncherActivity` and `GameActivity`, which both run `libmain.so`. The launcher hands over the same options, and the game's result comes back as the activity's |
+| | the icon opens `StartActivity`, which starts the launcher or, where the app is open already, makes way for what is there. Opening the launcher itself would end a running game |
 | the launcher reads what the game prints | it sleeps meanwhile, so the game writes into the same log itself (`log_join()`) |
 | `recomp`, clang and lld in the folder `translator` | programs named `lib*.so` in the app's library folder, the only one Android starts any from. SDL starts them, and runs in them without Java, after `patches/sdl/` |
 | headers, addresses and hooks beside `recomp` | in the APK, unpacked to `files/translator` when they changed; `FE_TRANSLATOR` tells `recomp` where |
@@ -114,7 +115,7 @@ python tools/android.py --install                              # build/android/t
   tests of [testing.md](development/testing.md) work here too:
 
 ```
-adb shell am start -n io.github.fthomys.the_found_expedition/.LauncherActivity --esa options "--show-frame-rate,1,FE_GPU_DEBUG=1"
+adb shell am start -n io.github.fthomys.the_found_expedition/.StartActivity --esa options "--show-frame-rate,1,FE_GPU_DEBUG=1"
 ```
 
 Releases and the nightly bring the APK. When its job fails, a release does not come out, and
