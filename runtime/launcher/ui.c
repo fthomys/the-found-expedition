@@ -1483,14 +1483,15 @@ void ui_dot(float x, float y, float radius, UiInk ink)
 void ui_button(UiWish wish, float x, float y)
 {
     static const char *const shoulders[][2] = {
-        [BUTTONS_XBOX] = { "LB", "RB" }, [BUTTONS_PLAYSTATION] = { "L1", "R1" }, [BUTTONS_NINTENDO] = { "L", "R" }
+        [BUTTONS_XBOX] = { "LB", "RB" }, [BUTTONS_PLAYSTATION] = { "L1", "R1" }, [BUTTONS_NINTENDO] = { "L", "R" },
+        [BUTTONS_GAMECUBE] = { "", "Z" }
     };
     enum { RADIUS = 21, WIDE = 62, HIGH = 40, CORNER = 11, SIZE = 27 };
     const ButtonStyle style = entries.controller;
     const bool shoulder = wish == UI_BEFORE || wish == UI_AFTER;
-    const char *label = style == BUTTONS_NINTENDO ? "A" : "B";
+    const char *label = style == BUTTONS_NINTENDO ? "A" : style == BUTTONS_GAMECUBE ? "X" : "B";
 
-    if (style == BUTTONS_2001)
+    if (style == BUTTONS_2001 || (shoulder && !shoulders[style][wish == UI_AFTER][0]))
         return;
     for (int face = 0; face < 2; face++) {
         const SDL_FColor colour = inks[face ? INK_CREAM : INK_BURNT];

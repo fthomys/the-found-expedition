@@ -3,14 +3,15 @@
 
 #include <SDL3/SDL_gamepad.h>
 
-/* Swaps the game's button pictures for those of another controller: the PlayStation 2's are on
- * the disc, LB, RB, LT and RT come from button_art.c, keys and the mouse from key_art.c. */
+/* Swaps the game's button pictures for those of another controller: the PlayStation 2's and the GameCube's
+ * are on the disc, LB, RB, LT and RT come from button_art.c, keys and the mouse from key_art.c. */
 
 typedef enum {
     BUTTONS_2001,               /* as the game has them */
     BUTTONS_XBOX,               /* LB, RB, LT and RT */
     BUTTONS_PLAYSTATION,
     BUTTONS_NINTENDO,           /* B below, A to the right */
+    BUTTONS_GAMECUBE,           /* A below, B to the left */
     BUTTONS_KEYS,               /* the player's keys and mouse while Harry can be moved */
     BUTTONS_KEYS_MENU           /* the same in menus, where the buttons mean something else */
 } ButtonStyle;

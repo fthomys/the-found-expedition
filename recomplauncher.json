@@ -247,7 +247,8 @@
         {"label": "Original", "set": {"button-pictures": "1"}},
         {"label": "Xbox", "set": {"button-pictures": "2"}},
         {"label": "PlayStation", "set": {"button-pictures": "3"}},
-        {"label": "Nintendo", "set": {"button-pictures": "4"}}
+        {"label": "Nintendo", "set": {"button-pictures": "4"}},
+        {"label": "GameCube", "set": {"button-pictures": "5"}}
       ],
       "defaults": {"button-pictures": "0"}
     },

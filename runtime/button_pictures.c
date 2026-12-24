@@ -33,11 +33,17 @@ static const char *const playstation_names[FIXED] = {
     "button_ps2_r1", "button_ps2_l2", "button_ps2_r2", "button_ps2_start",
     "button_ps2_dpad_up", "button_ps2_dpad_down", "button_ps2_dpad_left", "button_ps2_dpad_right"
 };
+/* By where the button is: B lies to the left of A there, and Z behind the right trigger. It has none for black. */
+static const char *const gamecube_names[FIXED] = {
+    "button_ngc_a", "button_ngc_x", "button_ngc_b", "button_ngc_y", NULL,
+    "button_ngc_z", "button_ngc_l", "button_ngc_r", "button_ngc_start",
+    "button_ngc_dpad_up", "button_ngc_dpad_down", "button_ngc_dpad_left", "button_ngc_dpad_right"
+};
 static const char *const our_names[4] = {
     "found_button_lb", "found_button_rb", "found_button_lt", "found_button_rt"
 };
 
-static int game[BUTTONS], playstation[BUTTONS], ours[4];
+static int game[BUTTONS], playstation[BUTTONS], gamecube[BUTTONS], ours[4];
 /* Every key that has a picture, as a texture is only added at the start; and the ones for walking. */
 static int key_pictures[KEY_CODES], walking[STICKS];
 static int walking_keys[4];
@@ -47,6 +53,9 @@ static int shown = -1, shown_revision;
 
 ButtonStyle button_style_of(SDL_Gamepad *gamepad)
 {
+    if (SDL_GetGamepadType(gamepad) == SDL_GAMEPAD_TYPE_GAMECUBE
+        || SDL_GetGamepadButtonLabel(gamepad, SDL_GAMEPAD_BUTTON_WEST) == SDL_GAMEPAD_BUTTON_LABEL_B)
+        return BUTTONS_GAMECUBE;
     switch (SDL_GetGamepadButtonLabel(gamepad, SDL_GAMEPAD_BUTTON_SOUTH)) {
     case SDL_GAMEPAD_BUTTON_LABEL_CROSS: return BUTTONS_PLAYSTATION;
     case SDL_GAMEPAD_BUTTON_LABEL_B:     return BUTTONS_NINTENDO;
@@ -116,6 +125,10 @@ static void show(ButtonStyle style)
     case BUTTONS_PLAYSTATION:
         for (int i = 0; i < BUTTONS; i++)
             use(i, playstation[i]);
+        break;
+    case BUTTONS_GAMECUBE:
+        for (int i = 0; i < BUTTONS; i++)
+            use(i, gamecube[i]);
         break;
     case BUTTONS_NINTENDO:
         for (int i = 0; i < 4; i++)
@@ -188,6 +201,7 @@ void button_pictures_make(void)
     for (int i = 0; i < FIXED; i++) {
         game[i] = texture_named(xbox_names[i]);
         playstation[i] = texture_named(playstation_names[i]);
+        gamecube[i] = gamecube_names[i] ? texture_named(gamecube_names[i]) : -1;
     }
     for (int stick = 0; stick < 2; stick++)
         for (int i = 0; i < STICKS; i++) {
@@ -197,6 +211,8 @@ void button_pictures_make(void)
             game[FIXED + stick * STICKS + i] = texture_named(name);
             snprintf(name, sizeof name, "button_ps2_analog_%s_%s", stick ? "right" : "left", sticks[i]);
             playstation[FIXED + stick * STICKS + i] = texture_named(name);
+            snprintf(name, sizeof name, "button_ngc_analog_%s_%s", stick ? "right" : "left", sticks[i]);
+            gamecube[FIXED + stick * STICKS + i] = texture_named(name);
         }
     for (int i = 0; i < BUTTON_ART_COUNT; i++) {
         uint32_t pixels[BUTTON_ART_SIZE * BUTTON_ART_SIZE], width = 0, height = 0;

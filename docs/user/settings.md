@@ -83,7 +83,7 @@ The display, menus and texts stay as they are.
 | Mouse speed | 25 to 300 percent | how far the camera and the sling turn with the mouse |
 | Up and down | normal, reversed | reversed looks down when the mouse moves away from you |
 | Camera returns | never, after 1 to 10 seconds | when the game turns the camera again after you moved the mouse. In the notebook it is under "Gameplay" |
-| Button pictures | controller, original, Xbox, PlayStation | the buttons the hints show. Controller follows the one you play with: a PlayStation controller gets its own signs, an Xbox one LB, RB, LT and RT for the black, white, L and R of 2004, a Nintendo one A and B changed round. While you play with the keyboard and the mouse, the hints show those |
+| Button pictures | controller, original, Xbox, PlayStation, GameCube | the buttons the hints show. Controller follows the one you play with: a PlayStation controller gets its own signs, an Xbox one LB, RB, LT and RT for the black, white, L and R of 2004, a Nintendo one A and B changed round, a GameCube one the signs of the GameCube version, which are on your disc too. While you play with the keyboard and the mouse, the hints show those |
 | Turning round | original, at once | Harry turns round at once when you pull the stick back, without the curve of the original |
 
 ## Gameplay

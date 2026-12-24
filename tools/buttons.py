@@ -27,6 +27,8 @@ COLUMNS = ["a", "b", "x", "y", "black", "white", "l", "r", "start",
            "analog_left_none", "analog_left_updown", "analog_right_none", "analog_right_leftright"]
 PLAYSTATION = {"a": "x", "b": "circle", "x": "square", "y": "triangle",
                "black": "l1", "white": "r1", "l": "l2", "r": "r2"}
+# By place, as in runtime/button_pictures.c; there is no picture for black.
+GAMECUBE = {"b": "x", "x": "b", "white": "z"}
 NINTENDO = {"a": "b", "b": "a", "x": "y", "y": "x"}
 OURS = {"black": 0, "white": 1, "l": 2, "r": 3}
 # What each of ours is made from, as in runtime/button_art.h.
@@ -126,6 +128,7 @@ def main():
         [our_pictures[OURS[c]] if c in OURS else disc.get("button_xbx_" + c) for c in COLUMNS],
         [disc.get("button_ps2_" + PLAYSTATION.get(c, c)) for c in COLUMNS],
         [our_pictures[OURS[c]] if c in OURS else disc.get("button_xbx_" + NINTENDO.get(c, c)) for c in COLUMNS],
+        [None if c == "black" else disc.get("button_ngc_" + GAMECUBE.get(c, c)) for c in COLUMNS],
     ]
     rest = [disc[name] for name in sorted(disc)]
     width = len(COLUMNS)

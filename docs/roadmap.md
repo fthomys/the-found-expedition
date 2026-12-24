@@ -183,7 +183,7 @@ Right after it:
       from the title screen on, switched on the page "Display" and with F3; on Windows
       with the memory it has on the graphics card
 - [x] Button pictures that match the controller in use: LB, RB, LT and RT made from
-      the disc's pictures, the PlayStation 2's for a PlayStation controller, A and B
+      the disc's pictures, the PlayStation 2's for a PlayStation controller, the GameCube's for a GameCube one, A and B
       changed round for a Nintendo one, and a choice on the page "Controls". Seen by
       the owner in the game. The keyboard and the mouse have pictures of their own
 - [x] A page "Tools" in the launcher above the settings, for what a player can do that
