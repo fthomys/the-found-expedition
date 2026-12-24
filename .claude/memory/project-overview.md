@@ -15,7 +15,8 @@ The owner's standing decisions:
   what the toolkit translates. There is no PC version to build on.
 - The German, French, European and US discs all have to run, so players use the
   disc and the language they have. No version is the main one.
-- First the whole game as it was. Keyboard and mouse, higher render
+- First the whole game as it was. Keyboard and mouse (there since
+  2026-12-24, with the keys of the PC version beside ours), higher render
   resolutions, an unlocked frame rate (120 and more) and other
   improvements come after that, switchable.
 - Windows first, Linux built early, macOS last.
