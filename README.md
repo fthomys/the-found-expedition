@@ -69,6 +69,8 @@ The game runs on Windows, Linux and Macs with Apple silicon.
   in widescreen and with smooth edges. "Original" brings the picture of the Xbox back.
 - Keyboard and mouse: the mouse turns the camera and aims, every key can be changed, and the hints show
   your keys. The keys of the PC version of 2004 work too.
+- Controllers of the Xbox, the PlayStation and the Switch: the hints show the buttons of the one you hold, and
+  each button can get another action.
 - The settings have their own pages in Harry's notebook, inside the game.
 - All versions of the disc share four saved games, with backups. Saves from an
   Xbox and from the PlayStation 2 version can be imported.
