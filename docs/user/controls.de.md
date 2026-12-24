@@ -44,6 +44,8 @@ Halte eine der Tasten 1 bis 4, um an diese Stelle im Kreuz einen anderen Gegenst
 
 ## Controller
 
+Sind mehrere Controller angeschlossen, folgt das Spiel dem, den du benutzt.
+
 Die Seiten "Controller" an derselben Stelle im Launcher geben seinen Tasten andere Aktionen. Wähle eine Aktion und drücke
 die Taste, die du dafür willst; die beiden tauschen die Plätze. Das geht auch mit Paddles auf der Rückseite, wenn dein
 System sie als eigene Tasten weitergibt. Die Hinweise im Spiel ziehen mit. In Menüs bleibt jede Taste, was sie ist, und

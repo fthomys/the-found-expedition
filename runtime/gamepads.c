@@ -23,8 +23,7 @@ static int is_open(SDL_JoystickID id)
     return 0;
 }
 
-/* New gamepads take the free ports in SDL's order. Every port asks at every
- * poll, so the list is read at most twice a second. */
+/* New gamepads take the free ports in SDL's order. The list is read at most twice a second. */
 static void search(void)
 {
     SDL_JoystickID *ids;
@@ -124,6 +123,47 @@ static int is_used(const XBOX_GAMEPAD *pad)
     return used;
 }
 
+/* The game's controller had none, so they do not go through its state. */
+static int paddles_down(SDL_Gamepad *gamepad)
+{
+    static const SDL_GamepadButton four[] = {
+        SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1, SDL_GAMEPAD_BUTTON_LEFT_PADDLE1, SDL_GAMEPAD_BUTTON_RIGHT_PADDLE2,
+        SDL_GAMEPAD_BUTTON_LEFT_PADDLE2
+    };
+    int down = 0;
+
+    for (int i = 0; i < (int)SDL_arraysize(four); i++)
+        down |= SDL_GetGamepadButton(gamepad, four[i]) << i;
+    return down;
+}
+
+static int in_hand(SDL_Gamepad *gamepad)
+{
+    XBOX_GAMEPAD now;
+
+    memset(&now, 0, sizeof now);
+    read_pad(gamepad, &now);
+    return is_used(&now) || paddles_down(gamepad);
+}
+
+/* The game listens to port 1 alone, so the controller someone plays with goes there. */
+static void choose_first(void)
+{
+    search();
+    if (pads[0] && in_hand(pads[0]))
+        return;
+    for (int port = 1; port < XBOX_MAX_CONTROLLERS; port++) {
+        SDL_Gamepad *other = pad(port);
+
+        if (!other || (pads[0] && !in_hand(other)))
+            continue;
+        pads[port] = pads[0];
+        pads[0] = other;
+        fprintf(stderr, "[PAD] %s is on port 1 now\n", SDL_GetGamepadName(other));
+        return;
+    }
+}
+
 static SDL_AtomicInt style_now = { BUTTONS_XBOX }, test_style = { -1 };
 
 ButtonStyle controller_style(void)
@@ -145,21 +185,6 @@ uint32_t gamepad_paddles(void)
     return (uint32_t)SDL_GetAtomicInt(&paddles);
 }
 
-/* The game's controller had none, so they do not go through its state. */
-static int read_paddles(SDL_Gamepad *gamepad)
-{
-    static const SDL_GamepadButton four[] = {
-        SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1, SDL_GAMEPAD_BUTTON_LEFT_PADDLE1, SDL_GAMEPAD_BUTTON_RIGHT_PADDLE2,
-        SDL_GAMEPAD_BUTTON_LEFT_PADDLE2
-    };
-    int down = 0;
-
-    for (int i = 0; i < (int)SDL_arraysize(four); i++)
-        down |= SDL_GetGamepadButton(gamepad, four[i]) << i;
-    SDL_SetAtomicInt(&paddles, down);
-    return down;
-}
-
 DWORD xbox_InputGetState(DWORD port, XBOX_INPUT_STATE *state)
 {
     SDL_Gamepad *gamepad;
@@ -171,14 +196,22 @@ DWORD xbox_InputGetState(DWORD port, XBOX_INPUT_STATE *state)
         SDL_UpdateGamepads();
     SDL_LockJoysticks();
     gamepad = pad(port);
+    if (port == 0) {
+        choose_first();
+        gamepad = pads[0];
+    }
     if (gamepad) {
+        const int paddles_now = port == 0 ? paddles_down(gamepad) : 0;
+
         memset(state, 0, sizeof *state);
         state->dwPacketNumber = ++packets[port];
         read_pad(gamepad, &state->Gamepad);
-        if (port == 0 && (read_paddles(gamepad) || is_used(&state->Gamepad)))
+        if (port == 0 && (paddles_now || is_used(&state->Gamepad)))
             controls_pad_used();
-        if (port == 0)
+        if (port == 0) {
+            SDL_SetAtomicInt(&paddles, paddles_now);
             SDL_SetAtomicInt(&style_now, (int)button_style_of(gamepad));
+        }
         if (port == 0 && !controls_by_keys())
             button_pictures_use(controller_style(), controls_meaning());
     } else if (port == 0) {

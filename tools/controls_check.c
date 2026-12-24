@@ -13,10 +13,13 @@
 
 #include <SDL3/SDL.h>
 
+#include "button_pictures.h"
+#include "controls.h"
 #include "disc.h"
 #include "keys.h"
 #include "pad_buttons.h"
 #include "switch2.h"
+#include "xinput_xbox.h"
 
 static int failed;
 
@@ -119,6 +122,72 @@ static void check_styles(void)
     SDL_Quit();
 }
 
+/* What gamepads.c tells the rest of the game. */
+static ButtonStyle shown;
+
+void controls_pad_used(void) {}
+bool controls_by_keys(void) { return false; }
+ButtonMeaning controls_meaning(void) { return BUTTONS_IN_LEVEL; }
+void button_pictures_use(ButtonStyle controller, ButtonMeaning meaning)
+{
+    (void)meaning;
+    shown = controller;
+}
+
+static SDL_JoystickID made(Uint16 vendor, Uint16 product)
+{
+    SDL_VirtualJoystickDesc about;
+
+    SDL_INIT_INTERFACE(&about);
+    about.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+    about.naxes = SDL_GAMEPAD_AXIS_COUNT;
+    about.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+    about.vendor_id = vendor;
+    about.product_id = product;
+    return SDL_AttachVirtualJoystick(&about);
+}
+
+/* The state of the game's first port, with one button of a controller held. */
+static WORD first_port(SDL_JoystickID id, SDL_GamepadButton button)
+{
+    SDL_Joystick *stick = SDL_OpenJoystick(id);
+    XBOX_INPUT_STATE state;
+
+    memset(&state, 0, sizeof state);
+    SDL_SetJoystickVirtualButton(stick, button, true);
+    xbox_InputGetState(0, &state);
+    SDL_SetJoystickVirtualButton(stick, button, false);
+    SDL_UpdateGamepads();
+    SDL_CloseJoystick(stick);
+    return state.Gamepad.wButtons;
+}
+
+static void check_two_controllers(void)
+{
+    SDL_JoystickID sony, nintendo;
+    XBOX_INPUT_STATE rest;
+
+    /* Those on the desk stay out of it. */
+    SDL_SetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT, "0x054C/0x0CE6,0x057E/0x2009");
+    if (!SDL_Init(SDL_INIT_GAMEPAD))
+        return;
+    sony = made(0x054C, 0x0CE6);
+    nintendo = made(0x057E, 0x2009);
+    SDL_UpdateGamepads();
+    xbox_InputGetState(0, &rest);
+    check(shown == BUTTONS_PLAYSTATION, "the first of two controllers is the game's at first");
+    check(first_port(nintendo, SDL_GAMEPAD_BUTTON_START) & XBOX_GAMEPAD_START && shown == BUTTONS_NINTENDO,
+          "the game listens to the second one as soon as it is used");
+    check(first_port(sony, SDL_GAMEPAD_BUTTON_BACK) & XBOX_GAMEPAD_BACK && shown == BUTTONS_PLAYSTATION,
+          "and to the first one again");
+    SDL_DetachVirtualJoystick(sony);
+    SDL_UpdateGamepads();
+    xbox_InputGetState(0, &rest);
+    check(shown == BUTTONS_NINTENDO, "the one that is left takes over when the other is unplugged");
+    SDL_Quit();
+    SDL_ResetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT);
+}
+
 /* As the game would show it. A joystick that is no gamepad to SDL has no buttons for us. */
 static int list_controllers(void)
 {
@@ -168,7 +237,7 @@ static int list_controllers(void)
 static int watch_controllers(int seconds)
 {
     const Uint64 end = SDL_GetTicks() + (Uint64)seconds * 1000;
-    int far[SDL_GAMEPAD_AXIS_COUNT] = { 0 };
+    int reached[SDL_GAMEPAD_AXIS_COUNT] = { 0 };
 
     if (!SDL_Init(SDL_INIT_GAMEPAD)) {
         fprintf(stderr, "%s\n", SDL_GetError());
@@ -196,11 +265,11 @@ static int watch_controllers(int seconds)
                 const int value = switch2_axis(pad, (SDL_GamepadAxis)event.gaxis.axis, event.gaxis.value);
 
                 /* Once for each end a stick or a trigger reaches. */
-                if (abs(value) > 30000 && far[event.gaxis.axis] != (value > 0 ? 1 : -1))
+                if (abs(value) > 30000 && reached[event.gaxis.axis] != (value > 0 ? 1 : -1))
                     printf("%s: %s %d, measured %d\n", SDL_GetGamepadName(pad),
                            SDL_GetGamepadStringForAxis((SDL_GamepadAxis)event.gaxis.axis), value, event.gaxis.value);
                 if (abs(value) > 30000 || abs(value) < 8000)
-                    far[event.gaxis.axis] = abs(value) < 8000 ? 0 : value > 0 ? 1 : -1;
+                    reached[event.gaxis.axis] = abs(value) < 8000 ? 0 : value > 0 ? 1 : -1;
             }
             fflush(stdout);
         }
@@ -245,5 +314,6 @@ int main(int argc, char **argv)
           && pad_swap_confirm(1u << PAD_START) == 1u << PAD_START, "A chooses in the menus of a Switch controller");
     check(everything_has_a_name(), "everything has a name in every language");
     check_styles();
+    check_two_controllers();
     return failed;
 }

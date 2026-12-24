@@ -242,9 +242,9 @@ if(NOT WIN32)
 endif()
 
 # The keys and buttons a player can give away (tools/controls_check.c); not in the packages.
-add_executable(controls-check tools/controls_check.c runtime/keys.c runtime/pad_buttons.c runtime/settings.c
-    runtime/switch2.c)
-target_include_directories(controls-check PRIVATE runtime)
+add_executable(controls-check tools/controls_check.c runtime/gamepads.c runtime/keys.c runtime/pad_buttons.c
+    runtime/settings.c runtime/switch2.c)
+target_include_directories(controls-check PRIVATE runtime xboxrecomp/src xboxrecomp/src/input)
 target_link_libraries(controls-check PRIVATE SDL3::SDL3 $<$<BOOL:${WIN32}>:winusb> $<$<BOOL:${WIN32}>:cfgmgr32>)
 
 # What needs no disc: ctest --preset release. The game itself is tested with tools/run.py and the like.

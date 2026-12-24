@@ -44,6 +44,8 @@ Hold one of the keys 1 to 4 to put another item on that place of the cross.
 
 ## Controller
 
+With several controllers connected, the game follows the one you use.
+
 The pages "Controller" in the same place of the launcher give its buttons other actions. Choose an action and press the
 button you want for it; the two change places. That goes for paddles on the back too, if your system passes them on as
 buttons of their own. The hints in the game follow. In menus every button stays what it is, and Start always pauses.
