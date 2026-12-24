@@ -19,6 +19,9 @@ typedef enum {
     TOUCH_PLACES
 } TouchPlace;
 
+/* What Harry has or has learned; the button of anything else is not there. */
+enum { TOUCH_CAN_RUN = 1, TOUCH_CAN_CHANGE_ITEM = 2 };
+
 typedef struct {
     bool acts[KEYS];            /* of keys.h, held in this frame */
     float left_x, left_y, right_x, right_y;     /* -1 to 1, y upwards, as the console's sticks */
@@ -30,7 +33,7 @@ typedef struct {
 /* Takes a finger's event of the game's window. True when it was one. `area` is where the game's picture is. */
 bool touch_event(const SDL_Event *event, SDL_Window *window);
 /* The game's thread, once a frame: where Harry is, and what the fingers did since the last time. */
-void touch_take(TouchPlace place, TouchInput *input);
+void touch_take(TouchPlace place, unsigned can, TouchInput *input);
 /* All fingers off, as when the app goes to the background. */
 void touch_release(void);
 

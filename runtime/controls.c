@@ -31,6 +31,7 @@ enum {
 
     HARRY_TURN = 0x340, HARRY_STATE = 0x3DC, HARRY_THINGS = 0x93C, HARRY_AIM = 0x1308,
     HARRY_PICK = 0x12C0, HARRY_PICKS_READY = 0x12C4, HARRY_PICK_TIME = 0x12C8,
+    HARRY_BREAKDANCE = 0x1914, HARRY_DASH = 0x191C,
     THINGS_HAND = 0x10, THINGS_PLACES = 4,
 
     CAMERA_YAW_WANTED = 0x140, CAMERA_PITCH_WANTED = 0x148, CAMERA_PITCH = 0x150, CAMERA_YAW = 0x154,
@@ -435,10 +436,19 @@ static TouchPlace place_of(int state)
     }
 }
 
+/* HEROIC_SHIFT does nothing before Harry has learned one of the two moves that begin with it. */
+static unsigned what_he_can(int state)
+{
+    if (state < 0)
+        return 0;
+    return (MEM32(harry + HARRY_DASH) || MEM32(harry + HARRY_BREAKDANCE) ? TOUCH_CAN_RUN : 0)
+        | (other_item(1) >= 0 ? TOUCH_CAN_CHANGE_ITEM : 0);
+}
+
 /* The fingers want the same acts as the keys do, so both can be used at once. */
 static void take_fingers(int state)
 {
-    touch_take(place_of(state), &finger);
+    touch_take(place_of(state), what_he_can(state), &finger);
     for (int i = 0; i < KEYS; i++)
         acts[i] |= finger.acts[i];
     keys[SDL_SCANCODE_ESCAPE] |= finger.back;

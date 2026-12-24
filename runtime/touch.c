@@ -42,7 +42,7 @@ static const Button buttons[] = {
     { ICON_BACK, ABOVE_LEFT, 14, 12, 50, ACT_BACK, IN(IN_MENU) },
     { ICON_SKIP, ABOVE_RIGHT, 14, 12, 50, ACT_SKIP, IN(NOWHERE) },
 };
-enum { BUTTONS = SDL_arraysize(buttons), FINGERS = 10, HOLD = 330, SKIP_SHOWN = 3000, FLICK = 4 /* frames */ };
+enum { BUTTONS = SDL_arraysize(buttons), FINGERS = 10, HOLD = 330, OVERLAP = 150, SKIP_SHOWN = 3000, FLICK = 4 /* frames */ };
 /* Points: the ring of a stick, how far the hand's button is pulled for all of it, and what is no swipe yet. */
 static const float ring = 58, pull = 82, still = 10;
 
@@ -54,11 +54,14 @@ typedef struct {
     int button;
     float x, y, from_x, from_y; /* points of the window */
     Uint64 since;
+    int before;                 /* the button it slid off, which is held a moment longer */
+    Uint64 before_until;
 } Finger;
 
 static SDL_Mutex *lock;
 static Finger fingers[FINGERS];
 static TouchPlace place;
+static unsigned can;
 static float wide, high;                /* the window, in points */
 static bool pressed[BUTTONS];           /* since the game looked last, so that no short tap is lost */
 static bool stays[BUTTONS];             /* sneaking and looking around stay on until the next tap */
@@ -75,7 +78,16 @@ static bool is_there(int button)
 {
     if (!(buttons[button].places & 1u << place))
         return false;
-    return buttons[button].act != ACT_SKIP || (tapped && SDL_GetTicks() - tapped < SKIP_SHOWN);
+    switch (buttons[button].act) {
+    case KEY_RUN:
+        return (can & TOUCH_CAN_RUN) != 0;
+    case ACT_ITEM:
+        return (can & TOUCH_CAN_CHANGE_ITEM) != 0;
+    case ACT_SKIP:
+        return tapped && SDL_GetTicks() - tapped < SKIP_SHOWN;
+    default:
+        return true;
+    }
 }
 
 /* The middle of a button, and half of it. */
@@ -97,9 +109,9 @@ static float where(int button, float *x, float *y)
     return half;
 }
 
-static int button_at(float x, float y)
+/* The nearest button, no further away than `best` times its half. */
+static int button_at(float x, float y, float best)
 {
-    float best = 1.22f;         /* a thumb may miss by a fifth */
     int found = -1;
 
     for (int i = 0; i < (int)BUTTONS; i++) {
@@ -132,7 +144,7 @@ static const Finger *doing(What what, int act)
 
 static void begin(SDL_FingerID id, float x, float y)
 {
-    const int button = button_at(x, y);
+    const int button = button_at(x, y, 1.22f);  /* a thumb may miss by a fifth */
     const bool left = (x < wide / 2) != (setting(SETTING_TOUCH_FLIP) != 0), level = place >= TOUCH_WALKS;
     What what = ON_PAGE;
     Finger *finger;
@@ -178,6 +190,35 @@ static int way_of(const Finger *finger)
     return fabsf(x) > fabsf(y) ? (x > 0 ? 1 : 3) : y < 0 ? 0 : 2;
 }
 
+static bool can_slide(int button)
+{
+    const int act = buttons[button].act;
+
+    return act == KEY_JUMP || act == KEY_STRIKE || act == KEY_CROUCH || act == KEY_RUN;
+}
+
+/* Harry's better moves are two or three buttons in quick succession, some of them together, so the thumb may go from one
+ * to the next without letting go. */
+static void slide(Finger *finger)
+{
+    const int to = button_at(finger->x, finger->y, 1);
+
+    if (to < 0 || to == finger->button || !can_slide(to) || !can_slide(finger->button))
+        return;
+    finger->before = finger->button;
+    finger->before_until = SDL_GetTicks() + OVERLAP;
+    finger->button = to;
+    pressed[to] = true;
+}
+
+static bool just_left(int button)
+{
+    for (int i = 0; i < FINGERS; i++)
+        if (fingers[i].what == ON_BUTTON && fingers[i].before == button && SDL_GetTicks() < fingers[i].before_until)
+            return true;
+    return false;
+}
+
 static void move(Finger *finger, float x, float y)
 {
     /* A swipe over half the screen turns the camera round once by half. */
@@ -195,6 +236,8 @@ static void move(Finger *finger, float x, float y)
         /* Pulled to the left it aims to the right, as with a sling. */
         turn_x -= dx * counts * 0.45f;
         turn_y -= dy * counts * 0.12f;
+    } else if (finger->what == ON_BUTTON) {
+        slide(finger);
     }
 }
 
@@ -287,13 +330,14 @@ static void take_hand(TouchInput *input)
     }
 }
 
-void touch_take(TouchPlace now, TouchInput *input)
+void touch_take(TouchPlace now, unsigned now_can, TouchInput *input)
 {
     memset(input, 0, sizeof *input);
     input->item = -1;
     if (!lock)
         return;
     SDL_LockMutex(lock);
+    can = now_can;
     if (now != place) {
         place = now;
         /* What a finger began in a menu means nothing in the level, and the other way round. A thumb on the stick stays. */
@@ -309,7 +353,7 @@ void touch_take(TouchPlace now, TouchInput *input)
     for (int i = 0; i < (int)BUTTONS; i++) {
         const int act = buttons[i].act;
         const Finger *finger = act == ACT_ITEM ? NULL : doing(ON_BUTTON, act);
-        const bool on = is_there(i) && (pressed[i] || stays[i] || (finger && finger->button == i && act != KEY_SNEAK && act != KEY_LOOK));
+        const bool on = is_there(i) && (pressed[i] || stays[i] || just_left(i) || (finger && finger->button == i && act != KEY_SNEAK && act != KEY_LOOK));
 
         if (!on)
             continue;

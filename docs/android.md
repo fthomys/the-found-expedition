@@ -41,7 +41,8 @@ no mouse and no controller is imitated. The launcher takes fingers itself (`take
 | Where | What the fingers do |
 |---|---|
 | level | the left thumb has a stick wherever it lands; swiping on the right turns the camera |
-| buttons there | jump, strike, crouch, run, hands, items, sneak and look around (both stay on until the next tap), pause |
+| buttons there | jump, strike, crouch, hands, sneak and look around (both stay on until the next tap), pause; run once Harry has learned a move that needs it, items once he has another one to take |
+| moves of several buttons | the thumb slides from one button to the next, such as strike to jump for the rising strike. The button it came from is held 0.15 s longer |
 | items | a tap takes the next one, holding shows the four places |
 | sling, TNT, stink bombs | one large button that is pulled down and let go; to the sides it aims |
 | vines | up and down climb, the stick swings |
