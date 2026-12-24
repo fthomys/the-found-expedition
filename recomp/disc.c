@@ -5,6 +5,10 @@
 #include <SDL3/SDL.h>
 #include <stdlib.h>
 #include <string.h>
+#ifndef _WIN32
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
 typedef struct {
     char *path;                 /* with slashes, from the top of the disc */
@@ -36,9 +40,52 @@ static size_t read_at(Disc *disc, uint64_t at, void *into, size_t size)
     return SDL_SeekIO(disc->file, (Sint64)(disc->base + at), SDL_IO_SEEK_SET) >= 0 ? SDL_ReadIO(disc->file, into, size) : 0;
 }
 
+#ifndef _WIN32
+static Sint64 SDLCALL input_size(void *unused)
+{
+    struct stat about;
+
+    (void)unused;
+    return fstat(STDIN_FILENO, &about) ? -1 : (Sint64)about.st_size;
+}
+
+static Sint64 SDLCALL input_seek(void *unused, Sint64 offset, SDL_IOWhence whence)
+{
+    (void)unused;
+    return lseek(STDIN_FILENO, (off_t)offset, whence == SDL_IO_SEEK_SET ? SEEK_SET : whence == SDL_IO_SEEK_CUR ? SEEK_CUR : SEEK_END);
+}
+
+static size_t SDLCALL input_read(void *unused, void *into, size_t size, SDL_IOStatus *status)
+{
+    const ssize_t length = read(STDIN_FILENO, into, size);
+
+    (void)unused;
+    if (length <= 0)
+        *status = length ? SDL_IO_STATUS_ERROR : SDL_IO_STATUS_EOF;
+    return length > 0 ? (size_t)length : 0;
+}
+#endif
+
+/* "-" is the standard input: Android hands over what a player picks as an open file without a path. */
+static SDL_IOStream *open_image(const char *path)
+{
+#ifndef _WIN32
+    if (!strcmp(path, "-")) {
+        SDL_IOStreamInterface input;
+
+        SDL_INIT_INTERFACE(&input);
+        input.size = input_size;
+        input.seek = input_seek;
+        input.read = input_read;
+        return lseek(STDIN_FILENO, 0, SEEK_SET) ? NULL : SDL_OpenIO(&input, NULL);
+    }
+#endif
+    return SDL_IOFromFile(path, "rb");
+}
+
 bool disc_readable(const char *path)
 {
-    SDL_IOStream *file = is_folder(path) ? NULL : SDL_IOFromFile(path, "rb");
+    SDL_IOStream *file = is_folder(path) ? NULL : open_image(path);
     uint8_t first;
     const bool readable = file && SDL_ReadIO(file, &first, 1) == 1;
 
@@ -59,7 +106,7 @@ Disc *disc_open(const char *path, DiscError *error)
     }
     *error = DISC_NO_FILE;
     problem("cannot read %s%s", path, "");
-    if (!(disc->file = SDL_IOFromFile(path, "rb")) || !disc_readable(path)) {
+    if (!(disc->file = open_image(path)) || !disc_readable(path)) {
         disc_close(disc);
         return NULL;
     }

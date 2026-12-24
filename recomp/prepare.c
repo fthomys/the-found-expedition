@@ -171,6 +171,25 @@ static void end_everything(void)
 #endif
 }
 
+#ifndef _WIN32
+static void on_end(int signal_number)
+{
+    (void)signal_number;
+    end_everything();
+}
+
+static int SDLCALL watch_parent(void *unused)
+{
+    const pid_t parent = getppid();
+
+    (void)unused;
+    while (getppid() == parent)
+        SDL_Delay(250);
+    end_everything();
+    return 0;
+}
+#endif
+
 static int SDLCALL watch_input(void *unused)
 {
     (void)unused;
@@ -190,8 +209,8 @@ static int SDLCALL watch_input(void *unused)
 }
 
 /* Ends, and all it started, once its standard input closes: so nothing goes on when the
- * launcher is closed or crashes. */
-static void watch(void)
+ * launcher is closed or crashes. Where the input is the image, SIGTERM and the launcher's end count. */
+static void watch(bool input_is_image)
 {
 #ifdef _WIN32
     HANDLE job = CreateJobObjectW(NULL, NULL);
@@ -205,7 +224,13 @@ static void watch(void)
 #else
     if (getpgrp() != getpid())
         setpgid(0, 0);
+    if (input_is_image) {
+        signal(SIGTERM, on_end);
+        SDL_DetachThread(SDL_CreateThread(watch_parent, "watch", NULL));
+        return;
+    }
 #endif
+    (void)input_is_image;
     SDL_DetachThread(SDL_CreateThread(watch_input, "watch", NULL));
 }
 
@@ -531,6 +556,28 @@ static const char *unpack(const char *home, const char *disc_image)
     return version;
 }
 
+/* Three quarters of the cores. A phone's memory is mostly taken, and Android ends apps when it runs out: there 1 GB
+ * stays free as well (docs/android.md). */
+static int most_compilers(void)
+{
+    const int cores = SDL_max(1, SDL_GetNumLogicalCPUCores() * 3 / 4);
+#ifdef __ANDROID__
+    enum { STAYS_FREE = 1024, EACH = 300 /* MB */ };
+    FILE *file = fopen("/proc/meminfo", "r");
+    long available = 0;
+    char line[128];
+
+    while (file && fgets(line, sizeof line, file) && sscanf(line, "MemAvailable: %ld kB", &available) != 1)
+        continue;
+    if (file)
+        fclose(file);
+    say("%ld MB of memory are free", available >> 10);
+    return SDL_clamp((int)((available >> 10) - STAYS_FREE) / EACH, 1, cores);
+#else
+    return cores;
+#endif
+}
+
 /* A disc that is unpacked already has to be the version it is named after. */
 static const char *installed_version(const char *home, const char *version)
 {
@@ -580,7 +627,7 @@ int prepare_main(int argc, char **argv)
             if (from == STAGE_COUNT)
                 fail("recomp prepare: no stage %s, only parse, disasm, recomp and arrange", argv[i + 1]);
             i++;
-        } else if (!disc_image && argv[i][0] != '-')
+        } else if (!disc_image && (argv[i][0] != '-' || !argv[i][1]))
             disc_image = argv[i];
         else
             fail("recomp prepare: what is %s?\n%s", argv[i], usage);
@@ -591,7 +638,7 @@ int prepare_main(int argc, char **argv)
     bar.printing = SDL_CreateMutex();
     fail_report = report_failure;
     if (watching)
-        watch();
+        watch(disc_image && !strcmp(disc_image, "-"));
     home = home_folder(given);
     if (!make_folders(home))
         fail("Cannot make the folder %s.", home);
@@ -618,10 +665,8 @@ int prepare_main(int argc, char **argv)
     }
     translate(home, version, from);
     if (compiling) {
-        const int cores = SDL_GetNumLogicalCPUCores() * 3 / 4;
-
         begin(COMPILE, true);
-        compile_library(home, version, cores < 1 ? 1 : cores, "-O1", count_compiled, NULL);
+        compile_library(home, version, most_compilers(), "-O1", count_compiled, NULL);
         end();
     }
     SDL_SetAtomicInt(&bar.stop, 1);
