@@ -1,0 +1,55 @@
+Build with Android's C library
+
+Bionic has no pthread_cancel() and no explicit_bzero(), and pthread_setaffinity_np() only from
+Android 16 on. The affinity of another thread goes through its kernel id there.
+TerminateThread() cannot end a thread and says so by returning FALSE; nothing in the toolkit
+calls it.
+
+--- a/src/platform/win32_compat.c
++++ b/src/platform/win32_compat.c
+@@ -1012,6 +1012,12 @@
+  * would otherwise hand that core to every host thread it creates, the
+  * kernel timer thread from KeSetTimer among them. The mask is taken once,
+  * from the first thread to ask, before any pin. */
++#if defined(__ANDROID__)
++/* Bionic has the pthread_ names only from Android 16 on. */
++#define pthread_setaffinity_np(thread, size, set) sched_setaffinity(pthread_gettid_np(thread), size, set)
++#define pthread_getaffinity_np(thread, size, set) sched_getaffinity(pthread_gettid_np(thread), size, set)
++#endif
++
+ static DWORD_PTR s_process_mask;
+ 
+ static DWORD_PTR process_mask_capture(void)
+@@ -1171,6 +1177,10 @@
+ {
+     w32_object *o = obj_from_handle(h);
+     if (!o || o->kind != K_THREAD) return FALSE;
++#if defined(__ANDROID__)
++    (void)exitCode;
++    return FALSE;       /* bionic has no pthread_cancel() */
++#else
+     pthread_cancel(o->thread);
+     pthread_mutex_lock(&o->lock);
+     o->exit_code = exitCode;
+@@ -1179,6 +1189,7 @@
+     pthread_cond_broadcast(&o->cond);
+     pthread_mutex_unlock(&o->lock);
+     return TRUE;
++#endif
+ }
+ 
+ BOOL SetThreadPriority(HANDLE h, int priority)
+@@ -1729,7 +1740,13 @@
+ #if defined(__APPLE__)
+     memset_s(ptr, cnt, 0, cnt);
+ #else
++#if defined(__ANDROID__)
++    /* Bionic has no explicit_bzero(); the barrier keeps the memset from being left out. */
++    memset(ptr, 0, cnt);
++    __asm__ volatile("" : : "r"(ptr) : "memory");
++#else
+     explicit_bzero(ptr, cnt);
++#endif
+ #endif
+ }
+ 
