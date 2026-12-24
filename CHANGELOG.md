@@ -3,6 +3,13 @@
 What changed for players in each release. The packages are on the
 [releases page](https://github.com/fthomys/the-found-expedition/releases).
 
+## v1.1.1 (2026-12-24)
+
+- After you free an explorer from his cage and take his idol, you always get the controls
+  back. With an uneven frame rate, which high graphics settings make more likely, the picture
+  went on but no button did anything, and you had to start the game again.
+- After the update your disc is prepared again once. That takes about ten seconds on a fast PC.
+
 ## v1.1.0 (2026-12-23)
 
 - The launcher is new: a camp table at night, and the things on it are its pages. The notebook
