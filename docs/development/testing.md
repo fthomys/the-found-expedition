@@ -28,6 +28,7 @@ in `orig/`. The pictures show the game's artwork: look at them, never commit the
 | whether films run evenly | `films.py`, at each frame rate; `--start` for the logos and the film before the title |
 | what shaders new to the driver cost | `first_start.py`, and making them all ahead |
 | how long Harry takes to turn round | `turning.py`, without and with the fix `quick-turn` |
+| whether Harry gets his controls back after he set an explorer free | `explorer.py`, on several discs side by side; `--speed 200` makes the explorer fall out of the camera's reach, where the original hangs |
 | the sound | `sound.py`, below |
 | whether the music goes on | `music.py`; with `--jobs 9 --threads 12` on a computer with more to do than processors, where faults between threads show |
 

@@ -31,7 +31,8 @@ TROUBLE = re.compile(NOTEWORTHY.pattern + r"|not supported", re.IGNORECASE)
 # In every run, and known: docs/roadmap.md and the GPU's own summary.
 USUAL = re.compile(r"`(cli|sti)`|unhandled methods")
 FAULT = re.compile(r"\[(ICALL|CRASH)\]")
-ANSWER = re.compile(r"\[SCRIPT\] ([0-9A-F]{8}) with 0 arguments, result ([0-9A-F]{8})")
+ANSWER = re.compile(r"\[SCRIPT\] ([0-9A-F]{8}) with \d+ arguments, result ([0-9A-F]{8})")
+PEEK = re.compile(r"\[SCRIPT\] peek ([0-9A-F]{8}): ([0-9A-F]{8})")
 FRAMES = re.compile(r"\[GPU\] ([0-9.]+) fps")
 # Run ahead, jump, strike, look around: enough to move the world.
 MOVES = ["lup:1500", "a", "x", "lup+a:700", "lright:900", "b", "rright:700", "lup:1500", "x"]
@@ -69,13 +70,29 @@ class Session:
                     self.lines.append(line.rstrip())
 
     def ask(self, name, seconds=10):
-        """Call a function without arguments and return what it answers."""
-        code = self.codes[name]
+        """Make one of the calls in `codes` and return what it answers."""
+        call = self.codes[name]
+        code = call.split(":")[0]
         with self.answered:
             before, _ = self.answers.get(code, (0, 0))
-            append_line(self.calls, code)
+            append_line(self.calls, call)
             if self.answered.wait_for(lambda: self.answers.get(code, (0, 0))[0] > before, seconds):
                 return self.answers[code][1]
+        return None
+
+    def peek(self, addresses, seconds=3):
+        """The words at these addresses, or None. A line torn by another thread's is asked for again."""
+        found, end = {}, time.monotonic() + seconds
+        while time.monotonic() < end and self.running():
+            first, again = len(self.lines), time.monotonic() + 0.5
+            append_line(self.calls, "\n".join(f"peek {a:08X}" for a in addresses if a not in found))
+            while time.monotonic() < again:
+                time.sleep(0.02)
+                for line in self.lines[first:]:
+                    if m := PEEK.search(line):
+                        found[int(m[1], 16)] = int(m[2], 16)
+                if all(a in found for a in addresses):
+                    return [found[a] for a in addresses]
         return None
 
     def running(self):
