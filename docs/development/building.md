@@ -12,6 +12,22 @@ make check                # dashes, dead links, files of the game
 make clean                # build/, and clean-gen for gen/
 ```
 
+At the end of its configuration CMake says what the build is made of. After the program the tests run
+that need no disc (`ctest --preset release`): `sound-check` and `controls-check`. After each library stands
+what it came from, such as
+
+```
+germany: read 1,544,092 x86 instructions in 36,631 functions
+germany: emitted C code, 244 files, 113 MB
+germany: emitted x86-64 machine code, game.dll, 29.8 MB
+```
+
+| `tools/build.py` | |
+|---|---|
+| `--fresh` | CMake looks at the compiler anew and shows each of its checks, which it otherwise remembers. Builds everything again, SDL and the rest included |
+| `--verbose` | every call of the compiler |
+| `--no-test` | without the tests |
+
 The first build downloads SDL3, glslang and SPIRV-Cross
 (`cmake/Dependencies.cmake`).
 

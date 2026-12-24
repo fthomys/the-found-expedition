@@ -1,0 +1,152 @@
+/* Checks the keys and the buttons a player can give away, without the game.
+
+       python tools/build.py --program
+       build/release/bin/controls-check
+       build/release/bin/controls-check --controllers     what is connected, and as what it is known
+
+   One line a check. Ends with 1 when one of them fails. */
+
+#include <stdio.h>
+#include <string.h>
+
+#include <SDL3/SDL.h>
+
+#include "disc.h"
+#include "keys.h"
+#include "pad_buttons.h"
+
+static int failed;
+
+static void check(int good, const char *what)
+{
+    printf("%-6s %s\n", good ? "ok" : "FAILED", what);
+    failed |= !good;
+}
+
+/* No key stands for two acts. */
+static int keys_are_single(void)
+{
+    static int used[KEY_CODES];
+
+    memset(used, 0, sizeof used);
+    for (int i = 0; i < KEYS; i++)
+        for (int k = 0; k < 2; k++) {
+            const int code = key_of((KeyAct)i, k);
+
+            if (code && used[code]++)
+                return 0;
+        }
+    return 1;
+}
+
+/* The table of the PC version's Start.exe (docs/game-notes/controls.md). */
+static int keys_are_of_2004(void)
+{
+    static const struct { KeyAct act; int code; } table[] = {
+        { KEY_FORWARD, SDL_SCANCODE_W }, { KEY_BACK, SDL_SCANCODE_S }, { KEY_LEFT, SDL_SCANCODE_A },
+        { KEY_RIGHT, SDL_SCANCODE_D }, { KEY_HANDS_UP, SDL_SCANCODE_UP }, { KEY_HANDS_DOWN, SDL_SCANCODE_DOWN },
+        { KEY_HANDS_LEFT, SDL_SCANCODE_LEFT }, { KEY_HANDS_RIGHT, SDL_SCANCODE_RIGHT }, { KEY_JUMP, SDL_SCANCODE_KP_2 },
+        { KEY_CROUCH, SDL_SCANCODE_KP_8 }, { KEY_STRIKE, SDL_SCANCODE_KP_4 }, { KEY_RUN, SDL_SCANCODE_KP_6 },
+        { KEY_LOOK, SDL_SCANCODE_KP_1 }, { KEY_SNEAK, SDL_SCANCODE_KP_3 }, { KEY_TURN_LEFT, SDL_SCANCODE_KP_7 },
+        { KEY_TURN_RIGHT, SDL_SCANCODE_KP_9 }, { KEY_ITEMS, SDL_SCANCODE_KP_5 }
+    };
+
+    for (size_t i = 0; i < sizeof table / sizeof *table; i++)
+        if (key_of(table[i].act, 0) != table[i].code)
+            return 0;
+    return 1;
+}
+
+static int everything_has_a_name(void)
+{
+    char name[64];
+
+    for (int language = 0; language < LANGUAGES; language++) {
+        for (int i = 0; i < KEYS; i++) {
+            if (!key_act_name((KeyAct)i, language))
+                return 0;
+            key_name(name, sizeof name, key_of((KeyAct)i, 0), language);
+            if (!name[0])
+                return 0;
+        }
+        for (int style = BUTTONS_2001; style <= BUTTONS_GAMECUBE; style++)
+            for (int i = 0; i < PAD_BUTTONS; i++)
+                if (!pad_name((PadButton)i, (ButtonStyle)style, language))
+                    return 0;
+    }
+    return 1;
+}
+
+/* As the game would show it. A joystick that is no gamepad to SDL has no buttons for us. */
+static int list_controllers(void)
+{
+    static const char *const styles[] = { "original", "Xbox", "PlayStation", "Switch", "GameCube" };
+    SDL_JoystickID *all;
+    int count = 0;
+
+    if (!SDL_Init(SDL_INIT_GAMEPAD)) {
+        fprintf(stderr, "%s\n", SDL_GetError());
+        return 1;
+    }
+    /* Some drivers need a moment to ask what is there. */
+    for (int i = 0; i < 20; i++) {
+        SDL_PumpEvents();
+        SDL_Delay(50);
+    }
+    all = SDL_GetJoysticks(&count);
+    printf("%d connected\n", count);
+    for (int i = 0; i < count; i++) {
+        SDL_Gamepad *pad = SDL_OpenGamepad(all[i]);
+        int paddles = 0;
+
+        printf("%s (%04X:%04X)", SDL_GetJoystickNameForID(all[i]), SDL_GetJoystickVendorForID(all[i]),
+               SDL_GetJoystickProductForID(all[i]));
+        if (!pad) {
+            printf(": not known as a gamepad\n");
+            continue;
+        }
+        for (int button = SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1; button <= SDL_GAMEPAD_BUTTON_LEFT_PADDLE2; button++)
+            paddles += SDL_GamepadHasButton(pad, (SDL_GamepadButton)button);
+        printf(": %s, shown with the signs of %s, %d paddles\n", SDL_GetGamepadStringForType(SDL_GetGamepadType(pad)),
+               styles[button_style_of(pad)], paddles);
+        SDL_CloseGamepad(pad);
+    }
+    SDL_free(all);
+    SDL_Quit();
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    int same = 1;
+
+    if (argc > 1 && !strcmp(argv[1], "--controllers"))
+        return list_controllers();
+
+    check(key_set() == KEYS_OURS && keys_are_single(), "our keys are set at first, and each has one action");
+    key_set_change(KEYS_2004);
+    check(key_set() == KEYS_2004 && keys_are_of_2004() && keys_are_single(), "\"PC 2004\" has the keys of that version");
+    key_set_change(KEYS_OURS);
+    key_change(KEY_JUMP, 0, SDL_SCANCODE_W);
+    check(key_set() == KEYS_OWN && key_of(KEY_JUMP, 0) == SDL_SCANCODE_W && !key_of(KEY_FORWARD, 0),
+          "a key that is given away leaves the action that had it");
+    key_set_change(KEYS_OURS);
+    check(key_set() == KEYS_OURS, "the set brings our keys back");
+
+    for (int i = 0; i < PAD_PADDLE_1; i++)
+        same &= pad_translate(1u << i) == 1u << i;
+    check(pad_as_made() && same, "a controller's buttons are what they are at first");
+    pad_change(PAD_FOR_JUMP, PAD_WEST);
+    check(pad_translate(1u << PAD_WEST) == 1u << PAD_SOUTH && pad_translate(1u << PAD_SOUTH) == 1u << PAD_WEST,
+          "two buttons change places");
+    pad_reset();
+    pad_change(PAD_FOR_SNEAK, PAD_PADDLE_2);
+    check(pad_translate(1u << PAD_PADDLE_2) == 1u << PAD_LEFT_SHOULDER && !pad_translate(1u << PAD_PADDLE_3)
+          && !pad_translate(1u << PAD_LEFT_SHOULDER), "a paddle takes over a button");
+    pad_reset();
+    check(pad_as_made(), "the buttons go back to the original");
+    check(pad_swap_confirm(1u << PAD_EAST) == 1u << PAD_SOUTH && pad_swap_confirm(1u << PAD_SOUTH) == 1u << PAD_EAST
+          && pad_swap_confirm(1u << PAD_START) == 1u << PAD_START, "A chooses in the menus of a Switch controller");
+    check(everything_has_a_name(), "everything has a name in every language");
+    return failed;
+}

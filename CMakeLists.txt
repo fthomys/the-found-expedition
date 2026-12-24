@@ -239,6 +239,16 @@ if(NOT WIN32)
     target_link_libraries(button-sheet PRIVATE m)
 endif()
 
+# The keys and buttons a player can give away (tools/controls_check.c); not in the packages.
+add_executable(controls-check tools/controls_check.c runtime/keys.c runtime/pad_buttons.c runtime/settings.c)
+target_include_directories(controls-check PRIVATE runtime)
+target_link_libraries(controls-check PRIVATE SDL3::SDL3)
+
+# What needs no disc: ctest --preset release. The game itself is tested with tools/run.py and the like.
+enable_testing()
+add_test(NAME sound COMMAND sound-check)
+add_test(NAME controls COMMAND controls-check)
+
 # The translator, which prepares a disc. Its key is the sha256 of its sources: a disc
 # translated by another one is translated again (cmake/RecompKey.cmake).
 file(GLOB RECOMP_SOURCES CONFIGURE_DEPENDS recomp/*.c recomp/*.h)
@@ -259,3 +269,5 @@ if(MSVC)
 else()
     target_compile_options(recomp PRIVATE -Wall -Wextra)
 endif()
+
+include(cmake/Summary.cmake)

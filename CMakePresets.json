@@ -17,5 +17,9 @@
   "buildPresets": [
     { "name": "release", "configurePreset": "release" },
     { "name": "abi-check", "configurePreset": "abi-check" }
+  ],
+  "testPresets": [
+    { "name": "release", "configurePreset": "release", "output": { "outputOnFailure": true } },
+    { "name": "abi-check", "configurePreset": "abi-check", "output": { "outputOnFailure": true } }
   ]
 }
