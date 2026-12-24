@@ -158,6 +158,7 @@ runs it on every system.
 |---|---|
 | `FE_CALLS=FILE` | calls of the game's script functions, which `--call` of the tools writes |
 | `FE_HIDE_WINDOW=1` | goes through everything a window does without showing it, in the game and the launcher |
+| `FE_GPU_NO_BLOCKS=1` | decodes DXT textures before the upload, as on a phone whose graphics card cannot read them |
 | `FE_GPU_DEBUG=1` | SDL's checks and, where they are installed, Vulkan's validation layers; prints how long each shader took |
 | `FE_GPU_FRESH=WORD` | changes every shader with Vulkan and on a Mac, so that a run meets them as on the very first start; take another word each time |
 | `FE_GPU_SURFACES=DIR` | saves everything the game draws into, such as shadow textures, with each picture of `--shots` |
