@@ -27,6 +27,8 @@ quit
 | `shot FILE` | saves the next frame as a BMP |
 | `quit` | closes the window |
 
+`FE_LAUNCHER_SHAPE=2.17` gives the window the shape of a phone's screen, with the margins it has there.
+
 Each step is printed with the page and the marked entry before it.
 
 `tools/launcher_pad.py` tries the controller: whether every entry is reached with the directions, what each button

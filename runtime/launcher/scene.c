@@ -29,6 +29,9 @@ static SDL_GPUTexture *textures[PLACES][PLATES], *target;
 static SDL_GPUSampler *sampler;
 static SDL_GPUGraphicsPipeline *pipeline;
 static SDL_Texture *picture, *sheets[SHEET_COUNT], *screen, *spot;
+/* What was drawn last, how bright, and small pictures of it, each made of the one before, so that the last is soft. */
+static SDL_Texture *newest, *soft[3];
+static float newest_light;
 static int picture_w, picture_h;
 static unsigned char *things;
 
@@ -603,6 +606,8 @@ bool scene_open(SDL_Renderer *of, SDL_GPUDevice *with)
 
 static void drop_picture(void)
 {
+    if (newest == picture)
+        newest = NULL;
     SDL_DestroyTexture(picture);
     if (device)
         SDL_ReleaseGPUTexture(device, target);
@@ -632,7 +637,11 @@ void scene_close(void)
     }
     SDL_DestroyTexture(screen);
     SDL_DestroyTexture(spot);
-    screen = spot = NULL;
+    screen = spot = newest = NULL;
+    for (int i = 0; i < (int)SDL_arraysize(soft); i++) {
+        SDL_DestroyTexture(soft[i]);
+        soft[i] = NULL;
+    }
     if (device) {
         SDL_ReleaseGPUGraphicsPipeline(device, pipeline);
         SDL_ReleaseGPUSampler(device, sampler);
@@ -928,8 +937,86 @@ void scene_draw(const SceneState *state, const SDL_FRect *stage)
     else
         light_on_processor(state);
     SDL_RenderTexture(renderer, picture, NULL, stage);
+    newest = picture;
+    newest_light = 1;
     if (device)
         draw_life(state, stage);
+}
+
+/* One margin, from the stage's edge outwards: `strength` there, and nothing left `reach` of the margin away. It `fades` over
+ * what is below it, or gets darker. */
+static void draw_margin(SDL_Texture *of, const SDL_FRect *stage, float size, bool upright, bool far_side, float strength, float reach,
+                        bool fades)
+{
+    enum { STEPS = 12 };
+    SDL_Vertex corners[2 * (STEPS + 1)];
+    int order[6 * STEPS];
+    const float along = upright ? stage->w : stage->h, whole = upright ? stage->h : stage->w;
+
+    for (int i = 0; i <= STEPS; i++) {
+        const float away = reach * i / STEPS, shade = strength * (1 - (float)i / STEPS) * (1 - (float)i / STEPS);
+        const float at = far_side ? (upright ? stage->y : stage->x) + whole + away * size : (upright ? stage->y : stage->x) - away * size;
+        const float in = SDL_min(away * size / whole, 1.0f), from = far_side ? 1 - in : in;
+        const SDL_FColor color = { fades ? newest_light : shade, fades ? newest_light : shade, fades ? newest_light : shade, fades ? shade : 1 };
+
+        for (int side = 0; side < 2; side++) {
+            const float across = (upright ? stage->x : stage->y) + side * along;
+
+            corners[2 * i + side] = (SDL_Vertex){
+                upright ? (SDL_FPoint){ across, at } : (SDL_FPoint){ at, across }, color,
+                upright ? (SDL_FPoint){ (float)side, from } : (SDL_FPoint){ from, (float)side }
+            };
+        }
+        if (i < STEPS) {
+            const int first[6] = { 0, 1, 2, 2, 1, 3 };
+
+            for (int k = 0; k < 6; k++)
+                order[6 * i + k] = 2 * i + first[k];
+        }
+    }
+    SDL_RenderGeometry(renderer, of, corners, SDL_arraysize(corners), order, SDL_arraysize(order));
+}
+
+void scene_margins(const SDL_FRect *stage, float width, float height)
+{
+    static const int sizes[SDL_arraysize(soft)][2] = { { 640, 360 }, { 160, 90 }, { 48, 27 } };
+    const bool upright = stage->y >= 1;
+    const float size = upright ? stage->y : stage->x;
+    const SDL_FRect margins[2] = {
+        { 0, 0, upright ? width : size, upright ? size : height },
+        { upright ? 0 : stage->x + stage->w, upright ? stage->y + stage->h : 0, upright ? width : size + 1, upright ? size + 1 : height }
+    };
+    SDL_Texture *from = newest;
+    SDL_BlendMode before;
+
+    if (size < 1)
+        return;
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    SDL_RenderFillRects(renderer, margins, 2);
+    if (!from)
+        return;
+    SDL_GetTextureBlendMode(from, &before);
+    SDL_SetTextureColorModFloat(from, 1, 1, 1);
+    for (int i = 0; i < (int)SDL_arraysize(soft); i++) {
+        if (!soft[i]) {
+            soft[i] = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET, sizes[i][0], sizes[i][1]);
+            SDL_SetTextureBlendMode(soft[i], SDL_BLENDMODE_NONE);
+        }
+        if (!soft[i] || !SDL_SetRenderTarget(renderer, soft[i]))
+            break;
+        SDL_RenderTexture(renderer, from, NULL, NULL);
+        from = soft[i];
+    }
+    SDL_SetRenderTarget(renderer, NULL);
+    /* Out of focus soon, or everyone sees that it is mirrored; and sharp where it meets the stage, or there would be a line. */
+    SDL_SetTextureBlendMode(newest, SDL_BLENDMODE_BLEND);
+    SDL_SetTextureBlendMode(soft[1], SDL_BLENDMODE_BLEND);
+    for (int side = 0; side < 2 && from == soft[SDL_arraysize(soft) - 1]; side++) {
+        draw_margin(from, stage, size, upright, side, 0.9f * newest_light, 1, false);
+        draw_margin(soft[1], stage, size, upright, side, 1, 0.34f, true);
+        draw_margin(newest, stage, size, upright, side, 1, 0.12f, true);
+    }
+    SDL_SetTextureBlendMode(newest, before);
 }
 
 static bool show_picture(const unsigned char *pixels, int w, int h)
@@ -937,6 +1024,8 @@ static bool show_picture(const unsigned char *pixels, int w, int h)
     static int wide, high;
 
     if (!screen || wide != w || high != h) {
+        if (newest == screen)
+            newest = NULL;
         SDL_DestroyTexture(screen);
         screen = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STREAMING, w, h);
         SDL_SetTextureBlendMode(screen, SDL_BLENDMODE_NONE);
@@ -998,5 +1087,7 @@ int scene_film(SceneFilm film, int number, float light, const SDL_FRect *stage)
         return -1;
     SDL_SetTextureColorModFloat(screen, light, light, light);
     SDL_RenderTexture(renderer, screen, NULL, stage);
+    newest = screen;
+    newest_light = light;
     return shown;
 }

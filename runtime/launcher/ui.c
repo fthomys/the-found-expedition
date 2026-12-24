@@ -477,6 +477,7 @@ static bool open_renderer(const char *driver)
 bool ui_open(const char *title, const char *driver)
 {
     float density, width;
+    float shape = (float)STAGE_W / STAGE_H;
     SDL_Rect room;
 
     if (!SDL_Init(SDL_INIT_VIDEO))
@@ -488,7 +489,10 @@ bool ui_open(const char *title, const char *driver)
     /* Room for the title bar too, so that all of it stays on a small screen. */
     if (SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &room) && room.w > 0 && room.h > 0)
         width = SDL_min(SDL_max(width, 0.68f * room.w), SDL_min(0.96f * room.w, (room.h - 40 * density) * STAGE_W / STAGE_H));
-    window = SDL_CreateWindow(title, (int)width, (int)(width * STAGE_H / STAGE_W),
+    /* For tests: the shape of another screen, such as 2.17 for a phone. */
+    if (SDL_getenv("FE_LAUNCHER_SHAPE"))
+        shape = SDL_max((float)SDL_atof(SDL_getenv("FE_LAUNCHER_SHAPE")), 0.5f);
+    window = SDL_CreateWindow(title, (int)width, (int)(width / shape),
 #ifdef __ANDROID__
                               SDL_WINDOW_FULLSCREEN |
 #endif
@@ -1099,19 +1103,6 @@ SDL_FPoint ui_pointer(void)
 
 static void draw_card(void);
 
-/* The sparks fly further than the picture goes. */
-static void cover_margins(void)
-{
-    const float w = 2 * left + STAGE_W * scale, h = 2 * top + STAGE_H * scale;
-    const SDL_FRect margins[] = { { 0, 0, left, h }, { w - left, 0, left + 1, h }, { 0, 0, w, top }, { 0, h - top, w, top + 1 } };
-
-    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
-    if (left >= 1)
-        SDL_RenderFillRects(renderer, margins, 2);
-    if (top >= 1)
-        SDL_RenderFillRects(renderer, margins + 2, 2);
-}
-
 bool ui_end(void)
 {
     bool reacted = input.released || input.key_count || input.wishes || input.wheel || entries.activated >= 0
@@ -1122,7 +1113,8 @@ bool ui_end(void)
         draw_card();
     }
     flush();
-    cover_margins();
+    /* Last, as the sparks fly further than the picture goes. */
+    scene_margins(&(SDL_FRect){ left, top, STAGE_W * scale, STAGE_H * scale }, 2 * left + STAGE_W * scale, 2 * top + STAGE_H * scale);
     if (shot_path[0]) {
         SDL_Surface *picture = SDL_RenderReadPixels(renderer, NULL);
 
