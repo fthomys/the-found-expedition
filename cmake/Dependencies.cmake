@@ -27,9 +27,11 @@ set(CAPSTONE_X86_SUPPORT ON CACHE INTERNAL "")
 set(sdl_patch "")
 if(ANDROID)
     find_package(Git REQUIRED)
-    # The ceiling keeps git from taking the download for a part of this repository.
-    set(sdl_patch PATCH_COMMAND ${CMAKE_COMMAND} -E env "GIT_CEILING_DIRECTORIES=${CMAKE_BINARY_DIR}/_deps"
-        ${GIT_EXECUTABLE} apply --ignore-whitespace "${CMAKE_CURRENT_SOURCE_DIR}/patches/sdl/0001-processes-on-android.patch")
+    file(GLOB patches CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/patches/sdl/*.patch")
+    # The number is only there so that one patch more runs it again.
+    list(LENGTH patches count)
+    set(sdl_patch PATCH_COMMAND ${CMAKE_COMMAND} -DGIT=${GIT_EXECUTABLE} -DPATCHES=${CMAKE_CURRENT_SOURCE_DIR}/patches/sdl
+        -DCOUNT=${count} -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/ApplyPatches.cmake)
 endif()
 
 FetchContent_Declare(SDL3

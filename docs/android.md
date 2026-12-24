@@ -14,7 +14,7 @@ launcher says so on a device with less, which can go on all the same.
 |---|---|
 | a program that starts itself again as the game | two activities in two processes, `LauncherActivity` and `GameActivity`, which both run `libmain.so`. The launcher hands over the same options, and the game's result comes back as the activity's |
 | the launcher reads what the game prints | it sleeps meanwhile, so the game writes into the same log itself (`log_join()`) |
-| `recomp`, clang and lld in the folder `translator` | programs named `lib*.so` in the app's library folder, the only one Android starts any from. SDL starts them after `patches/sdl/0001` |
+| `recomp`, clang and lld in the folder `translator` | programs named `lib*.so` in the app's library folder, the only one Android starts any from. SDL starts them, and runs in them without Java, after `patches/sdl/` |
 | headers, addresses and hooks beside `recomp` | in the APK, unpacked to `files/translator` when they changed; `FE_TRANSLATOR` tells `recomp` where |
 | a path to the disc image | an open file from Android's picker, which `recomp prepare -` reads as its standard input. It ends on SIGTERM and with the launcher |
 | a user folder the system names | the [data folder](#data-folder) |
