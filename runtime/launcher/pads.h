@@ -5,6 +5,8 @@
 
 #include <SDL3/SDL.h>
 
+#include "../button_pictures.h"
+
 /* Every controller that is connected drives the launcher: the directions and the left stick go from entry to entry,
  * the lower face button chooses, the right one leads back, the shoulders turn to the sign above or below, Start plays. */
 
@@ -13,6 +15,9 @@ void pads_follow(bool wanted);
 void pads_event(const SDL_Event *event);
 /* Goes on in a direction that is held. True while one is. */
 bool pads_repeat(void);
+
+/* The style of the controller that was used last, or of any that is there. False when there is none. */
+bool pads_style(ButtonStyle *style);
 
 /* For test scripts: from now on only controllers that pads_make() made count, not the ones of who is at the
  * computer. `kind` is xbox, playstation or nintendo, `button` SDL's name of one. */

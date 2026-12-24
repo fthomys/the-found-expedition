@@ -2,6 +2,7 @@
 #define FOUND_EXPEDITION_SETTINGS_H
 
 #include "keys.h"
+#include "pad_buttons.h"
 
 /* What the player can change, kept in settings.ini in the user folder. Each can
  * be read and changed at any time on any thread. */
@@ -49,7 +50,8 @@ typedef enum {
     SETTING_MOUSE_INVERT,       /* mouse forwards looks down */
     SETTING_CAMERA_RETURN,      /* seconds without the mouse until the game turns the camera again, 0: never */
     SETTING_KEYS,               /* two for each KeyAct */
-    SETTINGS = SETTING_KEYS + 2 * KEYS
+    SETTING_PADS = SETTING_KEYS + 2 * KEYS,     /* one for each PadAct */
+    SETTINGS = SETTING_PADS + PAD_ACT_COUNT
 } SettingId;
 
 /* -1 when there is none with this name. */

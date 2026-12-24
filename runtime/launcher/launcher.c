@@ -17,6 +17,7 @@
 #include "../library_host.h"
 #include "../log.h"
 #include "../packs.h"
+#include "../pad_buttons.h"
 #include "../saves.h"
 #include "../settings.h"
 #include "../version.h"
@@ -1171,47 +1172,96 @@ static void sound_options(void)
 }
 
 /* The pages behind "Keys and mouse". The acts of each, up to KEYS. */
-enum { KEYS_MOVE, KEYS_ACT, KEYS_ITEMS, KEYS_HANDS, KEYS_MOUSE, KEYS_PAGES };
+enum { KEYS_MOVE, KEYS_ACT, KEYS_ITEMS, KEYS_HANDS, KEYS_MOUSE, KEYS_PAD, KEYS_PAD_ITEMS, KEYS_PAGES };
 static const struct { LauncherText name, about; KeyAct acts[8]; } keys_pages[KEYS_PAGES] = {
     [KEYS_MOVE] = { T_KEYS_MOVE, T_KEYS_HINT, { KEY_FORWARD, KEY_BACK, KEY_LEFT, KEY_RIGHT, KEY_JUMP, KEY_CROUCH, KEY_SNEAK, KEYS } },
     [KEYS_ACT] = { T_KEYS_ACT, T_KEYS_HINT, { KEY_STRIKE, KEY_USE, KEY_RUN, KEY_LOOK, KEY_TURN_LEFT, KEY_TURN_RIGHT, KEYS } },
     [KEYS_ITEMS] = { T_KEYS_ITEMS, T_KEYS_ITEMS_HINT, { KEY_ITEM_UP, KEY_ITEM_RIGHT, KEY_ITEM_DOWN, KEY_ITEM_LEFT, KEY_ITEM_NEXT,
                                                         KEY_ITEM_BEFORE, KEY_ITEMS, KEYS } },
     [KEYS_HANDS] = { T_KEYS_HANDS, T_KEYS_HANDS_HINT, { KEY_HANDS_UP, KEY_HANDS_DOWN, KEY_HANDS_LEFT, KEY_HANDS_RIGHT, KEYS } },
-    [KEYS_MOUSE] = { T_KEYS_MOUSE, T_MOUSE_CAMERA_HINT, { KEYS } }
+    [KEYS_MOUSE] = { T_KEYS_MOUSE, T_MOUSE_CAMERA_HINT, { KEYS } },
+    [KEYS_PAD] = { T_KEYS_PAD, T_KEYS_PAD_HINT, { KEYS } }, [KEYS_PAD_ITEMS] = { T_KEYS_PAD_ITEMS, T_KEYS_PAD_HINT, { KEYS } }
 };
+/* The first act of the second page of a controller. */
+enum { PADS_FIRST_ITEM = PAD_FOR_TURN_LEFT };
 static int keys_page;
-static struct { KeyAct act; int which; bool on; } key_wait;
+static struct { KeyAct act; int which; bool on, pad; PadAct pad_act; } key_wait;
 
 /* Before anything else gets it: the key that was asked for. */
 static bool take_new_key(const SDL_Event *event)
 {
-    const int code = key_pressed_by(event);
+    const int code = key_wait.pad ? 0 : key_pressed_by(event);
+    const PadButton button = key_wait.pad ? pad_pressed_by(event) : PAD_BUTTONS;
 
     if (!key_wait.on)
         return false;
     if (event->type == SDL_EVENT_KEY_DOWN && event->key.scancode == SDL_SCANCODE_ESCAPE) {
         key_wait.on = false;
+    } else if (button != PAD_BUTTONS) {
+        pad_change(key_wait.pad_act, button);
+        key_wait.on = false;
+        return true;
+    } else if (key_wait.pad && event->type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
+        key_wait.on = false;
     } else if (code) {
         key_change(key_wait.act, key_wait.which, code == SDL_SCANCODE_DELETE ? 0 : code);
         key_wait.on = false;
     }
-    return event->type == SDL_EVENT_KEY_DOWN || event->type == SDL_EVENT_MOUSE_BUTTON_DOWN || event->type == SDL_EVENT_MOUSE_WHEEL;
+    return event->type == SDL_EVENT_KEY_DOWN || event->type == SDL_EVENT_MOUSE_BUTTON_DOWN || event->type == SDL_EVENT_MOUSE_WHEEL
+           || event->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || event->type == SDL_EVENT_GAMEPAD_AXIS_MOTION;
+}
+
+static const int disc_language[] = { ENGLISH, GERMAN };     /* by `german` */
+
+/* The acts have their names in the letters of the game. */
+static char *name_of_act(KeyAct act)
+{
+    const char *name = key_act_name(act, disc_language[german]);
+
+    return SDL_iconv_string("UTF-8", "ISO-8859-1", name, strlen(name) + 1);
+}
+
+static void pad_option(PadAct act, ButtonStyle style)
+{
+    char *caption = name_of_act(pad_act_key(act));
+    const bool waits = key_wait.on && key_wait.pad && key_wait.pad_act == act;
+    const char *shown[2] = { NULL, waits ? tr(T_PRESS_BUTTON) : pad_name(pad_pressed(act), style, disc_language[german]) };
+    bool pointed;
+
+    if (boards_keys(caption ? caption : "", shown, waits ? 1 : -1, &pointed) >= 0) {
+        key_wait.on = key_wait.pad = true;
+        key_wait.pad_act = act;
+    }
+    SDL_free(caption);
+}
+
+/* True while a controller is there. */
+static bool pad_options(bool items)
+{
+    ButtonStyle style = BUTTONS_XBOX;
+    const bool there = pads_style(&style);
+
+    ui_disabled(!there);
+    for (int i = items ? PADS_FIRST_ITEM : 0; i < (items ? PAD_ACT_COUNT : PADS_FIRST_ITEM); i++)
+        pad_option((PadAct)i, style);
+    ui_disabled(pad_as_made());
+    if (items && boards_link(BOARD_COUNT, tr(T_PAD_RESET), NULL, INK_CREAM))
+        pad_reset();
+    ui_disabled(false);
+    return there;
 }
 
 static void key_option(KeyAct act)
 {
-    static const int language[] = { ENGLISH, GERMAN };
-    char *caption = SDL_iconv_string("UTF-8", "ISO-8859-1", key_act_name(act, language[german]),
-                                     strlen(key_act_name(act, language[german])) + 1);
-    const bool waits = key_wait.on && key_wait.act == act;
+    char *caption = name_of_act(act);
+    const bool waits = key_wait.on && !key_wait.pad && key_wait.act == act;
     char names[2][64];
     const char *shown[2] = { names[0], names[1] };
     bool pointed;
     int which;
 
     for (int i = 0; i < 2; i++)
-        key_name(names[i], sizeof names[i], key_of(act, i), language[german]);
+        key_name(names[i], sizeof names[i], key_of(act, i), disc_language[german]);
     if (waits)
         shown[key_wait.which] = tr(T_PRESS_KEY);
     which = boards_keys(caption ? caption : "", shown, waits ? key_wait.which : -1, &pointed);
@@ -1220,6 +1270,7 @@ static void key_option(KeyAct act)
         key_wait.act = act;
         key_wait.which = which;
         key_wait.on = true;
+        key_wait.pad = false;
     }
 }
 
@@ -1243,13 +1294,16 @@ static void mouse_options(void)
 static void draw_keys(void)
 {
     const int shown = keys_page;
+    bool there = true;
 
     boards_begin(tr(keys_pages[shown].name));
+    if (shown == KEYS_PAD || shown == KEYS_PAD_ITEMS)
+        there = pad_options(shown == KEYS_PAD_ITEMS);
     if (shown == KEYS_MOUSE)
         mouse_options();
     for (const KeyAct *act = keys_pages[shown].acts; *act != KEYS; act++)
         key_option(*act);
-    boards_hint(tr(shown == KEYS_MOUSE && hint != T_COUNT ? hint : keys_pages[shown].about));
+    boards_hint(tr(!there ? T_NO_CONTROLLER : shown == KEYS_MOUSE && hint != T_COUNT ? hint : keys_pages[shown].about));
     for (int i = 0; i < KEYS_PAGES; i++)
         if (boards_sign(tr(keys_pages[i].name), i == shown) && !key_wait.on) {
             keys_page = i;
@@ -2510,8 +2564,9 @@ int launcher_run(const char *home, const char *user)
                 if ((event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
                     && !game.process)
                     quit = true;
-                if (!take_new_key(&event))
-                    ui_event(&event);
+                if (take_new_key(&event))
+                    continue;
+                ui_event(&event);
                 pads_event(&event);
             } while (SDL_PollEvent(&event));
         }

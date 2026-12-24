@@ -127,6 +127,28 @@ ButtonStyle controller_style(void)
     return style;
 }
 
+static SDL_AtomicInt paddles;
+
+uint32_t gamepad_paddles(void)
+{
+    return (uint32_t)SDL_GetAtomicInt(&paddles);
+}
+
+/* The game's controller had none, so they do not go through its state. */
+static int read_paddles(SDL_Gamepad *gamepad)
+{
+    static const SDL_GamepadButton four[] = {
+        SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1, SDL_GAMEPAD_BUTTON_LEFT_PADDLE1, SDL_GAMEPAD_BUTTON_RIGHT_PADDLE2,
+        SDL_GAMEPAD_BUTTON_LEFT_PADDLE2
+    };
+    int down = 0;
+
+    for (int i = 0; i < (int)SDL_arraysize(four); i++)
+        down |= SDL_GetGamepadButton(gamepad, four[i]) << i;
+    SDL_SetAtomicInt(&paddles, down);
+    return down;
+}
+
 DWORD xbox_InputGetState(DWORD port, XBOX_INPUT_STATE *state)
 {
     SDL_Gamepad *gamepad;
@@ -142,10 +164,10 @@ DWORD xbox_InputGetState(DWORD port, XBOX_INPUT_STATE *state)
         memset(state, 0, sizeof *state);
         state->dwPacketNumber = ++packets[port];
         read_pad(gamepad, &state->Gamepad);
-        if (port == 0 && is_used(&state->Gamepad))
+        if (port == 0 && (read_paddles(gamepad) || is_used(&state->Gamepad)))
             controls_pad_used();
         if (port == 0 && !controls_by_keys())
-            button_pictures_use(button_style_of(gamepad));
+            button_pictures_use(button_style_of(gamepad), !controls_playing());
     }
     SDL_UnlockJoysticks();
     if (gamepad)

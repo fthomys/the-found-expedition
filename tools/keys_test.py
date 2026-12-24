@@ -203,6 +203,33 @@ def throw(player):
     return bool(aims and throws)
 
 
+def buttons(player):
+    """Jump on X and strike on A in a level, while A still chooses in a menu."""
+    player.send("set pad-jump 7")
+    player.send("set pad-strike 6")
+    time.sleep(0.5)
+
+    def push(button, seconds=0.8):
+        append_line(player.session.pad, button)
+        return set(player.states(seconds))
+
+    jumps = JUMPS & push("x")
+    player.rest()
+    strikes = STRIKES & push("a")
+    player.rest()
+    push("start", 3)
+    clock = player.floats(CLOCK)
+    push("a", 2)        # opens the map, the first item
+    push("b", 2)
+    menu = clock == player.floats(CLOCK)
+    push("b", 2)
+    goes_on = clock != player.floats(CLOCK)
+    player.send("set pad-jump 6")
+    player.send("set pad-strike 7")
+    player.notes.append(f"jumps {bool(jumps)}, strikes {bool(strikes)}, menu {menu}, goes on {goes_on}")
+    return bool(jumps and strikes and menu and goes_on)
+
+
 def pause(player):
     """Escape opens the notebook, goes back in it and closes it again."""
     def stands():
@@ -248,12 +275,12 @@ def climbs(player):
 
 
 CHECKS = {
-    "walk": ("a14", walks), "move": ("a14", moves), "camera": ("a14", camera), "pause": ("a14", pause),
+    "walk": ("a14", walks), "move": ("a14", moves), "camera": ("a14", camera), "pause": ("a14", pause), "buttons": ("a14", buttons),
     "things": ("a14", things), "sling": ("a14", sling), "throw": ("a14", throw), "raft": ("o02", paddles),
     "ice": ("o04", climbs),
 }
 # Those of a group run one after the other in one program.
-GROUPS = {"feet": ["walk", "move", "camera", "pause"], "hands": ["things", "sling", "throw"], "water": ["raft"], "ice": ["ice"]}
+GROUPS = {"feet": ["walk", "move", "camera", "pause", "buttons"], "hands": ["things", "sling", "throw"], "water": ["raft"], "ice": ["ice"]}
 
 
 def run(version, group, names, show, results):

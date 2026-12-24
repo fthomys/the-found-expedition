@@ -23,6 +23,9 @@ typedef struct {
     [SETTING_KEYS + 2 * KEY_##name] = { "key-" text, 0, KEY_CODES - 1, first, first, { first } }, \
     [SETTING_KEYS + 2 * KEY_##name + 1] = { "key-" text "-2", 0, KEY_CODES - 1, second, second, { second } },
 
+#define PAD_SETTINGS(act, text, button) \
+    [SETTING_PADS + PAD_FOR_##act] = { "pad-" text, 0, PAD_BUTTONS - 1, button, button, { button } },
+
 static Setting settings[SETTINGS] = {
     [SETTING_WINDOW_SIZE] = { "window-size", 1, 8, 2, 2, { 2 } },
     [SETTING_FULLSCREEN] = { "fullscreen", 0, 2, 0, 0, { 0 } },
@@ -66,6 +69,7 @@ static Setting settings[SETTINGS] = {
     [SETTING_MOUSE_INVERT] = { "mouse-invert", 0, 1, 0, 0, { 0 } },
     [SETTING_CAMERA_RETURN] = { "camera-return", 0, 10, 3, 3, { 3 } },
     KEY_ACTS(KEY_SETTINGS)
+    PAD_ACTS(PAD_SETTINGS)
 };
 
 static char path[1200];
@@ -103,7 +107,7 @@ void settings_print(void)
     char line[2048];
     int used = snprintf(line, sizeof line, "[BOOT] settings:");
 
-    /* Of the keys only those the player changed. */
+    /* Of the keys and buttons only those the player changed. */
     for (int i = 0; i < SETTINGS && used < (int)sizeof line; i++)
         if (i < SETTING_KEYS || setting(i) != settings[i].standard)
             used += snprintf(line + used, sizeof line - (size_t)used, " %s %d", settings[i].name, setting(i));

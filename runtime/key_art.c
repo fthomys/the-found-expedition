@@ -252,9 +252,17 @@ static void draw_mouse(uint32_t *pixels, int code, const uint32_t *base)
         draw_word(pixels, code == MOUSE_BACK ? "4" : "5", 1, x, y + 6.5f * UNIT, 12 * UNIT, 9 * UNIT, 220);
 }
 
-int key_art_make(uint32_t *pixels, int code, int language, const uint32_t *base)
+void key_art_word(uint32_t *pixels, const char *word, const uint32_t *base)
 {
     const float middle = SIZE / 2.0f;
+
+    memset(pixels, 0, 4 * SIZE * SIZE);
+    draw_body(pixels, base, middle, middle, (word[1] ? 31.0f : 27.0f) * UNIT, 26 * UNIT, 4 * UNIT);
+    draw_label(pixels, word, middle, middle, (word[1] ? 25.0f : 20.0f) * UNIT, 20 * UNIT);
+}
+
+int key_art_make(uint32_t *pixels, int code, int language, const uint32_t *base)
+{
     char label[32];
 
     memset(pixels, 0, 4 * SIZE * SIZE);
@@ -264,8 +272,7 @@ int key_art_make(uint32_t *pixels, int code, int language, const uint32_t *base)
     }
     if (!label_of(label, sizeof label, code, language))
         return 0;
-    draw_body(pixels, base, middle, middle, (label[1] ? 31.0f : 27.0f) * UNIT, 26 * UNIT, 4 * UNIT);
-    draw_label(pixels, label, middle, middle, (label[1] ? 25.0f : 20.0f) * UNIT, 20 * UNIT);
+    key_art_word(pixels, label, base);
     return 1;
 }
 

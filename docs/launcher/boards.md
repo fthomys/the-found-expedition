@@ -7,7 +7,7 @@ each frame, from the title down.
 | Board | For |
 |---|---|
 | the one at the top | the name of the page |
-| a plank with two short bright ones on it | an action and its two keys. The one that waits for a new key says so |
+| a plank with short bright ones on it | an action and its two keys, or its button. The one that waits for a new key says so |
 | a plank with a value between arrows | a setting. A dot for each choice shows which one it is |
 | a plank with a tool that hangs beside it | an entry |
 | a short bright plank | what the page is for, such as starting the remaster |

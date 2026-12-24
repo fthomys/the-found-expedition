@@ -12,7 +12,7 @@ void boards_begin(const char *title);
 /* A setting: 1 for the next value, -1 for the one before. With the mouse on the value's halves, with the
  * keyboard by Left, Right and Enter. `at` of `steps` shows as dots below the value. */
 int boards_option(const char *caption, const char *value, int at, int steps, bool *pointed);
-/* What the player does and the two keys for it, each on a small plank. Returns the one to be changed, 0 or 1, else -1.
+/* What the player does and the two keys for it, each on a small plank, or one when the first is NULL. Returns the one to be changed, 0 or 1, else -1.
  * The one that waits for a new key says so. */
 int boards_keys(const char *caption, const char *const keys[2], int waits, bool *pointed);
 /* An entry with the tool that hangs beside it, and in `ink` what there is to say about it. */

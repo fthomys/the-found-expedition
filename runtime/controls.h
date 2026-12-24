@@ -39,6 +39,8 @@ void controls_window(struct SDL_Window *window);
 void controls_pad_used(void);
 /* Whether the keyboard or the mouse was used last. */
 bool controls_by_keys(void);
+/* Whether Harry can be moved now. */
+bool controls_playing(void);
 
 /* For tests: "w+space" for so many milliseconds, and a movement of the mouse. */
 bool controls_test_keys(const char *names, int milliseconds);

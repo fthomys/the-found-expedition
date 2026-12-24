@@ -11,6 +11,7 @@
 #include "gpu/texture_packs.h"
 #include "key_art.h"
 #include "keys.h"
+#include "pad_buttons.h"
 #include "settings.h"
 
 /* The game's pictures that change, and what each style puts in their place. */
@@ -21,6 +22,7 @@ enum {
 static const char *const sticks[] = {
     "down", "left", "leftright", "none", "right", "up", "updown"
 };
+enum { STICK_AT_REST = 3 };     /* "none" */
 enum { STICKS = sizeof sticks / sizeof sticks[0], BUTTONS = FIXED + 2 * STICKS };
 
 static const char *const xbox_names[FIXED] = {
@@ -47,6 +49,8 @@ static int game[BUTTONS], playstation[BUTTONS], gamecube[BUTTONS], ours[4];
 /* Every key that has a picture, as a texture is only added at the start; and the ones for walking. */
 static int key_pictures[KEY_CODES], walking[STICKS];
 static int walking_keys[4];
+/* The back button and the paddles, for which the disc has none: PAD_BACK, then PAD_PADDLE_1 on. */
+static int pad_pictures[1 + PAD_BUTTONS - PAD_PADDLE_1];
 static SDL_AtomicInt made, wanted = { -1 };
 static SDL_Mutex *lock;
 static int shown = -1, shown_revision;
@@ -115,7 +119,43 @@ static void show_keys(bool menu)
     }
 }
 
-static void show(ButtonStyle style)
+/* What a controller of this style has at a place. */
+static int picture_of_button(ButtonStyle style, PadButton button)
+{
+    static const int buttons[] = {
+        [PAD_RIGHT_SHOULDER] = WHITE, [PAD_LEFT_SHOULDER] = BLACK, [PAD_LEFT_TRIGGER] = LEFT, [PAD_RIGHT_TRIGGER] = RIGHT,
+        [PAD_NORTH] = Y, [PAD_EAST] = B, [PAD_SOUTH] = A, [PAD_WEST] = X, [PAD_BACK] = -1,
+        [PAD_LEFT_STICK] = FIXED + STICK_AT_REST, [PAD_RIGHT_STICK] = FIXED + STICKS + STICK_AT_REST, [PAD_START] = START,
+        [PAD_UP] = DPAD_UP, [PAD_RIGHT] = DPAD_RIGHT, [PAD_DOWN] = DPAD_DOWN, [PAD_LEFT] = DPAD_LEFT
+    };
+    const int at = button < PAD_PADDLE_1 ? buttons[button] : -1;
+
+    if (at < 0)
+        return pad_pictures[button == PAD_BACK ? 0 : 1 + button - PAD_PADDLE_1];
+    if (style == BUTTONS_PLAYSTATION || style == BUTTONS_GAMECUBE)
+        return (style == BUTTONS_PLAYSTATION ? playstation : gamecube)[at];
+    if (style != BUTTONS_2001 && at >= BLACK && at <= RIGHT)
+        return ours[at - BLACK];
+    if (style == BUTTONS_NINTENDO && at <= Y)
+        return game[at ^ 1];
+    return game[at];
+}
+
+/* Where the player gave an act another button, the hint for it shows that one. */
+static void show_changed(ButtonStyle style)
+{
+    static const int asked[] = {
+        [PAD_FOR_JUMP] = A, [PAD_FOR_STRIKE] = X, [PAD_FOR_RUN] = B, [PAD_FOR_CROUCH] = Y, [PAD_FOR_SNEAK] = BLACK,
+        [PAD_FOR_LOOK] = WHITE, [PAD_FOR_TURN_LEFT] = LEFT, [PAD_FOR_TURN_RIGHT] = RIGHT, [PAD_FOR_ITEM_UP] = DPAD_UP,
+        [PAD_FOR_ITEM_RIGHT] = DPAD_RIGHT, [PAD_FOR_ITEM_DOWN] = DPAD_DOWN, [PAD_FOR_ITEM_LEFT] = DPAD_LEFT
+    };
+
+    for (int i = 0; i < PAD_ACT_COUNT; i++)
+        if (pad_pressed((PadAct)i) != pad_asked((PadAct)i))
+            use(asked[i], picture_of_button(style, pad_pressed((PadAct)i)));
+}
+
+static void show(ButtonStyle style, bool menu)
 {
     static const int nintendo[4] = { B, A, Y, X };
 
@@ -139,12 +179,13 @@ static void show(ButtonStyle style)
             use(BLACK + i, ours[i]);
         break;
     case BUTTONS_KEYS:
-    case BUTTONS_KEYS_MENU:
-        show_keys(style == BUTTONS_KEYS_MENU);
-        break;
+        show_keys(menu);
+        return;
     default:
         break;
     }
+    if (!menu)
+        show_changed(style);
 }
 
 static void update(void)
@@ -154,9 +195,9 @@ static void update(void)
     if (!SDL_GetAtomicInt(&made) || style < 0)
         return;
     SDL_LockMutex(lock);
-    if (style != shown || (style >= BUTTONS_KEYS && shown_revision != settings_revision())) {
+    if (style != shown || shown_revision != settings_revision()) {
         shown_revision = settings_revision();
-        show((ButtonStyle)style);
+        show((ButtonStyle)(style / 2), style % 2);
         shown = style;
     }
     SDL_UnlockMutex(lock);
@@ -191,6 +232,14 @@ static void make_keys(void)
         SDL_snprintf(name, sizeof name, "found_keys_%s", sticks[i]);
         walking[i] = fits && count > 1 && key_art_cross(pixels, codes, disc->language, base)
                      ? texture_add(name, KEY_ART_SIZE, KEY_ART_SIZE, pixels) : -1;
+    }
+    for (int i = 0; i < (int)SDL_arraysize(pad_pictures); i++) {
+        static const char *const words[] = { "BACK", "P1", "P2", "P3", "P4" };
+
+        if (fits)
+            key_art_word(pixels, words[i], base);
+        SDL_snprintf(name, sizeof name, "found_button_%s", words[i]);
+        pad_pictures[i] = fits ? texture_add(name, KEY_ART_SIZE, KEY_ART_SIZE, pixels) : -1;
     }
     free(base);
 }
@@ -230,11 +279,11 @@ void button_pictures_make(void)
     update();
 }
 
-void button_pictures_use(ButtonStyle controller)
+void button_pictures_use(ButtonStyle controller, bool menu)
 {
     const int chosen = setting(SETTING_BUTTON_PICTURES);
-    const int style = chosen == BUTTON_PICTURES_AUTOMATIC ? (int)controller : chosen - 1;
+    const int style = 2 * (chosen == BUTTON_PICTURES_AUTOMATIC ? (int)controller : chosen - 1) + menu;
 
-    if (SDL_SetAtomicInt(&wanted, style) != style || (style >= BUTTONS_KEYS && shown_revision != settings_revision()))
+    if (SDL_SetAtomicInt(&wanted, style) != style || shown_revision != settings_revision())
         update();
 }

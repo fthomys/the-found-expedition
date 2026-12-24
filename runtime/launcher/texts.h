@@ -174,7 +174,7 @@
       "Found Expedition hat die Tasten der PC-Version und neue daneben. PC 2004 hat nur die alten, ohne Maus.") \
     X(T_KEY_SET_OURS, "Found Expedition", "Found Expedition") \
     X(T_KEY_SET_2004, "PC 2004", "PC 2004") \
-    X(T_KEYS, "Keys and mouse", "Tasten und Maus") \
+    X(T_KEYS, "Assign keys and buttons", "Tasten belegen") \
     X(T_KEYS_HINT, "Choose a key to change it. Then press the new one. Delete leaves it empty, Escape keeps it.", \
       "Wähle eine Taste, um sie zu ändern. Drücke dann die neue. Entf lässt sie leer, Escape behält sie.") \
     X(T_KEYS_ITEMS_HINT, "Item above is on the up arrow of the item cross. Hold its key to put something else there.", \
@@ -187,6 +187,13 @@
     X(T_KEYS_ITEMS, "Items", "Gegenstände") \
     X(T_KEYS_HANDS, "Hands", "Hände") \
     X(T_KEYS_MOUSE, "Mouse", "Maus") \
+    X(T_KEYS_PAD, "Controller", "Controller") \
+    X(T_KEYS_PAD_ITEMS, "Controller 2", "Controller 2") \
+    X(T_KEYS_PAD_HINT, "Choose one, then press the new button. In menus they all stay as they are.", \
+      "Wähle eine und drücke dann die neue. In Menüs bleiben alle, wie sie sind.") \
+    X(T_NO_CONTROLLER, "No controller is connected.", "Es ist kein Controller angeschlossen.") \
+    X(T_PRESS_BUTTON, "Press a button", "Taste drücken") \
+    X(T_PAD_RESET, "Back to the original buttons", "Zurück zur Originalbelegung") \
     X(T_MOUSE_CAMERA, "Mouse turns the camera", "Maus dreht die Kamera") \
     X(T_MOUSE_CAMERA_HINT, "Off leaves the camera to the game, as in the PC version. The mouse stays free then.", \
       "Aus überlässt die Kamera dem Spiel, wie in der PC-Version. Die Maus bleibt dann frei.") \

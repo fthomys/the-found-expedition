@@ -78,7 +78,7 @@ The display, menus and texts stay as they are.
 | Setting | Choices | What it does |
 |---|---|---|
 | Keyboard | Found Expedition, PC 2004, custom | the [keys](controls.md). Found Expedition has those of the PC version and new ones beside them, PC 2004 only the old ones, without the mouse. Custom is what you made of it |
-| Keys and mouse | | each key, one by one. Only in the launcher |
+| Assign keys and buttons | | each key and each button of a controller, one by one. Only in the launcher |
 | Mouse turns the camera | on, off | off leaves the camera to the game, and the mouse stays free |
 | Mouse speed | 25 to 300 percent | how far the camera and the sling turn with the mouse |
 | Up and down | normal, reversed | reversed looks down when the mouse moves away from you |

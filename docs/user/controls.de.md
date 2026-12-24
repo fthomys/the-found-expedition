@@ -3,7 +3,7 @@
 [English](controls.md)
 
 Du kannst mit Tastatur und Maus oder mit einem Controller spielen und jederzeit wechseln: Die Hinweise im Spiel zeigen,
-was du zuletzt benutzt hast. Jede Taste lässt sich im Launcher ändern: **Steuerung**, **Tasten und Maus**. Jede Aktion
+was du zuletzt benutzt hast. Jede Taste lässt sich im Launcher ändern: **Steuerung**, **Tasten belegen**. Jede Aktion
 hat zwei.
 
 Die Tasten der PC-Version von 2004 gehen von Anfang an, neben den neuen. Willst du nur die alten, ohne Maus, stell
@@ -42,11 +42,18 @@ Halte eine der Tasten 1 bis 4, um an diese Stelle im Kreuz einen anderen Gegenst
 | Eiswände | W, A, S und D klettern, beide Pickel schlagen abwechselnd. Gehalten bleibt der Takt sicher, Schlag für Schlag im richtigen Moment bist du schneller |
 | Floß | W und S paddeln mit beiden Armen, A und D drehen |
 
+## Controller
+
+Die Seiten "Controller" an derselben Stelle im Launcher geben seinen Tasten andere Aktionen. Wähle eine Aktion und drücke
+die Taste, die du dafür willst; die beiden tauschen die Plätze. Das geht auch mit Paddles auf der Rückseite, wenn dein
+System sie als eigene Tasten weitergibt. Die Hinweise im Spiel ziehen mit. In Menüs bleibt jede Taste, was sie ist, und
+Start macht immer Pause.
+
 ## Menüs
 
 Zeigen und klicken, oder W, A, S, D oder die Pfeiltasten und Enter. Ein Klick auf die linke oder rechte Seite eines
 Werts ändert ihn. Escape, Rücktaste und rechte Maustaste gehen zurück, Tab verlässt das Notizbuch. Leertaste, Enter oder
 Escape überspringt eine Szene.
 
-Die Seite "Zuweisen" in den Optionen des Spiels gibt den Tasten eines Controllers andere Aktionen. Deine Tasten ändert
-sie nicht.
+Auch die Seite "Zuweisen" in den Optionen des Spiels kann Tasten andere Aktionen geben. Sie gehört zum Spielstand, kommt
+zu der im Launcher dazu und ändert deine Tastatur nicht.

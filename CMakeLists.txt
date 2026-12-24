@@ -73,6 +73,7 @@ set(RUNTIME_SOURCES
     runtime/manual_usa.c
     runtime/menu.c
     runtime/notice.c
+    runtime/pad_buttons.c
     runtime/packs.c
     runtime/saves.c
     runtime/script.c

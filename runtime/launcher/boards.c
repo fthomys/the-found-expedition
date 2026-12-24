@@ -225,13 +225,13 @@ static void draw_option(const Face *face, const UiTouch *touch, float w, float h
 
 enum { KEY_W = 268, KEY_H = 58, KEY_GAP = 12, KEYS_W = 2 * KEY_W + KEY_GAP };
 
-/* `value` and `note` are the two keys, `at` the one that waits. */
+/* `value` and `note` are the two keys, `at` the one that waits, and with `steps` there is only the second. */
 static void draw_keys(const Face *face, const UiTouch *touch, float w, float h, float light, float extra)
 {
     const float left = w - CAPTION - KEYS_W + 26;
 
     paint(FONT_ENTRY, 35, CAPTION, h / 2, left - CAPTION - 30, 0, paint_of(face, INK_CREAM), face->label);
-    for (int i = 0; i < 2; i++) {
+    for (int i = face->steps; i < 2; i++) {
         const float x = left + (float)(i * (KEY_W + KEY_GAP));
         const bool hot = face->at == i || (touch && touch->pointed && touch->x >= x && touch->x < x + KEY_W);
 
@@ -612,16 +612,18 @@ int boards_option(const char *caption, const char *value, int at, int steps, boo
 
 int boards_keys(const char *caption, const char *const keys[2], int waits, bool *pointed)
 {
-    Face face = { .kind = KIND_KEYS, .at = waits };
+    Face face = { .kind = KIND_KEYS, .at = waits, .steps = !keys[0] };
     const float second = WIDE - CAPTION - KEYS_W + 26 + KEY_W;
     UiTouch touch;
 
     SDL_strlcpy(face.label, caption, sizeof face.label);
-    SDL_strlcpy(face.value, keys[0], sizeof face.value);
+    SDL_strlcpy(face.value, keys[0] ? keys[0] : "", sizeof face.value);
     SDL_strlcpy(face.note, keys[1], sizeof face.note);
     touch = present(next_row(WIDE, HIGH), &face, true);
     ui_takes_sides();
     *pointed = touch.pointed || touch.focused;
+    if (!keys[0])
+        return touch.chosen ? 1 : -1;
     if (touch.focused && ui_key(SDLK_RIGHT))
         return 1;
     if (touch.focused && ui_key(SDLK_LEFT))

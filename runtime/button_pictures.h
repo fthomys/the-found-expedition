@@ -1,6 +1,9 @@
 #ifndef FOUND_EXPEDITION_BUTTON_PICTURES_H
 #define FOUND_EXPEDITION_BUTTON_PICTURES_H
 
+#include <stdbool.h>
+#include <stdint.h>
+
 #include <SDL3/SDL_gamepad.h>
 
 /* Swaps the game's button pictures for those of another controller: the PlayStation 2's and the GameCube's
@@ -12,8 +15,7 @@ typedef enum {
     BUTTONS_PLAYSTATION,
     BUTTONS_NINTENDO,           /* B below, A to the right */
     BUTTONS_GAMECUBE,           /* A below, B to the left */
-    BUTTONS_KEYS,               /* the player's keys and mouse while Harry can be moved */
-    BUTTONS_KEYS_MENU           /* the same in menus, where the buttons mean something else */
+    BUTTONS_KEYS                /* the player's keys and mouse */
 } ButtonStyle;
 
 /* Settings value of `button-pictures`: 0 follows the controller, else a style + 1. */
@@ -23,11 +25,14 @@ enum { BUTTON_PICTURES_AUTOMATIC = 0 };
 ButtonStyle button_style_of(SDL_Gamepad *gamepad);
 /* Of the controller on port 1, an Xbox one when there is none. */
 ButtonStyle controller_style(void);
+/* The paddles of that one, a bit for each from PAD_PADDLE_1 on. */
+uint32_t gamepad_paddles(void);
 
 /* Makes our pictures; runs on the renderer's texture thread once the disc's
  * textures are known. */
 void button_pictures_make(void);
-/* What is played with is of this style. Any thread, as often as wanted. */
-void button_pictures_use(ButtonStyle controller);
+/* What is played with is of this style. In menus a button means something else than while Harry can be moved. Any
+ * thread, as often as wanted. */
+void button_pictures_use(ButtonStyle controller, bool menu);
 
 #endif

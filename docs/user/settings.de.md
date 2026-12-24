@@ -79,7 +79,7 @@ Anzeige, Menüs und Texte bleiben, wie sie sind.
 | Einstellung | Auswahl | Was sie tut |
 |---|---|---|
 | Tastatur | Found Expedition, PC 2004, eigenes | die [Tasten](controls.de.md). Found Expedition hat die der PC-Version und neue daneben, PC 2004 nur die alten, ohne Maus. Eigenes ist, was du daraus gemacht hast |
-| Tasten und Maus | | jede Taste einzeln. Nur im Launcher |
+| Tasten belegen | | jede Taste und jede Taste eines Controllers einzeln. Nur im Launcher |
 | Maus dreht die Kamera | an, aus | aus überlässt die Kamera dem Spiel, und die Maus bleibt frei |
 | Mausgeschwindigkeit | 25 bis 300 Prozent | wie weit sich Kamera und Schleuder mit der Maus drehen |
 | Hoch und runter | normal, umgekehrt | umgekehrt schaut nach unten, wenn du die Maus von dir weg bewegst |

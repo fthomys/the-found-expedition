@@ -3,7 +3,7 @@
 [Deutsch](controls.de.md)
 
 You can play with a keyboard and a mouse or with a controller, and change between them at any time: the hints in the
-game show what you used last. Every key can be changed in the launcher: **Controls**, **Keys and mouse**. Each action
+game show what you used last. Every key can be changed in the launcher: **Controls**, **Assign keys and buttons**. Each action
 has two.
 
 The keys of the PC version of 2004 work from the start, beside the new ones. If you want only the old ones, without the
@@ -42,9 +42,16 @@ Hold one of the keys 1 to 4 to put another item on that place of the cross.
 | Ice walls | W, A, S and D climb, and both picks strike in turn. Held down they keep a safe pace; pressed stroke by stroke at the right moment you are faster |
 | Raft | W and S paddle with both arms, A and D turn |
 
+## Controller
+
+The pages "Controller" in the same place of the launcher give its buttons other actions. Choose an action and press the
+button you want for it; the two change places. That goes for paddles on the back too, if your system passes them on as
+buttons of their own. The hints in the game follow. In menus every button stays what it is, and Start always pauses.
+
 ## Menus
 
 Point and click, or use W, A, S, D or the arrow keys and Enter. A click on the left or the right side of a value changes
 it. Escape, Backspace and the right mouse button go back, Tab leaves the notebook. Space, Enter or Escape skips a scene.
 
-The page "Map" in the game's own options gives the buttons of a controller other actions. It does not change your keys.
+The page "Map" in the game's own options can also give buttons other actions. It is kept in the saved game, comes on top of
+the one in the launcher and does not change your keys.

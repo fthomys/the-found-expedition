@@ -12,6 +12,8 @@ enum { KEY_ART_SIZE = 128, KEY_ART_BASE_SIZE = 32 };
 /* 0xAARRGGBB, KEY_ART_SIZE square, rows from the top; `base` is KEY_ART_BASE_SIZE square. One key of keys.h in the
  * middle; 0 when there is no short text for it. */
 int key_art_make(uint32_t *pixels, int code, int language, const uint32_t *base);
+/* A key with this on it, in the letters A to Z, 0 to 9. */
+void key_art_word(uint32_t *pixels, const char *word, const uint32_t *base);
 /* Up to four keys as they lie on the keyboard: above, left, below, right, 0 where there is none. */
 int key_art_cross(uint32_t *pixels, const int codes[4], int language, const uint32_t *base);
 

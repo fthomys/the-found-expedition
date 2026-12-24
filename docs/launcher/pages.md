@@ -32,7 +32,7 @@ ropes, the arrow signs on the post beside it lead to the pages next to it, and t
 |---|---|
 | files | Downloads, Desktop, Documents and the drives, as many as the post has room for: eight. On Linux and macOS the home folder and the whole computer too |
 | settings | Display, Graphics, Effects, Sound, Controls, Gameplay, Cheats, System |
-| keys and mouse | Moving, Actions, Items, Hands, Mouse |
+| keys and buttons | Moving, Actions, Items, Hands, Mouse, Controller, Controller 2 |
 | tools | Tools, Textures, Texture packs, and System of the settings |
 | saved games | Saved games, Backups |
 
@@ -47,7 +47,7 @@ ropes, the arrow signs on the post beside it lead to the pages next to it, and t
 | Files | choosing a disc image or a saved game: what fits first, then the folders; hidden ones and files of other kinds are left out. More than six come in parts, turned with the plank below them or the mouse wheel. Back leads out of a folder, and at the top away. It begins where it was left while the launcher is open. One plank opens the file window of the system, for a file somewhere else. A thread reads the folders (`browse.c`) |
 | Which one | the saved games in a chosen file. After a choice here or among the backups the photos ask for the place, and what is there goes to the backups |
 | Settings | every setting of the game's own menu and a few that only the launcher has, each on a plank with its value and a dot for each choice. The board at the end explains the one that is pointed at. What they do is in [settings.md](../user/settings.md) |
-| Keys and mouse | behind the page Controls: every action with its two keys, sorted into Moving, Actions, Items and Hands, and the settings of the mouse. After a key is chosen the next one pressed takes its place, mouse buttons and the wheel included; Delete leaves it empty, Escape keeps it. A key that had another action loses it. F1 to F12 cannot be given |
+| Assign keys and buttons | behind the page Controls: every action with its two keys, sorted into Moving, Actions, Items and Hands, the settings of the mouse, and on two pages what each button of a controller does in a level, in the signs of the one that is connected. After a key is chosen the next one pressed takes its place, mouse buttons and the wheel included; Delete leaves it empty, Escape keeps it. A key that had another action loses it; two buttons change places. F1 to F12 and Start cannot be given |
 | Error | what went wrong in plain words, the exact reason, and the log |
 
 An entry is chosen with the mouse, the keyboard or a controller. The last two draw a gold frame around it, or light

@@ -49,8 +49,24 @@ void pads_follow(bool wanted)
         log_line(LOG_WARN, "launcher", "no controllers: %s", SDL_GetError());
 }
 
+static SDL_JoystickID used;
+
+bool pads_style(ButtonStyle *style)
+{
+    SDL_Gamepad *pad = SDL_GetGamepadFromID(used);
+    SDL_JoystickID *all = pad ? NULL : SDL_GetGamepads(NULL);
+
+    for (int i = 0; !pad && all && all[i]; i++)
+        pad = SDL_GetGamepadFromID(all[i]);
+    SDL_free(all);
+    if (pad)
+        *style = button_style_of(pad);
+    return pad != NULL;
+}
+
 static void in_use(SDL_JoystickID id)
 {
+    used = id;
     ui_controller(button_style_of(SDL_GetGamepadFromID(id)));
 }
 

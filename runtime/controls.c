@@ -10,6 +10,7 @@
 #include "keys.h"
 #include "library_host.h"
 #include "menu.h"
+#include "pad_buttons.h"
 #include "recomp_types.h"
 #include "settings.h"
 #include "window.h"
@@ -81,6 +82,11 @@ static int on_value;            /* and that is a value: 1 where a click takes th
 bool controls_by_keys(void)
 {
     return SDL_GetAtomicInt(&by_keys) != 0;
+}
+
+bool controls_playing(void)
+{
+    return SDL_GetAtomicInt(&playing_now) != 0;
 }
 
 void controls_pad_used(void)
@@ -564,7 +570,7 @@ void controls_frame(void)
     move_sticks(state);
     find_wants(state);
     if (controls_by_keys())
-        button_pictures_use(playing() ? BUTTONS_KEYS : menu_shows_controller() ? controller_style() : BUTTONS_KEYS_MENU);
+        button_pictures_use(menu_shows_controller() && !playing() ? controller_style() : BUTTONS_KEYS, !playing());
 }
 
 /* The stick that is pushed further counts, the controller's or ours. */
@@ -589,22 +595,46 @@ static uint32_t directions(float x, float y, int shift)
     return bits << shift;
 }
 
+/* The controller's buttons as the player gave them to the acts. What is down while a menu closes or opens does nothing
+ * until it is let go, as it means something else on the other side. */
+static uint32_t given_buttons(uint32_t down)
+{
+    enum { BUTTONS = 0xFFFF };
+    static bool was_playing;
+    static uint32_t left_over;
+    const uint32_t all = (down & BUTTONS) | gamepad_paddles() << PAD_PADDLE_1;
+
+    if (playing() != was_playing)
+        left_over = all;
+    was_playing = playing();
+    left_over &= all;
+    if (pad_as_made())
+        return down;
+    return (down & ~(uint32_t)BUTTONS) | (playing() ? pad_translate(all & ~left_over) : all & ~left_over & BUTTONS);
+}
+
 void controls_feed(const ControlAddresses *game)
 {
+    static uint32_t fed_frame;
     const uint32_t actions = MEM32(g_ecx), state = MEM32(g_esp + 4);
     const uint32_t pads = MEM32(game->pads), pad = pads ? MEM32(pads) : 0;
     const bool ours = pad && state == pad + PAD_STATE;
 
-    if (ours) {
+    /* More than one object is made from the same state, which must not be changed twice. */
+    if (ours && fed_frame != frame_number) {
         bool any = false;
 
+        fed_frame = frame_number;
         for (int i = 0; i < KEYS; i++)
             any |= acts[i];
         for (int i = 0; i < ACTIONS; i++)
             any |= wants[i];
         push(state + STATE_LEFT_X, left_x, left_y);
         push(state + STATE_RIGHT_X, right_x, right_y);
+        MEM32(state) = given_buttons(MEM32(state));
         MEM32(state) |= directions(left_x, left_y, 0) | directions(right_x, right_y, 4) | (any ? ANY_KEY : 0);
+    }
+    if (ours) {
         /* The same buttons as before would keep what was held, ours included. */
         if (MEM32(actions + ACTIONS_BEFORE) == MEM32(actions + ACTIONS_BUTTONS))
             MEM32(actions + ACTIONS_BEFORE) = ~MEM32(actions + ACTIONS_BUTTONS);

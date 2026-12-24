@@ -125,7 +125,8 @@ Right after it:
 - [ ] Keyboard and mouse played by hand: the pointer's capture and return, the mouse's speed, vines, swimming, and the
       animals Harry rides
 - [ ] Changing keys in the notebook too
-- [ ] Buttons of a controller of one's own choice in the launcher
+- [x] Buttons of a controller of one's own choice in the launcher, paddles included. Tried with controllers made by SDL
+- [ ] Paddles of a real controller, such as an Elite one or a handheld's
 - [x] Higher render resolutions, sharper textures at an angle, smooth edges
 - [x] Widescreen without stretching, the interface in place. Scenes with black
       bars fill a 16:9 screen, films and the legal notice stay 4:3
