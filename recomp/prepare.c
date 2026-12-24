@@ -556,13 +556,13 @@ static const char *unpack(const char *home, const char *disc_image)
     return version;
 }
 
-/* Three quarters of the cores. A phone's memory is mostly taken, and Android ends apps when it runs out: there 1 GB
- * stays free as well (docs/android.md). */
+/* Three quarters of the cores; on a phone half of them, as more make it hot sooner than done. Its memory is mostly
+ * taken, and Android ends apps when it runs out, so 1 GB of what is free stays so (docs/android.md). */
 static int most_compilers(void)
 {
-    const int cores = SDL_max(1, SDL_GetNumLogicalCPUCores() * 3 / 4);
 #ifdef __ANDROID__
-    enum { STAYS_FREE = 1024, EACH = 300 /* MB */ };
+    enum { STAYS_FREE = 1024, EACH = 200 /* MB */ };
+    const int cores = SDL_max(1, SDL_GetNumLogicalCPUCores() / 2);
     FILE *file = fopen("/proc/meminfo", "r");
     long available = 0;
     char line[128];
@@ -574,7 +574,7 @@ static int most_compilers(void)
     say("%ld MB of memory are free", available >> 10);
     return SDL_clamp((int)((available >> 10) - STAYS_FREE) / EACH, 1, cores);
 #else
-    return cores;
+    return SDL_max(1, SDL_GetNumLogicalCPUCores() * 3 / 4);
 #endif
 }
 

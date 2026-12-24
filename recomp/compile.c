@@ -46,6 +46,10 @@ static const char *const FLAGS[] = {
 #ifndef _WIN32
     "-fPIC",
 #endif
+#ifdef __ANDROID__
+    /* Else it calls functions of its runtime library for atomic operations, which is not linked. */
+    "-mno-outline-atomics",
+#endif
 };
 enum { FLAG_COUNT = sizeof FLAGS / sizeof *FLAGS };
 
