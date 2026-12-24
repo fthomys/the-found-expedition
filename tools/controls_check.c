@@ -77,6 +77,45 @@ static int everything_has_a_name(void)
     return 1;
 }
 
+/* Controllers made by SDL with the numbers of real ones. */
+static void check_styles(void)
+{
+    static const struct { const char *name; Uint16 vendor, product; ButtonStyle style; } known[] = {
+        { "Xbox 360", 0x045E, 0x028E, BUTTONS_XBOX }, { "Xbox One", 0x045E, 0x02EA, BUTTONS_XBOX },
+        { "Xbox Series", 0x045E, 0x0B12, BUTTONS_XBOX }, { "Xbox Elite Series 2", 0x045E, 0x0B00, BUTTONS_XBOX },
+        { "PlayStation 3", 0x054C, 0x0268, BUTTONS_PLAYSTATION }, { "PlayStation 4", 0x054C, 0x05C4, BUTTONS_PLAYSTATION },
+        { "PlayStation 4, second model", 0x054C, 0x09CC, BUTTONS_PLAYSTATION },
+        { "PlayStation 5", 0x054C, 0x0CE6, BUTTONS_PLAYSTATION }, { "PlayStation 5 Edge", 0x054C, 0x0DF2, BUTTONS_PLAYSTATION },
+        { "Switch Pro", 0x057E, 0x2009, BUTTONS_NINTENDO }, { "Switch 2 Pro", 0x057E, 0x2069, BUTTONS_NINTENDO }
+    };
+
+    if (!SDL_Init(SDL_INIT_GAMEPAD)) {
+        printf("       controllers left out: %s\n", SDL_GetError());
+        return;
+    }
+    for (size_t i = 0; i < SDL_arraysize(known); i++) {
+        SDL_VirtualJoystickDesc about;
+        SDL_JoystickID id;
+        SDL_Gamepad *pad;
+        char what[96];
+
+        SDL_INIT_INTERFACE(&about);
+        about.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+        about.naxes = SDL_GAMEPAD_AXIS_COUNT;
+        about.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+        about.name = known[i].name;
+        about.vendor_id = known[i].vendor;
+        about.product_id = known[i].product;
+        id = SDL_AttachVirtualJoystick(&about);
+        pad = id ? SDL_OpenGamepad(id) : NULL;
+        SDL_snprintf(what, sizeof what, "a controller of the kind %s gets its own signs", known[i].name);
+        check(pad && button_style_of(pad) == known[i].style, what);
+        SDL_CloseGamepad(pad);
+        SDL_DetachVirtualJoystick(id);
+    }
+    SDL_Quit();
+}
+
 /* As the game would show it. A joystick that is no gamepad to SDL has no buttons for us. */
 static int list_controllers(void)
 {
@@ -148,5 +187,6 @@ int main(int argc, char **argv)
     check(pad_swap_confirm(1u << PAD_EAST) == 1u << PAD_SOUTH && pad_swap_confirm(1u << PAD_SOUTH) == 1u << PAD_EAST
           && pad_swap_confirm(1u << PAD_START) == 1u << PAD_START, "A chooses in the menus of a Switch controller");
     check(everything_has_a_name(), "everything has a name in every language");
+    check_styles();
     return failed;
 }
