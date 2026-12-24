@@ -236,21 +236,22 @@ FolderState data_folder_state(void)
 
     if (state == FOLDER_MOVES && SDL_GetAtomicInt(&moved))
         state = end_move();
-    if (state != FOLDER_AWAY)
-        return state;
-    if (asked_access) {
-        /* Android says nothing when the player comes back from there: the window is in front again. */
-        if (android_has_access())
-            data_folder_use();
-        else if (SDL_GetKeyboardFocus())
-            state = FOLDER_NO_ACCESS;
-    } else if (android_folder_picked(path, sizeof path, &elsewhere)) {
+    /* It may have been asked for before Android ended the launcher and started it again. */
+    if ((state == FOLDER_AWAY || state == FOLDER_ASKS) && android_folder_picked(path, sizeof path, &elsewhere)) {
         state = elsewhere ? FOLDER_ELSEWHERE : FOLDER_ASKS;
         if (path[0]) {
             SDL_strlcpy(offered, path, sizeof offered);
             lost = false;
             data_folder_use();
         }
+        return state;
+    }
+    if (state == FOLDER_AWAY && asked_access) {
+        /* Android says nothing when the player comes back from there: the window is in front again. */
+        if (android_has_access())
+            data_folder_use();
+        else if (SDL_GetKeyboardFocus())
+            state = FOLDER_NO_ACCESS;
     }
     return state;
 }

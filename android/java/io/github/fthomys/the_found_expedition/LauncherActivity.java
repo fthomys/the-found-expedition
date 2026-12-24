@@ -28,10 +28,11 @@ import org.libsdl.app.SDLActivity;
 public class LauncherActivity extends SDLActivity {
     private static final String TAG = "FoundExpedition";
     private static final String STORAGE = "com.android.externalstorage.documents";
-    private static final int GAME = 4100, FOLDER = 4101, NOTIFY = 4102;
+    private static final int GAME = 4100, FOLDER = 4101, NOTIFY = 4102, DISC = 4103, SAVE = 4104;
     private boolean askedToNotify;
 
     private static native void gameEnded(int code);
+    private static native void filePicked(String address, boolean save);
     private static native void folderPicked(String path, boolean elsewhere);
 
     @Override
@@ -149,6 +150,19 @@ public class LauncherActivity extends SDLActivity {
         });
     }
 
+    /** Any kind of file: Android has none for disc images and saved games. */
+    public void pickFile(boolean save) {
+        runOnUiThread(() -> {
+            try {
+                startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("*/*").putExtra(DocumentsContract.EXTRA_INITIAL_URI,
+                        DocumentsContract.buildDocumentUri(STORAGE, "primary:Download")), save ? SAVE : DISC);
+            } catch (RuntimeException e) {
+                Log.e(TAG, "no file picker", e);
+            }
+        });
+    }
+
     public String usualFolder() {
         return new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS),
             "The Found Expedition").getPath();
@@ -184,6 +198,9 @@ public class LauncherActivity extends SDLActivity {
     protected void onActivityResult(int request, int result, Intent data) {
         if (request == GAME) {
             gameEnded(result >= RESULT_FIRST_USER ? result - RESULT_FIRST_USER : -1);
+        } else if (request == DISC || request == SAVE) {
+            if (result == RESULT_OK && data != null && data.getData() != null)
+                filePicked(data.getData().toString(), request == SAVE);
         } else if (request == FOLDER) {
             Uri tree = result == RESULT_OK && data != null ? data.getData() : null;
             String path = tree != null ? pathOf(tree) : null;

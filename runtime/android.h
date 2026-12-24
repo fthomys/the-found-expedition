@@ -13,6 +13,11 @@ void android_follow_output(const char *user_folder_of_game);
 /* At the end of main(). */
 void android_end(int code);
 
+/* Whether another app is in front or the screen is off. The game is told at once (controls_away()): SDL lets its
+ * window's thread rest then. */
+void android_watch(void);
+bool android_is_away(void);
+
 /* The folder of the app's programs, the only one it may start any from. */
 const char *android_program_folder(void);
 /* Puts what the translator reads where it has paths, and returns that folder. NULL when that failed. */
@@ -33,6 +38,10 @@ bool android_is_weak(void);
 bool android_has_access(void);
 void android_ask_access(void);
 void android_usual_folder(char *path, size_t room);
+/* The system's own page for a disc image or a saved game. The answer waits even when Android ended the launcher
+ * meanwhile to have its memory. */
+void android_pick_file(bool save);
+bool android_file_picked(char *address, size_t room, bool *save);
 void android_pick_folder(void);
 /* True once, when the player is back. No path when nothing was chosen; `elsewhere` when it is not on this device. */
 bool android_folder_picked(char *path, size_t room, bool *elsewhere);

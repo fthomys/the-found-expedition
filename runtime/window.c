@@ -5,6 +5,9 @@
 
 #include <SDL3/SDL.h>
 
+#ifdef __ANDROID__
+#include "android.h"
+#endif
 #include "controls.h"
 #include "disc.h"
 #include "gpu/gpu.h"
@@ -363,17 +366,6 @@ static void handle(const SDL_Event *event)
     }
 }
 
-#ifdef __ANDROID__
-/* At once and not from the queue, which rests as soon as the app does. */
-static bool SDLCALL watch_app(void *unused, SDL_Event *event)
-{
-    (void)unused;
-    if (event->type == SDL_EVENT_WILL_ENTER_BACKGROUND || event->type == SDL_EVENT_DID_ENTER_FOREGROUND)
-        controls_away(event->type == SDL_EVENT_WILL_ENTER_BACKGROUND);
-    return true;
-}
-#endif
-
 /* Until the game has a picture. A new window can be white. */
 static void show_black(void)
 {
@@ -410,7 +402,7 @@ int window_run(int (*game)(void), int visible, int wait)
 #ifdef __ANDROID__
     SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
-    SDL_AddEventWatch(watch_app, NULL);
+    android_watch();
 #endif
     if (visible) {
         start_size(&width, &height);

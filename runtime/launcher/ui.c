@@ -532,8 +532,14 @@ void ui_close(void)
 
 void ui_rest(void)
 {
-    if (!resting)
+    if (!resting) {
         scene_close();
+#ifdef __ANDROID__
+        /* SDL frees them only with the next pictures, and there are none until we are back. */
+        if (device)
+            SDL_WaitForGPUIdle(device);
+#endif
+    }
     resting = true;
 }
 
@@ -973,6 +979,8 @@ void ui_begin(float way, float lamp, ScenePlace place)
     /* The margins of a window of another shape. */
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
+    /* The sparks fly further than the picture goes. */
+    SDL_SetRenderClipRect(renderer, &(SDL_Rect){ (int)left, (int)top, (int)(STAGE_W * scale), (int)(STAGE_H * scale) });
     scene = (SceneState){
         .place = motion.risen >= 1 ? PLACE_GROVE : PLACE_TABLE, .time = calm ? 3 : motion.now, .lamp = lamp,
         .way = motion.now > motion.step ? towards(scene.way, way, 4) : way,

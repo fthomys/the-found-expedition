@@ -331,6 +331,7 @@
       "The game is then prepared on this device. That takes some minutes, once for each disc, and about 1.5 GB of space.", \
       "Danach wird das Spiel auf diesem Gerät vorbereitet. Das dauert einige Minuten, einmal pro Disc, und braucht " \
       "etwa 1,5 GB Platz.") \
+    X(T_THIS_DEVICE, "This device", "Dieses Gerät") \
     X(T_COMPILE_PHONE, "Building it for this device", "Für dieses Gerät bauen") \
     X(T_WEAK_PHONE, \
       "Recommended are a Snapdragon 8 Gen 2 or newer and 12 GB of memory. This device has less, so preparing takes " \

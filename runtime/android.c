@@ -12,6 +12,7 @@
 #include <SDL3/SDL.h>
 #include <android/log.h>
 
+#include "controls.h"
 #include "log.h"
 
 #define NATIVE(name) JNIEXPORT void JNICALL Java_io_github_fthomys_the_1found_1expedition_LauncherActivity_##name
@@ -19,10 +20,11 @@
 /* The answers come on Android's own thread. */
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static struct {
-    bool ended, picked, elsewhere;
+    bool ended, picked, elsewhere, has_file, is_save;
     int code;
-    char path[1024];
+    char path[1024], file[2048];
 } answers;
+static SDL_AtomicInt away;
 
 static bool for_game;
 static int output;
@@ -128,6 +130,27 @@ void android_end(int code)
         return;
     (*call.env)->CallVoidMethod(call.env, call.activity, call.method, (jint)code);
     end(&call);
+}
+
+/* SDL puts these events into no queue. */
+static bool SDLCALL watch(void *unused, SDL_Event *event)
+{
+    (void)unused;
+    if (event->type == SDL_EVENT_WILL_ENTER_BACKGROUND || event->type == SDL_EVENT_DID_ENTER_FOREGROUND) {
+        SDL_SetAtomicInt(&away, event->type == SDL_EVENT_WILL_ENTER_BACKGROUND);
+        controls_away(event->type == SDL_EVENT_WILL_ENTER_BACKGROUND);
+    }
+    return true;
+}
+
+void android_watch(void)
+{
+    SDL_AddEventWatch(watch, NULL);
+}
+
+bool android_is_away(void)
+{
+    return SDL_GetAtomicInt(&away) != 0;
 }
 
 const char *android_program_folder(void)
@@ -239,6 +262,43 @@ void android_ask_access(void)
 void android_usual_folder(char *path, size_t room)
 {
     ask_text("usualFolder", path, room);
+}
+
+void android_pick_file(bool save)
+{
+    Call call;
+
+    if (!begin(&call, "pickFile", "(Z)V"))
+        return;
+    (*call.env)->CallVoidMethod(call.env, call.activity, call.method, (jboolean)save);
+    end(&call);
+}
+
+NATIVE(filePicked)(JNIEnv *env, jclass class, jstring address, jboolean save)
+{
+    const char *given = (*env)->GetStringUTFChars(env, address, NULL);
+
+    (void)class;
+    pthread_mutex_lock(&lock);
+    answers.has_file = given != NULL;
+    answers.is_save = save;
+    SDL_strlcpy(answers.file, given ? given : "", sizeof answers.file);
+    pthread_mutex_unlock(&lock);
+    if (given)
+        (*env)->ReleaseStringUTFChars(env, address, given);
+}
+
+bool android_file_picked(char *address, size_t room, bool *save)
+{
+    bool picked;
+
+    pthread_mutex_lock(&lock);
+    picked = answers.has_file;
+    answers.has_file = false;
+    *save = answers.is_save;
+    SDL_strlcpy(address, answers.file, room);
+    pthread_mutex_unlock(&lock);
+    return picked;
 }
 
 void android_pick_folder(void)

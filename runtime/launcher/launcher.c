@@ -98,7 +98,8 @@ static bool wants_save;
 static const char *tr(LauncherText text)
 {
 #ifdef __ANDROID__
-    text = text == T_WELCOME_TIME ? T_WELCOME_TIME_PHONE : text == T_COMPILE ? T_COMPILE_PHONE : text;
+    text = text == T_WELCOME_TIME ? T_WELCOME_TIME_PHONE : text == T_COMPILE ? T_COMPILE_PHONE
+           : text == T_COMPUTER ? T_THIS_DEVICE : text;
 #endif
     return texts[german][text];
 }
@@ -465,7 +466,8 @@ static bool game_runs(void)
 static bool game_ended(int *code)
 {
 #ifdef __ANDROID__
-    if (!game_away || !android_game_ended(code))
+    /* Also when Android ended the launcher while the game ran. */
+    if (!android_game_ended(code))
         return false;
     game_away = false;
     log_line(*code ? LOG_WARN : LOG_INFO, "launcher", "game ended with %d", *code);
@@ -655,6 +657,9 @@ static void SDLCALL take_answer(void *data, const char *const *files, int filter
 /* The system's, for who has it and a mouse: a console's desktop may have none. */
 static void open_file_window(void)
 {
+#ifdef __ANDROID__
+    android_pick_file(wants_save);
+#else
     /* SDL reads them until the dialog answers. */
     static SDL_DialogFileFilter filters[2];
     const bool save = wants_save;
@@ -663,11 +668,8 @@ static void open_file_window(void)
                          : (SDL_DialogFileFilter){ tr(T_IMAGES), "iso;xiso" };
     /* The first one is shown, and a PitfallSave1 has no ending. */
     filters[!save] = (SDL_DialogFileFilter){ tr(T_ALL_FILES), "*" };
-#ifdef __ANDROID__
-    /* It goes by kinds of files, and has none for these. */
-    filters[0] = filters[!save];
-#endif
     SDL_ShowOpenFileDialog(take_answer, NULL, ui_window(), filters, 2, NULL, false);
+#endif
 }
 
 static char script_answer[2048];
@@ -685,9 +687,11 @@ static void ask_for_file(bool save)
         return;
     }
 #ifdef __ANDROID__
-    /* An app sees none of the player's files but those they pick there. */
-    open_file_window();
-    return;
+    /* Without the access an app sees none of the player's files but those they pick there. */
+    if (!android_has_access()) {
+        open_file_window();
+        return;
+    }
 #endif
     if (page != PAGE_ERROR)
         files_from = page;
@@ -738,7 +742,11 @@ static const char *copy_of(const char *address)
 {
     static char path[1100];
     size_t size;
-    void *data = SDL_LoadFile(address, &size);
+    void *data;
+
+    if (strncmp(address, "content:", 8))
+        return address;
+    data = SDL_LoadFile(address, &size);
 
     SDL_snprintf(path, sizeof path, "%s/picked", home_dir);
     if (!data || !SDL_SaveFile(path, data, size))
@@ -770,6 +778,9 @@ static void follow_dialog(void)
     answered = false;
     SDL_strlcpy(image, answer, sizeof image);
     SDL_UnlockMutex(answer_lock);
+#ifdef __ANDROID__
+    ready |= android_file_picked(image, sizeof image, &wants_save);
+#endif
     if (ready)
         take_file(image);
 }
@@ -2820,7 +2831,7 @@ static int pause_after(bool again, bool busy)
 
 int launcher_run(const char *home, const char *user)
 {
-    bool quit = false, again = true, drawn = false, in_background = false;
+    bool quit = false, again = true, drawn = false;
 #ifdef __ANDROID__
     static char folder[1024];
     const bool known = data_folder_known(folder, sizeof folder);
@@ -2829,6 +2840,7 @@ int launcher_run(const char *home, const char *user)
         user = folder;
     /* A disc is prepared on while the player looks at something else, and that has to be followed. */
     SDL_SetHint(SDL_HINT_ANDROID_BLOCK_ON_PAUSE, "0");
+    android_watch();
     SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
 #endif
@@ -2864,9 +2876,6 @@ int launcher_run(const char *home, const char *user)
                 if ((event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
                     && !game_runs())
                     quit = true;
-                /* There is nothing to draw on then. */
-                if (event.type == SDL_EVENT_WILL_ENTER_BACKGROUND || event.type == SDL_EVENT_DID_ENTER_FOREGROUND)
-                    in_background = event.type == SDL_EVENT_WILL_ENTER_BACKGROUND;
                 if (take_new_key(&event))
                     continue;
                 ui_event(&event);
@@ -2880,7 +2889,16 @@ int launcher_run(const char *home, const char *user)
 #endif
         quit |= follow_update();
         again = run_script(&quit);
-        if ((game_runs() && !diving) || in_background)
+#ifdef __ANDROID__
+        /* There is nothing to draw on then, and an app without its pictures is the last one Android ends for memory. */
+        if (android_is_away()) {
+            ui_rest();
+            continue;
+        }
+        if (!game_runs())
+            ui_wake();
+#endif
+        if (game_runs() && !diving)
             continue;
         again |= pads_repeat();
         draw(&quit);

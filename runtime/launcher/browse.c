@@ -229,6 +229,20 @@ static void add_drives(void)
 }
 #endif
 
+#ifdef __ANDROID__
+/* A memory card or a stick has a folder named after its number. */
+static SDL_EnumerationResult SDLCALL add_card(void *unused, const char *folder, const char *name)
+{
+    char path[1024];
+
+    (void)unused;
+    SDL_snprintf(path, sizeof path, "%s%s", folder, name);
+    if (strlen(name) == 9 && name[4] == '-')
+        add_place(BROWSE_DRIVE, path, name);
+    return SDL_ENUM_CONTINUE;
+}
+#endif
+
 static void find_places(void)
 {
     place_count = 0;
@@ -236,6 +250,13 @@ static void find_places(void)
         add_place(BROWSE_DOWNLOADS, only, "");
         return;
     }
+#ifdef __ANDROID__
+    add_place(BROWSE_DOWNLOADS, "/storage/emulated/0/Download", "");
+    add_place(BROWSE_DOCUMENTS, "/storage/emulated/0/Documents", "");
+    add_place(BROWSE_COMPUTER, "/storage/emulated/0", "");
+    SDL_EnumerateDirectory("/storage", add_card, NULL);
+    return;
+#endif
     add_place(BROWSE_DOWNLOADS, SDL_GetUserFolder(SDL_FOLDER_DOWNLOADS), "");
     add_place(BROWSE_DESKTOP, SDL_GetUserFolder(SDL_FOLDER_DESKTOP), "");
     add_place(BROWSE_DOCUMENTS, SDL_GetUserFolder(SDL_FOLDER_DOCUMENTS), "");
