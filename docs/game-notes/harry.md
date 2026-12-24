@@ -11,6 +11,7 @@ What he does is one of 147 states, in a table at 0x00450A80. The ones looked at:
 | 0x08 `walkrun` | 0x0009DA20 | walking and running; 0x0009AA10 does the work |
 | 0x0C `quickturn` | | never used, its function is empty |
 | 0x24 `idleturn` | 0x0009C900 | turns on the spot before he starts walking |
+| 0x53 `grab` | 0x000A1B90 | takes a treasure, which counts after half a second |
 
 He does not turn at once, because two values follow the stick with a delay: the direction
 with 12 a second (0x00084710) and the velocity with 4 a second. From full speed he slides on
@@ -32,6 +33,9 @@ They are named in `InventoryItemNames` of the data set `ui`: `canteen`, `emptyha
 | `HarryIsInInventory(r)` | 1 when he has it |
 | `HarryQueueInventoryItem(s)` | puts it into his hand, named by its name |
 | `SetTorchGlowRadius(f)` | how far the torch lights |
+
+The right stick moves his empty hands. With them he takes a treasure he reaches (0x0008F510)
+while he stands or walks.
 
 ## The torch
 

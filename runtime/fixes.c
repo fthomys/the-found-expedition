@@ -41,3 +41,12 @@ void fix_quick_turn(void)
         MEMF(harry + VELOCITY + 4) = y * speed;
     }
 }
+
+/* An explorer's object. */
+enum { IDOL_TAKEN = 0x70C };
+
+void fix_explorer_leaves(uint32_t explorer)
+{
+    if (MEM8(explorer + IDOL_TAKEN))
+        g_eax = 1;
+}

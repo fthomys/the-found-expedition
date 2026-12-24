@@ -126,6 +126,15 @@ static void write_save(void)
     saves_from_console();
 }
 
+/* Out of sight and far from the camera an explorer stands still. */
+static void explorer_goes_on(void)
+{
+    const uint32_t explorer = g_ecx;
+
+    library_original(0x00069700);
+    fix_explorer_leaves(explorer);
+}
+
 /* Everything that touches one of the game's music streams. */
 STREAM_HOOK(stream_walk, 0x002F0450)
 STREAM_HOOK(stream_start, 0x002F00B0)
@@ -158,6 +167,7 @@ static const DiscHook hooks[] = {
     HOOK_REPLACE(0x00104860, write_save),
     HOOK_ENTER(0x0009AA10, fix_quick_turn),
     HOOK_ENTER(0x0009C900, fix_quick_turn),
+    HOOK_REPLACE(0x00069700, explorer_goes_on),
     HOOK_REPLACE(0x002C4540, frame_drawn),
     HOOK_REPLACE(0x002F0450, stream_walk),
     HOOK_REPLACE(0x002F00B0, stream_start),

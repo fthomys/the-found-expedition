@@ -60,8 +60,8 @@ page of that file, such as [menus.md](menus.md).
 | +0x210, +0x214 | s squared and 1 / s of the [level-of-detail scale](graphics.md#camera-and-shape-of-the-screen) |
 | +0x220 | pointer to its values: angle +0x38, shape +0x3C, near +0x40, far +0x44 |
 
-The main camera is 0x10 into its object, which also has the angle at +0x5D58 and the shape
-at +0x5D5C.
+The main camera is 0x10 into its object, which also has its position at +0x5CC0, the angle
+at +0x5D58 and the shape at +0x5D5C.
 
 ## Harry
 
@@ -74,6 +74,8 @@ at +0x5D5C.
 | +0x344 | speed |
 | +0x3DC | state, 16 bits |
 | +0x440, +0x44C | the camera's directions to its side and backwards, x and y |
+| +0x65C | 1 while his controls are locked |
+| +0x660 | the treasure he takes |
 | +0xB80, +0xB84 | the stick, forwards and sideways |
 
 A row in the table of his [states](harry.md#states) has 48 bytes:
@@ -84,6 +86,28 @@ A row in the table of his [states](harry.md#states) has 48 bytes:
 | +0x04 | name |
 | +0x08 | animation |
 | +0x10 | function that runs in every frame |
+
+## Beasts
+
+Harry's enemies, animals and the [explorers](explorers.md).
+
+| Field | Meaning |
+|---|---|
+| +0x60 | the frame it was drawn in last |
+| +0x360 | where it is, x, y and z |
+| +0x370 | where it was a frame before |
+| +0x3B0 | time in its state |
+| +0x3B4 | number of its state |
+| +0x3C4 | its state, 0x58 bytes, which begin with a pointer to the record of the data set |
+
+Only an explorer has these:
+
+| Field | Meaning |
+|---|---|
+| +0x6F0 | not 0: Harry's controls come back at the end of the line |
+| +0x708 | the idol he offers |
+| +0x70C | 1 when Harry has it |
+| +0x74C | speed of his fall, x, y and z |
 
 ## Scripts and levels
 

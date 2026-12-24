@@ -142,6 +142,22 @@ about are in [coverage.md](../coverage.md#functions-the-analysis-cannot-see).
 | 0x0009AA10 | 0x0009A9B0 | does the work of `walkrun` |
 | 0x0009C900 | 0x0009C8A0 | state `idleturn`, every frame |
 | 0x00084710 | 0x000846B0 | his direction follows the stick |
+| 0x0008F510 | 0x0008F4B0 | takes a treasure his hands reach |
+| 0x000A1B90 | 0x000A1B30 | state `grab`, every frame |
+
+## Explorers
+
+[explorers.md](explorers.md)
+
+| Germany | Europe, USA | What |
+|---|---|---|
+| 0x00024BD0 | 0x00024BD0 | a beast's frame |
+| 0x00011670 | 0x00011670 | a beast's speed, from where it was a frame before |
+| 0x00069700 | 0x000696A0 | whether an explorer goes on in this frame |
+| 0x00068B90 | 0x00068B30 | begins his farewell |
+| 0x00069A70 | 0x00069A10 | ends it |
+| 0x0005BEA0 | 0x0005BEA0 | locks Harry's controls and starts the wide picture |
+| 0x0005BF50 | 0x0005BF50 | ends both |
 
 ## Tuning values and cheats
 

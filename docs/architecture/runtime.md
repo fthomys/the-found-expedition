@@ -112,7 +112,7 @@ guest thread is a thread of the system.
 
 A hook runs our code before a function of the game or in its place; what it replaces can
 still be called (`library_original()`). `runtime/manual_<version>.c` holds the hooks of a
-disc with their addresses. 17 of them replace a function, 13 of those only to do
+disc with their addresses. 18 of them replace a function, 14 of those only to do
 something around the original:
 
 | Replaced | By |
@@ -123,20 +123,23 @@ something around the original:
 | the end of a frame | `frame_rate.c` and `notice.c`, then the original |
 | writing `save.dat` | the original, then `saves.c` |
 | the seven functions that touch a music stream | the original, with the lock of `streams.c` around it |
+| whether an explorer goes on in a frame | the original, then `fixes.c` |
 | the shape of the screen | `widescreen.c` |
 | finding a menu record, reading and writing a menu's value | `menu.c`, which passes on what is not ours |
 
 ## Fixes
 
 A fix changes how the game plays. It is a hook in `runtime/fixes.c`, the same for every
-disc, and does nothing while its setting is 0, so that the game's own code runs alone. The
-addresses are in `manual_<version>.c`, what is known about the place is in
-the [game notes](../game-notes/README.md).
+disc, and does nothing while its setting is 0, so that the game's own code runs alone. One
+that only acts where the game would hang needs no setting. The addresses are in
+`manual_<version>.c`, what is known about the place is in the
+[game notes](../game-notes/README.md).
 
 | Fix | Setting | Hooks on |
 |---|---|---|
 | Harry turns round at once while he walks or stands: from 60 degrees on, his direction and his velocity follow the stick without the delay of the original | `quick-turn` | the states `walkrun` and `idleturn` ([harry.md](../game-notes/harry.md#states)) |
+| An explorer who gave Harry his idol always gets to leave, and Harry his controls back. The original stops him where the camera does not reach, and then waits for good | | the function that says whether he goes on in a frame ([explorers.md](../game-notes/explorers.md#leaving)) |
 
-A new one also needs a row in `settings.c`, in `controls_options()` of the launcher with its
-texts, and in `choices[]` of `menu.c` on the page Controls or Gameplay. Its hook makes players
-prepare their disc again once.
+A new one with a setting also needs a row in `settings.c`, in `controls_options()` of the
+launcher with its texts, and in `choices[]` of `menu.c` on the page Controls or Gameplay. Each
+new hook makes players prepare their disc again once.
