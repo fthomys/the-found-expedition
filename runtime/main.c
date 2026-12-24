@@ -7,8 +7,15 @@
 #endif
 
 #include <SDL3/SDL.h>
+#ifdef __ANDROID__
+/* There the program is a library, whose main() SDL's Java side calls by another name. */
+#include <SDL3/SDL_main.h>
+#endif
 #include <xbox/xboxrecomp.h>
 
+#ifdef __ANDROID__
+#include "android.h"
+#endif
 #include "button_pictures.h"
 #include "crash.h"
 #include "disc.h"
@@ -186,14 +193,13 @@ static void use_terminal(void)
 }
 #endif
 
-int main(int argc, char **argv)
+static int run(int argc, char **argv)
 {
-    int status;
+    int status = options_parse(&options, argc, argv);
 
-#ifdef _WIN32
-    use_terminal();
+#ifdef __ANDROID__
+    android_follow_output(options.game_dir[0] ? options.user_dir : NULL);
 #endif
-    status = options_parse(&options, argc, argv);
     if (status >= 0)
         return status;
     if (options.test_library[0])
@@ -238,4 +244,18 @@ int main(int argc, char **argv)
     fprintf(stderr, "[BOOT] drawing on the CPU (--software) is only there on Windows so far\n");
     return 1;
 #endif
+}
+
+int main(int argc, char **argv)
+{
+    int status;
+
+#ifdef _WIN32
+    use_terminal();
+#endif
+    status = run(argc, argv);
+#ifdef __ANDROID__
+    android_end(status);
+#endif
+    return status;
 }

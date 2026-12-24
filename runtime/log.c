@@ -10,6 +10,14 @@
 
 #include "settings.h"
 
+#ifdef __ANDROID__
+#include <android/log.h>
+/* The game's process writes into the same file. */
+#define NEW_LOG "a"
+#else
+#define NEW_LOG "w"
+#endif
+
 static char path[1200];
 static FILE *file;
 
@@ -19,10 +27,18 @@ void log_open(const char *folder)
 
     snprintf(path, sizeof path, "%s/the-found-expedition.log", folder);
     snprintf(previous, sizeof previous, "%s/the-found-expedition-previous.log", folder);
+    if (file)
+        fclose(file);
     SDL_RenamePath(path, previous);
-    file = fopen(path, "w");
+    file = fopen(path, NEW_LOG);
     if (!file)
         fprintf(stderr, "Cannot write %s\n", path);
+}
+
+void log_join(const char *folder)
+{
+    snprintf(path, sizeof path, "%s/the-found-expedition.log", folder);
+    file = fopen(path, "a");
 }
 
 const char *log_path(void)
@@ -45,7 +61,12 @@ void log_line(LogLevel level, const char *who, const char *format, ...)
     va_end(arguments);
     if (SDL_GetCurrentTime(&now))
         SDL_TimeToDateTime(now, &at, true);
+#ifdef __ANDROID__
+    /* What the game prints comes here, so this must not be printed again. */
+    __android_log_print(ANDROID_LOG_INFO, "FoundExpedition", "[%s] %s", who, text);
+#else
     fprintf(stderr, "[%s] %s\n", who, text);
+#endif
     if (!file)
         return;
     fprintf(file, "%02d:%02d:%02d.%03d %s [%s] %s\n", at.hour, at.minute, at.second, at.nanosecond / 1000000,

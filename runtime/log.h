@@ -14,6 +14,8 @@ typedef enum {
 /* The launcher's log, with what the programs it starts print: the-found-expedition.log in
  * the user folder. The one of the last start is kept beside it. */
 void log_open(const char *folder);
+/* For the game on Android, which writes into the launcher's log itself. */
+void log_join(const char *folder);
 const char *log_path(void);
 
 /* One line, with the time, its level and who says it. Goes to the terminal as well. */

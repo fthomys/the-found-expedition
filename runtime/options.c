@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include <SDL3/SDL_filesystem.h>
+#include <SDL3/SDL_system.h>
 
 #include "disc.h"
 #include "library_host.h"
@@ -29,6 +30,9 @@ static void default_user_dir(char *out, size_t size, const char *title, const ch
 #ifdef _WIN32
     const char *base = getenv("LOCALAPPDATA");
     snprintf(out, size, "%s\\%s", base ? base : ".", title);
+#elif defined(__ANDROID__)
+    /* Until the player chooses a folder (runtime/launcher/data_folder.c). */
+    snprintf(out, size, "%s/user", SDL_GetAndroidInternalStoragePath());
 #elif defined(__APPLE__)
     const char *base = getenv("HOME");
     snprintf(out, size, "%s/Library/Application Support/%s", base ? base : ".", title);

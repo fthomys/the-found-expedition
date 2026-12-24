@@ -326,6 +326,42 @@
     X(T_MISSING, "Missing: %s", "Es fehlt: %s") \
     X(T_OPEN_LOG, "Open the log", "Protokoll öffnen") \
     X(T_TOOLS, "Tools", "Werkzeuge") \
+    X(T_DATA_FOLDER, "Data folder", "Datenordner") \
+    X(T_WELCOME_TIME_PHONE, \
+      "The game is then prepared on this device. That takes some minutes, once for each disc, and about 1.5 GB of space.", \
+      "Danach wird das Spiel auf diesem Gerät vorbereitet. Das dauert einige Minuten, einmal pro Disc, und braucht " \
+      "etwa 1,5 GB Platz.") \
+    X(T_COMPILE_PHONE, "Building it for this device", "Für dieses Gerät bauen") \
+    X(T_WEAK_PHONE, \
+      "Recommended are a Snapdragon 8 Gen 2 or newer and 12 GB of memory. This device has less, so preparing takes " \
+      "longer and the game may stutter.", \
+      "Empfohlen sind ein Snapdragon 8 Gen 2 oder neuer und 12 GB Arbeitsspeicher. Dieses Gerät hat weniger, also " \
+      "dauert das Vorbereiten länger, und das Spiel kann ruckeln.") \
+    X(T_DATA_TEXT, \
+      "Saved games, settings, texture packs and the log go into a folder that a file manager and a computer can open. " \
+      "Android asks you once to allow the access to all files for that.", \
+      "Spielstände, Einstellungen, Texturpakete und Protokoll kommen in einen Ordner, den ein Dateimanager und ein " \
+      "Computer öffnen können. Android fragt dafür einmal nach dem Zugriff auf alle Dateien.") \
+    X(T_DATA_MOVE, "What is saved so far moves there.", "Was schon gespeichert ist, zieht dorthin um.") \
+    X(T_DATA_LOST, "This folder can no longer be written to. Allow the access again or choose another one.", \
+      "In diesen Ordner lässt sich nicht mehr schreiben. Erlaube den Zugriff wieder oder wähle einen anderen.") \
+    X(T_DATA_USE, "Use this folder", "Diesen Ordner nehmen") \
+    X(T_DATA_PICK, "Choose another folder", "Anderen Ordner wählen") \
+    X(T_DATA_APP, "Keep everything in the app", "Alles in der App behalten") \
+    X(T_DATA_APP_TEXT, \
+      "Saved games and settings then stay inside the app. No file manager and no computer reaches them, and removing " \
+      "the app deletes them.", \
+      "Spielstände und Einstellungen bleiben dann in der App. Kein Dateimanager und kein Computer kommt an sie heran, " \
+      "und wer die App entfernt, löscht sie mit.") \
+    X(T_DATA_APP_USE, "Keep them in the app", "In der App behalten") \
+    X(T_DATA_MOVES, "Moving your data", "Deine Daten ziehen um") \
+    X(T_DATA_NO_ACCESS, "Without the access to all files nothing can be written there. You can also keep everything in the app.", \
+      "Ohne den Zugriff auf alle Dateien lässt sich dort nichts schreiben. Du kannst auch alles in der App behalten.") \
+    X(T_DATA_TAKEN, "There are other files in this folder. Choose an empty one, or one The Found Expedition used before.", \
+      "In diesem Ordner liegen andere Dateien. Wähle einen leeren oder einen, den The Found Expedition schon benutzt hat.") \
+    X(T_DATA_ELSEWHERE, "Choose a folder in the storage of this device.", "Wähle einen Ordner im Speicher dieses Geräts.") \
+    X(T_DATA_FAILED, "Not everything could be moved. Check the free space. What is missing there is still in the old place.", \
+      "Es ließ sich nicht alles verschieben. Prüfe den freien Platz. Was dort fehlt, liegt noch am alten Ort.") \
     X(T_TOOLS_TEXT, "Settings, saved games and the log are in the user folder.", \
       "Einstellungen, Spielstände und Protokoll liegen im Benutzerordner.") \
     X(T_PREPARE_AGAIN, "Prepare the disc again", "Disc neu vorbereiten") \

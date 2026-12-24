@@ -60,6 +60,18 @@ the order.
       without it the sound would wait for ever: the decoder for trapped writes,
       `mmio_decode_x86_64.h`, knows the registers of Linux only
 
+## Android
+
+Only in the nightly so far ([android.md](android.md)).
+
+- [x] The launcher starts and draws with Vulkan, by touch. Seen on a Galaxy S26 Ultra with Android 17
+- [ ] A disc picked with Android's file picker and prepared on the phone
+- [ ] The game with a controller: picture, sound, saving, another app in front, the screen locked
+- [ ] The app in the nightly
+- [ ] Touch controls that carry out the game's own actions
+- [ ] A phone whose graphics card has no DXT textures (`FE_GPU_NO_BLOCKS` stands in for one)
+- [ ] A device with pages of 16 KB
+
 ## 5. Launcher and packages
 
 - [x] Packages for Windows, Linux and macOS, made by the CI: a pre-release `nightly`

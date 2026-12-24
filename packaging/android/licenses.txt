@@ -1,0 +1,28 @@
+The Found Expedition is under the GNU General Public License 3 or later
+(the-found-expedition.txt). In this app:
+
+  xboxrecomp, the translator and the Xbox kernel replacement: MIT
+  (xboxrecomp.txt), with parts from xemu under the LGPL 2.1 or later
+  (LGPL-2.1.txt; xboxrecomp-NOTICE.txt names them)
+  SDL3, changed so that it starts programs on Android (patches/sdl): zlib
+  (SDL3.txt)
+  glslang: BSD 3-clause and others (glslang.txt)
+  SPIRV-Cross: Apache 2.0 (SPIRV-Cross.txt)
+  stb_truetype and stb_image: public domain
+  Patrick Hand and Skranji, the launcher's fonts: SIL Open Font License 1.1
+  (Patrick-Hand.txt, Skranji.txt)
+  recomp, our translator, with Capstone built into it: BSD 3-clause
+  (capstone.txt), with parts of LLVM (capstone-LLVM.txt)
+  clang and lld, of the LLVM project, built from its release by
+  tools/android_clang.py, and the C++ library of the Android NDK: Apache 2.0
+  with LLVM exceptions (LLVM.txt)
+
+The source code of this build, with the toolkit and the changes made to it
+(patches/xboxrecomp), is at
+@SOURCE@
+and, in one file, beside the APK: the one that ends in -source.tar.xz.
+
+None of it is the game: Pitfall: The Lost Expedition belongs to its owners,
+and every player brings their own disc. The Found Expedition is an independent
+project, not affiliated with or endorsed by Activision, Edge of Reality or
+Microsoft.

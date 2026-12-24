@@ -63,6 +63,8 @@ enum {
  * that a short press is never lost. The mouse's way is in 1/256 of its counts. */
 static SDL_AtomicInt down[KEY_CODES], presses[KEY_CODES], mouse_x, mouse_y;
 static SDL_AtomicInt by_keys = { 1 }, playing_now, meaning_now = { BUTTONS_IN_MENU };
+static SDL_AtomicInt is_away;
+static bool pauses;             /* the game's pause menu is wanted, as nobody is looking */
 /* Where the free pointer is, in 1/65536 of the picture, and how often it moved. */
 static SDL_AtomicInt point_x, point_y, point_moves;
 
@@ -92,6 +94,11 @@ ButtonMeaning controls_meaning(void)
 void controls_pad_used(void)
 {
     SDL_SetAtomicInt(&by_keys, 0);
+}
+
+void controls_away(bool away)
+{
+    SDL_SetAtomicInt(&is_away, away);
 }
 
 static void press(int code, bool is_down)
@@ -490,7 +497,7 @@ static void find_wants(int state)
     const bool level = playing(), aims = aims_sling(state) || aims_throw(state);
     const bool up = keys[SDL_SCANCODE_UP], low = keys[SDL_SCANCODE_DOWN];
     const bool before = keys[SDL_SCANCODE_LEFT], after = keys[SDL_SCANCODE_RIGHT];
-    const bool enter = either(SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER), escape = keys[SDL_SCANCODE_ESCAPE];
+    const bool enter = either(SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER), escape = either(SDL_SCANCODE_ESCAPE, SDL_SCANCODE_AC_BACK);
     const bool space_is_free = key_of(KEY_JUMP, 0) != SDL_SCANCODE_SPACE && key_of(KEY_JUMP, 1) != SDL_SCANCODE_SPACE;
     const bool page = frame_number - page_frame <= 2, jump = acts[KEY_JUMP];
     const bool click = keys[MOUSE_LEFT] && !level && (!page || on_item);
@@ -536,7 +543,7 @@ static void find_wants(int state)
     want(SKIP_CINEMATIC, enter || jump || escape);
     want(SKIP_THIS_SCREEN, enter || jump || click);
     want(SKIP_ALL_SCREENS, escape);
-    want(PAUSE, escape);
+    want(PAUSE, escape || pauses);
     want(EXIT_EMULATOR, escape);
     want(CANCEL, escape || keys[SDL_SCANCODE_BACKSPACE] || acts[KEY_RUN] || (space_is_free && keys[SDL_SCANCODE_SPACE])
                  || (keys[MOUSE_RIGHT] && !level));
@@ -559,10 +566,29 @@ static void find_wants(int state)
     }
 }
 
+/* On the game's thread. The menu gets some frames to open before everything stands still. */
+static void wait_while_away(void)
+{
+    enum { PRESSED = 2, OPENS = 20 };
+    static int frames;
+
+    if (!SDL_GetAtomicInt(&is_away)) {
+        frames = 0;
+        pauses = false;
+        return;
+    }
+    pauses = frames < PRESSED && playing();
+    if (++frames < OPENS)
+        return;
+    while (SDL_GetAtomicInt(&is_away))
+        SDL_Delay(30);
+}
+
 void controls_frame(void)
 {
     int state;
 
+    wait_while_away();
     frame_number++;
     take_keys();
     state = harry_state();

@@ -9,6 +9,10 @@ Saved games, your settings and the game's cache go to one folder on your compute
 choose what to attach; a log contains the folder paths you started the
 program with.
 
+On Android the file picker gives the app only the disc image or saved game you choose. The access to
+all files, if you allow it, is used for the [data folder](docs/android.md#data-folder) alone. Without
+an internet permission the app never goes online, and Android's cloud backup is off for it.
+
 ## Updates
 
 A downloaded package asks GitHub at every start of the launcher whether there is

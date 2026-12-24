@@ -70,6 +70,10 @@ static void use_display(DisplayKind kind)
     SDL_DisplayMode mode;
     bool own;
 
+#ifdef __ANDROID__
+    /* An app always has the whole screen. */
+    kind = now;
+#endif
     if (kind == now)
         return;
     now = kind;
@@ -359,6 +363,17 @@ static void handle(const SDL_Event *event)
     }
 }
 
+#ifdef __ANDROID__
+/* At once and not from the queue, which rests as soon as the app does. */
+static bool SDLCALL watch_app(void *unused, SDL_Event *event)
+{
+    (void)unused;
+    if (event->type == SDL_EVENT_WILL_ENTER_BACKGROUND || event->type == SDL_EVENT_DID_ENTER_FOREGROUND)
+        controls_away(event->type == SDL_EVENT_WILL_ENTER_BACKGROUND);
+    return true;
+}
+#endif
+
 /* Until the game has a picture. A new window can be white. */
 static void show_black(void)
 {
@@ -392,9 +407,18 @@ int window_run(int (*game)(void), int visible, int wait)
 
     frame_event = SDL_RegisterEvents(2);
     end_event = frame_event + 1;
+#ifdef __ANDROID__
+    SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
+    SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+    SDL_AddEventWatch(watch_app, NULL);
+#endif
     if (visible) {
         start_size(&width, &height);
         window = SDL_CreateWindow("The Found Expedition", width, height,
+#ifdef __ANDROID__
+                                  /* Without the bars of the system. */
+                                  SDL_WINDOW_FULLSCREEN |
+#endif
                                   SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY
                                   | (wait || getenv("FE_HIDE_WINDOW") ? SDL_WINDOW_HIDDEN : 0));
         if (!window || !SDL_ClaimWindowForGPUDevice(gpu_device(), window)) {

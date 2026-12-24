@@ -12,7 +12,8 @@ owners' copyright. Keep it on your computer and never share it: `orig/`,
 `gen/` with the game libraries in it (`game.dll`, `game.so`,
 `game.dylib`), the textures the program writes to `Textures of the game/`
 and any pack made from them, and the pictures and logs of test runs in
-`build/`. The project ships no texture pack. One that the
+`build/`. On Android `orig/` and `gen/` are in the app's own storage, where other apps cannot read
+them. The project ships no texture pack. One that the
 launcher's remaster makes from your disc is as much the game's as the textures it
 is made from. The program itself holds nothing of the game. The project's license,
 GPL-3.0-or-later, covers only its own code.

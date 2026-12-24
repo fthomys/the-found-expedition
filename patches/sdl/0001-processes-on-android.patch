@@ -1,0 +1,16 @@
+Start programs on Android too
+
+SDL builds its stand-in there, which refuses every program. Bionic has posix_spawn() since
+Android 9, and an app may run what lies in its folder for native libraries.
+
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -3478,7 +3478,7 @@
+   )
+   set(SDL_PROCESS_WINDOWS 1)
+   set(HAVE_SDL_PROCESS TRUE)
+-elseif(NOT ANDROID)
++else()
+   check_c_source_compiles("
+ #include <spawn.h>
+ #include <unistd.h>

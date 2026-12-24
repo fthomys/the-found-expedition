@@ -19,6 +19,7 @@ The renderer in `runtime/gpu/` is in [renderer.md](renderer.md), the launcher in
 | `manual_<version>.c` | the hooks of a disc with their addresses |
 | `manual.c` | reports calls to unknown addresses and untranslated instructions |
 | `launcher/` | the window that comes first ([launcher](../launcher/README.md)) |
+| `android.c` | what the program asks of [Android](../android.md) |
 | `version.c` | the project's name and the build line (system, disc, graphics, revision, time of the build), from `cmake/WriteVersion.cmake` at every build |
 | `icon.c` | the icons of the launcher's and the game's window |
 

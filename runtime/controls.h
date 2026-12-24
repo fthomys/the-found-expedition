@@ -39,6 +39,9 @@ void controls_event(const union SDL_Event *event);
 void controls_window(struct SDL_Window *window);
 /* A controller was used, on any thread. */
 void controls_pad_used(void);
+/* Another app is in front, or the screen is off, as on a phone. In a level the game opens its pause menu, and a
+ * few frames later it stands still until the player is back. On any thread. */
+void controls_away(bool away);
 /* Whether the keyboard or the mouse was used last. */
 bool controls_by_keys(void);
 /* What a controller's buttons do in this frame. */

@@ -25,6 +25,10 @@
 #include "browse.h"
 #include "pack_list.h"
 #include "pads.h"
+#ifdef __ANDROID__
+#include "../android.h"
+#include "data_folder.h"
+#endif
 #include "remaster.h"
 #include "texts.h"
 #include "ui.h"
@@ -36,7 +40,7 @@
 typedef enum {
     PAGE_WELCOME, PAGE_MAIN, PAGE_PREPARE, PAGE_ERROR, PAGE_TOOLS, PAGE_SETTINGS, PAGE_SAVES, PAGE_PICK, PAGE_UPDATE,
     PAGE_TEXTURES, PAGE_REMASTER, PAGE_PACKS, PAGE_PACK, PAGE_DELETE_PACK, PAGE_FILES,
-    PAGE_KEYS
+    PAGE_KEYS, PAGE_DATA
 } Page;
 
 static const char *const texts[2][T_COUNT] = {
@@ -72,6 +76,8 @@ typedef struct {
 } Child;
 
 static Child preparing, game;
+/* On Android the game is an activity instead. */
+static bool game_away;
 static struct {
     LauncherText step;
     float done;
@@ -91,6 +97,9 @@ static bool wants_save;
 
 static const char *tr(LauncherText text)
 {
+#ifdef __ANDROID__
+    text = text == T_WELCOME_TIME ? T_WELCOME_TIME_PHONE : text == T_COMPILE ? T_COMPILE_PHONE : text;
+#endif
     return texts[german][text];
 }
 
@@ -183,6 +192,22 @@ static void find_discs(void)
 }
 
 /* The package has the translator in a folder beside the program, a checkout beside it. */
+#ifdef __ANDROID__
+/* A program may only be started from the folder Android unpacked it into, and what it reads needs paths. */
+static void find_tools(void)
+{
+    const char *folder = android_unpack_translator();
+
+    translator[0] = 0;
+    if (!folder) {
+        log_line(LOG_ERROR, "launcher", "the translator could not be unpacked");
+        return;
+    }
+    SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "FE_TRANSLATOR", folder, true);
+    SDL_snprintf(translator, sizeof translator, "%s/librecomp.so", android_program_folder());
+    log_line(LOG_INFO, "launcher", "translator %s, its files in %s", translator, folder);
+}
+#else
 static void find_tools(void)
 {
     const char *base = SDL_GetBasePath();
@@ -208,6 +233,7 @@ static void find_tools(void)
         return;
     }
 }
+#endif
 
 static void fail(LauncherText text, int code, const char *detail)
 {
@@ -221,7 +247,8 @@ static void fail(LauncherText text, int code, const char *detail)
     page = PAGE_ERROR;
 }
 
-static bool start(Child *child, const char *const *arguments, const char *name, bool hidden)
+/* `input` is a file for its standard input, or NULL for a pipe from here. */
+static bool start(Child *child, const char *const *arguments, const char *name, bool hidden, SDL_IOStream *input)
 {
     SDL_PropertiesID properties = SDL_CreateProperties();
     char command[2048] = "";
@@ -240,7 +267,9 @@ static bool start(Child *child, const char *const *arguments, const char *name, 
     (void)hidden;
 #endif
     SDL_SetPointerProperty(properties, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, (void *)arguments);
-    SDL_SetNumberProperty(properties, SDL_PROP_PROCESS_CREATE_STDIN_NUMBER, SDL_PROCESS_STDIO_APP);
+    SDL_SetNumberProperty(properties, SDL_PROP_PROCESS_CREATE_STDIN_NUMBER, input ? SDL_PROCESS_STDIO_REDIRECT : SDL_PROCESS_STDIO_APP);
+    if (input)
+        SDL_SetPointerProperty(properties, SDL_PROP_PROCESS_CREATE_STDIN_POINTER, input);
     SDL_SetNumberProperty(properties, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_APP);
     SDL_SetBooleanProperty(properties, SDL_PROP_PROCESS_CREATE_STDERR_TO_STDOUT_BOOLEAN, true);
     memset(child, 0, sizeof *child);
@@ -350,6 +379,8 @@ static void take_game(const char *line)
 static void prepare(const char *image, int disc)
 {
     const char *arguments[12] = { translator, "prepare" };
+    SDL_IOStream *input = NULL;
+    bool started;
     int count = 2;
 
     memset(&progress, 0, sizeof progress);
@@ -357,6 +388,17 @@ static void prepare(const char *image, int disc)
     progress.seconds = -1;
     progress.step = image ? T_READ : T_ANALYSE;
     progress.again = !image;
+#ifdef __ANDROID__
+    /* What was picked has no path, so the translator gets it as an open file. */
+    if (image && !strncmp(image, "content:", 8)) {
+        input = SDL_IOFromFile(image, "rb");
+        if (!input) {
+            fail(T_NO_FILE, 0, SDL_GetError());
+            return;
+        }
+        image = "-";
+    }
+#endif
     if (image) {
         arguments[count++] = image;
     } else {
@@ -366,7 +408,10 @@ static void prepare(const char *image, int disc)
     arguments[count++] = "--home";
     arguments[count++] = home_dir;
     arguments[count++] = "--watch";
-    if (!translator[0] || !start(&preparing, arguments, "prepare", true)) {
+    started = translator[0] && start(&preparing, arguments, "prepare", true, input);
+    if (input)
+        SDL_CloseIO(input);
+    if (!started) {
         char missing[1200];
 
         SDL_snprintf(missing, sizeof missing, tr(T_MISSING), translator[0] ? translator : "translator/bin/recomp");
@@ -402,7 +447,32 @@ static bool start_game(const char *const *more, int count)
     for (int i = 0; i < count && i < 64; i++)
         arguments[7 + i] = more[i];
     setting_change(SETTING_DISC, chosen + 1);
-    return start(&game, arguments, "game", false);
+#ifdef __ANDROID__
+    game_away = true;
+    log_line(LOG_INFO, "launcher", "start the game: %s", folder);
+    android_start_game(arguments + 1);
+    return true;
+#else
+    return start(&game, arguments, "game", false, NULL);
+#endif
+}
+
+static bool game_runs(void)
+{
+    return game.process || game_away;
+}
+
+static bool game_ended(int *code)
+{
+#ifdef __ANDROID__
+    if (!game_away || !android_game_ended(code))
+        return false;
+    game_away = false;
+    log_line(*code ? LOG_WARN : LOG_INFO, "launcher", "game ended with %d", *code);
+    return true;
+#else
+    return ended(&game, take_game, code);
+#endif
 }
 
 /* When the way down to the cross begins, which is seen while the game starts. The table comes to rest before. */
@@ -426,7 +496,12 @@ static void hide_for_game(void)
 static void play(void)
 {
     static const char *const wait[] = { "--wait" };
+#ifdef __ANDROID__
+    /* Its activity covers ours at once. */
+    const bool dive = false;
+#else
     const bool dive = ui_moves();
+#endif
 
     game_open = false;
     dark = 0;
@@ -436,6 +511,20 @@ static void play(void)
         diving = SDL_GetTicks() + REST;
     else
         hide_for_game();
+}
+
+/* It ends by itself, with all it started, and what it had finished stays. */
+static void stop_preparing(void)
+{
+    SDL_IOStream *input = preparing.process ? SDL_GetProcessInput(preparing.process) : NULL;
+
+    if (input)
+        SDL_CloseIO(input);
+#ifdef __ANDROID__
+    /* Its input may be the disc instead of us. */
+    else if (preparing.process)
+        SDL_KillProcess(preparing.process, false);
+#endif
 }
 
 static void let_game_begin(void)
@@ -458,13 +547,52 @@ static bool preparing_ended(void)
 
     if (ended(&preparing, take_progress, &code))
         return true;
-    if (preparing.process && progress.finished && SDL_GetTicks() - progress.finished_at > PATIENCE
-        && SDL_GetProcessInput(preparing.process)) {
+    if (preparing.process && progress.finished && SDL_GetTicks() - progress.finished_at > PATIENCE) {
         log_line(LOG_WARN, "launcher", "prepare is done and does not end, ending it");
-        SDL_CloseIO(SDL_GetProcessInput(preparing.process));
+        progress.finished_at = SDL_GetTicks();
+        stop_preparing();
     }
     return false;
 }
+
+/* How long it still takes, in words. */
+static const char *still_to_go(void)
+{
+    static char text[96];
+
+    if (progress.seconds >= 90)
+        SDL_snprintf(text, sizeof text, tr(T_MINUTES), (progress.seconds + 30) / 60);
+    else
+        SDL_strlcpy(text, progress.seconds < 0 ? "" : tr(progress.seconds >= 45 ? T_MINUTE : T_SECONDS), sizeof text);
+    return text;
+}
+
+#ifdef __ANDROID__
+/* The screen stays on meanwhile, and what the player sees of the app while it is away says how far it is. */
+static void show_work(void)
+{
+    static bool shown;
+    static Uint64 told;
+    char text[160];
+
+    if (!preparing.process) {
+        if (shown) {
+            android_end_work();
+            SDL_EnableScreenSaver();
+        }
+        shown = false;
+        return;
+    }
+    if (shown && SDL_GetTicks() - told < 1000)
+        return;
+    if (!shown)
+        SDL_DisableScreenSaver();
+    shown = true;
+    told = SDL_GetTicks();
+    SDL_snprintf(text, sizeof text, "%s%s%s", tr(progress.step), still_to_go()[0] ? ", " : "", still_to_go());
+    android_show_work(tr(T_PREPARING), text, progress.done);
+}
+#endif
 
 static void follow_children(void)
 {
@@ -494,7 +622,7 @@ static void follow_children(void)
                 play();
         }
     }
-    if (ended(&game, take_game, &code)) {
+    if (game_ended(&code)) {
         /* F11 and the notebook in the game change the same settings. */
         settings_load(user_dir);
         look_at_saves();
@@ -535,6 +663,10 @@ static void open_file_window(void)
                          : (SDL_DialogFileFilter){ tr(T_IMAGES), "iso;xiso" };
     /* The first one is shown, and a PitfallSave1 has no ending. */
     filters[!save] = (SDL_DialogFileFilter){ tr(T_ALL_FILES), "*" };
+#ifdef __ANDROID__
+    /* It goes by kinds of files, and has none for these. */
+    filters[0] = filters[!save];
+#endif
     SDL_ShowOpenFileDialog(take_answer, NULL, ui_window(), filters, 2, NULL, false);
 }
 
@@ -552,6 +684,11 @@ static void ask_for_file(bool save)
         take_answer(NULL, given, 0);
         return;
     }
+#ifdef __ANDROID__
+    /* An app sees none of the player's files but those they pick there. */
+    open_file_window();
+    return;
+#endif
     if (page != PAGE_ERROR)
         files_from = page;
     browse_open(save ? BROWSE_SAVES : BROWSE_DISCS);
@@ -595,8 +732,28 @@ static void look_into(const char *path)
         fail(choice_count ? T_NO_FILE : T_NO_SAVES, 0, NULL);
 }
 
+#ifdef __ANDROID__
+/* What was picked has an address instead of a path: a saved game is small enough to copy. */
+static const char *copy_of(const char *address)
+{
+    static char path[1100];
+    size_t size;
+    void *data = SDL_LoadFile(address, &size);
+
+    SDL_snprintf(path, sizeof path, "%s/picked", home_dir);
+    if (!data || !SDL_SaveFile(path, data, size))
+        log_line(LOG_WARN, "launcher", "cannot copy %s: %s", address, SDL_GetError());
+    SDL_free(data);
+    return path;
+}
+#endif
+
 static void take_file(const char *path)
 {
+#ifdef __ANDROID__
+    if (wants_save)
+        path = copy_of(path);
+#endif
     if (wants_save)
         look_into(path);
     else if (!preparing.process)
@@ -664,6 +821,12 @@ static void draw_offer(void)
 
 /* The pages about the texture packs, and the one that is looked at there. */
 static int pack_shown = -1, first_pack;
+/* Its upscaler is a program from elsewhere, which Android starts none of. A pack made on a computer works. */
+#ifdef __ANDROID__
+static const bool can_remaster = false;
+#else
+static const bool can_remaster = true;
+#endif
 /* Where the remaster was asked for. */
 static Page remaster_from = PAGE_TEXTURES;
 
@@ -677,7 +840,7 @@ static void open_packs(void)
 /* The remaster's pack from an older version that the game draws, -1 when there is none. */
 static int older_pack(void)
 {
-    const int packs = setting(SETTING_ORIGINAL_PICTURE) ? 0 : setting(SETTING_TEXTURE_PACKS);
+    const int packs = setting(SETTING_ORIGINAL_PICTURE) || !can_remaster ? 0 : setting(SETTING_TEXTURE_PACKS);
 
     for (int i = 0; packs && i < REMASTER_MODELS; i++)
         if ((packs == TEXTURE_PACKS_ALL || packs == texture_pack_key(remaster_pack(i)))
@@ -951,7 +1114,12 @@ static void draw_welcome(void)
     ui_text(FONT_HEAD, 0, y + 22, INK, tr(T_WELCOME));
     y += 62;
     y += ui_paragraph(FONT_TEXT, 0, y, NOTE_W, INK, tr(T_WELCOME_TEXT)) + 14;
-    y += ui_paragraph(FONT_SMALL, 0, y, NOTE_W, INK_PENCIL, tr(T_WELCOME_TIME)) + 38;
+    y += ui_paragraph(FONT_SMALL, 0, y, NOTE_W, INK_PENCIL, tr(T_WELCOME_TIME));
+#ifdef __ANDROID__
+    if (android_is_weak())
+        y += 10 + ui_paragraph(FONT_SMALL, 0, y + 10, NOTE_W, INK_RED, tr(T_WEAK_PHONE));
+#endif
+    y += 38;
     if (ui_entry(FONT_HEAD, 0, y, tr(T_CHOOSE)))
         ask_for_image();
     ui_line(-2, y + 30, ui_text_width(FONT_HEAD, tr(T_CHOOSE)) + 4, y + 28, 6, INK_RED);
@@ -1135,12 +1303,14 @@ static void packs_option(void)
 
 static void display_options(void)
 {
+#ifndef __ANDROID__
     static const LauncherText displays[] = { T_IN_WINDOW, T_BORDERLESS, T_WHOLE_SCREEN };
 
     named(T_DISPLAY, T_DISPLAY_HINT, SETTING_FULLSCREEN, displays, SDL_arraysize(displays));
     ui_disabled(setting(SETTING_FULLSCREEN));
     window_option();
     ui_disabled(false);
+#endif
     frame_rate_option();
     switched(T_VSYNC, T_VSYNC_HINT, SETTING_VSYNC);
     ui_disabled(setting(SETTING_ORIGINAL_PICTURE));
@@ -1391,7 +1561,10 @@ static void system_options(void)
     static const LauncherText starts[] = { T_FULL, T_QUICK };
 
     named(T_START, T_START_HINT, SETTING_QUICK_START, starts, SDL_arraysize(starts));
+#ifndef __ANDROID__
+    /* The Discord app on a phone does not listen to other programs. */
     switched(T_DISCORD_PROFILE, T_DISCORD_HINT, SETTING_DISCORD);
+#endif
     if (update_packaged())
         updates_option();
     if (option(T_LANGUAGE_CAPTION, T_LANGUAGE_HINT, tr(T_LANGUAGE_NAME), german, 2)) {
@@ -1497,7 +1670,7 @@ static void draw_textures(void)
     char folder[1100];
 
     boards_begin(tr(T_TEXTURES_PAGE));
-    if (disc && boards_link(BOARD_BRUSH, tr(T_REMASTER), NULL, INK_CREAM)) {
+    if (disc && can_remaster && boards_link(BOARD_BRUSH, tr(T_REMASTER), NULL, INK_CREAM)) {
         remaster_from = PAGE_TEXTURES;
         page = PAGE_REMASTER;
     }
@@ -1804,7 +1977,7 @@ static void draw_pack_entries(const PackEntry *pack)
     const bool on = pack_is_on(pack);
     char folder[1300];
 
-    if ((pack->older || pack->missing)
+    if (can_remaster && (pack->older || pack->missing)
         && boards_link(BOARD_HAMMER, tr(pack->older ? T_BRING_UP_TO_DATE : T_GO_ON), NULL, INK_CREAM)) {
         remaster_from = PAGE_PACKS;
         remaster_model = pack->model;
@@ -1890,6 +2063,79 @@ static const char *update_line(bool asked)
     return asked && update_state() == UPDATE_NONE ? tr(T_NEWEST) : NULL;
 }
 
+#ifdef __ANDROID__
+static void open_folders(const char *home, const char *user);
+
+static void ask_for_folder(void)
+{
+    data_folder_ask(user_dir);
+    page = PAGE_DATA;
+}
+
+/* From here on everything is written there. */
+static void take_folder(void)
+{
+    char home[sizeof home_dir];
+
+    SDL_strlcpy(home, home_dir, sizeof home);
+    open_folders(home, data_folder());
+    choose_language();
+    find_discs();
+}
+
+static void draw_data_folder(void)
+{
+    static const LauncherText problems[] = {
+        [FOLDER_NO_ACCESS] = T_DATA_NO_ACCESS, [FOLDER_TAKEN] = T_DATA_TAKEN, [FOLDER_ELSEWHERE] = T_DATA_ELSEWHERE,
+        [FOLDER_FAILED] = T_DATA_FAILED
+    };
+    static bool in_app;
+    const FolderState state = data_folder_state();
+
+    if (state == FOLDER_READY) {
+        in_app = false;
+        take_folder();
+        return;
+    }
+    boards_begin(tr(T_DATA_FOLDER));
+    boards_text();
+    if (state == FOLDER_MOVES) {
+        boards_say(FONT_STEP, INK_AMBER, tr(T_DATA_MOVES));
+        boards_text_end();
+        return;
+    }
+    if (in_app) {
+        boards_say(FONT_NOTE, INK_CREAM, tr(T_DATA_APP_TEXT));
+    } else {
+        boards_say(FONT_NOTE, INK_AMBER, fitting(FONT_NOTE, data_folder(), 1050));
+        boards_say(FONT_TEXT, INK_CREAM, tr(data_folder_lost() ? T_DATA_LOST : T_DATA_TEXT));
+        if (data_folder_holds())
+            boards_say(FONT_TEXT, INK_CREAM, tr(T_DATA_MOVE));
+    }
+    if (state >= FOLDER_NO_ACCESS)
+        boards_say(FONT_TEXT, INK_AMBER, tr(problems[state]));
+    boards_text_end();
+    if (!in_app && boards_action(tr(T_DATA_USE)))
+        data_folder_use();
+    if (boards_link(BOARD_FOLDER, tr(T_DATA_PICK), NULL, INK_CREAM)) {
+        in_app = false;
+        data_folder_pick();
+    }
+    if (boards_link(BOARD_CHEST, tr(in_app ? T_DATA_APP_USE : T_DATA_APP), NULL, INK_CREAM)) {
+        if (in_app)
+            data_folder_keep_in_app();
+        in_app = true;
+    }
+    if (page == PAGE_DATA && leaves(T_BACK)) {
+        /* Without an answer the data stays in the app, and the next start asks again. */
+        if (in_app)
+            in_app = false;
+        else
+            find_discs();
+    }
+}
+#endif
+
 /* What the launcher does besides playing and the settings. */
 static void draw_tools(void)
 {
@@ -1907,6 +2153,12 @@ static void draw_tools(void)
         open_folder(user_dir);
     if (boards_link(BOARD_BOOK, tr(T_OPEN_LOG), NULL, INK_CREAM))
         open_log();
+#ifdef __ANDROID__
+    if (boards_link(BOARD_CHEST, tr(T_DATA_FOLDER), NULL, INK_CREAM)) {
+        ask_for_folder();
+        return;
+    }
+#endif
     if (update_packaged()) {
         if (boards_link(BOARD_SPYGLASS, tr(T_LOOK_FOR_UPDATE), update_line(asked), INK_CREAM)) {
             update_look(user_dir);
@@ -2134,19 +2386,13 @@ static void draw_prepare(void)
     SDL_snprintf(text, sizeof text, progress.disc >= 0 ? "%s: %s" : "%s", tr(T_PREPARING), progress.disc >= 0 ? tr(disc_names[progress.disc]) : "");
     ui_sized(FONT_HEAD, 40, 0, 22, INK, text);
     ui_text(FONT_STEP, 0, 96, INK_RED, tr(progress.step));
-    if (progress.seconds >= 90)
-        SDL_snprintf(text, sizeof text, tr(T_MINUTES), (progress.seconds + 30) / 60);
-    else
-        SDL_strlcpy(text, progress.seconds < 0 ? "" : tr(progress.seconds >= 45 ? T_MINUTE : T_SECONDS), sizeof text);
-    ui_text(FONT_NOTE, 0, 155, INK, text);
+    ui_text(FONT_NOTE, 0, 155, INK, still_to_go());
     if (progress.again)
         ui_paragraph(FONT_SMALL, 0, 192, NOTE_W, INK_PENCIL, tr(T_AFTER_UPDATE));
     ui_disabled(progress.cancelled);
     if (ui_entry(FONT_TAB, 0, progress.again ? 358.0f : 234.0f, tr(T_CANCEL)) || (ui_key(SDLK_ESCAPE) && !progress.cancelled)) {
         progress.cancelled = true;
-        /* It ends by itself, with all it started. */
-        if (preparing.process)
-            SDL_CloseIO(SDL_GetProcessInput(preparing.process));
+        stop_preparing();
     }
     ui_disabled(false);
 }
@@ -2282,6 +2528,11 @@ static void draw(bool *quit)
     case PAGE_DELETE_PACK: draw_delete_pack(); break;
     case PAGE_FILES: draw_files(); break;
     case PAGE_KEYS: draw_keys(); break;
+#ifdef __ANDROID__
+    case PAGE_DATA: draw_data_folder(); break;
+#else
+    case PAGE_DATA: break;
+#endif
     }
     if (in_grove(before))
         boards_end();
@@ -2346,9 +2597,9 @@ static bool run_script(bool *quit)
         [PAGE_TOOLS] = "tools", [PAGE_SETTINGS] = "settings", [PAGE_SAVES] = "saves", [PAGE_PICK] = "pick",
         [PAGE_UPDATE] = "update", [PAGE_TEXTURES] = "textures", [PAGE_REMASTER] = "remaster",
         [PAGE_PACKS] = "packs", [PAGE_PACK] = "pack", [PAGE_DELETE_PACK] = "delete", [PAGE_FILES] = "files",
-        [PAGE_KEYS] = "keys"
+        [PAGE_KEYS] = "keys", [PAGE_DATA] = "data"
     };
-    const char *now = game.process ? "game" : pages[page];
+    const char *now = game_runs() ? "game" : pages[page];
     char line[2100], word[32] = "", rest[2048] = "";
     size_t length;
 
@@ -2556,7 +2807,7 @@ static int pause_after(bool again, bool busy)
 {
     const SDL_WindowFlags flags = SDL_GetWindowFlags(ui_window());
 
-    if (game.process && !diving)
+    if (game_runs() && !diving)
         return 60;
     if (flags & SDL_WINDOW_HIDDEN)
         return again || diving ? 5 : 15;
@@ -2569,8 +2820,18 @@ static int pause_after(bool again, bool busy)
 
 int launcher_run(const char *home, const char *user)
 {
-    bool quit = false, again = true, drawn = false;
+    bool quit = false, again = true, drawn = false, in_background = false;
+#ifdef __ANDROID__
+    static char folder[1024];
+    const bool known = data_folder_known(folder, sizeof folder);
 
+    if (known)
+        user = folder;
+    /* A disc is prepared on while the player looks at something else, and that has to be followed. */
+    SDL_SetHint(SDL_HINT_ANDROID_BLOCK_ON_PAUSE, "0");
+    SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
+    SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+#endif
     open_folders(home, user);
     answer_lock = SDL_CreateMutex();
     if (!ui_open("The Found Expedition", setting(SETTING_GRAPHICS) == 1 ? "vulkan" : setting(SETTING_GRAPHICS) == 2 ? "direct3d12" : NULL)) {
@@ -2582,23 +2843,30 @@ int launcher_run(const char *home, const char *user)
     find_tools();
     find_discs();
     log_discs();
+#ifdef __ANDROID__
+    if (!known)
+        ask_for_folder();
+#endif
     load_script();
     update_tidy(user_dir);
     update_look(user_dir);
 
     while (!quit) {
         const UpdateState update = update_state();
-        const bool busy = preparing.process || game.process || script.next || update == UPDATE_LOOKING
+        const bool busy = preparing.process || game_runs() || script.next || update == UPDATE_LOOKING
                           || page == PAGE_UPDATE || remaster_working() || SDL_GetAtomicInt(&all_textures.running);
         SDL_Event event;
 
         /* Looking for controllers takes a moment, so the table is there before. */
-        pads_follow(drawn && !game.process);
+        pads_follow(drawn && !game_runs());
         if (SDL_WaitEventTimeout(&event, pause_after(again, busy))) {
             do {
                 if ((event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
-                    && !game.process)
+                    && !game_runs())
                     quit = true;
+                /* There is nothing to draw on then. */
+                if (event.type == SDL_EVENT_WILL_ENTER_BACKGROUND || event.type == SDL_EVENT_DID_ENTER_FOREGROUND)
+                    in_background = event.type == SDL_EVENT_WILL_ENTER_BACKGROUND;
                 if (take_new_key(&event))
                     continue;
                 ui_event(&event);
@@ -2607,9 +2875,12 @@ int launcher_run(const char *home, const char *user)
         }
         follow_dialog();
         follow_children();
+#ifdef __ANDROID__
+        show_work();
+#endif
         quit |= follow_update();
         again = run_script(&quit);
-        if (game.process && !diving)
+        if ((game_runs() && !diving) || in_background)
             continue;
         again |= pads_repeat();
         draw(&quit);
@@ -2617,8 +2888,7 @@ int launcher_run(const char *home, const char *user)
         drawn = true;
     }
 
-    if (preparing.process)
-        SDL_CloseIO(SDL_GetProcessInput(preparing.process));
+    stop_preparing();
     for (int i = 0; i < 100 && preparing.process; i++) {
         int code;
 
