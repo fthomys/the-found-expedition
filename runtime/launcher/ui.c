@@ -907,28 +907,28 @@ static void go_to(ScenePlace place)
         motion.risen = goal ? SDL_min(1.0f, motion.risen + motion.step / seconds) : SDL_max(0.0f, motion.risen - motion.step / seconds);
 }
 
-/* Says so in the log when the flight was not smooth, and to tools/launcher_motion.py in any case. */
-static void count_flight(int picture)
+/* Says so in the log when a flight was not smooth, and to tools/launcher_motion.py in any case. -1 is no picture. */
+static void count_flight(SceneFilm film, int picture)
 {
-    static int pictures, last = -1;
-    static float seconds, longest, stood;
+    static const struct { const char *name; int count; } films[FILMS] = { { "dive", DIVE_FRAMES }, { "flight", RISE_FRAMES } };
+    static struct { int pictures, last; float seconds, longest, stood; } seen[FILMS];
+    const float step = seen[film].pictures ? motion.step : 0;
 
     if (picture >= 0) {
-        seconds += last >= 0 ? motion.step : 0;
-        stood = last >= 0 ? stood + motion.step : 0;
-        longest = SDL_max(longest, stood);
-        if (picture != last) {
-            pictures++;
-            stood = 0;
+        seen[film].seconds += step;
+        seen[film].stood += step;
+        seen[film].longest = SDL_max(seen[film].longest, seen[film].stood);
+        if (!seen[film].pictures || picture != seen[film].last) {
+            seen[film].pictures++;
+            seen[film].stood = 0;
         }
-    } else if (pictures) {
-        if (pictures < 45 * seconds || longest > 0.045f || SDL_getenv("FE_LAUNCHER_SCRIPT"))
-            log_line(LOG_INFO, "launcher", "flight: %d of %d pictures in %.0f ms, one stood for %.0f ms", pictures, RISE_FRAMES,
-                 seconds * 1000, longest * 1000);
-        pictures = 0;
-        seconds = longest = stood = 0;
+        seen[film].last = picture;
+    } else if (seen[film].pictures) {
+        if (seen[film].pictures < 45 * seen[film].seconds || seen[film].longest > 0.045f || SDL_getenv("FE_LAUNCHER_SCRIPT"))
+            log_line(LOG_INFO, "launcher", "%s: %d of %d pictures in %.0f ms, one stood for %.0f ms", films[film].name, seen[film].pictures,
+                     films[film].count, seen[film].seconds * 1000, seen[film].longest * 1000);
+        SDL_zero(seen[film]);
     }
-    last = picture;
 }
 
 void ui_begin(float way, float lamp, ScenePlace place)
@@ -978,14 +978,14 @@ void ui_begin(float way, float lamp, ScenePlace place)
     picture = -1;
     if (motion.risen > 0 && motion.risen < 1)
         picture = scene_film(FILM_RISE, (int)(motion.risen * (RISE_FRAMES - 1) + 0.5f), 1, &all);
-    else if (!calm)
-        /* So that the way up, or down again, begins without waiting. */
+    else if (!calm && !motion.steady)
+        /* So that the way up, or down again, begins without waiting. Not while the other film runs. */
         scene_film_ahead(FILM_RISE, motion.risen < 1 ? 0 : RISE_FRAMES - 1, motion.risen < 1 ? 1 : -1);
     if (picture >= 0)
         motion.papers = rise_papers[picture];
     else
         scene_draw(&scene, &all);
-    count_flight(picture);
+    count_flight(FILM_RISE, picture);
 }
 
 bool ui_there(void)
@@ -1652,6 +1652,11 @@ void ui_steady(bool on)
     motion.steady = on;
 }
 
+void ui_dive_soon(void)
+{
+    scene_film_ahead(FILM_DIVE, 0, 1);
+}
+
 void ui_dark(void)
 {
     flush();
@@ -1661,16 +1666,19 @@ void ui_dark(void)
 
 bool ui_dive(float seconds)
 {
-    static const float rate = 30, dark = 0.35f, length = DIVE_FRAMES / 30.0f;
+    static const float rate = 120, dark = 0.35f, length = DIVE_FRAMES / 120.0f;
     const SDL_FRect all = { left, top, STAGE_W * scale, STAGE_H * scale };
     int picture = SDL_min((int)(seconds * rate), DIVE_FRAMES - 1);
 
     flush();
-    if (seconds >= length)
+    if (seconds >= length) {
+        count_flight(FILM_DIVE, -1);
         return false;
+    }
     picture = scene_film(FILM_DIVE, picture, 1 - smooth(SDL_clamp((seconds - length + dark) / dark, 0.0f, 1.0f)), &all);
     if (picture < 0)
         return false;
+    count_flight(FILM_DIVE, picture);
     motion.papers = dive_papers[picture];
     return true;
 }

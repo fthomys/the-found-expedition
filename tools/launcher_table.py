@@ -2177,31 +2177,33 @@ def make_sheets(scene, camera, telegram, m):
     render(scene, "card")
 
 
-def ascend(scene, camera, first, end, count):
-    """Blurred as a film is, because it goes by in half a second."""
-    scene.render.resolution_x, scene.render.resolution_y, scene.cycles.samples = 1600, 900, 48
-    light_only(SHARES)
+def film(scene, camera, name, move, first, end, count, extra):
+    """These pictures of a way of the camera, blurred as a film is because it goes by quickly."""
     for frame in range(count):
-        rise(camera, frame / (count - 1))
+        move(frame)
         for what in ("location", "rotation_quaternion"):
             camera.keyframe_insert(what, frame=frame)
         for what in ("focus_distance", "aperture_fstop"):
             camera.data.dof.keyframe_insert(what, frame=frame)
-    scene.render.use_motion_blur, scene.render.motion_blur_shutter = True, .8
+    scene.render.motion_blur_shutter = .8
     for frame in range(first, end):
         scene.frame_set(frame)
         # The first and the last are the pictures that stand still.
         scene.render.use_motion_blur = 0 < frame < count - 1
-        render(scene, f"rise-{frame:03}", ("way", "Mist"))
+        render(scene, f"{name}-{frame:03}", extra)
+
+
+def ascend(scene, camera, first, end, count):
+    scene.render.resolution_x, scene.render.resolution_y, scene.cycles.samples = 1600, 900, 48
+    light_only(SHARES)
+    film(scene, camera, "rise", lambda frame: rise(camera, frame / (count - 1)), first, end, count, ("way", "Mist"))
 
 
 def dive(scene, camera, first, end, count):
     scene.render.resolution_x, scene.render.resolution_y, scene.cycles.samples = 1280, 720, 48
     light_only(SHARES)
     bpy.context.view_layer.update()
-    for frame in range(first, end):
-        fly(scene, camera, frame, count)
-        render(scene, f"dive-{frame:03}", ("way",))
+    film(scene, camera, "dive", lambda frame: fly(scene, camera, frame, count), first, end, count, ("way",))
 
 
 if __name__ == "__main__":

@@ -43,7 +43,7 @@ from PIL import Image, ImageFilter
 ROOT = Path(__file__).resolve().parent.parent
 WORK, ASSETS = ROOT / "build" / "launcher-art", ROOT / "assets" / "launcher"
 PAPERS, RENDER = WORK / "papers", WORK / "render"
-FRAMES, RISE = 48, 60
+FRAMES, RISE = 192, 60
 # The brightest number each file can hold; the shader multiplies by it.
 SCALES = {"moon": 1.0, "lamp": 4.0, "fire": 2.0}
 # As in tools/launcher_table.py: the share of the moon in the picture, and where the camera is and looks.
@@ -275,7 +275,7 @@ def dive_frame(number):
     found = load(f"dive-{number:03}")
     colour = with_way(found["Combined"][..., :3], found["way"])
     y = np.mgrid[0:colour.shape[0], 0:1][0][..., None] / colour.shape[0]
-    return film_picture(colour * (1 + 1.15 * rise(.5926, .9259, y) * (1 - number / (FRAMES - 1))) * 1.02)
+    return film_picture(colour * (1 + 1.15 * rise(.5926, .9259, y) * (1 - number / (FRAMES - 1))) * 1.02, 76 if number < 12 else 56)
 
 
 def rise_frame(number):

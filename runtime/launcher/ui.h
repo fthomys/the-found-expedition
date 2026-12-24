@@ -172,6 +172,8 @@ void ui_steady(bool on);
 /* The way down to the cross on the map, in place of the table: what follows is drawn into it. False once
  * it is over. */
 bool ui_dive(float seconds);
+/* It is about to begin. */
+void ui_dive_soon(void);
 /* Black instead of everything that was drawn so far. */
 void ui_dark(void);
 

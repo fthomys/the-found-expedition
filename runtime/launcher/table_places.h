@@ -29,7 +29,7 @@ typedef enum {
 #define LAMP_SCALE "4.0"
 #define FIRE_SCALE "2.0"
 
-#define DIVE_FRAMES 48
+#define DIVE_FRAMES 192
 #define RISE_FRAMES 60
 
 /* The corners of the papers in each picture of the way down to the map and of the way up to the

@@ -2233,9 +2233,11 @@ static void draw(bool *quit)
     }
     before = page;
     settings_before = settings_page;
+    ui_steady(diving != 0);
     ui_begin(way, lamp_light(quit), in_grove(page) ? PLACE_GROVE : PLACE_TABLE);
     way = 1;
-    ui_steady(diving != 0);
+    if (SDL_GetTicks() < diving)
+        ui_dive_soon();
     if (diving && (SDL_GetTicks() < diving || ui_dive((float)(SDL_GetTicks() - diving) / 1000))) {
         draw_all_papers();
         return;
@@ -2557,7 +2559,7 @@ static int pause_after(bool again, bool busy)
     if (game.process && !diving)
         return 60;
     if (flags & SDL_WINDOW_HIDDEN)
-        return again ? 5 : 15;
+        return again || diving ? 5 : 15;
     if (flags & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_OCCLUDED))
         return 200;
     if (ui_moves())

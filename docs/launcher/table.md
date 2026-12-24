@@ -17,7 +17,7 @@ picture, and adds it up in every frame. Nothing of it comes from the game.
 | `card`, `telegram` | the sheets that come and go, as `.jpg` with what is solid of them as `.png` |
 | `boards-moon.jpg`, `boards-lamp.jpg`, `boards.png` | planks, signs, ropes, tools and photos in both lights, and what is solid of them. Where each one is, is in `table_places.c` |
 | `stamps.png` | the stamps of the four discs |
-| `dive.mjpeg` | 48 pictures of the way down to the cross, 30 a second, one JPEG after the other |
+| `dive.mjpeg` | 192 pictures of the way down to the cross, 120 a second, one JPEG after the other |
 | `rise.mjpeg` | 60 pictures of the way up from the table to the jungle, in half a second, 1600x900 |
 | `sources/` | pictures the papers and the medal are made from; not in the program |
 
