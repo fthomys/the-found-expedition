@@ -907,7 +907,7 @@ static void go_to(ScenePlace place)
         motion.risen = goal ? SDL_min(1.0f, motion.risen + motion.step / seconds) : SDL_max(0.0f, motion.risen - motion.step / seconds);
 }
 
-/* How smooth the flight was, for the log. */
+/* Says so in the log when the flight was not smooth, and to tools/launcher_motion.py in any case. */
 static void count_flight(int picture)
 {
     static int pictures, last = -1;
@@ -922,7 +922,8 @@ static void count_flight(int picture)
             stood = 0;
         }
     } else if (pictures) {
-        log_line(LOG_DEBUG, "launcher", "flight: %d of %d pictures in %.0f ms, one stood for %.0f ms", pictures, RISE_FRAMES,
+        if (pictures < 45 * seconds || longest > 0.045f || SDL_getenv("FE_LAUNCHER_SCRIPT"))
+            log_line(LOG_INFO, "launcher", "flight: %d of %d pictures in %.0f ms, one stood for %.0f ms", pictures, RISE_FRAMES,
                  seconds * 1000, longest * 1000);
         pictures = 0;
         seconds = longest = stood = 0;
