@@ -72,6 +72,7 @@ static SDL_AtomicInt played_by = { BY_KEYS };
 #endif
 static SDL_AtomicInt playing_now, meaning_now = { BUTTONS_IN_MENU };
 static SDL_AtomicInt is_away;
+static SDL_AtomicInt tapped;    /* a finger let go in a menu */
 static bool pauses;             /* the game's pause menu is wanted, as nobody is looking */
 /* Where the free pointer is, in 1/65536 of the picture, and how often it moved. */
 static SDL_AtomicInt point_x, point_y, point_moves;
@@ -186,7 +187,7 @@ void controls_tap(float x, float y, bool done)
     window_place(x, y, &across, &below);
     controls_test_point(across, below);
     if (done)
-        SDL_AddAtomicInt(&presses[MOUSE_LEFT], 1);
+        SDL_SetAtomicInt(&tapped, 1);
 }
 
 /* While Harry can be moved the mouse belongs to the game. In menus and films it is free. */
@@ -368,6 +369,7 @@ static void take_keys(void)
 {
     const Uint64 now = SDL_GetTicks();
     static bool waits[KEY_CODES];
+    static int tap_waited;
 
     for (int i = 0; i < KEY_CODES; i++) {
         const bool wheel = i == MOUSE_WHEEL_UP || i == MOUSE_WHEEL_DOWN;
@@ -388,6 +390,12 @@ static void take_keys(void)
         keys[i] = count || SDL_GetAtomicInt(&down[i]);
         if (count)
             SDL_AddAtomicInt(&presses[i], -count);
+    }
+    /* One frame after the finger was seen, as the page chooses the item only then. */
+    if (SDL_GetAtomicInt(&tapped) && tap_waited++) {
+        SDL_SetAtomicInt(&tapped, 0);
+        tap_waited = 0;
+        keys[MOUSE_LEFT] = true;
     }
     for (int i = 0; i < KEYS; i++) {
         acts_before[i] = acts[i];
@@ -832,8 +840,9 @@ void controls_aim(void)
     turn_x = turn_y = 0;
 }
 
-/* The item in whose line the pointer is, and of two in one line the nearer. */
-static uint32_t item_at(uint32_t page, float x, float y)
+/* The item in whose line the pointer is, and of two in one line the nearer. A finger has to be on the words, unless there
+ * is a value further on in the line. */
+static uint32_t item_at(const ControlAddresses *game, uint32_t page, float x, float y)
 {
     float best = 0.045f;
     uint32_t found = 0;
@@ -842,7 +851,8 @@ static uint32_t item_at(uint32_t page, float x, float y)
         const uint32_t item = MEM32(entry + ENTRY_ITEM), place = ask(item, ITEM_PLACE, 0);
         const float far = fabsf(MEMF(place + 8) + 0.02f - y) + 0.02f * fabsf(MEMF(place) - x);
 
-        if (!(MEM32(item + ITEM_FLAGS) & ITEM_CAN_BE_CHOSEN) || far >= best)
+        if (!(MEM32(item + ITEM_FLAGS) & ITEM_CAN_BE_CHOSEN) || far >= best
+            || (controls_by_touch() && MEM32(item) == game->text_item && fabsf(MEMF(place) - x) > 0.2f))
             continue;
         best = far;
         found = item;
@@ -866,7 +876,7 @@ void controls_page(const ControlAddresses *game)
     if (now == moves || !chosen)
         return;
     moves = now;
-    item = item_at(page, x, (float)SDL_GetAtomicInt(&point_y) / 65536);
+    item = item_at(game, page, x, (float)SDL_GetAtomicInt(&point_y) / 65536);
     on_item = item != 0;
     on_value = !item || MEM32(item) == game->text_item ? 0 : x > BEFORE_VALUE && x < MIDDLE_OF_VALUE ? -1 : 1;
     if (!item || item == chosen)

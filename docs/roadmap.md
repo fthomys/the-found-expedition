@@ -65,10 +65,14 @@ the order.
 Only in the nightly so far ([android.md](android.md)).
 
 - [x] The launcher starts and draws with Vulkan, by touch. Seen on a Galaxy S26 Ultra with Android 17
-- [ ] A disc picked with Android's file picker and prepared on the phone
-- [ ] The game with a controller: picture, sound, saving, another app in front, the screen locked
+- [x] A disc prepared on the phone, picked on the launcher's own page, also while another app is in front. The German one so far
+- [ ] The same with the system's file picker, with the screen locked, after a cancel, and with the other discs
+- [ ] `-O2` against `-O1`, and more compilers against the heat
+- [x] The game runs: title, menus and the first fight, 50 frames a second
+- [ ] The game with a controller: sound, saving, another app in front, the screen locked
 - [ ] The app in the nightly
-- [ ] Touch controls that carry out the game's own actions
+- [x] Touch controls that carry out the game's own actions; they go when a controller is used
+- [ ] Touch played by hand: sling, vines, raft, ice picks, items, and the Atari games, which have none yet
 - [ ] A phone whose graphics card has no DXT textures (`FE_GPU_NO_BLOCKS` stands in for one)
 - [ ] A device with pages of 16 KB
 

@@ -20,6 +20,7 @@ launcher says so on a device with less, which can go on all the same.
 | a user folder the system names | the [data folder](#data-folder) |
 | the program goes on behind another window | in a level the game opens its pause menu, then stands still until the player is back (`controls_away()`) |
 | the remaster, Discord's profile, window sizes | left out. Texture packs made on a computer work |
+| a pass that only makes a picture of the samples | has a draw without colour (`draw_nothing()` in `runtime/gpu/surfaces.c`). Adreno's driver leaves out a pass without a draw, and all smooth edges with it |
 
 `runtime/android.c` calls the Java side in `android/java`, and nothing else does.
 
@@ -30,6 +31,45 @@ launcher says so on a device with less, which can go on all the same.
 | lld is given `libmain.so` | Android looks for a name only in the libraries that are asked for. Without it the guest's registers are not found |
 | segments at multiples of 16 KB | devices with such pages load nothing else. Tried only with 4 KB |
 | read-only once it is linked | from Android 17 on `System.load()` refuses what can be written. `dlopen()`, which SDL uses, does not yet |
+
+## Touch
+
+`runtime/touch.c` hands `controls.c` what the fingers want beside the keys, as acts and sticks;
+no mouse and no controller is imitated. The launcher takes fingers itself (`take_finger()` in
+`ui.c`).
+
+| Where | What the fingers do |
+|---|---|
+| level | the left thumb has a stick wherever it lands; swiping on the right turns the camera |
+| buttons there | jump, strike, crouch, run, hands, items, sneak and look around (both stay on until the next tap), pause |
+| items | a tap takes the next one, holding shows the four places |
+| sling, TNT, stink bombs | one large button that is pulled down and let go; to the sides it aims |
+| vines | up and down climb, the stick swings |
+| raft | a stick for each thumb, one for each of Harry's arms |
+| ice picks | the stick held in a direction strikes in time |
+| the game's menus | an entry is chosen where the finger is and taken when it lets go |
+| films and dialogs | a tap goes on and shows the way past a film |
+
+- The buttons appear with the first finger on the screen and go with the first press on a
+  controller; with a controller there from the start they do not come by themselves. The
+  hints in the game show the signs of whichever is in use.
+- Their pictures are made on the device from the marble of a button on the player's disc
+  (`key_art_touch()`); the signs are lines from `tools/touch_icons.py`.
+- Size, opacity, how far a swipe turns, and the side are on the launcher's page "Controls".
+
+## Measured
+
+Galaxy S26 Ultra (Snapdragon 8 Elite Gen 5, 12 GB, Android 17), the German disc:
+
+| | |
+|---|---|
+| preparing | 104 s: 1 s copying, 11 s finding and translating the code, 92 s compiling with `-O1`; 78 s of it behind another app |
+| memory | 4 compilers together at most 379 MB, the largest 181 MB |
+| heat | 45 °C on the outside from 39 °C before, thermal status 3 of 6 |
+| the game | 50 frames a second in the first fight at 3200x2400 with 4 samples a pixel, 3.2 ms a frame in the renderer, 1.5 GB of memory |
+
+Half of the cores compile, and fewer when little memory is free: Android 17 allows the app
+8 GB here in front and 4 GB behind another one, and ends apps when the device runs short.
 
 ## Data folder
 

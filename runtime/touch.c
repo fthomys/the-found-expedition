@@ -463,7 +463,7 @@ static void draw_picture(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass
     SDL_DrawGPUPrimitives(pass, 4, 1, 0, 0);
 }
 
-static const float plain[4] = { 1, 1, 1, 1 }, lit[4] = { 1.0f, 0.68f, 0.30f, 1 };
+static const float plain[4] = { 1, 1, 1, 1 }, lit[4] = { 1.0f, 0.68f, 0.30f, 1 }, lit_knob[4] = { 6.0f, 3.6f, 1.3f, 1 };
 
 static void draw_stick(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const Finger *finger, bool left, float alpha)
 {
@@ -473,7 +473,7 @@ static void draw_stick(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, 
 
     stick_of(finger, &knob_x, &knob_y);
     draw_picture(commands, pass, PICTURE_RING, x, y, reach * 1.08f, plain, finger ? 1 : alpha * 0.8f);
-    draw_picture(commands, pass, PICTURE_KNOB, x + knob_x * reach, y - knob_y * reach, reach * 0.46f, finger ? lit : plain,
+    draw_picture(commands, pass, PICTURE_KNOB, x + knob_x * reach, y - knob_y * reach, reach * 0.46f, finger ? lit_knob : plain,
                  finger ? 1 : alpha);
 }
 
@@ -523,7 +523,7 @@ void touch_draw(SDL_GPUDevice *device, SDL_GPUCommandBuffer *commands, SDL_GPUTe
         if (!is_there(i))
             continue;
         if (on && buttons[i].act == ACT_HAND)
-            draw_picture(commands, pass, PICTURE_KNOB, x + finger->x - finger->from_x, y + finger->y - finger->from_y, half * 0.42f, lit, 1);
+            draw_picture(commands, pass, PICTURE_KNOB, x + finger->x - finger->from_x, y + finger->y - finger->from_y, half * 0.42f, lit_knob, 1);
         draw_picture(commands, pass, (int)buttons[i].icon, x, y, half * (on && !stays[i] ? 0.94f : 1), on ? lit : plain, on ? 1 : alpha);
         if (on && buttons[i].act == ACT_ITEM)
             draw_things(commands, pass, finger);

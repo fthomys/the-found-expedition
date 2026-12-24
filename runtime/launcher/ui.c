@@ -1047,8 +1047,6 @@ void ui_begin(float way, float lamp, ScenePlace place)
     /* The margins of a window of another shape. */
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
-    /* The sparks fly further than the picture goes. */
-    SDL_SetRenderClipRect(renderer, &(SDL_Rect){ (int)left, (int)top, (int)(STAGE_W * scale), (int)(STAGE_H * scale) });
     scene = (SceneState){
         .place = motion.risen >= 1 ? PLACE_GROVE : PLACE_TABLE, .time = calm ? 3 : motion.now, .lamp = lamp,
         .way = motion.now > motion.step ? towards(scene.way, way, 4) : way,
@@ -1101,6 +1099,19 @@ SDL_FPoint ui_pointer(void)
 
 static void draw_card(void);
 
+/* The sparks fly further than the picture goes. */
+static void cover_margins(void)
+{
+    const float w = 2 * left + STAGE_W * scale, h = 2 * top + STAGE_H * scale;
+    const SDL_FRect margins[] = { { 0, 0, left, h }, { w - left, 0, left + 1, h }, { 0, 0, w, top }, { 0, h - top, w, top + 1 } };
+
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    if (left >= 1)
+        SDL_RenderFillRects(renderer, margins, 2);
+    if (top >= 1)
+        SDL_RenderFillRects(renderer, margins + 2, 2);
+}
+
 bool ui_end(void)
 {
     bool reacted = input.released || input.key_count || input.wishes || input.wheel || entries.activated >= 0
@@ -1111,6 +1122,7 @@ bool ui_end(void)
         draw_card();
     }
     flush();
+    cover_margins();
     if (shot_path[0]) {
         SDL_Surface *picture = SDL_RenderReadPixels(renderer, NULL);
 
