@@ -1,0 +1,18 @@
+Do without Java in a program that an app has started
+
+Such a program has no Java machine, and the first question for the app's name ended it. What asks
+Java now fails there with an error, as SDL's other functions do.
+
+--- a/src/core/android/SDL_android.c
++++ b/src/core/android/SDL_android.c
+@@ -1681,6 +1681,10 @@
+ static bool LocalReferenceHolder_Init(struct LocalReferenceHolder *refholder, JNIEnv *env)
+ {
+     const int capacity = 16;
++    if (!env) {
++        // A program the app has started, which has no Java.
++        return SDL_SetError("No Java");
++    }
+     if ((*env)->PushLocalFrame(env, capacity) < 0) {
+         SDL_SetError("Failed to allocate enough JVM local references");
+         return false;

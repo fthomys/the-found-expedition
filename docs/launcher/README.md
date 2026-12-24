@@ -37,6 +37,7 @@ The disc image is not needed any more afterwards.
 | `update.c` | looks for, fetches and installs a newer version |
 | `remaster.c`, `upscale.c`, `checkpoint.c` | the remaster: the way through it, a texture before and after the upscaler, a model from PyTorch |
 | `pack_list.c` | the texture packs: counts them, compares them with the disc, deletes them |
+| `data_folder.c` | on Android, the [folder](../android.md#data-folder) the player chooses for saved games and settings |
 | `system_tools.c` | programs every system has, such as `curl`, and unpacking a zip |
 
 ## Where everything is

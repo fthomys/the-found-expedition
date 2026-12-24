@@ -33,6 +33,8 @@ bool scene_moves(void);
 
 /* `stage` is where it goes, in pixels of the window. */
 void scene_draw(const SceneState *state, const SDL_FRect *stage);
+/* Goes on with the last picture beside the stage, on a screen of another shape: mirrored, out of focus and into the dark. */
+void scene_margins(const SDL_FRect *stage, float width, float height);
 /* How far what is at x, y of the picture is from there on the stage, because all of it shifts with the
  * pointer: what is near more than what is far. */
 SDL_FPoint scene_shift(const SceneState *state, float x, float y);

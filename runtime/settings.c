@@ -26,13 +26,20 @@ typedef struct {
 #define PAD_SETTINGS(act, text, button) \
     [SETTING_PADS + PAD_FOR_##act] = { "pad-" text, 0, PAD_BUTTONS - 1, button, button, { button } },
 
+/* A phone pays for every pixel with its battery, and its screen is too small to show them all. */
+#ifdef __ANDROID__
+enum { USUAL_SCALE = 3, USUAL_SAMPLES = 2 };
+#else
+enum { USUAL_SCALE = 0, USUAL_SAMPLES = 4 };
+#endif
+
 static Setting settings[SETTINGS] = {
     [SETTING_WINDOW_SIZE] = { "window-size", 1, 8, 2, 2, { 2 } },
     [SETTING_FULLSCREEN] = { "fullscreen", 0, 2, 0, 0, { 0 } },
     [SETTING_ORIGINAL_PICTURE] = { "original-picture", 0, 1, 0, 0, { 0 } },
     [SETTING_WIDESCREEN] = { "widescreen", 0, 1, 1, 1, { 1 } },
-    [SETTING_RENDER_SCALE] = { "render-scale", 0, 8, 0, 0, { 0 } },
-    [SETTING_ANTI_ALIASING] = { "anti-aliasing", 1, 8, 4, 4, { 4 } },
+    [SETTING_RENDER_SCALE] = { "render-scale", 0, 8, USUAL_SCALE, USUAL_SCALE, { USUAL_SCALE } },
+    [SETTING_ANTI_ALIASING] = { "anti-aliasing", 1, 8, USUAL_SAMPLES, USUAL_SAMPLES, { USUAL_SAMPLES } },
     [SETTING_ANISOTROPY] = { "anisotropy", 1, 16, 16, 16, { 16 } },
     [SETTING_QUICK_START] = { "quick-start", 0, 1, 1, 1, { 1 } },
     [SETTING_QUICK_TURN] = { "quick-turn", 0, 1, 0, 0, { 0 } },
@@ -68,6 +75,10 @@ static Setting settings[SETTINGS] = {
     [SETTING_MOUSE_SPEED] = { "mouse-speed", 10, 400, 100, 100, { 100 } },
     [SETTING_MOUSE_INVERT] = { "mouse-invert", 0, 1, 0, 0, { 0 } },
     [SETTING_CAMERA_RETURN] = { "camera-return", 0, 10, 3, 3, { 3 } },
+    [SETTING_TOUCH_SIZE] = { "touch-size", 70, 140, 100, 100, { 100 } },
+    [SETTING_TOUCH_OPACITY] = { "touch-opacity", 20, 100, 80, 80, { 80 } },
+    [SETTING_TOUCH_CAMERA] = { "touch-camera", 25, 300, 100, 100, { 100 } },
+    [SETTING_TOUCH_FLIP] = { "touch-flip", 0, 1, 0, 0, { 0 } },
     KEY_ACTS(KEY_SETTINGS)
     PAD_ACTS(PAD_SETTINGS)
 };
@@ -192,7 +203,7 @@ void settings_load(const char *folder)
 }
 
 static const struct { int scale, anti_aliasing, anisotropy, sharpen, bloom, detail; } stages[] = {
-    [PICTURE_GOOD] = { 0, 4, 16, 1, 0, 1 }, [PICTURE_BEST] = { 0, 8, 16, 1, 1, 2 }
+    [PICTURE_GOOD] = { USUAL_SCALE, USUAL_SAMPLES, 16, 1, 0, 1 }, [PICTURE_BEST] = { 0, 8, 16, 1, 1, 2 }
 };
 
 PictureStage picture_stage(void)

@@ -36,8 +36,8 @@ well, which then counts for this run only:
 | `--fullscreen N` | 0 | 1 for a borderless window as large as the screen, 2 for full screen; F11 or Alt+Enter switches between the window and the one used last |
 | `--original-picture N` | 0 | 1 for the picture of the Xbox, whatever the rest says; F10 switches |
 | `--widescreen N` | 1 | the world fills a window that is wider than 4:3; 0 keeps 4:3 |
-| `--render-scale N` | 0 | the picture is drawn 1 to 8 times larger than on the Xbox; 0 for as large as the window |
-| `--anti-aliasing N` | 4 | smooth edges with 2, 4 or 8 samples a pixel, leaves and grass included; 1 is off |
+| `--render-scale N` | 0, on Android 3 | the picture is drawn 1 to 8 times larger than on the Xbox; 0 for as large as the window |
+| `--anti-aliasing N` | 4, on Android 2 | smooth edges with 2, 4 or 8 samples a pixel, leaves and grass included; 1 is off |
 | `--anisotropy N` | 16 | textures stay sharp at an angle, 2 to 16; 1 is off |
 | `--quick-start N` | 1 | straight to the title screen; 0 shows the legal notice, the logos and the film first |
 | `--quick-turn N` | 0 | 1 and Harry turns round at once while he walks or stands |

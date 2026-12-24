@@ -9,13 +9,17 @@ Saved games, your settings and the game's cache go to one folder on your compute
 choose what to attach; a log contains the folder paths you started the
 program with.
 
+On Android the file picker gives the app only the disc image or saved game you choose. The access to
+all files, if you allow it, is used for the [data folder](docs/android.md#data-folder) alone. The app
+goes online only for the question below, and Android's cloud backup is off for it.
+
 ## Updates
 
 A downloaded package asks GitHub at every start of the launcher whether there is
-a newer version, with the `curl` of your system. GitHub sees your internet address,
+a newer version, with the `curl` of your system or Android's own connection. GitHub sees your internet address,
 as with every visit to a web page, and the name of the program. Nothing about you,
 your computer or your discs is sent. A new version is downloaded only when you
-choose it. "Updates: Off" in the launcher's settings stops the question. A program
+choose it, on Android by your browser. "Updates: Off" in the launcher's settings stops the question. A program
 you built yourself never asks, and neither does one that RecompLauncher started: that
 launcher looks for new versions itself.
 

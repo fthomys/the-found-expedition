@@ -62,9 +62,9 @@ class Program:
 
     def encode_call(self, text):
         """StartLevel:a01, set:NAME:VALUE, poke:ADDRESS:WORD, peek:ADDRESS:OFFSET,
-        key:w+space:1500, mouse:200:0 or point:0.5:0.3 as runtime/script.c reads it."""
+        key:w+space:1500, mouse:200:0, point:0.5:0.3 or finger:1:down:0.9:0.8 as runtime/script.c reads it."""
         wanted, *arguments = text.split(":")
-        if wanted in ("set", "poke", "peek", "key", "mouse", "point"):
+        if wanted in ("set", "poke", "peek", "key", "mouse", "point", "finger"):
             return " ".join([wanted, *arguments])
         for name, parameters, _, function, _ in self.script_functions():
             parameters = parameters.replace("0", "")

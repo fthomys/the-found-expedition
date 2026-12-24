@@ -13,6 +13,7 @@
 #include "keys.h"
 #include "pad_buttons.h"
 #include "settings.h"
+#include "touch.h"
 
 /* The game's pictures that change, and what each style puts in their place. */
 enum {
@@ -51,10 +52,11 @@ static int key_pictures[KEY_CODES], walking[STICKS];
 static int walking_keys[4];
 /* The back button and the paddles, for which the disc has none: PAD_BACK, then PAD_PADDLE_1 on. */
 static int pad_pictures[1 + PAD_BUTTONS - PAD_PADDLE_1];
+static int touch_pictures[ICONS];
 /* The Switch's from A to START, in the order of the game's buttons, and its minus. */
 static int switch_pictures[START + 1], switch_minus;
 /* `wanted` and `shown` are a style times MEANINGS and a meaning. */
-enum { MEANINGS = BUTTONS_IN_SWITCH_MENU + 1 };
+enum { MEANINGS = BUTTONS_IN_ATARI + 1 };
 static SDL_AtomicInt made, wanted = { -1 };
 static SDL_Mutex *lock;
 static int shown = -1, shown_revision;
@@ -78,8 +80,9 @@ static int picture_of(KeyAct act)
     return first >= 0 ? first : picture_of_key(key_of(act, 1));
 }
 
-static void show_keys(bool menu)
+static void show_keys(ButtonMeaning meaning)
 {
+    const bool menu = meaning != BUTTONS_IN_LEVEL && meaning != BUTTONS_IN_ATARI;
     static const struct { int button; KeyAct act; } acts[] = {
         { A, KEY_JUMP }, { B, KEY_RUN }, { X, KEY_STRIKE }, { Y, KEY_CROUCH }, { BLACK, KEY_SNEAK }, { WHITE, KEY_LOOK },
         { LEFT, KEY_TURN_LEFT }, { RIGHT, KEY_TURN_RIGHT }, { DPAD_UP, KEY_ITEM_UP }, { DPAD_DOWN, KEY_ITEM_DOWN },
@@ -103,11 +106,38 @@ static void show_keys(bool menu)
         use(B, picture_of_key(SDL_SCANCODE_ESCAPE));
         use(X, picture_of_key(SDL_SCANCODE_F));
     }
+    if (meaning == BUTTONS_IN_ATARI) {
+        use(START, picture_of_key(SDL_SCANCODE_RETURN));
+        use(LEFT, picture_of_key(SDL_SCANCODE_BACKSPACE));
+        use(RIGHT, picture_of_key(SDL_SCANCODE_ESCAPE));
+    }
     for (int i = 0; i < 4; i++)
         as_made &= key_of(four[i], 0) == walking_keys[i];
     for (int i = 0; i < STICKS; i++) {
         use(FIXED + i, as_made && walking[i] >= 0 ? walking[i] : picture_of(walk[i]));
         use(FIXED + STICKS + i, picture_of(hands[i]));
+    }
+}
+
+/* The same signs that are on the screen. In a menu there is nothing to press but the entries themselves. */
+static void show_touch(ButtonMeaning meaning)
+{
+    static const TouchIcon level[FIXED] = {
+        [A] = ICON_JUMP, [B] = ICON_RUN, [X] = ICON_STRIKE, [Y] = ICON_CROUCH, [BLACK] = ICON_SNEAK, [WHITE] = ICON_LOOK,
+        [LEFT] = ICON_SWIPE, [RIGHT] = ICON_SWIPE, [START] = ICON_PAUSE,
+        [DPAD_UP] = ICON_ITEM, [DPAD_DOWN] = ICON_ITEM, [DPAD_LEFT] = ICON_ITEM, [DPAD_RIGHT] = ICON_ITEM
+    };
+    const bool menu = meaning != BUTTONS_IN_LEVEL && meaning != BUTTONS_IN_ATARI;
+
+    for (int i = 0; i < FIXED; i++)
+        use(i, touch_pictures[!menu ? level[i] : i == B ? ICON_BACK : ICON_TAP]);
+    if (meaning == BUTTONS_IN_ATARI) {
+        use(LEFT, touch_pictures[ICON_AGAIN]);
+        use(RIGHT, touch_pictures[ICON_BACK]);
+    }
+    for (int i = 0; i < STICKS; i++) {
+        use(FIXED + i, touch_pictures[ICON_STICK]);
+        use(FIXED + STICKS + i, touch_pictures[ICON_HAND]);
     }
 }
 
@@ -171,7 +201,10 @@ static void show(ButtonStyle style, ButtonMeaning meaning)
             use(BLACK + i, ours[i]);
         break;
     case BUTTONS_KEYS:
-        show_keys(meaning != BUTTONS_IN_LEVEL);
+        show_keys(meaning);
+        return;
+    case BUTTONS_TOUCH:
+        show_touch(meaning);
         return;
     default:
         break;
@@ -251,6 +284,14 @@ static void make_keys(void)
     if (fits)
         key_art_round(pixels, '-', base);
     switch_minus = fits ? texture_add("found_switch_-", KEY_ART_SIZE, KEY_ART_SIZE, pixels) : -1;
+    for (int i = 0; i < ICONS; i++) {
+        if (fits)
+            key_art_touch(pixels, KEY_ART_SIZE, (TouchIcon)i, base);
+        SDL_snprintf(name, sizeof name, "found_touch_%d", i);
+        touch_pictures[i] = fits ? texture_add(name, KEY_ART_SIZE, KEY_ART_SIZE, pixels) : -1;
+    }
+    if (fits)
+        touch_make_pictures(base);
     free(base);
 }
 

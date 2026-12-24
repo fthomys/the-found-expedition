@@ -23,9 +23,12 @@ from run import ROOT, append_line, version_here, write_png
 from script_functions import VERSIONS, Program
 
 # docs/game-notes/objects.md: Harry.
-PLACE, CLOCK, STATE, TURN, BACKWARDS, THINGS, AIM, HANDS = 0x320, 0x3D0, 0x3DC, 0x340, 0x44C, 0x93C, 0x1308, 0xB88
+SPEED, PLACE, CLOCK, STATE, TURN, BACKWARDS, THINGS, AIM, HANDS = 0x344, 0x320, 0x3D0, 0x3DC, 0x340, 0x44C, 0x93C, 0x1308, 0xB88
 HAND = 0x10
+# What he has learned: 1 or 0.
+RISING, BREAKDANCE, DASH, DIVE, SMASH = 0x1904, 0x1914, 0x191C, 0x1924, 0x192C
 JUMPS, CROUCHES = {0x09, 0x1A}, {0x16, 0x34}
+SPINS = {0x29, 0x2A}
 STRIKES = {0x27, 0x28, 0x2A, 0x29, 0x31, 0x32, 0x3F}
 SLING, THROW, TOSS = {0x13}, {0x4A, 0x4B}, {0x4C, 0x7C}
 
@@ -40,12 +43,13 @@ def turned(before, after):
 
 
 class Player:
-    def __init__(self, version, group, level, options=()):
+    def __init__(self, version, group, level, options=(), folder=None):
         self.xbe = Program(ROOT / "orig" / version / "default.xbe")
-        self.folder = ROOT / "build" / "runs" / f"keys-{version}-{group}"
+        self.folder = folder or ROOT / "build" / "runs" / f"keys-{version}-{group}"
         self.session = Session(version, self.folder, self.xbe, options)
         self.notes = []
         if not self.session.begin_game() or not self.session.load(name_hash(level)):
+            self.session.close()
             raise RuntimeError(f"{level} does not load, see {self.folder / 'run.log'}")
         time.sleep(5)
         self.harry = self.session.ask("GetHarryPointer")
@@ -88,6 +92,16 @@ class Player:
         things = self.read(THINGS)[0]
         return self.session.peek([things + HAND])[0]
 
+    def saved(self, seconds=8):
+        """Whether a saved game comes into the folder."""
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            if found := sorted((self.folder / "user" / "Saved games").glob("*.sav")):
+                self.notes.append(f"saved {found[0].name}")
+                return True
+            time.sleep(0.3)
+        return False
+
     def rest(self):
         time.sleep(0.8)
 
@@ -127,6 +141,63 @@ def moves(player):
     good &= bool(STRIKES & set(player.key("keypad_4", 100, 0.8)))
     player.rest()
     good &= 0x2D in player.key("r", 900, 1.0)
+    return good
+
+
+def learned(player):
+    """The moves Harry learns come from the keys the game's book names, and only once he has learned them."""
+    def combine(*steps):
+        """Presses each of (names, milliseconds held, seconds until the next one)."""
+        seen = []
+        for names, held, wait in steps:
+            player.send(f"key {names} {held}")
+            seen += player.states(wait)
+        player.rest()
+        return set(seen)
+
+    def fast(*_):
+        player.send("key w 1500")
+        time.sleep(0.7)
+        player.send("key left_shift 100")
+        time.sleep(0.5)
+        speed = player.floats(SPEED)[0]
+        time.sleep(1.0)
+        return speed
+
+    def learn(*known):
+        for offset in offsets:
+            player.send(f"poke {player.harry + offset:08X} {int(offset in known)}")
+        time.sleep(0.3)
+
+    offsets = (RISING, BREAKDANCE, DASH, DIVE, SMASH)
+    before = player.read(*offsets)
+    tries = (
+        ("rising strike", (RISING,), lambda: 0x2F in combine(("mouse-left", 60, 0.12), ("space", 60, 1.2))),
+        ("breakdance", (BREAKDANCE,), lambda: bool(SPINS & combine(("left_ctrl", 700, 0.35), ("left_shift", 60, 1.2)))),
+        ("smash", (SMASH,), lambda: 0x5A in combine(("space", 60, 0.3), ("space", 60, 0.2), ("mouse-left", 60, 1.2))),
+        ("dash", (DASH,), lambda: fast() > 1.2 * walking),
+        ("dive", (DASH, DIVE), lambda: 0x1C in combine(("w", 1500, 0.6), ("left_shift", 100, 0.25), ("space", 60, 1.2))),
+    )
+    good = True
+    try:
+        learn()
+        walking = fast()
+        for name, needs, does in tries:
+            learn(*(offset for offset in offsets if offset not in needs[-1:]))
+            without = does()
+            player.rest()
+            learn(*needs)
+            # Two keys have to come within a few frames, which a busy computer does not always manage.
+            for count in range(1, 4):
+                known = does()
+                player.rest()
+                if known:
+                    break
+            player.notes.append(f"{name}: {'yes' if without else 'no'} without it, {'yes' if known else 'no'} with it, try {count}")
+            good &= known and not without
+    finally:
+        for offset, value in zip(offsets, before):
+            player.send(f"poke {player.harry + offset:08X} {value:X}")
     return good
 
 
@@ -252,6 +323,38 @@ def switch(player):
     return bool(menu and goes_on and not JUMPS & after and jumps)
 
 
+def overwrites(player, click):
+    """Saves in the first place twice; the second time the game asks, with "no" chosen."""
+    def saved_at():
+        return [path.stat().st_mtime for path in (player.folder / "user" / "Saved games").glob("*.sav")]
+
+    player.call("StartSaveUi")
+    time.sleep(3)
+    click(0.62, 0.24)
+    if not player.saved():
+        return False
+    time.sleep(3)
+    before = saved_at()
+    click(0.5, 0.9)             # "saved", with only an OK
+    time.sleep(2)
+    click(0.62, 0.24)
+    time.sleep(2)
+    click(0.5, 0.6625)          # "yes"
+    time.sleep(4)
+    player.notes.append(f"the same place again {before != saved_at() and len(before) == len(saved_at())}")
+    return before != saved_at() and len(before) == len(saved_at())
+
+
+def save(player):
+    """A click on a place saves there, and one on "yes" over what is there."""
+    def click(x, y):
+        player.send(f"point {x} {y}")
+        time.sleep(0.3)
+        player.send("key mouse-left 80")
+
+    return overwrites(player, click)
+
+
 def pause(player):
     """Escape opens the notebook, goes back in it and closes it again."""
     def stands():
@@ -297,13 +400,13 @@ def climbs(player):
 
 
 CHECKS = {
-    "walk": ("a14", walks), "move": ("a14", moves), "camera": ("a14", camera), "pause": ("a14", pause), "buttons": ("a14", buttons),
+    "walk": ("a14", walks), "move": ("a14", moves), "learned": ("a14", learned), "save": ("a14", save), "camera": ("a14", camera), "pause": ("a14", pause), "buttons": ("a14", buttons),
     "switch": ("a14", switch),
     "things": ("a14", things), "sling": ("a14", sling), "throw": ("a14", throw), "raft": ("o02", paddles),
     "ice": ("o04", climbs),
 }
 # Those of a group run one after the other in one program.
-GROUPS = {"feet": ["walk", "move", "camera", "pause", "buttons", "switch"], "hands": ["things", "sling", "throw"], "water": ["raft"], "ice": ["ice"]}
+GROUPS = {"feet": ["walk", "move", "camera", "pause", "buttons", "switch"], "learned": ["learned", "save"], "hands": ["things", "sling", "throw"], "water": ["raft"], "ice": ["ice"]}
 
 
 def run(version, group, names, show, results):

@@ -8,11 +8,14 @@
 
 #include "disc.h"
 #include "keys.h"
+#include "touch_icons.h"
 
-enum { SIZE = KEY_ART_SIZE, BASE = KEY_ART_BASE_SIZE };
+enum { BASE = KEY_ART_BASE_SIZE };
+/* How wide the picture is that is made now. All of them are made on one thread. */
+static int side = KEY_ART_SIZE;
 
 /* Lengths are in pixels of the game's button pictures, which are 32 wide. */
-#define UNIT ((float)SIZE / 32)
+#define UNIT ((float)side / 32)
 
 /* Letters as lines, two pixels thick and 13 high like those on the game's buttons. Two signs are a point: its
  * column and, in hex, its row. */
@@ -95,6 +98,11 @@ static bool label_of(char *out, size_t size, int code, int language)
     return out[0] && !out[1] && lines_of(out[0]);
 }
 
+static void clear(uint32_t *pixels)
+{
+    memset(pixels, 0, sizeof *pixels * (size_t)side * (size_t)side);
+}
+
 static float mixed(float from, float to, float part)
 {
     return from + (to - from) * part;
@@ -150,8 +158,8 @@ static void draw_body(uint32_t *pixels, const uint32_t *base, float x, float y, 
 {
     const float edge = 1.1f * UNIT, rim = 1.3f * UNIT;
 
-    for (int row = 0; row < SIZE; row++)
-        for (int column = 0; column < SIZE; column++) {
+    for (int row = 0; row < side; row++)
+        for (int column = 0; column < side; column++) {
             const float dx = (float)column + 0.5f - x, dy = (float)row + 0.5f - y, far = outside(dx, dy, w, h, round);
             const float inner = far + edge, light = 0.55f - 0.45f * dy / (h / 2) + 0.12f * dx / (w / 2);
             float grey;
@@ -161,7 +169,7 @@ static void draw_body(uint32_t *pixels, const uint32_t *base, float x, float y, 
             grey = SDL_min(12 + 1.3f * marble(base, dx / w + 0.5f, dy / h + 0.5f), 84.0f);
             grey = mixed(grey, 190 * SDL_clamp(light, 0.1f, 1.0f), SDL_clamp(1 + inner / rim, 0.0f, 1.0f) * 0.85f);
             grey = mixed(grey, 0, SDL_clamp(inner + 0.5f, 0.0f, 1.0f));
-            lay(&pixels[row * SIZE + column], grey, cover(far));
+            lay(&pixels[row * side + column], grey, cover(far));
         }
 }
 
@@ -170,8 +178,8 @@ static void draw_lines(uint32_t *pixels, const char *lines, float x, float y, fl
 {
     const size_t points = strlen(lines) / 2;
 
-    for (int row = 0; row < SIZE; row++)
-        for (int column = 0; column < SIZE; column++) {
+    for (int row = 0; row < side; row++)
+        for (int column = 0; column < side; column++) {
             const float px = (float)column + 0.5f, py = (float)row + 0.5f;
             float nearest = 1e9f;
 
@@ -183,7 +191,7 @@ static void draw_lines(uint32_t *pixels, const char *lines, float x, float y, fl
 
                 nearest = SDL_min(nearest, hypotf(px - ax - t * (bx - ax), py - ay - t * (by - ay)));
             }
-            lay(&pixels[row * SIZE + column], grey, cover(nearest - thick));
+            lay(&pixels[row * side + column], grey, cover(nearest - thick));
         }
 }
 
@@ -229,14 +237,14 @@ static void draw_mouse(uint32_t *pixels, int code, const uint32_t *base)
     const float buttons = y - h / 2 + 12.5f * UNIT;     /* they end here */
 
     draw_body(pixels, base, x, y, w, h, 9.5f * UNIT);
-    for (int row = 0; row < SIZE; row++)
-        for (int column = 0; column < SIZE; column++) {
+    for (int row = 0; row < side; row++)
+        for (int column = 0; column < side; column++) {
             const float px = (float)column + 0.5f, py = (float)row + 0.5f;
             const float far = outside(px - x, py - y, w, h, 9.5f * UNIT) + 1.9f * UNIT;
             const float split = fabsf(px - x) - 0.45f * UNIT, end = fabsf(py - buttons) - 0.45f * UNIT;
             const float scroll = outside(px - x, py - (y - h / 2 + 8 * UNIT), 3.4f * UNIT, 7.4f * UNIT, 1.7f * UNIT);
             const bool left = px < x;
-            uint32_t *pixel = &pixels[row * SIZE + column];
+            uint32_t *pixel = &pixels[row * side + column];
 
             if (py < buttons && ((code == MOUSE_LEFT && left) || (code == MOUSE_RIGHT && !left)))
                 lay(pixel, 220, cover(SDL_max(far, py - buttons)));
@@ -254,9 +262,9 @@ static void draw_mouse(uint32_t *pixels, int code, const uint32_t *base)
 
 void key_art_word(uint32_t *pixels, const char *word, const uint32_t *base)
 {
-    const float middle = SIZE / 2.0f;
+    const float middle = side / 2.0f;
 
-    memset(pixels, 0, 4 * SIZE * SIZE);
+    clear(pixels);
     draw_body(pixels, base, middle, middle, (word[1] ? 31.0f : 27.0f) * UNIT, 26 * UNIT, 4 * UNIT);
     draw_label(pixels, word, middle, middle, (word[1] ? 25.0f : 20.0f) * UNIT, 20 * UNIT);
 }
@@ -264,9 +272,9 @@ void key_art_word(uint32_t *pixels, const char *word, const uint32_t *base)
 void key_art_round(uint32_t *pixels, char sign, const uint32_t *base)
 {
     const bool small = sign == '+' || sign == '-';
-    const float middle = SIZE / 2.0f, across = (small ? 22.0f : 28.0f) * UNIT;
+    const float middle = side / 2.0f, across = (small ? 22.0f : 28.0f) * UNIT;
 
-    memset(pixels, 0, 4 * SIZE * SIZE);
+    clear(pixels);
     draw_body(pixels, base, middle, middle, across, across, across / 2);
     /* + and - lie half a row below the middle of a letter. */
     if (small)
@@ -279,7 +287,7 @@ int key_art_make(uint32_t *pixels, int code, int language, const uint32_t *base)
 {
     char label[32];
 
-    memset(pixels, 0, 4 * SIZE * SIZE);
+    clear(pixels);
     if (code >= MOUSE_LEFT) {
         draw_mouse(pixels, code, base);
         return 1;
@@ -303,7 +311,7 @@ int key_art_cross(uint32_t *pixels, const int codes[4], int language, const uint
     const float w = sizes[kind][0] * UNIT, h = sizes[kind][1] * UNIT;
     char label[32];
 
-    memset(pixels, 0, 4 * SIZE * SIZE);
+    clear(pixels);
     for (int i = 0; i < 4; i++) {
         const float x = places[kind][i][0] * UNIT, y = places[kind][i][1] * UNIT;
 
@@ -315,4 +323,40 @@ int key_art_cross(uint32_t *pixels, const int codes[4], int language, const uint
         draw_label(pixels, label, x, y, w - 4 * UNIT, h - 4 * UNIT);
     }
     return 1;
+}
+
+void key_art_touch(uint32_t *pixels, int size, TouchIcon icon, const uint32_t *base)
+{
+#define LINES_OF(name, ...) [ICON_##name] = { __VA_ARGS__ },
+    static const char *const signs[ICONS + 1][TOUCH_ICON_LINES] = { TOUCH_ICONS(LINES_OF) };
+#undef LINES_OF
+    /* A sign has 36 digits across, and the line of a digit begins one step in (draw_lines). */
+    const float middle = (float)size / 2, step = 0.70f * (float)size / 35, first = middle - 18.5f * step;
+
+    side = size;
+    clear(pixels);
+    draw_body(pixels, base, middle, middle, 0.96f * (float)size, 0.96f * (float)size, 0.48f * (float)size);
+    for (int pass = 0; pass < 2; pass++)
+        for (int i = 0; i < TOUCH_ICON_LINES && signs[icon][i]; i++)
+            draw_lines(pixels, signs[icon][i], first, first + (pass ? 0 : 0.35f * UNIT), step, step, (pass ? 0.72f : 1.05f) * UNIT,
+                       pass ? 226 : 6);
+    side = KEY_ART_SIZE;
+}
+
+void key_art_ring(uint32_t *pixels, int size)
+{
+    const float middle = (float)size / 2, outer = 0.46f * (float)size;
+
+    side = size;
+    clear(pixels);
+    for (int row = 0; row < size; row++)
+        for (int column = 0; column < size; column++) {
+            const float far = hypotf((float)column + 0.5f - middle, (float)row + 0.5f - middle) - outer;
+            uint32_t *pixel = &pixels[row * size + column];
+
+            lay(pixel, 8, 0.34f * cover(far));
+            lay(pixel, 6, 0.6f * cover(fabsf(far) - 0.75f * UNIT));
+            lay(pixel, 214, 0.9f * cover(fabsf(far) - 0.4f * UNIT));
+        }
+    side = KEY_ART_SIZE;
 }

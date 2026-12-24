@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- tools/android.py fills in the version and builds the APK from this folder. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.github.fthomys.the_found_expedition"
+    android:installLocation="internalOnly">
+
+    <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="37" />
+
+    <!-- the data folder in shared storage, written with plain paths (docs/android.md) -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <!-- the launcher asks GitHub for a newer version (PRIVACY.md), and nothing else goes online -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- preparing a disc goes on behind another app and with the screen off -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <uses-feature android:name="android.hardware.vulkan.version" android:version="0x401000" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.hardware.gamepad" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+    <uses-feature android:name="android.hardware.type.pc" android:required="false" />
+
+    <!-- Only files Android has unpacked can be started as programs, hence extractNativeLibs. -->
+    <application
+        android:label="The Found Expedition"
+        android:icon="@mipmap/ic_launcher"
+        android:appCategory="game"
+        android:allowBackup="false"
+        android:hasFragileUserData="true"
+        android:extractNativeLibs="true"
+        android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
+        android:enableOnBackInvokedCallback="false"
+        android:hardwareAccelerated="true">
+
+        <activity
+            android:name=".StartActivity"
+            android:alwaysRetainTaskState="true"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".LauncherActivity"
+            android:alwaysRetainTaskState="true"
+            android:launchMode="singleTop"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation|density"
+            android:preferMinimalPostProcessing="true"
+            android:exported="false" />
+
+        <!-- A process of its own, as on the other systems: a crash does not take the launcher along. -->
+        <activity
+            android:name=".GameActivity"
+            android:process=":game"
+            android:launchMode="singleTop"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation|density"
+            android:preferMinimalPostProcessing="true"
+            android:exported="false" />
+
+        <service
+            android:name=".PrepareService"
+            android:foregroundServiceType="dataSync"
+            android:exported="false" />
+    </application>
+</manifest>

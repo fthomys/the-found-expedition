@@ -9,6 +9,9 @@
 #endif
 
 #include "../sha256.h"
+#ifdef __ANDROID__
+#include "../android.h"
+#endif
 
 SDL_Process *tool_launch(const char *const *arguments, bool alone)
 {
@@ -40,6 +43,14 @@ bool tool_run(const char *const *arguments, SDL_AtomicInt *cancelled)
     return !SDL_GetAtomicInt(cancelled);
 }
 
+#ifdef __ANDROID__
+Fetched tool_fetch(const char *from, const char *to, const char *accept, SDL_AtomicInt *cancelled, char *why,
+                   size_t room)
+{
+    SDL_RemovePath(to);
+    return android_fetch(from, to, accept ? accept : "*/*", cancelled, why, room) ? FETCHED : FETCH_FAILED;
+}
+#else
 /* curl tells what went wrong in a file, because on Windows a program in the background has
  * no exit code. */
 Fetched tool_fetch(const char *from, const char *to, const char *accept, SDL_AtomicInt *cancelled, char *why,
@@ -76,6 +87,7 @@ Fetched tool_fetch(const char *from, const char *to, const char *accept, SDL_Ato
     SDL_free(text);
     return result;
 }
+#endif
 
 bool file_has_sha256(const char *path, const char *sha256)
 {

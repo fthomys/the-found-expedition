@@ -236,6 +236,11 @@ const char *recomp_root(void)
 
     if (root)
         return root;
+#ifdef __ANDROID__
+    /* Programs lie in a folder of their own there, away from what they read. */
+    if (SDL_getenv("FE_TRANSLATOR"))
+        return root = text_copy(SDL_getenv("FE_TRANSLATOR"));
+#endif
     for (int up = 1; up <= 3; up += 2) {
         char *folder = text_copy(program_path()), *config;
 

@@ -22,6 +22,21 @@ takes about nine seconds, then Harry stands at the last safe place with full
 health. The game has no camera in that time, so a `LoadLevel` then ends in a
 null pointer. Health goes along from level to level.
 
+## Moves he learns
+
+| Move | Actions | State | Asked at |
+|---|---|---|---|
+| dash | `HEROIC_SHIFT`; he runs over glowing coals with it | 0x08 `walkrun` | 0x0008A282, 0x00087E94 |
+| dive | `JUMP` during the dash | 0x1C `superjumpout` | 0x0008AF86 |
+| rising strike | `STRIKE`, then `JUMP` at once | 0x2F `strikerisingkick` | 0x000A8351 |
+| smash | `STRIKE` during a double jump | 0x5A `dubjumpstrike` | 0x000A78A1 |
+| breakdance | `CROUCH` with `HEROIC_SHIFT`; `STRIKE` at once goes on with it | 0x29 `strikespinintro` | 0x0008A299 |
+| super shot | the sling's band pulled all the way | 0x11 `slingsuper` | 0x000995E8 |
+
+The shop sells smash, breakdance and super shot (0x000D7430). `HEROIC_SHIFT` does nothing while he has neither dash nor
+breakdance. `HarryAddHeroic(r)`, `HarryRemoveHeroic(r)` and `HarryHasHeroic(r)` take the hash of a move. The fields are in
+[objects.md](objects.md#harry), at the same places on all four discs.
+
 ## His things
 
 They are named in `InventoryItemNames` of the data set `ui`: `canteen`, `emptyhands`,

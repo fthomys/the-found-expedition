@@ -31,7 +31,8 @@ the program.
 The packages also carry clang and lld of the [LLVM project](https://llvm.org/) (Apache-2.0 with
 LLVM exceptions), as [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) by Martin Storsjö
 builds them, on Windows with parts of the [MinGW-w64](https://www.mingw-w64.org/) runtime. They
-compile the game on the player's computer. Every license text is in the folder `licenses` of a
+compile the game on the player's computer. The app for Android has them built from LLVM's own release
+(`tools/android_clang.py`), and an SDL3 that starts programs there (`patches/sdl/`). Every license text is in the folder `licenses` of a
 package.
 
 ## What helped to understand the game

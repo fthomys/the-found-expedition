@@ -29,7 +29,9 @@ endif()
 # One sound device on every system, ours (patch 0016).
 set(XBOXRECOMP_HOST_AUDIO ON)
 include(cmake/PatchedToolkit.cmake)
-if(NOT WIN32)
+if(ANDROID)
+    list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake/android")
+elseif(NOT WIN32)
     include(cmake/OpenSSL.cmake)
 endif()
 add_subdirectory(${TOOLKIT_DIR} ${CMAKE_BINARY_DIR}/xboxrecomp)
@@ -86,6 +88,7 @@ set(RUNTIME_SOURCES
     runtime/streams.c
     runtime/switch2.c
     runtime/threads.c
+    runtime/touch.c
     runtime/version.c
     runtime/widescreen.c
     runtime/window.c
@@ -202,7 +205,14 @@ file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/generated/icons.h" CONTENT "${icons}"
 # The program holds nothing of the game: it loads a library with the translated code
 # of the player's disc (recomp compile).
 set(target the-found-expedition)
-add_executable(${target} ${RUNTIME_SOURCES})
+if(ANDROID)
+    # The Java side loads the program as a library, whose name a game library asks for again.
+    add_library(${target} SHARED ${RUNTIME_SOURCES} runtime/android.c runtime/launcher/data_folder.c)
+    set_target_properties(${target} PROPERTIES OUTPUT_NAME main LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+    target_link_libraries(${target} PRIVATE log android)
+else()
+    add_executable(${target} ${RUNTIME_SOURCES})
+endif()
 target_include_directories(${target} PRIVATE runtime "${TOOLKIT_DIR}/templates/runtime" ${TOOLKIT_DIR}/include
     third_party/stb "${CMAKE_BINARY_DIR}/generated")
 add_dependencies(${target} version_info)
@@ -226,6 +236,7 @@ if(MSVC)
         /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
 endif()
 
+if(NOT ANDROID)
 # Test tones through the sound stage's mixes (tools/sound_check.c); not in the packages.
 add_executable(sound-check tools/sound_check.c runtime/sound_mix.c runtime/sound_reverb.c)
 target_include_directories(sound-check PRIVATE runtime)
@@ -251,6 +262,7 @@ target_link_libraries(controls-check PRIVATE SDL3::SDL3 $<$<BOOL:${WIN32}>:winus
 enable_testing()
 add_test(NAME sound COMMAND sound-check)
 add_test(NAME controls COMMAND controls-check)
+endif()
 
 # The translator, which prepares a disc. Its key is the sha256 of its sources: a disc
 # translated by another one is translated again (cmake/RecompKey.cmake).
@@ -263,7 +275,10 @@ add_custom_command(OUTPUT ${RECOMP_KEY_HEADER}
 add_executable(recomp ${RECOMP_SOURCES} runtime/sha256.c runtime/xbe_form.c ${RECOMP_KEY_HEADER})
 target_include_directories(recomp PRIVATE "${CMAKE_BINARY_DIR}/recomp_key")
 target_link_libraries(recomp PRIVATE capstone SDL3::SDL3)
-if(WIN32)
+if(ANDROID)
+    # Only files with such a name may be started there.
+    set_target_properties(recomp PROPERTIES OUTPUT_NAME librecomp.so)
+elseif(WIN32)
     target_sources(recomp PRIVATE packaging/windows/the-found-expedition.manifest)
 endif()
 if(MSVC)

@@ -93,6 +93,10 @@ the last stroke at +0x12C8. +0xB88 and +0xB8C are the right stick. His things ar
 on the cross, and the one in his hand at +0x10; virtual method +0x34 of a thing says what it is: 0 sling, 1 torch,
 2 pickaxe, 3 TNT, 4 shield, 5 raft, 6 canteen, 8 stink bomb.
 
+He keeps whether he has learned each of his [better moves](harry.md#moves-he-learns) as two numbers, first 1 or 0, then
+the hash the scripts call it by: rising strike +0x1904, super shot +0x190C, breakdance +0x1914, dash +0x191C, dive +0x1924,
+smash +0x192C.
+
 ## Controls
 
 | Object | Field | Meaning |
@@ -163,5 +167,7 @@ Only an explorer has these:
 | choice on a page | +0x118 | the entry shown |
 | page, question | +0x64 | its items, each entry an item and at +0x08 the next entry |
 | page, question | +0xB0 | the item that is chosen; virtual method +0xEC chooses another |
+| question in a window of its own | +0x18, +0x5C | the chosen answer, and how many there are |
+| question in a window of its own | +0x3C, +0x44 | how high the first answer stands, and the room all of them take, 0 to 1 |
 | item | +0x74 | flags, 0x10: it can be chosen |
 | item | virtual method +0xD0 | its place: x, 0 and y, 0 to 1 |

@@ -76,6 +76,9 @@ def need(condition, what):
 
 def case_file(player, copy):
     source = (ROOT / "runtime" / "settings.c").read_text(encoding="utf-8")
+    # Some have another standard on a phone, where there is no RecompLauncher: those behind #else count.
+    for name, number in re.findall(r"(USUAL_\w+) = (\d+)", source.split("#else")[1]):
+        source = source.replace(name, number)
     known = {name: (int(low), None if high[0].isalpha() else int(high), int(standard)) for name, low, high, standard in
              re.findall(r'\{ "([a-z-]+)", (\d+), (\w+), (\d+),', source)}
     for setting in MANIFEST["settings"]:

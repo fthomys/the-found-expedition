@@ -15,12 +15,13 @@ typedef enum {
     BUTTONS_PLAYSTATION,
     BUTTONS_NINTENDO,           /* B below, A to the right, as on the Switch */
     BUTTONS_GAMECUBE,           /* A below, B to the left */
-    BUTTONS_KEYS                /* the player's keys and mouse */
+    BUTTONS_KEYS,               /* the player's keys and mouse */
+    BUTTONS_TOUCH               /* the signs of the buttons on the screen */
 } ButtonStyle;
 
 /* What the buttons do now: in menus A chooses and B leads back, whatever they do in a level. On a Switch controller
  * the A it has is the one to the right. */
-typedef enum { BUTTONS_IN_LEVEL, BUTTONS_IN_MENU, BUTTONS_IN_SWITCH_MENU } ButtonMeaning;
+typedef enum { BUTTONS_IN_LEVEL, BUTTONS_IN_MENU, BUTTONS_IN_SWITCH_MENU, BUTTONS_IN_ATARI } ButtonMeaning;
 
 /* Settings value of `button-pictures`: 0 follows the controller, else a style + 1. */
 enum { BUTTON_PICTURES_AUTOMATIC = 0 };

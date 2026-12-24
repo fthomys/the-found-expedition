@@ -36,7 +36,8 @@ static const CheatAddresses cheats = { .flags = 0x0046C350 };
 
 static const ControlAddresses controls = {
     .pads = 0x00481098, .make_actions = 0x002B26E0, .menu_moved = 0x0047FAC0,
-    .text_item = 0x00425A80
+    .text_item = 0x00425A80, .choice = 0x00425580, .slider = 0x00425928,
+    .atari = 0x004709A4
 };
 
 static const FramePaceAddresses pace = { .shortest_frame = 0x004786C0 };
@@ -108,6 +109,11 @@ static void menu_page_frame(void)
     controls_page(&controls);
 }
 
+static void question_frame(void)
+{
+    controls_question(&controls);
+}
+
 static void read_menu_value(void)
 {
     menu_read_value(&menu);
@@ -168,6 +174,7 @@ static const DiscHook hooks[] = {
     HOOK_REPLACE(0x002B26E0, make_actions),
     HOOK_ENTER(0x00089DE0, controls_harry),
     HOOK_ENTER(0x00296420, menu_page_frame),
+    HOOK_ENTER(0x0003FEC0, question_frame),
     HOOK_ENTER(0x0004D840, controls_camera),
     HOOK_ENTER(0x00098E90, controls_aim),
     HOOK_ENTER(0x000A1390, controls_aim),

@@ -61,7 +61,8 @@
 > affiliated with or endorsed by Activision, Edge of Reality or Microsoft
 > ([more](LEGAL.md#not-the-original-game-not-affiliated)).
 
-The game runs on Windows, Linux and Macs with Apple silicon.
+The game runs on Windows, Linux, Macs with Apple silicon and, still experimental, on
+[Android](docs/android.md).
 
 ## Features
 
@@ -96,6 +97,7 @@ You play with a controller or with keyboard and mouse ([the keys](docs/user/cont
 | Windows 10 and 11 | `-windows-x86_64-setup.exe` | If SmartScreen stops it: **More info**, **Run anyway** |
 | Linux | `-linux-x86_64.AppImage`, on ARM `-linux-arm64.AppImage` | Make it executable with `chmod +x` |
 | Mac with Apple silicon | `-macos-arm64.dmg` | Drag the app into Applications. If macOS refuses to open it: System Settings, Privacy & Security, **Open Anyway** |
+| Android 11 or newer (experimental) | `-android-arm64.apk` | Allow the browser or file manager to install apps when it asks. Best with a Snapdragon 8 Gen 2 or newer and 12 GB of memory |
 
 The `.zip` for Windows and the `.tar.gz` for Linux run from any folder.
 

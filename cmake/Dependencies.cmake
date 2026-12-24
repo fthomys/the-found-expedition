@@ -24,9 +24,20 @@ set(SPIRV_CROSS_SKIP_INSTALL ON CACHE INTERNAL "")
 set(CAPSTONE_ARCHITECTURE_DEFAULT OFF CACHE INTERNAL "")
 set(CAPSTONE_X86_SUPPORT ON CACHE INTERNAL "")
 
+set(sdl_patch "")
+if(ANDROID)
+    find_package(Git REQUIRED)
+    file(GLOB patches CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/patches/sdl/*.patch")
+    # The number is only there so that one patch more runs it again.
+    list(LENGTH patches count)
+    set(sdl_patch PATCH_COMMAND ${CMAKE_COMMAND} -DGIT=${GIT_EXECUTABLE} -DPATCHES=${CMAKE_CURRENT_SOURCE_DIR}/patches/sdl
+        -DCOUNT=${count} -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/ApplyPatches.cmake)
+endif()
+
 FetchContent_Declare(SDL3
     URL https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz
     URL_HASH SHA256=60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427
+    ${sdl_patch}
     EXCLUDE_FROM_ALL SYSTEM)
 FetchContent_Declare(glslang
     URL https://github.com/KhronosGroup/glslang/archive/refs/tags/16.7.0.tar.gz

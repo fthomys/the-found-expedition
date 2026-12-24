@@ -1,6 +1,7 @@
 #include "textures.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "commands.h"
@@ -81,9 +82,20 @@ static const Format *format_of(uint32_t format)
     return format < sizeof formats / sizeof formats[0] ? &formats[format] : &none;
 }
 
+/* Some phones cannot read DXT blocks: they are decoded before the upload there and take up to eight times the memory. */
+static bool blocks_on_card;
+
 void textures_start(SDL_GPUDevice *gpu)
 {
+    const SDL_GPUTextureFormat formats[] = { SDL_GPU_TEXTUREFORMAT_BC1_RGBA_UNORM, SDL_GPU_TEXTUREFORMAT_BC2_RGBA_UNORM,
+                                             SDL_GPU_TEXTUREFORMAT_BC3_RGBA_UNORM };
+
     device = gpu;
+    blocks_on_card = !getenv("FE_GPU_NO_BLOCKS");
+    for (size_t i = 0; i < SDL_arraysize(formats); i++)
+        blocks_on_card &= SDL_GPUTextureSupportsFormat(gpu, formats[i], SDL_GPU_TEXTURETYPE_2D, SDL_GPU_TEXTUREUSAGE_SAMPLER);
+    if (!blocks_on_card)
+        fprintf(stderr, "[GPU] this card has no DXT textures, decoding them here\n");
 }
 
 int texture_is_linear(uint32_t format)
@@ -357,7 +369,7 @@ static uint32_t face_bytes(const Texture *texture)
 static void upload_all(const Entry *entry, const uint8_t *data, const uint32_t *palette)
 {
     const Texture *texture = &entry->key;
-    int blocks = format_of(texture->format)->layout == LAYOUT_BLOCKS;
+    const bool blocks = format_of(texture->format)->layout == LAYOUT_BLOCKS, as_blocks = blocks && blocks_on_card;
 
     for (uint32_t face = 0; face < (texture->cube ? 6u : 1u); face++) {
         const uint8_t *at = data + face * face_bytes(texture);
@@ -371,15 +383,22 @@ static void upload_all(const Entry *entry, const uint8_t *data, const uint32_t *
                 .texture = entry->picture, .mip_level = level, .layer = face,
                 .w = width, .h = height, .d = depth
             };
-            void *room = commands_upload(&region, blocks ? size : width * height * depth * 4,
-                                         blocks ? (width + 3) & ~3u : width);
+            void *room = commands_upload(&region, as_blocks ? size : width * height * depth * 4,
+                                         as_blocks ? (width + 3) & ~3u : width);
 
             if (!room)
                 return;
-            if (blocks)
+            if (as_blocks) {
                 memcpy(room, at, size);
-            else
+            } else if (blocks) {
+                Texture one = *texture;
+
+                one.width = width;
+                one.height = height;
+                decode_blocks(&one, at, room);
+            } else {
                 decode(texture, at, width, height, depth, palette, room);
+            }
             at += size;
         }
     }
@@ -406,11 +425,11 @@ static SDL_GPUTexture *create_picture(const Texture *texture)
     };
     SDL_GPUTexture *picture;
 
-    if (texture->format == TEXTURE_FORMAT_DXT1)
+    if (blocks_on_card && texture->format == TEXTURE_FORMAT_DXT1)
         info.format = SDL_GPU_TEXTUREFORMAT_BC1_RGBA_UNORM;
-    else if (texture->format == TEXTURE_FORMAT_DXT3)
+    else if (blocks_on_card && texture->format == TEXTURE_FORMAT_DXT3)
         info.format = SDL_GPU_TEXTUREFORMAT_BC2_RGBA_UNORM;
-    else if (texture->format == TEXTURE_FORMAT_DXT5)
+    else if (blocks_on_card && texture->format == TEXTURE_FORMAT_DXT5)
         info.format = SDL_GPU_TEXTUREFORMAT_BC3_RGBA_UNORM;
     picture = SDL_CreateGPUTexture(device, &info);
     if (!picture)

@@ -10,6 +10,11 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #endif
+#ifdef __ANDROID__
+#include "../android.h"
+#elif !defined(_WIN32) && !defined(__APPLE__)
+#define LINUX_PACKAGES
+#endif
 
 #include "../log.h"
 #include "../settings.h"
@@ -54,11 +59,15 @@ static const char *stand_in(void)
     return url && *url ? url : NULL;
 }
 
-/* From version.txt, which tools/package.py puts beside the program. */
+/* From version.txt, which tools/package.py puts beside the program, or from the app. */
 static const char *package_version(void)
 {
     static char found[96];
     static bool read;
+#ifdef __ANDROID__
+    if (!read)
+        read = android_version(found, sizeof found);
+#else
     char path[1200], *text;
 
     if (read)
@@ -71,6 +80,7 @@ static const char *package_version(void)
         found[strcspn(found, "\r\n")] = 0;
         SDL_free(text);
     }
+#endif
     return found;
 }
 
@@ -107,7 +117,7 @@ UpdateChannel update_channel(void)
     return is_stable(package_version()) ? UPDATES_STABLE : UPDATES_NIGHTLY;
 }
 
-#if !defined(_WIN32) && !defined(__APPLE__)
+#ifdef LINUX_PACKAGES
 static const char *appimage(void)
 {
     const char *path = SDL_getenv("APPIMAGE");
@@ -149,7 +159,9 @@ static const char *package_suffix(void)
 #else
 #define MACHINE "x86_64"
 #endif
-#ifdef _WIN32
+#ifdef __ANDROID__
+    return "-android-" MACHINE ".apk";
+#elif defined(_WIN32)
     return "-windows-" MACHINE "-setup.exe";
 #elif defined(__APPLE__)
     return "-macos-" MACHINE ".dmg";
@@ -158,7 +170,7 @@ static const char *package_suffix(void)
 #endif
 }
 
-#ifndef _WIN32
+#if defined(LINUX_PACKAGES) || defined(__APPLE__)
 static bool writable_parent(const char *path)
 {
     char parent[1300], *end;
@@ -184,6 +196,9 @@ static bool update_possible(void)
     char app[1200];
 
     return bundle(app, sizeof app) && writable_parent(app);
+#elif defined(__ANDROID__)
+    /* Only Android itself installs an app: the browser fetches it and hands it over. */
+    return false;
 #else
     char now[1200], fresh[1200], old[1200];
 
@@ -194,13 +209,15 @@ static bool update_possible(void)
 #endif
 }
 
+#if defined(LINUX_PACKAGES) || defined(__APPLE__)
 /* Until it ends or the update is cancelled. */
 static bool run(const char *const *arguments)
 {
     return tool_run(arguments, &cancelled);
 }
+#endif
 
-#ifndef __APPLE__
+#if defined(LINUX_PACKAGES) || defined(_WIN32)
 static bool start_alone(const char *const *arguments)
 {
     SDL_Process *process = tool_launch(arguments, true);
@@ -363,7 +380,7 @@ static int SDLCALL look(void *unused)
 void update_tidy(const char *user_dir)
 {
     SDL_snprintf(folder, sizeof folder, "%s/update/", user_dir);
-#if !defined(_WIN32) && !defined(__APPLE__)
+#ifdef LINUX_PACKAGES
     if (update_packaged()) {
         char now[1200], fresh[1200], old[1200], path[1300];
 
@@ -442,6 +459,11 @@ static bool install(void)
     /* Nothing of the environment reaches what `open` starts. */
     return run((const char *const[]){ "open", "-n", now, "--args", "--user-dir", SDL_getenv("FE_USER_DIR"), "--home",
                                       SDL_getenv("FE_LAUNCHER_HOME"), NULL });
+}
+#elif defined(__ANDROID__)
+static bool install(void)
+{
+    return false;
 }
 #else
 static bool replace(const char *now, const char *fresh, const char *old, const char *program)
@@ -555,11 +577,17 @@ void update_start(const char *home_dir, const char *user_dir)
     if (update_state() != UPDATE_OFFERED)
         return;
     if (!update_possible()) {
-        if (!SDL_OpenURL(page))
-            log_line(LOG_WARN, "update", "cannot open %s: %s", page, SDL_GetError());
+#ifdef __ANDROID__
+        const char *what = address;
+#else
+        const char *what = page;
+#endif
+
+        if (!SDL_OpenURL(what))
+            log_line(LOG_WARN, "update", "cannot open %s: %s", what, SDL_GetError());
         return;
     }
-#if !defined(_WIN32) && !defined(__APPLE__)
+#ifdef LINUX_PACKAGES
     /* On the same disk, so that it only has to be renamed. */
     if (appimage())
         SDL_snprintf(file, sizeof file, "%s.new", appimage());

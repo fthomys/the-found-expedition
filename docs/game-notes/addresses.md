@@ -164,6 +164,9 @@ about are in [coverage.md](../coverage.md#functions-the-analysis-cannot-see).
 | 0x00098EF0 | 0x00098E90 | aiming with the sling, every frame |
 | 0x000A13F0 | 0x000A1390 | aiming to throw, every frame |
 | 0x00096190 | 0x00096130 | the strokes of the ice picks |
+| 0x0015E4D0 | 0x00160BD0 | the joystick and switches of the Atari games: up 1, down 2, left 4, right 8, fire 0x10 and 0x20, reset 0x40 |
+| 0x0046D4C4 | 0x004709A4 | address of the emulator of the Atari games; +0x18 is the running game, 0 for none |
+| 0x0046B25D | 0x0046E55D | a byte, 1 while an Atari game is paused, as it is at its start |
 | 0x0004D840 | 0x0004D840 | the follow camera, every frame; `this` is the camera |
 | 0x00043C00 | 0x00043C00 | moves its three values towards the ones it wants |
 
@@ -235,7 +238,11 @@ about are in [coverage.md](../coverage.md#functions-the-analysis-cannot-see).
 | 0x0011E6F0 | 0x00120ED0 | fills the menus' colours |
 | 0x00293D20 | 0x00296420 | a page or a question, every frame: goes to the next item when a direction is held |
 | 0x00422838 | 0x00425A80 | virtual methods of an item that is only a text |
+| 0x00422338, 0x004226E0 | 0x00425580, 0x00425928 | of one with a value to change: a choice, a slider |
+| 0x0041D3C0, 0x004225C8 | 0x00420608, 0x00425810 | of a place for a saved game, and of a place on the map |
 | 0x0047C5E0 | 0x0047FAC0 | points to the function that plays the sound of going to another item |
+| 0x0003FEC0 | 0x0003FEC0 | a question in a window of its own, every frame: answers with the number of the chosen one, -1 while there is none, -2 for back |
+| 0x0006AA50 | 0x0006A9F0 | another kind of question, in a level; its chosen answer is at +0x1C |
 
 ## Sound
 

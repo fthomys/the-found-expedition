@@ -127,6 +127,7 @@ static ButtonStyle shown;
 
 void controls_pad_used(void) {}
 bool controls_by_keys(void) { return false; }
+bool controls_by_touch(void) { return false; }
 ButtonMeaning controls_meaning(void) { return BUTTONS_IN_LEVEL; }
 void button_pictures_use(ButtonStyle controller, ButtonMeaning meaning)
 {

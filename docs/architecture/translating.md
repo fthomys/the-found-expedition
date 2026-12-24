@@ -28,7 +28,7 @@ its target up in a table of all functions.
 
 | Command | Files | What they do |
 |---|---|---|
-| `recomp prepare` | `prepare.c` | all of it for one disc image, or `--again` for a disc in `orig/`, with the lines below |
+| `recomp prepare` | `prepare.c` | all of it for one disc image, which may be the standard input (`-`), or `--again` for a disc in `orig/`, with the lines below |
 | `recomp disc` | `disc.c`, `system.c` | recognises the version in a disc image by the sha256 of its `default.xbe`, in which [changes of the usual tools](../game-notes/discs.md#copies) do not count, and unpacks the image, as the toolkit's `xiso` does |
 | `recomp parse` | `xbe.c`, `kernel_names.c` | the header of the XBE, as the toolkit's `xbe_parser` writes it. The names of the kernel's exports are the toolkit's, written to C by `tools/kernel_names.py` |
 | `recomp disasm` | `decode.c`, `functions.c`, `disasm.c` | the instructions, the passes of the toolkit's `functions.py` in the same order, the files |
@@ -63,5 +63,5 @@ A stage runs again only when its inputs changed: the seeds, the sources of `reco
 whose sha256 is built into the program (`cmake/RecompKey.cmake`), or the list of hooks
 for the last stage (`gen/<version>/stamp.json`).
 
-`FE_HOME` names another folder for `orig/` and `gen/`, `FE_CLANG` the folder of another
+On Android `FE_TRANSLATOR` names the folder of what `recomp` reads. `FE_HOME` names another folder for `orig/` and `gen/`, `FE_CLANG` the folder of another
 clang.

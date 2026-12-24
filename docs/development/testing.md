@@ -39,6 +39,7 @@ in `orig/`. The pictures show the game's artwork: look at them, never commit the
 | Discord | `discord_test.py`: stands in for the Discord app, so nobody's profile changes |
 | the keys and buttons a player can change | `build/release/bin/controls-check` (`tools/controls_check.c`), which every build runs; with `--controllers` it lists what is connected, which signs it gets and how many paddles arrive, with `--press 60` what is pressed on them for a minute |
 | the keyboard, the mouse and a controller's buttons | `keys_test.py`: presses the keys in a level and reads what Harry did from the game's memory; `--only sling throw` for a part of it, several discs side by side |
+| playing by touch | `touch_test.py`: puts fingers on the places of the buttons and reads what Harry did, without a phone; `--only sling atari` for a part of it, several discs side by side |
 | the launcher | [its own page](../launcher/testing.md), `log_test.py` for the log levels, `update_test.py`, `remaster_test.py`, `packs_test.py` |
 | `recomplauncher.json` | `recomplauncher_test.py`: sets a disc up and plays as RecompLauncher does ([recomplauncher.md](../launcher/recomplauncher.md)) |
 | packages and the installer | `install_compare.py`, `installer_test.py` ([packages.md](packages.md)) |
@@ -158,6 +159,8 @@ runs it on every system.
 |---|---|
 | `FE_CALLS=FILE` | calls of the game's script functions, which `--call` of the tools writes |
 | `FE_HIDE_WINDOW=1` | goes through everything a window does without showing it, in the game and the launcher |
+| `FE_GPU_NO_BLOCKS=1` | decodes DXT textures before the upload, as on a phone whose graphics card cannot read them |
+| `FE_GPU_RESOLVE_IN_PASS=1` | the pass that draws makes the picture of its samples, as on Android |
 | `FE_GPU_DEBUG=1` | SDL's checks and, where they are installed, Vulkan's validation layers; prints how long each shader took |
 | `FE_GPU_FRESH=WORD` | changes every shader with Vulkan and on a Mac, so that a run meets them as on the very first start; take another word each time |
 | `FE_GPU_SURFACES=DIR` | saves everything the game draws into, such as shadow textures, with each picture of `--shots` |

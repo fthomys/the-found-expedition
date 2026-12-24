@@ -29,7 +29,8 @@ runtime/, toolkit's src/, SDL3 ------> CMake --------------> the-found-expeditio
 | `runtime/launcher/` | the window that comes first ([launcher](../launcher/README.md)) |
 | `runtime/gpu/` | the renderer ([renderer.md](renderer.md)) |
 | `runtime/library/` | what a game library has instead of a C library |
-| `patches/` | fixes to the toolkit, applied to a copy of it in `build/toolkit` (`tools/toolkit.py`) |
+| `patches/` | fixes to the toolkit, applied to a copy of it in `build/toolkit` (`tools/toolkit.py`), and one to SDL for Android |
+| `android/` | the Java side of the [app for Android](../android.md) and its manifest |
 | `tools/` | translating, building, running, checking ([testing.md](../development/testing.md)) |
 | `packaging/` | what the installer, the Linux packages and the Mac app are made with |
 | `xboxrecomp/` | the toolkit, an unmodified submodule: translator, Xbox kernel, GPU, sound, USB |

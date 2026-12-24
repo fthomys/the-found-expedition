@@ -29,6 +29,7 @@ void commands_mipmaps(SDL_GPUTexture *texture);
 
 typedef struct {
     SDL_GPUTexture *color, *depth;
+    SDL_GPUTexture *resolved;   /* gets the picture of the samples when the pass ends; NULL for none */
     int clear_color, clear_depth, clear_stencil;
     float color_value[4], depth_value;
     uint8_t stencil_value;

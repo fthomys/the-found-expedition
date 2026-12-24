@@ -120,6 +120,18 @@ def copy_clang(source, target):
         shutil.copy2(path, target / "MinGW-w64.txt")
 
 
+def copy_sources(folder):
+    """What recomp reads: addresses, hooks and the headers a game library is compiled with."""
+    toolkit = prepare()
+    shutil.copytree(toolkit / "templates" / "runtime", folder / "build" / "toolkit" / "templates" / "runtime")
+    shutil.copytree(toolkit / "src" / "kernel", folder / "build" / "toolkit" / "src" / "kernel",
+                    ignore=lambda where, names: [n for n in names if not n.endswith(".h")])
+    shutil.copytree(ROOT / "config", folder / "config")
+    shutil.copytree(ROOT / "runtime" / "library", folder / "runtime" / "library")
+    for path in [ROOT / "runtime" / "game_library.h", *(ROOT / "runtime").glob("manual_*.c")]:
+        shutil.copy2(path, folder / "runtime" / path.name)
+
+
 def build(folder, clang=None, recomp=None):
     """Make the folder, which must not be there yet."""
     if not (recomp := recomp or translator_program()):
@@ -128,16 +140,8 @@ def build(folder, clang=None, recomp=None):
         if system() not in FETCHED:
             raise SystemExit(f"No clang is known for {' '.join(system())}.")
         clang = fetch(*FETCHED[system()])
-    toolkit = prepare()
     folder.mkdir(parents=True)
-    # The toolkit's headers that the game libraries are compiled with.
-    shutil.copytree(toolkit / "templates" / "runtime", folder / "build" / "toolkit" / "templates" / "runtime")
-    shutil.copytree(toolkit / "src" / "kernel", folder / "build" / "toolkit" / "src" / "kernel",
-                    ignore=lambda where, names: [n for n in names if not n.endswith(".h")])
-    shutil.copytree(ROOT / "config", folder / "config")
-    shutil.copytree(ROOT / "runtime" / "library", folder / "runtime" / "library")
-    for path in [ROOT / "runtime" / "game_library.h", *(ROOT / "runtime").glob("manual_*.c")]:
-        shutil.copy2(path, folder / "runtime" / path.name)
+    copy_sources(folder)
     (folder / "bin").mkdir()
     shutil.copy2(recomp, folder / "bin" / recomp.name)
     copy_clang(Path(clang), folder / "clang")

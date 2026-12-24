@@ -4,6 +4,9 @@
 #include <SDL3/SDL.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef __ANDROID__
+#include <sys/stat.h>
+#endif
 
 /* Compiles a disc's code into its game library with clang and lld alone: runtime/library/ has what the
  * code uses, and the program supplies the rest when it loads the library (runtime/game_library.h). */
@@ -20,6 +23,11 @@
 #else
 #define TARGET "--target=x86_64-apple-macos11.0"
 #endif
+#elif defined(__ANDROID__)
+#define EXE ""
+#define SUFFIX ".so"
+/* From Android 10 on the registers are found as on Linux (thread-local variables of the system's loader). */
+#define TARGET "--target=aarch64-linux-android30"
 #else
 #define EXE ""
 #define SUFFIX ".so"
@@ -38,6 +46,10 @@ static const char *const FLAGS[] = {
 #ifndef _WIN32
     "-fPIC",
 #endif
+#ifdef __ANDROID__
+    /* Else it calls functions of its runtime library for atomic operations, which is not linked. */
+    "-mno-outline-atomics",
+#endif
 };
 enum { FLAG_COUNT = sizeof FLAGS / sizeof *FLAGS };
 
@@ -46,6 +58,7 @@ char *library_path(const char *home, const char *version)
     return text_format("%s/gen/%s/game" SUFFIX, home, version);
 }
 
+#ifndef __ANDROID__
 static char *search_path(const char *name)
 {
     const char *path = SDL_getenv("PATH");
@@ -68,6 +81,25 @@ static char *search_path(const char *name)
     }
     return NULL;
 }
+#endif
+
+#ifdef __ANDROID__
+/* clang and lld are one program there, whose first argument says which (tools/android_clang.py). */
+#define CLANG(clang) clang, "clang"
+
+char *find_clang(void)
+{
+    char *folder = text_copy(program_path()), *found;
+
+    *strrchr(folder, '/') = 0;
+    found = path_join(folder, "libllvm.so");
+    free(folder);
+    if (!is_file(found))
+        fail("The app has no compiler at %s.", found);
+    return found;
+}
+#else
+#define CLANG(clang) clang
 
 char *find_clang(void)
 {
@@ -105,6 +137,7 @@ char *find_clang(void)
     fail("No clang found. Install clang and lld, or name the folder of clang in FE_CLANG.");
 #endif
 }
+#endif
 
 typedef struct {
     char *data;
@@ -163,7 +196,7 @@ static int by_text(const void *a, const void *b)
  * Another input here, or another order, compiles every player's library again. */
 static void shared_digest(const char *clang, const char *optimisation, const char *source, uint8_t digest[32])
 {
-    const char *version_arguments[] = { clang, "--version", NULL };
+    const char *version_arguments[] = { CLANG(clang), "--version", NULL };
     const char *root = recomp_root();
     char *ours = path_join(root, "runtime/library"), **headers = NULL, hex[65], **names;
     size_t count = 0, name_count;
@@ -249,13 +282,15 @@ static size_t stored_count(const char *state)
     return count;
 }
 
+/* Next to the old one first, as this program can be ended at any time. */
 static void write_state(const char *path, Unit *units, size_t count)
 {
-    FILE *file = fopen(path, "wb");
+    char *draft = text_format("%s.new", path);
+    FILE *file = fopen(draft, "wb");
     bool first = true;
 
     if (!file)
-        fail("Cannot write %s.", path);
+        fail("Cannot write %s.", draft);
     fputs("{", file);
     for (size_t i = 0; i < count; i++) {
         if (units[i].compiled) {
@@ -264,8 +299,28 @@ static void write_state(const char *path, Unit *units, size_t count)
         }
     }
     fputs(first ? "}" : "\n}", file);
-    if (ferror(file) | fclose(file))
+    if (ferror(file) | fclose(file) || !rename_path(draft, path))
         fail("Cannot write %s.", path);
+    free(draft);
+}
+
+/* What clang had begun when it was ended. */
+static void remove_drafts(const char *objects)
+{
+    size_t count;
+    char **names = folder_names(objects, &count);
+
+    for (size_t i = 0; names && i < count; i++) {
+        const size_t length = strlen(names[i]);
+
+        if (length > 6 && !strcmp(names[i] + length - 6, ".o.tmp")) {
+            char *path = path_join(objects, names[i]);
+
+            SDL_RemovePath(path);
+            free(path);
+        }
+    }
+    free_names(names);
 }
 
 typedef struct {
@@ -310,6 +365,28 @@ static void run_link(const char *const *arguments)
     free(output);
 }
 
+#ifdef __ANDROID__
+/* Without naming the program the library would not find its registers: Android looks for a name only in the libraries
+ * that are asked for. */
+static void link_library(const char *clang, const char *objects, const char *target)
+{
+    char *at_list = text_format("@%s/files.txt", objects), *folder = text_copy(clang), *program;
+
+    *strrchr(folder, '/') = 0;
+    program = path_join(folder, "libmain.so");
+    {
+        const char *arguments[] = { clang, "ld.lld", "-shared", "-z", "max-page-size=16384", "--eh-frame-hdr", "--hash-style=gnu",
+                                    at_list, program, "-o", target, NULL };
+
+        run_link(arguments);
+    }
+    /* Nobody has to write there again, and Android refuses to load what can still be changed in more and more places. */
+    chmod(target, 0444);
+    free(program);
+    free(folder);
+    free(at_list);
+}
+#else
 static void link_library(const char *clang, const char *objects, const char *target)
 {
     const char *root = recomp_root();
@@ -363,6 +440,7 @@ static void link_library(const char *clang, const char *objects, const char *tar
     free(at_list);
     free(list);
 }
+#endif
 
 static char *with_suffix(const char *path, const char *suffix)
 {
@@ -391,17 +469,22 @@ size_t compile_library(const char *home, const char *version, int jobs, const ch
     uint8_t digest[32];
     Bytes list = { 0 };
     int flag_count = 0, failed = -1;
+    Uint64 written = 0;
 
     if (!(names = folder_names(source, &name_count)))
         fail("Nothing to compile in %s.", source);
     if (!make_folders(objects))
         fail("Cannot make the folder %s.", objects);
+    remove_drafts(objects);
     shared_digest(clang, optimisation, source, digest);
     for (int i = 0; i < FLAG_COUNT; i++)
         flags[flag_count++] = text_copy(FLAGS[i]);
     flags[flag_count++] = text_copy(optimisation);
     for (int i = 0; i < 5; i++)
         flags[flag_count++] = text_format("-I%s", includes[i]);
+#ifdef __ANDROID__
+    flags[flag_count++] = text_format("-resource-dir=%s/clang", root);
+#endif
     if (is_file(state_path))
         state = (char *)read_whole(state_path, NULL);
 
@@ -451,6 +534,9 @@ size_t compile_library(const char *home, const char *version, int jobs, const ch
                 continue;
             object = text_format("%s/%.*s.o", objects, (int)(strlen(todo[next]->name) - 2), todo[next]->name);
             arguments[count++] = clang;
+#ifdef __ANDROID__
+            arguments[count++] = "clang";
+#endif
             for (int i = 0; i < flag_count; i++)
                 arguments[count++] = flags[i];
             if (!own_prelude) {
@@ -488,6 +574,11 @@ size_t compile_library(const char *home, const char *version, int jobs, const ch
                 continue;
             }
             job->unit->compiled = !code;
+            /* Whoever cancels ends this program, and what was finished until then shall count. */
+            if (SDL_GetTicks() - written >= 1000) {
+                write_state(state_path, units, unit_count);
+                written = SDL_GetTicks();
+            }
             if (progress)
                 progress(done, todo_count, data);
             free(job->command);

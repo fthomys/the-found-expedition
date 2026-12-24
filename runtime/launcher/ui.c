@@ -96,6 +96,16 @@ static struct {
     char wanted[256];           /* the label a test script looks for */
 } input;
 
+#ifdef __ANDROID__
+/* The one finger that counts. What it touches is lit while it is there and taken when it lets go; once it moves
+ * it swipes and takes nothing. */
+static struct {
+    SDL_FingerID id;
+    float x, y, from_x, from_y, rolled;
+    bool down, swipes, gone;
+} touch_now;
+#endif
+
 /* Where an entry was drawn on the stage, for the way from one to the next. */
 typedef struct {
     SDL_FRect at;
@@ -467,6 +477,7 @@ static bool open_renderer(const char *driver)
 bool ui_open(const char *title, const char *driver)
 {
     float density, width;
+    float shape = (float)STAGE_W / STAGE_H;
     SDL_Rect room;
 
     if (!SDL_Init(SDL_INIT_VIDEO))
@@ -478,7 +489,13 @@ bool ui_open(const char *title, const char *driver)
     /* Room for the title bar too, so that all of it stays on a small screen. */
     if (SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &room) && room.w > 0 && room.h > 0)
         width = SDL_min(SDL_max(width, 0.68f * room.w), SDL_min(0.96f * room.w, (room.h - 40 * density) * STAGE_W / STAGE_H));
-    window = SDL_CreateWindow(title, (int)width, (int)(width * STAGE_H / STAGE_W),
+    /* For tests: the shape of another screen, such as 2.17 for a phone. */
+    if (SDL_getenv("FE_LAUNCHER_SHAPE"))
+        shape = SDL_max((float)SDL_atof(SDL_getenv("FE_LAUNCHER_SHAPE")), 0.5f);
+    window = SDL_CreateWindow(title, (int)width, (int)(width / shape),
+#ifdef __ANDROID__
+                              SDL_WINDOW_FULLSCREEN |
+#endif
                               SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN);
     if (!window)
         return false;
@@ -529,8 +546,14 @@ void ui_close(void)
 
 void ui_rest(void)
 {
-    if (!resting)
+    if (!resting) {
         scene_close();
+#ifdef __ANDROID__
+        /* SDL frees them only with the next pictures, and there are none until we are back. */
+        if (device)
+            SDL_WaitForGPUIdle(device);
+#endif
+    }
     resting = true;
 }
 
@@ -709,6 +732,7 @@ static void take_key(const SDL_KeyboardEvent *key)
         ui_ask(key->key == SDLK_PAGEUP ? UI_BEFORE : UI_AFTER);
         return;
     case SDLK_ESCAPE:
+    case SDLK_AC_BACK:
         ui_ask(UI_BACK);
         break;
     case SDLK_RETURN:
@@ -725,11 +749,69 @@ static void take_key(const SDL_KeyboardEvent *key)
     push_key(key->key);
 }
 
+#ifdef __ANDROID__
+static void take_finger(const SDL_TouchFingerEvent *finger)
+{
+    enum { MOVES = 30, ROW = 64, PAGE_WIDE = 260 };
+    int width, height;
+    float x, y;
+
+    SDL_GetWindowSize(window, &width, &height);
+    to_stage(finger->x * (float)width, finger->y * (float)height, &x, &y);
+    if (finger->type == SDL_EVENT_FINGER_DOWN && !touch_now.down) {
+        SDL_zero(touch_now);
+        touch_now.id = finger->fingerID;
+        touch_now.down = input.held = input.used = true;
+        touch_now.from_x = touch_now.x = input.x = input.down_x = x;
+        touch_now.from_y = touch_now.y = input.y = input.down_y = y;
+        entries.shown = entries.again = false;
+        entries.controller = BUTTONS_2001;
+        return;
+    }
+    if (!touch_now.down || finger->fingerID != touch_now.id)
+        return;
+    if (!touch_now.swipes && hypotf(x - touch_now.from_x, y - touch_now.from_y) > MOVES) {
+        touch_now.swipes = true;
+        input.held = false;
+        input.x = input.y = input.down_x = input.down_y = -1;
+    }
+    if (touch_now.swipes) {
+        /* A long list goes along with the finger. */
+        touch_now.rolled += y - touch_now.y;
+        input.wheel += (int)(touch_now.rolled / ROW);
+        touch_now.rolled -= (float)((int)(touch_now.rolled / ROW) * ROW);
+    }
+    touch_now.x = x;
+    touch_now.y = y;
+    if (finger->type == SDL_EVENT_FINGER_MOTION)
+        return;
+    touch_now.down = input.held = false;
+    touch_now.gone = true;
+    if (finger->type == SDL_EVENT_FINGER_CANCELED)
+        return;
+    if (!touch_now.swipes) {
+        input.up_x = input.x;
+        input.up_y = input.y;
+        input.released = true;
+    } else if (fabsf(x - touch_now.from_x) > PAGE_WIDE && fabsf(x - touch_now.from_x) > 2 * fabsf(y - touch_now.from_y)) {
+        ui_ask(x < touch_now.from_x ? UI_AFTER : UI_BEFORE);
+    }
+}
+#endif
+
 void ui_event(const SDL_Event *event)
 {
     enum { JITTER = 12 };       /* a table that is bumped into moves the mouse too */
 
     switch (event->type) {
+#ifdef __ANDROID__
+    case SDL_EVENT_FINGER_DOWN:
+    case SDL_EVENT_FINGER_MOTION:
+    case SDL_EVENT_FINGER_UP:
+    case SDL_EVENT_FINGER_CANCELED:
+        take_finger(&event->tfinger);
+        break;
+#endif
     case SDL_EVENT_MOUSE_MOTION:
         if (event->motion.timestamp - input.moved > SDL_NS_PER_SECOND / 2)
             input.travel = 0;
@@ -1031,6 +1113,8 @@ bool ui_end(void)
         draw_card();
     }
     flush();
+    /* Last, as the sparks fly further than the picture goes. */
+    scene_margins(&(SDL_FRect){ left, top, STAGE_W * scale, STAGE_H * scale }, 2 * left + STAGE_W * scale, 2 * top + STAGE_H * scale);
     if (shot_path[0]) {
         SDL_Surface *picture = SDL_RenderReadPixels(renderer, NULL);
 
@@ -1042,6 +1126,12 @@ bool ui_end(void)
     SDL_RenderPresent(renderer);
     SDL_SetCursor(entries.pointed ? hand : arrow);
     input.released = input.taken = false;
+#ifdef __ANDROID__
+    /* A finger that is gone points at nothing. */
+    if (touch_now.gone)
+        input.x = input.y = -1;
+    touch_now.gone = false;
+#endif
     input.key_count = 0;
     input.wishes = 0;
     input.wheel = 0;

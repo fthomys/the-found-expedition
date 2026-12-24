@@ -41,6 +41,33 @@ Hold one of the keys 1 to 4 to put another item on that place of the cross.
 | Vines | W and S swing. With Shift held they climb up and down, as the up and down arrow keys do. Q and E turn Harry |
 | Ice walls | W, A, S and D climb, and both picks strike in turn. Held down they keep a safe pace; pressed stroke by stroke at the right moment you are faster |
 | Raft | W and S paddle with both arms, A and D turn |
+| Atari games | arrow keys and the jump key. Enter begins and pauses, Backspace starts anew, Escape leaves |
+
+## Touch
+
+On [Android](../android.md) the buttons appear on the screen as soon as you touch it, and go away as soon as you use a
+controller. The hints in the game show the same signs.
+
+| To | Do |
+|---|---|
+| walk | put your left thumb anywhere on the left and push. A stick appears there |
+| turn the camera | swipe on the right |
+| rising strike | strike, then slide on to jump at once |
+| dash | the run button, which is there once Harry has learned it |
+| dive | run, then jump at once |
+| breakdance | hold crouch, slide on to run, then strike at once |
+| smash | jump twice, then strike |
+| sneak, look around | tap once to begin and once more to stop |
+| take another item | tap the bag for the next one, or hold it and push up, right, down or left |
+| sling, TNT, stink bombs | pull the large button down and let go. To the sides it aims |
+| torch, shield, pickaxe, canteen, bare hands | hold the hand and move it |
+| vines | the stick swings, the two arrows climb |
+| raft | a stick for each thumb and arm |
+| ice walls | hold the stick in the direction you want to climb |
+| menus | tap an entry |
+| films | tap, then tap the sign at the top right |
+
+The size of the buttons, how solid they are, their side and how far a swipe turns are in the launcher under **Controls**.
 
 ## Controller
 

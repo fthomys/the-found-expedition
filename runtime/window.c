@@ -5,6 +5,9 @@
 
 #include <SDL3/SDL.h>
 
+#ifdef __ANDROID__
+#include "android.h"
+#endif
 #include "controls.h"
 #include "disc.h"
 #include "gpu/gpu.h"
@@ -14,6 +17,7 @@
 #include "packs.h"
 #include "recomp_exit_hook.h"
 #include "settings.h"
+#include "touch.h"
 #include "widescreen.h"
 
 enum { GUEST_STACK = 64 << 20 };
@@ -51,6 +55,12 @@ static SDL_Rect picture_area(int width, int height, float shape)
 /* What no camera housing covers of a window with this many pixels. */
 static SDL_Rect free_area(int width, int height)
 {
+#ifdef __ANDROID__
+    int left, top, right, bottom;
+
+    android_cutout(&left, &top, &right, &bottom);
+    return (SDL_Rect){ left, top, width - left - right, height - top - bottom };
+#else
     const float density = window ? SDL_GetWindowPixelDensity(window) : 0.0f;
     SDL_Rect safe;
     int w, h;
@@ -60,6 +70,7 @@ static SDL_Rect free_area(int width, int height)
         return (SDL_Rect){ 0, 0, width, height };
     return (SDL_Rect){ (int)((float)safe.x * density), (int)((float)safe.y * density),
                        SDL_min(width, (int)((float)safe.w * density)), SDL_min(height, (int)((float)safe.h * density)) };
+#endif
 }
 
 /* Without a mode of its own SDL makes a borderless window of the size of the screen. */
@@ -70,6 +81,10 @@ static void use_display(DisplayKind kind)
     SDL_DisplayMode mode;
     bool own;
 
+#ifdef __ANDROID__
+    /* An app always has the whole screen. */
+    kind = now;
+#endif
     if (kind == now)
         return;
     now = kind;
@@ -212,6 +227,7 @@ static void show_frame(void)
             .w = frame.width >> level, .h = (frame.height >> level) - 2 * hidden
         };
         SDL_BlitGPUTexture(commands, &info);
+        touch_draw(gpu_device(), commands, screen, window);
     }
     SDL_SubmitGPUCommandBuffer(commands);
     timing_moment(MOMENT_SHOWN, start);
@@ -321,6 +337,10 @@ static void next_pack(void)
 
 static void handle(const SDL_Event *event)
 {
+#ifdef __ANDROID__
+    if (window && touch_event(event, window))
+        return;
+#endif
     controls_event(event);
     switch (event->type) {
     case SDL_EVENT_QUIT:
@@ -392,9 +412,19 @@ int window_run(int (*game)(void), int visible, int wait)
 
     frame_event = SDL_RegisterEvents(2);
     end_event = frame_event + 1;
+#ifdef __ANDROID__
+    SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+    SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+    android_watch();
+#endif
     if (visible) {
         start_size(&width, &height);
         window = SDL_CreateWindow("The Found Expedition", width, height,
+#ifdef __ANDROID__
+                                  /* Without the bars of the system. */
+                                  SDL_WINDOW_FULLSCREEN |
+#endif
                                   SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY
                                   | (wait || getenv("FE_HIDE_WINDOW") ? SDL_WINDOW_HIDDEN : 0));
         if (!window || !SDL_ClaimWindowForGPUDevice(gpu_device(), window)) {
