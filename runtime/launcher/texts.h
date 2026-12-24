@@ -326,6 +326,19 @@
     X(T_MISSING, "Missing: %s", "Es fehlt: %s") \
     X(T_OPEN_LOG, "Open the log", "Protokoll öffnen") \
     X(T_TOOLS, "Tools", "Werkzeuge") \
+    X(T_TOUCH_SIZE, "Touch buttons", "Touch-Knöpfe") \
+    X(T_TOUCH_SIZE_HINT, "How large the buttons and the stick on the screen are.", \
+      "Wie groß die Knöpfe und der Stick auf dem Bildschirm sind.") \
+    X(T_TOUCH_OPACITY, "Opacity", "Deckkraft") \
+    X(T_TOUCH_OPACITY_HINT, "How solid the buttons look. They go away while you play with a controller.", \
+      "Wie kräftig die Knöpfe zu sehen sind. Mit einem Controller verschwinden sie.") \
+    X(T_TOUCH_CAMERA, "Swiping", "Wischen") \
+    X(T_TOUCH_CAMERA_HINT, "How far a swipe turns the camera.", "Wie weit ein Wischen die Kamera dreht.") \
+    X(T_TOUCH_HAND, "Buttons", "Knöpfe") \
+    X(T_TOUCH_HAND_HINT, "On which side the buttons are. The stick is on the other one.", \
+      "Auf welcher Seite die Knöpfe liegen. Der Stick ist auf der anderen.") \
+    X(T_TOUCH_RIGHT, "On the right", "Rechts") \
+    X(T_TOUCH_LEFT, "On the left", "Links") \
     X(T_DATA_FOLDER, "Data folder", "Datenordner") \
     X(T_WELCOME_TIME_PHONE, \
       "The game is then prepared on this device. That takes some minutes, once for each disc, and about 1.5 GB of space.", \

@@ -68,6 +68,10 @@ static Setting settings[SETTINGS] = {
     [SETTING_MOUSE_SPEED] = { "mouse-speed", 10, 400, 100, 100, { 100 } },
     [SETTING_MOUSE_INVERT] = { "mouse-invert", 0, 1, 0, 0, { 0 } },
     [SETTING_CAMERA_RETURN] = { "camera-return", 0, 10, 3, 3, { 3 } },
+    [SETTING_TOUCH_SIZE] = { "touch-size", 70, 140, 100, 100, { 100 } },
+    [SETTING_TOUCH_OPACITY] = { "touch-opacity", 20, 100, 80, 80, { 80 } },
+    [SETTING_TOUCH_CAMERA] = { "touch-camera", 25, 300, 100, 100, { 100 } },
+    [SETTING_TOUCH_FLIP] = { "touch-flip", 0, 1, 0, 0, { 0 } },
     KEY_ACTS(KEY_SETTINGS)
     PAD_ACTS(PAD_SETTINGS)
 };

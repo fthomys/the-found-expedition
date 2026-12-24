@@ -18,6 +18,9 @@ void android_end(int code);
 void android_watch(void);
 bool android_is_away(void);
 
+/* What the camera covers at each side of the game's window, in its pixels. */
+void android_cutout(int *left, int *top, int *right, int *bottom);
+
 /* The folder of the app's programs, the only one it may start any from. */
 const char *android_program_folder(void);
 /* Puts what the translator reads where it has paths, and returns that folder. NULL when that failed. */

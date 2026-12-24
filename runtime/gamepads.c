@@ -212,7 +212,7 @@ DWORD xbox_InputGetState(DWORD port, XBOX_INPUT_STATE *state)
             SDL_SetAtomicInt(&paddles, paddles_now);
             SDL_SetAtomicInt(&style_now, (int)button_style_of(gamepad));
         }
-        if (port == 0 && !controls_by_keys())
+        if (port == 0 && !controls_by_keys() && !controls_by_touch())
             button_pictures_use(controller_style(), controls_meaning());
     } else if (port == 0) {
         SDL_SetAtomicInt(&style_now, BUTTONS_XBOX);

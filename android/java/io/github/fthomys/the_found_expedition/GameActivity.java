@@ -1,8 +1,11 @@
 package io.github.fthomys.the_found_expedition;
 
+import android.graphics.Insets;
+import android.os.Bundle;
 import android.os.Process;
 import android.system.ErrnoException;
 import android.system.Os;
+import android.view.WindowInsets;
 
 import java.util.ArrayList;
 
@@ -11,6 +14,21 @@ import org.libsdl.app.SDLActivity;
 /** The game, started by LauncherActivity with the options it would give the program elsewhere. */
 public class GameActivity extends SDLActivity {
     static final String OPTIONS = "options";
+
+    private static native void cutoutChanged(int left, int top, int right, int bottom);
+
+    /** SDL's safe area leaves out the edges for Android's gestures as well, which a picture does not have to. */
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        if (mLayout == null)
+            return;
+        mLayout.setOnApplyWindowInsetsListener((view, insets) -> {
+            Insets camera = insets.getInsets(WindowInsets.Type.displayCutout());
+            cutoutChanged(camera.left, camera.top, camera.right, camera.bottom);
+            return view.onApplyWindowInsets(insets);
+        });
+    }
 
     @Override
     protected String[] getLibraries() {

@@ -88,6 +88,7 @@ set(RUNTIME_SOURCES
     runtime/streams.c
     runtime/switch2.c
     runtime/threads.c
+    runtime/touch.c
     runtime/version.c
     runtime/widescreen.c
     runtime/window.c

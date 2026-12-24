@@ -49,6 +49,10 @@ typedef enum {
     SETTING_MOUSE_SPEED,        /* percent */
     SETTING_MOUSE_INVERT,       /* mouse forwards looks down */
     SETTING_CAMERA_RETURN,      /* seconds without the mouse until the game turns the camera again, 0: never */
+    SETTING_TOUCH_SIZE,         /* of the buttons on a touch screen, percent */
+    SETTING_TOUCH_OPACITY,      /* percent */
+    SETTING_TOUCH_CAMERA,       /* how far a swipe turns it, percent */
+    SETTING_TOUCH_FLIP,         /* the stick on the right, the buttons on the left */
     SETTING_KEYS,               /* two for each KeyAct */
     SETTING_PADS = SETTING_KEYS + 2 * KEYS,     /* one for each PadAct */
     SETTINGS = SETTING_PADS + PAD_ACT_COUNT

@@ -13,6 +13,7 @@
 #include "pad_buttons.h"
 #include "recomp_types.h"
 #include "settings.h"
+#include "touch.h"
 #include "window.h"
 
 /* docs/game-notes/controls.md */
@@ -62,7 +63,14 @@ enum {
 /* What the window's thread writes: whether a key is down, and how often it went down since the last frame, so
  * that a short press is never lost. The mouse's way is in 1/256 of its counts. */
 static SDL_AtomicInt down[KEY_CODES], presses[KEY_CODES], mouse_x, mouse_y;
-static SDL_AtomicInt by_keys = { 1 }, playing_now, meaning_now = { BUTTONS_IN_MENU };
+typedef enum { BY_PAD, BY_KEYS, BY_TOUCH } PlayedBy;
+#ifdef __ANDROID__
+/* A console with Android has a controller, which says so by itself when it is touched. */
+static SDL_AtomicInt played_by = { BY_TOUCH };
+#else
+static SDL_AtomicInt played_by = { BY_KEYS };
+#endif
+static SDL_AtomicInt playing_now, meaning_now = { BUTTONS_IN_MENU };
 static SDL_AtomicInt is_away;
 static bool pauses;             /* the game's pause menu is wanted, as nobody is looking */
 /* Where the free pointer is, in 1/65536 of the picture, and how often it moved. */
@@ -77,13 +85,24 @@ static float hands_x, hands_y;  /* where the mouse holds Harry's hands while USE
 static float look_x, look_y;
 static int flick;               /* frames for which the sling's band is let go */
 static int item_wanted = -1;
+static TouchInput finger;       /* of this frame */
 static uint32_t page_frame;     /* when a menu page was there last */
 static bool on_item;            /* the pointer is on one of its items */
 static int on_value;            /* and that is a value: 1 where a click takes the next one, -1 for the one before */
 
 bool controls_by_keys(void)
 {
-    return SDL_GetAtomicInt(&by_keys) != 0;
+    return SDL_GetAtomicInt(&played_by) == BY_KEYS;
+}
+
+bool controls_by_touch(void)
+{
+    return SDL_GetAtomicInt(&played_by) == BY_TOUCH;
+}
+
+void controls_touched(void)
+{
+    SDL_SetAtomicInt(&played_by, BY_TOUCH);
 }
 
 ButtonMeaning controls_meaning(void)
@@ -93,7 +112,7 @@ ButtonMeaning controls_meaning(void)
 
 void controls_pad_used(void)
 {
-    SDL_SetAtomicInt(&by_keys, 0);
+    SDL_SetAtomicInt(&played_by, BY_PAD);
 }
 
 void controls_away(bool away)
@@ -108,7 +127,7 @@ static void press(int code, bool is_down)
     if (is_down && !SDL_GetAtomicInt(&down[code]))
         SDL_AddAtomicInt(&presses[code], 1);
     SDL_SetAtomicInt(&down[code], is_down);
-    SDL_SetAtomicInt(&by_keys, 1);
+    SDL_SetAtomicInt(&played_by, BY_KEYS);
 }
 
 void controls_event(const SDL_Event *event)
@@ -133,7 +152,7 @@ void controls_event(const SDL_Event *event)
 
             if (SDL_GetAtomicInt(&presses[code]) < 3)
                 SDL_AddAtomicInt(&presses[code], 1);
-            SDL_SetAtomicInt(&by_keys, 1);
+            SDL_SetAtomicInt(&played_by, BY_KEYS);
         }
         break;
     case SDL_EVENT_MOUSE_MOTION:
@@ -147,7 +166,7 @@ void controls_event(const SDL_Event *event)
             controls_test_point(x, y);
             /* A table that is bumped into is no reason to change the hints. */
             if (fabsf(event->motion.xrel) + fabsf(event->motion.yrel) > 3)
-                SDL_SetAtomicInt(&by_keys, 1);
+                SDL_SetAtomicInt(&played_by, BY_KEYS);
         }
         break;
     case SDL_EVENT_WINDOW_FOCUS_LOST:
@@ -157,6 +176,17 @@ void controls_event(const SDL_Event *event)
     default:
         break;
     }
+}
+
+/* The window's own units are pixels on a phone, where this is called. */
+void controls_tap(float x, float y, bool done)
+{
+    float across, below;
+
+    window_place(x, y, &across, &below);
+    controls_test_point(across, below);
+    if (done)
+        SDL_AddAtomicInt(&presses[MOUSE_LEFT], 1);
 }
 
 /* While Harry can be moved the mouse belongs to the game. In menus and films it is free. */
@@ -372,6 +402,45 @@ static void take_keys(void)
     turn_y = (float)SDL_SetAtomicInt(&mouse_y, 0) / 256;
 }
 
+static TouchPlace place_of(int state)
+{
+    if (state < 0)
+        return frame_number - page_frame <= 2 ? TOUCH_IN_MENU : TOUCH_NOWHERE;
+    if (aims_sling(state))
+        return TOUCH_SLINGS;
+    if (aims_throw(state))
+        return TOUCH_THROWS;
+    switch (state) {
+    case STATE_LOOK:
+        return TOUCH_LOOKS;
+    case STATE_VINE_SWING:
+    case STATE_VINE_CLIMB:
+    case STATE_VINE_TO_STILL:
+    case STATE_VINE_STILL:
+        return TOUCH_ON_VINE;
+    case STATE_RAFT:
+        return TOUCH_ON_RAFT;
+    case STATE_ICE_PICKS:
+        return TOUCH_ON_ICE;
+    default:
+        return TOUCH_WALKS;
+    }
+}
+
+/* The fingers want the same acts as the keys do, so both can be used at once. */
+static void take_fingers(int state)
+{
+    touch_take(place_of(state), &finger);
+    for (int i = 0; i < KEYS; i++)
+        acts[i] |= finger.acts[i];
+    keys[SDL_SCANCODE_ESCAPE] |= finger.back;
+    keys[SDL_SCANCODE_RETURN] |= finger.skip;
+    turn_x += finger.turn_x;
+    turn_y += finger.turn_y;
+    if (finger.item >= 0)
+        item_wanted = finger.item;
+}
+
 /* Whether an act is wanted by another key than the left mouse button, which shoots while Harry aims. */
 static bool by_other_key(KeyAct act)
 {
@@ -421,16 +490,33 @@ static void move_sticks(int state)
 {
     static bool pulled;
     const float reach = 0.006f * (float)setting(SETTING_MOUSE_SPEED) / 100;
-    const float side = pull(acts[KEY_RIGHT], acts[KEY_LEFT]), ahead = pull(acts[KEY_FORWARD], acts[KEY_BACK]);
+    float side = pull(acts[KEY_RIGHT], acts[KEY_LEFT]), ahead = pull(acts[KEY_FORWARD], acts[KEY_BACK]);
 
-    left_x = side;
-    left_y = ahead;
+    if (finger.left_x != 0 || finger.left_y != 0) {
+        /* A key is pushed all the way or not at all, which is also what the picks and the paddles want. */
+        const bool aside = fabsf(finger.left_x) > fabsf(finger.left_y);
+
+        side = aside && fabsf(finger.left_x) > 0.4f ? (finger.left_x > 0 ? 1.0f : -1.0f) : 0;
+        ahead = !aside && fabsf(finger.left_y) > 0.4f ? (finger.left_y > 0 ? 1.0f : -1.0f) : 0;
+        left_x = finger.left_x;
+        left_y = finger.left_y;
+    } else {
+        left_x = side;
+        left_y = ahead;
+    }
     right_x = right_y = 0;
     if (!acts[KEY_ITEMS]) {
         right_x = pull(acts[KEY_HANDS_RIGHT], acts[KEY_HANDS_LEFT]);
         right_y = pull(acts[KEY_HANDS_UP], acts[KEY_HANDS_DOWN]);
     }
 
+    if (finger.right_x != 0 || finger.right_y != 0) {
+        /* Touch draws the band back and lets it go itself. On the raft each thumb has one of his arms. */
+        right_x = finger.right_x;
+        right_y = finger.right_y;
+        pulled = false;
+        return;
+    }
     if (aims_sling(state)) {
         /* The band is pulled with the stick down and let go with it up. */
         const bool pulls = keys[MOUSE_LEFT] || acts[KEY_USE];
@@ -482,6 +568,8 @@ static void move_sticks(int state)
         left_y = 0;
     } else if (state == STATE_ICE_PICKS) {
         climb_ice(side, ahead);
+    } else if (state == STATE_RAFT && controls_by_touch()) {
+        left_x = 0;
     } else if (state == STATE_RAFT) {
         /* Each stick has one of his arms, and to turn one of them paddles. */
         const float paddle = ahead != 0 ? ahead : side != 0 ? 1.0f : 0.0f;
@@ -573,6 +661,8 @@ static void wait_while_away(void)
     static int frames;
 
     if (!SDL_GetAtomicInt(&is_away)) {
+        if (frames)
+            touch_release();
         frames = 0;
         pauses = false;
         return;
@@ -592,13 +682,16 @@ void controls_frame(void)
     frame_number++;
     take_keys();
     state = harry_state();
+    take_fingers(state);
     SDL_SetAtomicInt(&playing_now, playing());
     /* The page with the controller names the buttons as they are in a level, so there they stay so. */
     SDL_SetAtomicInt(&meaning_now, playing() ? BUTTONS_IN_LEVEL : controller_style() == BUTTONS_NINTENDO
                      && !menu_shows_controller() ? BUTTONS_IN_SWITCH_MENU : BUTTONS_IN_MENU);
     move_sticks(state);
     find_wants(state);
-    if (controls_by_keys())
+    if (controls_by_touch())
+        button_pictures_use(BUTTONS_TOUCH, controls_meaning());
+    else if (controls_by_keys())
         button_pictures_use(menu_shows_controller() && !playing() ? controller_style() : BUTTONS_KEYS, controls_meaning());
 }
 
@@ -705,7 +798,7 @@ void controls_camera(void)
     const bool hands = acts[KEY_USE] && playing() && !aims_throw(state);
     float least, most;
 
-    if (!setting(SETTING_MOUSE_CAMERA) || !harry || MEM32(camera + CAMERA_TARGET) != harry)
+    if ((!setting(SETTING_MOUSE_CAMERA) && !controls_by_touch()) || !harry || MEM32(camera + CAMERA_TARGET) != harry)
         return;
     if ((turn_x != 0 || turn_y != 0) && !hands && !aims_sling(state) && !aims_throw(state) && state != STATE_LOOK) {
         moved = SDL_GetTicks();

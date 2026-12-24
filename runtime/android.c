@@ -15,7 +15,8 @@
 #include "controls.h"
 #include "log.h"
 
-#define NATIVE(name) JNIEXPORT void JNICALL Java_io_github_fthomys_the_1found_1expedition_LauncherActivity_##name
+#define NATIVE_OF(activity, name) JNIEXPORT void JNICALL Java_io_github_fthomys_the_1found_1expedition_##activity##_##name
+#define NATIVE(name) NATIVE_OF(LauncherActivity, name)
 
 /* The answers come on Android's own thread. */
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
@@ -24,7 +25,7 @@ static struct {
     int code;
     char path[1024], file[2048];
 } answers;
-static SDL_AtomicInt away;
+static SDL_AtomicInt away, cutout[4];
 
 static bool for_game;
 static int output;
@@ -146,6 +147,23 @@ static bool SDLCALL watch(void *unused, SDL_Event *event)
 void android_watch(void)
 {
     SDL_AddEventWatch(watch, NULL);
+}
+
+NATIVE_OF(GameActivity, cutoutChanged)(JNIEnv *env, jclass class, jint left, jint top, jint right, jint bottom)
+{
+    (void)env, (void)class;
+    SDL_SetAtomicInt(&cutout[0], left);
+    SDL_SetAtomicInt(&cutout[1], top);
+    SDL_SetAtomicInt(&cutout[2], right);
+    SDL_SetAtomicInt(&cutout[3], bottom);
+}
+
+void android_cutout(int *left, int *top, int *right, int *bottom)
+{
+    *left = SDL_GetAtomicInt(&cutout[0]);
+    *top = SDL_GetAtomicInt(&cutout[1]);
+    *right = SDL_GetAtomicInt(&cutout[2]);
+    *bottom = SDL_GetAtomicInt(&cutout[3]);
 }
 
 bool android_is_away(void)

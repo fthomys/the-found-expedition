@@ -1523,6 +1523,24 @@ static void draw_keys(void)
     }
 }
 
+#ifdef __ANDROID__
+static void touch_options(void)
+{
+    static const int sizes[] = { 70, 80, 90, 100, 110, 120, 130, 140 }, opacities[] = { 20, 30, 40, 50, 60, 70, 80, 90, 100 };
+    static const int speeds[] = { 25, 50, 75, 100, 125, 150, 200, 300 };
+    static const LauncherText hands[] = { T_TOUCH_RIGHT, T_TOUCH_LEFT };
+    char text[16];
+
+    SDL_snprintf(text, sizeof text, "%d %%", setting(SETTING_TOUCH_SIZE));
+    list(T_TOUCH_SIZE, T_TOUCH_SIZE_HINT, SETTING_TOUCH_SIZE, sizes, SDL_arraysize(sizes), text);
+    SDL_snprintf(text, sizeof text, "%d %%", setting(SETTING_TOUCH_OPACITY));
+    list(T_TOUCH_OPACITY, T_TOUCH_OPACITY_HINT, SETTING_TOUCH_OPACITY, opacities, SDL_arraysize(opacities), text);
+    SDL_snprintf(text, sizeof text, "%d %%", setting(SETTING_TOUCH_CAMERA));
+    list(T_TOUCH_CAMERA, T_TOUCH_CAMERA_HINT, SETTING_TOUCH_CAMERA, speeds, SDL_arraysize(speeds), text);
+    named(T_TOUCH_HAND, T_TOUCH_HAND_HINT, SETTING_TOUCH_FLIP, hands, SDL_arraysize(hands));
+}
+#endif
+
 static void controls_options(void)
 {
     static const LauncherText sets[] = { T_KEY_SET_OURS, T_KEY_SET_2004, T_OWN };
@@ -1531,9 +1549,15 @@ static void controls_options(void)
     static const LauncherText turns[] = { T_ORIGINAL, T_AT_ONCE };
     const int set = key_set(), buttons = setting(SETTING_BUTTON_PICTURES);
 
+#ifdef __ANDROID__
+    (void)sets;
+    (void)set;
+    touch_options();
+#else
     /* Custom is what the page with the keys makes of it, not a step of its own. */
     if (option(T_KEY_SET, T_KEY_SET_HINT, tr(sets[set]), set, 2))
         key_set_change(set == KEYS_OURS ? KEYS_2004 : KEYS_OURS);
+#endif
     if (boards_link(BOARD_COG, tr(T_KEYS), NULL, INK_CREAM))
         page = PAGE_KEYS;
     list(T_BUTTONS, T_BUTTONS_HINT, SETTING_BUTTON_PICTURES, values, SDL_arraysize(values),
@@ -2842,6 +2866,7 @@ int launcher_run(const char *home, const char *user)
     SDL_SetHint(SDL_HINT_ANDROID_BLOCK_ON_PAUSE, "0");
     android_watch();
     SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
 #endif
     open_folders(home, user);

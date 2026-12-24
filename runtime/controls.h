@@ -42,8 +42,13 @@ void controls_pad_used(void);
 /* Another app is in front, or the screen is off, as on a phone. In a level the game opens its pause menu, and a
  * few frames later it stands still until the player is back. On any thread. */
 void controls_away(bool away);
-/* Whether the keyboard or the mouse was used last. */
+/* Whether the keyboard or the mouse was used last, or a finger. */
 bool controls_by_keys(void);
+bool controls_by_touch(void);
+/* For touch.c, on the window's thread: a finger is on the screen; and where one is in a menu, in pixels of the
+ * window, and that it lets go there. */
+void controls_touched(void);
+void controls_tap(float x, float y, bool done);
 /* What a controller's buttons do in this frame. */
 ButtonMeaning controls_meaning(void);
 
