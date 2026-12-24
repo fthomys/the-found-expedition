@@ -29,6 +29,9 @@ yourself and it says "Custom".
 | Good | as large as the window | 4x | 16x | light | off | more |
 | Best | as large as the window | 8x | 16x | light | soft | most |
 
+On Android "Good" has 1440 lines and 2x smooth edges, which is easier on the battery. A new
+installation starts with it; settings you already have stay as they are.
+
 "Original" is the picture of the Xbox: the settings of Graphics and Effects and
 widescreen do not change it. The textures of packs stay away too.
 
