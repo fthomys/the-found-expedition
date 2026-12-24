@@ -12,7 +12,8 @@ picture, and adds it up in every frame. Nothing of it comes from the game.
 | `things.png` | the number of the thing at each place, times 20: what the pointer is on |
 | `outlines.png` | how far it is to the edge of each thing, for a smooth line around the one that is marked at any size of the window. Narrow gaps in the camera are filled (`CLOSED` in `launcher_art.py`), or the lines of both sides would run into each other. Where each one is on it, is in `table_places.c` |
 | `way.png` | the way on the map in red, how far along it is in green, the cross in blue |
-| `grove-*.jpg` | the jungle behind the table, where the [boards](boards.md) hang: the same six pictures as for the table. The moon's has the blue air between the trunks in it |
+| `grove-*.jpg` | the jungle behind the table, where the [boards](boards.md) hang: the same six pictures as for the table. The moon's has the blue air between the trunks in it, less compressed than the others, or squares show in it. In its depth the near things reach over their edges and all of it is soft, or trunks would tear when the pointer moves |
+| `grove-water.png` | where the stream is, which the shader lets flow |
 | `card`, `telegram` | the sheets that come and go, as `.jpg` with what is solid of them as `.png` |
 | `boards-moon.jpg`, `boards-lamp.jpg`, `boards.png` | planks, signs, ropes, tools and photos in both lights, and what is solid of them. Where each one is, is in `table_places.c` |
 | `stamps.png` | the stamps of the four discs |
@@ -26,7 +27,7 @@ picture, and adds it up in every frame. Nothing of it comes from the game.
 |---|---|
 | The light is added up, flickers, and is developed, in a pass of our own into a texture. SDL's renderer cannot take our shader: under Direct3D 12 its own are in another format, and the two do not mix | `scene.c`, `light_source` |
 | Fireflies, moths and dust, whose places follow from the time | `scene.c`, `draw_life()` |
-| The jungle goes through the same shader with its own pictures, and air that drifts between the trunks instead of the steam. They are read while the table is already there, so that it is seen as early as without them | `scene.c`, `take_grove()` |
+| The jungle goes through the same shader with its own pictures, air that drifts between the trunks instead of the steam, and a stream: waves run towards the player on the plane of its floor, shift the picture and glint. The camera's place for that is in the shader as in `launcher_table.py`. They are read while the table is already there, so that it is seen as early as without them | `scene.c`, `take_grove()` |
 | The way on the map grows as far as something is; where its end is at each step stands in `way_places` | `ui.c`, `ui_way_sign()` |
 | Papers and entries. What is written on a paper goes through the perspective of its four corners, the pointer goes the same way back | `ui.c`, `ui_paper()` |
 | Threads of their own unpack the next eight pictures of a flight before they are needed, because one takes longer than a fast screen shows it. The way up, or down again, is read while the table, or a page, is at rest. Of what is not ready in time the last one stays | `scene.c`, `scene_film_ahead()` |

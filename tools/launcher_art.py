@@ -17,6 +17,7 @@ by tools/launcher_table.py. Into assets/launcher/:
     stamps.png                        the four stamps in white
     dive.mjpeg                        the way down to the cross, JPEG pictures one after the other
     grove-*.jpg                       the jungle behind the table, the same as the table's
+    grove-water.png                   where the stream is
     rise.mjpeg                        the way up to it
     boards-moon, boards-lamp, .png    what hangs there in both lights, and what is solid of it
 
@@ -124,7 +125,9 @@ def convert_light(of=""):
             # The air has light of its own only once, with the moon.
             colour = haze(colour * (MOONLIGHT if name == "moon" else 1), seen["Mist"], free, places()["moon"][-1])
             colour = colour / MOONLIGHT if name == "moon" else colour - haze(0 * colour, seen["Mist"], free, places()["moon"][-1])
-        save(f"{of}{name}.jpg", (np.maximum(colour, 0) / SCALES[name]) ** (1 / 2.2), size)
+        # The air of the jungle is one long gradient, in which a coarser picture shows its squares.
+        air = bool(of) and name == "moon"
+        save(f"{of}{name}.jpg", (np.maximum(colour, 0) / SCALES[name]) ** (1 / 2.2), size, 96 if air else 88, air)
     moon, (camera, look) = load(of + "moon"), VIEWS[of]
     back = (camera - look) / np.linalg.norm(camera - look)
     right = np.cross([0, 0, 1], back)
@@ -135,7 +138,13 @@ def convert_light(of=""):
     save(f"{of}colour.jpg", np.maximum(moon["colour"], 0) ** (1 / 2.2), (1280, 720), 86)
     depth = moon["Depth"]
     near, far = np.percentile(depth, 1), np.percentile(depth[depth < 1e4], 99) if not of else 60
-    save(f"{of}depth.jpg", 1 - np.clip((depth - near) / (far - near), 0, 1), (960, 540), 90)
+    depth = 1 - np.clip((depth - near) / (far - near), 0, 1)
+    if of:
+        # The nearer things reach over their edge, and the shift changes slowly there: a hard step tears the edge of a trunk.
+        depth = np.asarray(Image.fromarray(bytes_of(depth)).resize((960, 540), Image.LANCZOS).filter(ImageFilter.MaxFilter(11)).filter(ImageFilter.GaussianBlur(8))) / 255
+        # Where the water is that the shader lets flow.
+        save(f"{of}water.png", np.clip(moon["water"][..., 0], 0, 1), (960, 540))
+    save(f"{of}depth.jpg", depth, (960, 540), 96 if of else 90)
 
 
 def convert_ids():
@@ -256,9 +265,9 @@ def with_way(colour, way):
     return colour * (1 - .95 * way) + ink * .95 * way
 
 
-def film_picture(colour):
+def film_picture(colour, quality=80):
     file = io.BytesIO()
-    Image.fromarray(bytes_of(tone(colour))).save(file, "JPEG", quality=80, optimize=True)
+    Image.fromarray(bytes_of(tone(colour))).save(file, "JPEG", quality=quality, optimize=True)
     return file.getvalue()
 
 
@@ -277,7 +286,9 @@ def rise_frame(number):
     colour = haze(colour, found["Mist"], free, places()["moon"][number], up)
     y, x = np.mgrid[0:colour.shape[0], 0:colour.shape[1]] / np.array(colour.shape[:2])[:, None, None]
     edge = 1 - .55 * ((x - .5) ** 2 + (y - .5) ** 2)
-    return film_picture(colour * ((1 + 1.15 * rise(.5926, .9259, y) * (1 - up)) * edge * 1.02)[..., None])
+    # In the middle everything is blurred by the speed.
+    quality = round(66 + 20 * abs(2 * number / (RISE - 1) - 1) ** 2)
+    return film_picture(colour * ((1 + 1.15 * rise(.5926, .9259, y) * (1 - up)) * edge * 1.02)[..., None], quality)
 
 
 def convert_film(name, picture, count):

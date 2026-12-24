@@ -75,7 +75,7 @@ def start():
     layer.use_pass_normal = layer.use_pass_z = layer.use_pass_object_index = layer.use_pass_mist = True
     # How far things are, for the haze. Unlike the depth it is mixed at edges as the picture is.
     world.mist_settings.start, world.mist_settings.depth, world.mist_settings.falloff = *MIST, "LINEAR"
-    for name in ("colour", "way"):
+    for name in ("colour", "way", "water"):
         extra = layer.aovs.add()
         extra.name, extra.type = name, "COLOR"
     return scene
@@ -1524,6 +1524,120 @@ def liana(points, thick, material, leaves, dense=4.0, size=(.16, .34)):
         put(rng.choice(leaves), at, (rng.uniform(-.7, .7), rng.uniform(.5, 1.4), rng.uniform(-3.1, .1)), rng.uniform(*size))
 
 
+# The stream through the jungle: its bends, half its width, and where it falls over a step and how far. The floor rises
+# with it towards the back, or nothing of it would be seen from so low.
+STREAM = [(3.2, 50), (2.6, 42), (2.1, 36), (1.8, 31), (1.5, 26.8), (.55, 23), (.25, 19.8), (-.45, 16.8), (-1.35, 13.8), (-1.6, 10.5), (-1.5, 7)]
+WATER, BANKS = -2.42, 1.0
+STEPS = [(15.6, .50), (18.9, .60), (22.6, .70), (26.8, .75), (31.5, .80), (37, .80)]
+
+
+def level(y, soft):
+    """How high the water stands, or with softer steps the floor beside it."""
+    y = np.asarray(y, float)
+    steps = [(np.clip((y - at + soft) / (2 * soft), 0, 1), fall) for at, fall in STEPS]
+    return WATER + sum(fall * t * t * (3 - 2 * t) for t, fall in steps)
+
+
+def from_stream(x, y):
+    """How far places on the ground are from the middle of the stream."""
+    if not hasattr(from_stream, "line"):
+        from_stream.line = Strap([(a, b, 0) for a, b in STREAM]).at[::4, :2]
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    return np.sqrt(np.min((x[..., None] - from_stream.line[:, 0]) ** 2 + (y[..., None] - from_stream.line[:, 1]) ** 2, -1))
+
+
+def mossy(name, dark, light, moss=.5, own=False):
+    """Stone and earth, green where rain stays on them, dark and shining where water wets them: where `vein` says so, or
+    with `own` the lower half of a stone."""
+    m = Material(name)
+    fine, broad = m.noise(11, 6, .62), m.noise(1.3, 4, .55)
+    colour = m.mix(m.spread(m.math("ADD", m.math("MULTIPLY", fine, .6), m.math("MULTIPLY", broad, .5)), .38, .72), dark, light)
+    up = m.n("SeparateXYZ", v0=m.n("NewGeometry").outputs["Normal"]).outputs[2]
+    green = m.spread(m.math("ADD", m.math("MULTIPLY", up, .45), m.math("ADD", m.math("MULTIPLY", broad, .55), m.math("MULTIPLY", fine, .25))), 1.02 - moss * .4, 1.16 - moss * .4)
+    colour = m.mix(green, colour, m.mix(m.spread(m.noise(30, 3, .6), .4, .7), (.028, .062, .010), (.180, .280, .045)))
+    if own:
+        wet = m.spread(m.n("SeparateXYZ", v0=m.n("TexCoord").outputs["Object"]).outputs[2], .22, .02)
+    else:
+        wet = m.n("Attribute", attribute_name="vein").outputs["Fac"]
+    colour = m.mix(m.math("MULTIPLY", wet, .65), colour, (.010, .012, .010))
+    return m.finish(colour, m.spread(wet, 0, 1, .82, .16), 0, m.bump(m.math("ADD", fine, m.math("MULTIPLY", green, .3)), .7, .05), .4)
+
+
+def rock(name, material, seed):
+    turn, up = np.meshgrid(np.linspace(0, 2 * np.pi, 48, endpoint=False), np.linspace(-1.5, 1.5, 28))
+    x, y, z = np.cos(turn) * np.cos(up), np.sin(turn) * np.cos(up), np.sin(up)
+    # Cut flat in some directions, as stones are that broke once.
+    own, reach = np.random.default_rng(seed), np.ones_like(x)
+    for _ in range(9):
+        way = own.normal(size=3)
+        way /= np.linalg.norm(way)
+        reach = np.minimum(reach, own.uniform(.68, .92) / np.maximum(x * way[0] + y * way[1] + z * way[2], .05))
+    reach += .06 * np.sin(x * 5 + seed) * np.cos(y * 4) + .03 * np.sin(z * 11 + x * 7)
+    return mesh(name, np.stack([x * reach, y * reach * .86, z * reach * .66], -1).reshape(-1, 3), grid(48, 28, True), material, add=False)
+
+
+def make_stream(ferns, tufts):
+    """The floor of the jungle and the stream in it. The `water` of the picture says where the launcher makes it flow."""
+    x, y = np.meshgrid(np.linspace(-26, 26, 460), 7.5 + 82.5 * np.linspace(0, 1, 560) ** 1.5)
+    away = from_stream(x, y)
+    bank = np.clip((away - BANKS + .28 + .35 * (rough(x * .9 + 30, y * .9, 41, 3) - .45)) / .60, 0, 1)
+    bank = bank * bank * (3 - 2 * bank)
+    # It rises only around the stream and sinks again far away, or its end would be a straight line in the air.
+    hill = np.exp(-(np.maximum(away - 1.5, 0) / 6.5) ** 2) * np.clip((62 - y) / 24, 0, 1)
+    floor = WATER + (level(y, 1.7) - WATER) * (.12 + .88 * hill) + .24 + .50 * (rough(x * .35 + 30, y * .35, 40, 5) - .45) * np.clip(away / 2.5, .3, 1) + .12 * np.exp(-((away - BANKS - .6) / .45) ** 2)
+    bed = level(y, .3) - .45
+    height = bed + (np.maximum(floor, level(y, .3) + .10) - bed) * bank
+    mesh("floor", np.stack([x, y, height], -1).reshape(-1, 3), grid(460, 560), mossy("earth", (.022, .014, .008), (.085, .054, .030), .55),
+         vein=np.clip(1.2 - (height - level(y, .3)) / .16, 0, 1).ravel())
+
+    m = Material("water")
+    foam = m.n("Attribute", attribute_name="vein").outputs["Fac"]
+    at = m.n("Mapping", i_Vector=m.place(), i_Scale=(2.6, 1.0, .8)).outputs[0]
+    waves = m.math("ADD", m.noise(1.5, 3, .5, at, .6), m.math("MULTIPLY", m.noise(5, 2, .5, at), .35))
+    strands = m.noise(3.2, 4, .6, m.n("Mapping", i_Vector=m.place(), i_Scale=(3.4, .8, .55)).outputs[0], .4)
+    white = m.spread(m.math("ADD", foam, m.math("MULTIPLY", m.math("SUBTRACT", strands, .5), 1.5)), .42, .78)
+    colour = m.mix(white, m.mix(m.spread(waves, .4, .9), (.008, .034, .040), (.020, .075, .085)), (.62, .80, .86))
+    glow = m.mix(white, m.mix(m.spread(waves, .5, .9), (.06, .20, .27), (.16, .42, .52)), (.42, .72, .84))
+    water = m.finish(colour, m.spread(white, 0, 1, .08, .55), 0, m.bump(waves, .35, .070), .9, Emission_Color=glow,
+                     Emission_Strength=m.math("MULTIPLY", m.switch("moon"), .030))
+    m.n("OutputAOV", aov_name="water", v0=(1, 1, 1))
+    line = Strap([(a, b, 0) for a, b in STREAM], steps=60)
+    side = np.linspace(-1, 1, 13)
+    middle, across = line.at[::2, None, :], line.across[::2, None, :]
+    points = middle + across * (side[None, :, None] * (BANKS + .55))
+    # A step is not straight, and the water hangs over it a little.
+    along = points[..., 1] + .16 * np.sin(points[..., 0] * 3.1) + .10 * np.sin(points[..., 0] * 7.3)
+    points[..., 2] = level(along, .13)
+    below = sum(np.where(along < at, np.exp(-(at - along) / (.30 + .25 * fall)), np.exp(-(along - at) / .10)) * (.70 + .5 * fall) for at, fall in STEPS)
+    mesh("water", points.reshape(-1, 3), grid(13, len(points)), water, vein=np.clip(below + .30 * np.abs(side[None, :]) ** 6, 0, 1.2).ravel())
+
+    own, stone = random.Random(8), mossy("stone", (.040, .040, .036), (.210, .200, .175), .42, True)
+    rocks = [rock(f"rock{i}", stone, i + 2) for i in range(5)]
+
+    def beside(y, off):
+        i = int(np.argmin(np.abs(line.at[:, 1] - y)))
+        place = line.at[i] + line.across[i] * off
+        return place[0], place[1], float(level(place[1], .13))
+
+    for _ in range(130):
+        # More of them in front, where they are seen.
+        which, size = own.choice((-1, 1)), own.uniform(.12, .28) if own.random() < .72 else own.uniform(.30, .52)
+        x_, y_, z_ = beside(11 + 27 * own.random() ** 1.4, which * (BANKS + own.uniform(-.22, .40)))
+        put(own.choice(rocks), (x_, y_, z_ + own.uniform(.0, .14) * size), (own.uniform(-.3, .3), own.uniform(-.3, .3), own.uniform(0, 6)), size)
+    for at, fall in STEPS:
+        for off in (-.92, -.52, .10, .60, .95):
+            x_, y_, z_ = beside(at - own.uniform(.05, .30), off * BANKS + own.uniform(-.1, .1))
+            size = own.uniform(.18, .30) if abs(off) < .9 else own.uniform(.36, .55)
+            put(own.choice(rocks), (x_, y_, z_ + .04), (own.uniform(-.2, .2), own.uniform(-.2, .2), own.uniform(0, 6)), size)
+    for i in range(70):
+        x_, y_, z_ = beside(13.5 + 22 * own.random() ** 1.3, own.choice((-1, 1)) * (BANKS + own.uniform(.40, 1.2)))
+        if i % 3:
+            put(own.choice(tufts), (x_, y_, z_ + .16), (0, 0, own.uniform(0, 6)), own.uniform(.24, .50))
+        else:
+            for k in range(6):
+                put(own.choice(ferns), (x_, y_, z_ + .24), (0, -own.uniform(.2, .9), k + own.random()), own.uniform(.22, .40))
+
+
 POST = (-5.55, 5.6)
 
 
@@ -1551,17 +1665,21 @@ def make_grove(scene, m):
         on[x] = trunk(x, y, radius, -4.5, 15 + .22 * y, int(x * 3) % 60 + 60, lean, tree, y < 22, 5 + int(abs(x) * 7) % 3)
     for _ in range(95):
         y = rng.uniform(10.5, 32)
-        put(rng.choice(shrubs), (rng.uniform(-1, 1) * (8 + y * .55), y, rng.uniform(-3.6, -1.7) + y * .045),
-            (rng.uniform(-.3, .3), 0, rng.uniform(0, 6)), rng.uniform(1.4, 2.7))
+        which, at = rng.choice(shrubs), (rng.uniform(-1, 1) * (8 + y * .55), y, rng.uniform(-3.6, -1.7) + y * .045)
+        turned, scale = (rng.uniform(-.3, .3), 0, rng.uniform(0, 6)), rng.uniform(1.4, 2.7)
+        if from_stream(*at[:2]) > BANKS + scale * .62:
+            put(which, at, turned, scale)
     for _ in range(60):
         y = rng.uniform(9, 26)
         put(rng.choice(shrubs), (rng.uniform(-1, 1) * (8 + y * .5), y, 8.6 + y * .16 + rng.uniform(0, 2.6)),
             (3.14 + rng.uniform(-.4, .4), 0, rng.uniform(0, 6)), rng.uniform(1.4, 2.6))
     for i in range(22):
-        clump(ferns, (-15 + i * 1.45, rng.uniform(9.5, 13), rng.uniform(-2.2, -1.0)), 7, rng.uniform(1.0, 1.6), (.2, 1.0))
+        at = (-15 + i * 1.45, rng.uniform(9.5, 13), rng.uniform(-2.2, -1.0))
+        clump(ferns, at, 7, rng.uniform(1.0, 1.6) * min(1, .12 + float(from_stream(*at[:2])) * .24), (.2, 1.0))
+    make_stream(ferns, shrubs[2:])
     # What grows in front, large enough to see how it is made.
-    for x, y, z, scale in ((-3.7, 9.6, -1.3, 1.75), (-1.2, 10.3, -1.2, 1.55), (3.9, 9.4, -1.5, 1.85), (6.4, 9.0, -1.4, 1.95), (8.6, 9.8, -.9, 1.7), (-7.9, 9.8, -.8, 1.8),
-                           (1.5, 11.6, -.9, 1.5), (10.6, 10.8, -.6, 1.9), (-10.4, 11.0, -.4, 1.9), (5.2, 12.2, -.4, 1.6), (-5.9, 11.8, -.3, 1.6)):
+    for x, y, z, scale in ((-5.2, 9.9, -1.3, 1.60), (1.5, 10.0, -1.7, 1.35), (3.9, 9.4, -1.5, 1.85), (6.4, 9.0, -1.4, 1.95), (8.6, 9.8, -.9, 1.7), (-7.9, 9.8, -.8, 1.8),
+                           (2.6, 11.6, -1.1, 1.5), (10.6, 10.8, -.6, 1.9), (-10.4, 11.0, -.4, 1.9), (5.2, 12.2, -.4, 1.6), (-5.9, 11.8, -.3, 1.6)):
         for i in range(7):
             put(rng.choice(large), (x + rng.uniform(-.2, .2), y + rng.uniform(-.2, .2), z), (rng.uniform(-.3, .3), -rng.uniform(.15, .75), 2 * math.pi * (i + rng.random() * .8) / 7),
                 scale * rng.uniform(.65, 1.1))
@@ -1613,7 +1731,9 @@ def make_grove(scene, m):
     lit = [lamp("AREA", (1.5, 4.6, 1.2), (1.0, .50, .17), 1500, 1.4, (.5, 14, 6), "lamp"),
            lamp("POINT", (-2.6, 5.2, 2.2), (1.0, .52, .18), 260, .5, group_="lamp"),
            lamp("AREA", (-13, 9, 0), (1.0, .27, .05), 1500, 2.5, (-6, 15, 4), "fire"),
-           lamp("AREA", (-20, 34, 22), (.42, .74, 1.0), 5200, 9, (0, 14, 3)), lamp("AREA", (9, -6, 14), (.20, .42, .52), 900, 9, (2, 13, 4))]
+           lamp("AREA", (-20, 34, 22), (.42, .74, 1.0), 5200, 9, (0, 14, 3)), lamp("AREA", (9, -6, 14), (.20, .42, .52), 900, 9, (2, 13, 4)),
+           # From behind, for the light on the stream.
+           lamp("AREA", (3.5, 33, 9), (.45, .80, 1.0), 1100, 3, (-.3, 18, -2))]
     # The trunks would take the moonlight off the table, so each has a moon of its own.
     table, sun = bpy.data.collections.new("table"), next(thing for thing, *_ in lamps if thing.data.type == "SUN")
     for thing in before:
@@ -1679,7 +1799,7 @@ def render(scene, name, extra=()):
     def pick(key, letters):
         return np.stack([next(v for k, v in channels.items() if key in k and k.endswith("." + letter)) for letter in letters], -1)
 
-    letters = {"Combined": "RGBA", "Normal": "XYZ", "colour": "RGB", "way": "RGB"}
+    letters = {"Combined": "RGBA", "Normal": "XYZ", "colour": "RGB", "way": "RGB", "water": "RGB"}
     found = {key: pick(key, letters[key]).astype("float16") for key in ("Combined", *extra) if key in letters}
     for key in extra:
         if key not in letters:
@@ -1974,13 +2094,13 @@ def main():
             scene.render.use_border = scene.render.use_crop_to_border = bool(ARGUMENTS[4:])
             scene.render.border_min_x, scene.render.border_max_x = region[0], region[2]
             scene.render.border_min_y, scene.render.border_max_y = 1 - region[3], 1 - region[1]
-            render(scene, "-".join(["look", ARGUMENTS[3], *ARGUMENTS[first:first + 4]]), ("Mist", "way"))
+            render(scene, "-".join(["look", ARGUMENTS[3], *ARGUMENTS[first:first + 4]]), ("Mist", "way", "water"))
     elif MODE in ("light", "grove"):
         if MODE == "grove":
             rise(camera, 1)
         for name in ("moon", "lamp", "fire"):
             light_only({name: 1})
-            extra = ("Normal", "colour", "Depth", *(("Mist", "way") if MODE == "grove" else ()))
+            extra = ("Normal", "colour", "Depth", *(("Mist", "way", "water") if MODE == "grove" else ()))
             render(scene, name if MODE == "light" else f"grove-{name}", extra if name == "moon" else ())
     elif MODE in ("ids", "outlines"):
         # One sample exactly in the middle of each pixel: a mixed number would name another thing.

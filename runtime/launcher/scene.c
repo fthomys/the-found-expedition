@@ -15,12 +15,12 @@
 #include "../log.h"
 #include "art.h"
 
-/* What the shader reads, in the order of its samplers. The last two are only on the table. */
+/* What the shader reads, in the order of its samplers. The way of the grove is its stream; it has no outlines. */
 enum { PLATE_DEPTH = 5, PLATE_WAY, PLATE_OUTLINES, PLATES };
 static const ArtFile plates[PLACES][PLATES] = {
     { ART_MOON_JPG, ART_LAMP_JPG, ART_FIRE_JPG, ART_NORMAL_JPG, ART_COLOUR_JPG, ART_DEPTH_JPG, ART_WAY_PNG, ART_OUTLINES_PNG },
     { ART_GROVE_MOON_JPG, ART_GROVE_LAMP_JPG, ART_GROVE_FIRE_JPG, ART_GROVE_NORMAL_JPG, ART_GROVE_COLOUR_JPG,
-      ART_GROVE_DEPTH_JPG }
+      ART_GROVE_DEPTH_JPG, ART_GROVE_WATER_PNG }
 };
 
 static SDL_Renderer *renderer;
@@ -95,10 +95,17 @@ static const char light_source[] =
     "const vec2 stage = vec2(1920.0, 1080.0);\n"
     "vec3 linear(vec3 c, float scale) { return pow(c, vec3(2.2)) * scale; }\n"
     "float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }\n"
+    /* In whole numbers: rounded ones differ between two neighbours, and the noise would have cracks. */
+    "float corner(vec2 at) {\n"
+    "    uvec2 q = uvec2(ivec2(at));\n"
+    "    uint h = (q.x * 1597334677u) ^ (q.y * 3812015801u);\n"
+    "    h = (h ^ (h >> 15)) * 2246822519u;\n"
+    "    return float((h ^ (h >> 13)) >> 8) / 16777215.0;\n"
+    "}\n"
     "float noise(vec2 p) {\n"
     "    vec2 i = floor(p), f = fract(p);\n"
     "    f = f * f * (3.0 - 2.0 * f);\n"
-    "    return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);\n"
+    "    return mix(mix(corner(i), corner(i + vec2(1, 0)), f.x), mix(corner(i + vec2(0, 1)), corner(i + vec2(1, 1)), f.x), f.y);\n"
     "}\n"
     "float clouds(vec2 p) {\n"
     "    float sum = 0.0, share = 0.5;\n"
@@ -114,6 +121,20 @@ static const char light_source[] =
     "    float time = light.x, burning = light.y, grove = light.z, table = 1.0 - grove;\n"
     "    vec2 px = at * stage, towards = pointer.xy / stage - 0.5;\n"
     "    vec2 uv = at + towards * shift.x * (texture(depth, at).r - 0.5) * vec2(0.013, 0.010);\n"
+    /* The stream comes towards the player. Where on the floor a pixel lies follows from the place of the camera in
+     * tools/launcher_table.py. */
+    "    float wet = grove > 0.5 ? texture(way, uv).r : 0.0, glint = 0.0;\n"
+    "    if (wet > 0.0) {\n"
+    "        vec2 ray = vec2(uv.x - 0.5, (0.5 - uv.y) * 0.5625) * 0.9;\n"
+    "        float reach = 8.0 / max(0.0879 - ray.y * 0.9961, 0.03);\n"
+    /* By the logarithm of the distance the waves are as large far away as near, and never finer than the picture. */
+    "        vec2 flow = vec2(ray.x * 46.0, log(reach) * 13.0 + time * 0.80);\n"
+    "        float slow = noise(vec2(flow.x + 0.45 * flow.y, flow.y - 0.12 * flow.x));\n"
+    "        float fast = noise(vec2(1.9 * flow.x - 0.9 * flow.y + 7.0, 1.9 * flow.y + 0.3 * flow.x + time * 0.50));\n"
+    "        float calm = noise(vec2(0.8 * flow.x - 0.6 * flow.y + 31.0, 0.7 * flow.y + time * 0.2));\n"
+    "        uv += (vec2(slow + 0.5 * fast, calm + 0.5 * fast) - 0.75) * wet * vec2(0.0024, 0.0022);\n"
+    "        glint = wet * smoothstep(0.50, 0.95, 0.45 * slow + 0.35 * fast + 0.30 * calm);\n"
+    "    }\n"
     "    float flicker = burning * (0.84 + 0.22 * noise(vec2(time * 6.3, 3.0)) + 0.10 * noise(vec2(time * 17.0, 12.0)));\n"
     "    vec3 c = linear(texture(moon, uv).rgb, " MOON_SCALE ") * (0.62 + 1.7 * (1.0 - burning))\n"
     "           + linear(texture(lamp, uv).rgb, " LAMP_SCALE ") * flicker\n"
@@ -123,6 +144,7 @@ static const char light_source[] =
     "    vec3 beam = vec3(pointer.xy - px, 190.0);\n"
     "    float near = 1.0 / (1.0 + dot(beam, beam) / 60000.0);\n"
     "    c += colour * vec3(1.0, 0.72, 0.42) * 0.75 * max(dot(normal, normalize(beam)), 0.0) * near * near;\n"
+    "    c += c * glint * 1.5 + vec3(0.018, 0.046, 0.058) * glint;\n"
     "    vec4 route = texture(way, uv);\n"
     "    float red = max(route.r * smoothstep(light.w + 0.01, light.w - 0.01, route.g), route.b * step(0.99, light.w)) * table;\n"
     "    vec3 around = linear(textureLod(lamp, uv, 5.0).rgb, " LAMP_SCALE ") * flicker + 0.05;\n"
