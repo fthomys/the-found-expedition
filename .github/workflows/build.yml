@@ -100,7 +100,7 @@ jobs:
           key: translator-${{ matrix.system }}-${{ hashFiles('tools/translator.py') }}
       - uses: actions/setup-python@v7
         with:
-          python-version: '3.13'
+          python-version: '3.14'
       # what the run before compiled the same comes from here: SDL3, glslang and the other
       # libraries of cmake/Dependencies.cmake, and our files that did not change
       - uses: hendrikmuhs/ccache-action@v1.2
@@ -178,12 +178,12 @@ jobs:
           submodules: true
       - uses: actions/setup-python@v7
         with:
-          python-version: '3.13'
+          python-version: '3.14'
       - name: SDK
         run: |
           manager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$manager" --licenses > /dev/null || true
-          "$manager" "platforms;android-37.0" "build-tools;37.0.0" "ndk;30.0.16248370" "cmake;4.1.2"
+          "$manager" "platforms;android-37.2" "build-tools;37.0.0" "ndk;30.0.16248370" "cmake;4.4.5"
       # clang and lld for the phone take more than an hour to build, so they are kept until their recipe changes
       - uses: actions/cache/restore@v6
         id: clang

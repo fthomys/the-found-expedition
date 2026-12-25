@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "build" / "android"
 SOURCE = ROOT / "android"
 ABI = "arm64-v8a"
-NDK, PLATFORM, TOOLS, CMAKE = "30.0.16248370", "android-37.0", "37.0.0", "4.1.2"
+NDK, PLATFORM, TOOLS, CMAKE = "30.0.16248370", "android-37.2", "37.0.0", "4.4.5"
 OLDEST = int(re.search(r'minSdkVersion="(\d+)"', (SOURCE / "AndroidManifest.xml").read_text(encoding="utf-8"))[1])
 END = ".exe" if sys.platform == "win32" else ""
 SCRIPT = ".bat" if sys.platform == "win32" else ""
