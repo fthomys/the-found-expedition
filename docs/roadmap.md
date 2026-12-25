@@ -74,7 +74,7 @@ In the nightly and in releases once it is on `main` ([android.md](android.md)).
 - [ ] The game with a controller
 - [ ] The other kind of question in a level (0x0006AA50), which mouse and finger cannot answer yet if it is ever asked
 - [x] The CI puts the app into releases and the nightly
-- [ ] The first nightly with the app
+- [x] The first nightly with the app
 - [ ] The launcher's telegram about a newer version, seen with a real release
 - [x] Touch controls that carry out the game's own actions; they go when a controller is used
 - [x] Touch tried without a phone (`touch_test.py`): walking, camera, combined moves, items, sling, TNT, raft, ice picks and Pitfall!
