@@ -59,7 +59,7 @@ controller. The hints in the game show the same signs.
 | smash | jump twice, then strike |
 | sneak, look around | tap once to begin and once more to stop |
 | take another item | tap the bag for the next one, or hold it and push up, right, down or left |
-| sling, TNT, stink bombs | pull the large button down and let go. To the sides it aims |
+| sling, TNT, stink bombs | hold the button, move your thumb to aim, and let go to shoot or throw. A short tap does it at once |
 | torch, shield, pickaxe, canteen, bare hands | hold the hand and move it |
 | vines | the stick swings, the two arrows climb |
 | raft | a stick for each thumb and arm |

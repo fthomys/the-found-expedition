@@ -31,6 +31,7 @@ static const Button buttons[] = {
     { ICON_CROUCH, AT_RIGHT, 116, 106, 64, KEY_CROUCH, IN(WALKS) },
     { ICON_RUN, AT_RIGHT, 32, 134, 64, KEY_RUN, IN(WALKS) },
     { ICON_HAND, AT_RIGHT, 214, 26, 60, ACT_HAND, IN(WALKS) },
+    { ICON_THROW, AT_RIGHT, 214, 26, 60, ACT_HAND, IN(WALKS) },
     { ICON_SLING, AT_RIGHT, 40, 44, 104, ACT_HAND, IN(SLINGS) },
     { ICON_THROW, AT_RIGHT, 40, 44, 104, ACT_HAND, IN(THROWS) },
     { ICON_ITEM, AT_RIGHT, 188, 104, 54, ACT_ITEM, IN(WALKS) | IN(SLINGS) },
@@ -44,8 +45,8 @@ static const Button buttons[] = {
     { ICON_PAUSE, ABOVE_RIGHT, 14, 12, 46, ACT_PAUSE, IN(PLAYS_ATARI) },
     { ICON_SKIP, ABOVE_RIGHT, 14, 12, 50, ACT_SKIP, IN(NOWHERE) },
 };
-enum { BUTTONS = SDL_arraysize(buttons), FINGERS = 10, HOLD = 330, OVERLAP = 150, SKIP_SHOWN = 3000, FLICK = 4 /* frames */ };
-/* Points: the ring of a stick, how far the hand's button is pulled for all of it, and what is no swipe yet. */
+enum { BUTTONS = SDL_arraysize(buttons), FINGERS = 10, HOLD = 330, OVERLAP = 150, SKIP_SHOWN = 3000, DRAW = 250, FLICK = 4 /* frames */ };
+/* Points: the ring of a stick, how far his hands move with the button, and what is no swipe yet. */
 static const float ring = 58, pull = 82, still = 10;
 
 typedef enum { FREE, ON_BUTTON, ON_LEFT_STICK, ON_RIGHT_STICK, ON_CAMERA, ON_PAGE } What;
@@ -69,6 +70,9 @@ static bool pressed[BUTTONS];           /* since the game looked last, so that n
 static bool stays[BUTTONS];             /* sneaking and looking around stay on until the next tap */
 static float turn_x, turn_y;
 static int item_wanted = -1, flicks;
+/* The sling and what is thrown: drawn back at least until then, so that a short tap shoots too, and let go after it. */
+static Uint64 draws_until;
+static bool let_go;
 static Uint64 tapped;                   /* when a film was touched last, which shows the way past it */
 
 static float size_of(void)
@@ -81,6 +85,8 @@ static bool is_there(int button)
     if (!(buttons[button].places & 1u << place))
         return false;
     switch (buttons[button].act) {
+    case ACT_HAND:
+        return place != TOUCH_WALKS || (buttons[button].icon == ICON_THROW) == ((can & TOUCH_CAN_THROW) != 0);
     case KEY_RUN:
         return (can & TOUCH_CAN_RUN) != 0;
     case ACT_ITEM:
@@ -144,6 +150,12 @@ static const Finger *doing(What what, int act)
     return NULL;
 }
 
+/* Whether the hand's button draws something back that flies when it is let go. */
+static bool hand_shoots(void)
+{
+    return place == TOUCH_SLINGS || place == TOUCH_THROWS || (place == TOUCH_WALKS && can & TOUCH_CAN_THROW);
+}
+
 /* On the side of the stick. */
 static bool is_left(float x)
 {
@@ -175,6 +187,10 @@ static void begin(SDL_FingerID id, float x, float y)
             stays[button] = !stays[button];
         else if (act != ACT_ITEM)
             pressed[button] = true;
+        if (act == ACT_HAND && hand_shoots()) {
+            draws_until = SDL_GetTicks() + DRAW;
+            let_go = false;
+        }
     }
 }
 
@@ -240,10 +256,10 @@ static void move(Finger *finger, float x, float y)
         turn_y += dy * counts;
     } else if (finger->what == ON_LEFT_STICK || finger->what == ON_RIGHT_STICK) {
         drag_ring(finger);
-    } else if (finger->what == ON_BUTTON && buttons[finger->button].act == ACT_HAND && place != TOUCH_WALKS) {
-        /* Pulled to the left it aims to the right, as with a sling. */
-        turn_x -= dx * counts * 0.45f;
-        turn_y -= dy * counts * 0.12f;
+    } else if (finger->what == ON_BUTTON && buttons[finger->button].act == ACT_HAND && hand_shoots()) {
+        /* Finer than the camera, as it is for hitting something. */
+        turn_x += dx * counts * 0.5f;
+        turn_y += dy * counts * 0.5f;
     } else if (finger->what == ON_BUTTON) {
         slide(finger);
     }
@@ -259,8 +275,8 @@ static void end(Finger *finger, bool cancelled)
                 pressed[finger->button] = true;
             else
                 item_wanted = way_of(finger);
-        } else if (act == ACT_HAND && place != TOUCH_WALKS && finger->y - finger->from_y > 0.25f * pull * size_of()) {
-            flicks = FLICK;
+        } else if (act == ACT_HAND) {
+            let_go = hand_shoots();
         }
     }
     finger->what = FREE;
@@ -325,21 +341,28 @@ static void stick_of(const Finger *finger, float *x, float *y)
     }
 }
 
-/* What Harry's hands do: up while the button is held, and where it is pulled to. The sling and what is thrown are
- * drawn back with the stick down and let go with it up. */
+/* What Harry's hands do: up while the button is held, and where it is moved to. The sling and what is thrown are
+ * drawn back with the stick down while it is held, and let go with it up. */
 static void take_hand(TouchInput *input)
 {
     const Finger *finger = doing(ON_BUTTON, ACT_HAND);
     const float reach = pull * size_of();
+    const Uint64 now = SDL_GetTicks();
 
+    /* Let go too early nothing flies, so a short tap waits for him to draw back, but not forever. */
+    if (hand_shoots() && (finger || now < draws_until || (let_go && !(can & TOUCH_CAN_LET_GO) && now < draws_until + 1500))) {
+        input->right_y = -1;
+        return;
+    }
+    if (let_go)
+        flicks = FLICK;
+    let_go = false;
     if (flicks > 0) {
         flicks--;
         input->right_y = 1;
-    } else if (finger && place == TOUCH_WALKS) {
+    } else if (finger) {
         input->right_x = SDL_clamp((finger->x - finger->from_x) / reach, -1.0f, 1.0f);
         input->right_y = SDL_clamp(1 - 2 * (finger->y - finger->from_y) / reach, -1.0f, 1.0f);
-    } else if (finger) {
-        input->right_y = -SDL_clamp(hypotf(finger->x - finger->from_x, finger->y - finger->from_y) / reach, 0.0f, 1.0f);
     }
 }
 
@@ -415,6 +438,8 @@ void touch_release(void)
     memset(fingers, 0, sizeof fingers);
     memset(pressed, 0, sizeof pressed);
     memset(stays, 0, sizeof stays);
+    draws_until = 0;
+    let_go = false;
     SDL_UnlockMutex(lock);
 }
 

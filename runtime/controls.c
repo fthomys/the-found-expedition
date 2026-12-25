@@ -458,9 +458,13 @@ static TouchPlace place_of(int state)
 /* HEROIC_SHIFT does nothing before Harry has learned one of the two moves that begin with it. */
 static unsigned what_he_can(int state)
 {
+    const uint32_t things = state < 0 ? 0 : MEM32(harry + HARRY_THINGS), hand = things ? MEM32(things + THINGS_HAND) : 0;
+
     if (state < 0)
         return 0;
-    return (MEM32(harry + HARRY_DASH) || MEM32(harry + HARRY_BREAKDANCE) ? TOUCH_CAN_RUN : 0)
+    return (hand && is_thrown(hand) ? TOUCH_CAN_THROW : 0)
+        | (state == STATE_THROW_AIM || aims_sling(state) ? TOUCH_CAN_LET_GO : 0)
+        | (MEM32(harry + HARRY_DASH) || MEM32(harry + HARRY_BREAKDANCE) ? TOUCH_CAN_RUN : 0)
         | (other_item(1) >= 0 ? TOUCH_CAN_CHANGE_ITEM : 0);
 }
 

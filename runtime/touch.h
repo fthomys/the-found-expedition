@@ -21,7 +21,8 @@ typedef enum {
 } TouchPlace;
 
 /* What Harry has or has learned; the button of anything else is not there. */
-enum { TOUCH_CAN_RUN = 1, TOUCH_CAN_CHANGE_ITEM = 2 };
+enum { TOUCH_CAN_RUN = 1, TOUCH_CAN_CHANGE_ITEM = 2, TOUCH_CAN_THROW = 4 /* what is in his hand */,
+       TOUCH_CAN_LET_GO = 8 /* he has drawn back far enough */ };
 
 typedef struct {
     bool acts[KEYS];            /* of keys.h, held in this frame */

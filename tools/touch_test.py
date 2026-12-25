@@ -186,7 +186,7 @@ def moves(player, hand):
 
 
 def sling(player, hand):
-    """A tap takes the next thing. The large button draws the sling when it is pulled, aims to the sides and shoots."""
+    """A tap takes the next thing. Held, the large button draws the sling, moved it aims, let go it shoots; so does a tap."""
     player.call("HarryAddInventoryItem:sling")
     player.rest()
     before = player.hand()
@@ -199,35 +199,48 @@ def sling(player, hand):
     if not keys.SLING & seen(player, 0.6):
         player.notes.append(f"changed {changed}, no sling")
         return False
-    turn, (x, y) = player.floats(keys.TURN)[0], AT["SLING"]
+    def flicks():
+        """The band goes up, which is what shoots; Harry's state stays the same."""
+        return max(player.floats(keys.HANDS)[0] for _ in range(25)) > 0.9
+
+    x, y = AT["SLING"]
     hand.finger("down", (x, y))
+    time.sleep(0.3)
+    pulled = max(player.floats(keys.HANDS)[0] for _ in range(6))
+    turn = player.floats(keys.TURN)[0]
     for step in range(1, 6):
-        hand.finger("move", (x - 0.02 * step, y + 0.045 * step))
+        hand.finger("move", (x + 0.015 * step, y))
         time.sleep(0.05)
-    pulled = min(player.floats(keys.HANDS)[0] for _ in range(6))
+    time.sleep(0.2)
     turned = keys.turned(turn, player.floats(keys.TURN)[0])
-    hand.finger("up", (x - 0.1, y + 0.225))
-    let_go = max(player.floats(keys.HANDS)[0] for _ in range(20))
-    player.notes.append(f"changed {changed}, band {pulled:.1f} {let_go:.1f}, turned {turned:.2f}")
-    return changed and pulled < -0.8 and let_go > 0.9 and abs(turned) > 0.05
+    hand.finger("up", (x + 0.075, y))
+    shoots = flicks()
+    time.sleep(1)
+    hand.tap((x, y), 0.05)
+    taps = flicks()
+    player.notes.append(f"changed {changed}, band {pulled:.1f}, turned {turned:.2f}, shoots {shoots}, by a tap {taps}")
+    return changed and pulled < -0.9 and turned < -0.05 and shoots and taps
 
 
 def throw(player, hand):
-    """TNT is pulled back and let go."""
-    player.call("HarryAddInventoryItem:tnt")
-    player.call("HarryQueueInventoryItem:tnt")
-    time.sleep(1.5)
-    x, y = AT["HAND"]
-    # Nobody aims yet, so it is the hand's button; held down it becomes the large one.
-    hand.finger("down", (x, y))
-    hand.finger("move", (x, y + 0.13))
-    hand.finger("move", (x, y + 0.24))
+    """TNT is held to aim and let go to throw, and a tap throws it too."""
+    def ready():
+        player.call("HarryAddInventoryItem:tnt")
+        player.call("HarryQueueInventoryItem:tnt")
+        time.sleep(1.5)
+
+    ready()
+    hand.finger("down", AT["HAND"])
     aims = keys.THROW & seen(player, 1.2)
-    hand.finger("up", (x, y + 0.24))
+    hand.finger("up", AT["HAND"])
     throws = keys.TOSS & seen(player, 0.9)
-    player.notes.append(f"aims {bool(aims)}, throws {bool(throws)}")
     time.sleep(3)
-    return bool(aims and throws)
+    ready()
+    hand.tap(AT["HAND"], 0.05)
+    taps = keys.TOSS & seen(player, 1.8)
+    player.notes.append(f"aims {bool(aims)}, throws {bool(throws)}, by a tap {bool(taps)}")
+    time.sleep(3)
+    return bool(aims and throws and taps)
 
 
 def raft(player, hand):

@@ -59,7 +59,7 @@ du einen Controller benutzt. Die Hinweise im Spiel zeigen dieselben Zeichen.
 | Schmetterschlag | zweimal Springen, dann Schlagen |
 | Schleichen, Umsehen | einmal tippen zum Anfangen, noch einmal zum Aufhören |
 | Anderer Gegenstand | die Tasche antippen für den nächsten, oder halten und nach oben, rechts, unten oder links schieben |
-| Schleuder, TNT, Stinkbomben | den großen Knopf nach unten ziehen und loslassen. Zur Seite zielt er |
+| Schleuder, TNT, Stinkbomben | den Knopf halten, mit dem Daumen zielen und zum Schießen oder Werfen loslassen. Kurz antippen macht es sofort |
 | Fackel, Schild, Spitzhacke, Feldflasche, leere Hände | die Hand halten und bewegen |
 | Lianen | Der Stick schwingt, die beiden Pfeile klettern |
 | Floß | für jeden Daumen und Arm ein Stick |
