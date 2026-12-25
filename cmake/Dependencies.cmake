@@ -47,10 +47,10 @@ FetchContent_Declare(spirv_cross
     URL https://github.com/KhronosGroup/SPIRV-Cross/archive/refs/tags/vulkan-sdk-1.4.370.0.tar.gz
     URL_HASH SHA256=b18cbcbc564ba21853e2d77956de949157cf70cf50928a7f97a5287e70494093
     EXCLUDE_FROM_ALL SYSTEM)
-# Decodes x86 for recomp/. The same version as in tools/translator.py: both have to read alike.
+# Decodes x86 for recomp/. A newer one has to translate every disc to the same files (tools/recompile.py --from disasm).
 FetchContent_Declare(capstone
-    URL https://github.com/capstone-engine/capstone/archive/refs/tags/5.0.7.tar.gz
-    URL_HASH SHA256=6427a724726d161d1e05fb49fff8cd0064f67836c04ffca3c11d6d859e719caa
+    URL https://github.com/capstone-engine/capstone/archive/refs/tags/5.0.9.tar.gz
+    URL_HASH SHA256=0619da31af08152600af95c481527ef6d756c0a8404fca7544a4fdf6dfc2c0f9
     EXCLUDE_FROM_ALL SYSTEM)
 if(NOT EXISTS "${FETCHCONTENT_BASE_DIR}/capstone-src")
     message(STATUS "Downloading SDL3, glslang, SPIRV-Cross and Capstone, 30 MB")
