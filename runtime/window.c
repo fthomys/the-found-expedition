@@ -314,6 +314,10 @@ void window_close_game(void)
     extern __declspec(dllimport) int __stdcall TerminateProcess(void *, unsigned);
     TerminateProcess((void *)-1, 0);
 #else
+#ifdef __ANDROID__
+    /* A game that goes without a word has crashed, as far as the launcher can tell. */
+    android_end(0);
+#endif
     _Exit(0);
 #endif
 }

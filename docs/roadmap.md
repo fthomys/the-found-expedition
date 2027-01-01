@@ -71,8 +71,9 @@ In the nightly and in releases once it is on `main` ([android.md](android.md)).
 - [x] The game runs: title, menus and the first fight, 50 frames a second
 - [x] Sound, saving, loading, and coming back by the icon to a game that waits in its pause menu, also after half an hour with the screen locked
 - [ ] The music stutters for about three seconds after a first start, 30 ms every 0.3 s from second 6 on, perhaps while the shaders are made
-- [x] Saving and quitting in the pause menu by touch and by mouse, on the German, the European and the US disc (`touch_test.py`, `keys_test.py`, `--only leave`)
-- [ ] The same on the French disc, and by hand on a phone
+- [x] Saving and quitting in the pause menu by touch and by mouse, on the German, the European and the US disc (`touch_test.py`, `keys_test.py`, `--only leave`), and by hand on a phone
+- [ ] The same on the French disc
+- [ ] "Exit Game" leads back to the launcher, which took it for a crash (-1). Changed, not seen on a phone yet
 - [ ] The game with a controller
 - [ ] The other kind of question in a level (0x0006AA50), which mouse and finger cannot answer yet if it is ever asked
 - [x] The CI puts the app into releases and the nightly

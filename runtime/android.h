@@ -12,7 +12,7 @@
 /* An app has no terminal: what is printed goes to Android's log, and what the game prints to the log in the user
  * folder too, as the launcher sleeps meanwhile. */
 void android_follow_output(const char *user_folder_of_game);
-/* At the end of main(). */
+/* Hands the launcher the code the program ends with. On any thread, before the process is gone. */
 void android_end(int code);
 
 /* Whether another app is in front or the screen is off. The game is told at once (controls_away()): SDL lets its
