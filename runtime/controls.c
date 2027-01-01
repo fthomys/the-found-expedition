@@ -43,9 +43,9 @@ enum {
     PAGE_ITEMS = 0x64, PAGE_CHOSEN = 0xB0, PAGE_CHOOSE = 0xEC, ENTRY_ITEM = 0x00, ENTRY_NEXT = 0x08,
     ITEM_FLAGS = 0x74, ITEM_CAN_BE_CHOSEN = 0x10, ITEM_PLACE = 0xD0,
 
-    /* A question in a window of its own: which answer is chosen, how high the first one stands, how much room all of them
-     * take, and how many there are. */
-    QUESTION_CHOSEN = 0x18, QUESTION_FIRST = 0x3C, QUESTION_HEIGHT = 0x44, QUESTION_ANSWERS = 0x5C
+    /* A question in a window of its own: which answer is chosen, how much room all of them take, how high the first one
+     * stands, and how many there are. */
+    QUESTION_CHOSEN = 0x18, QUESTION_HEIGHT = 0x44, QUESTION_FIRST = 0x4C, QUESTION_ANSWERS = 0x5C
 };
 
 enum {
@@ -952,8 +952,10 @@ void controls_question(const ControlAddresses *game)
         return;
     moves = now;
     line = MEMF(question + QUESTION_HEIGHT) / (float)answers;
-    at = floorf((y - MEMF(question + QUESTION_FIRST)) / line + 0.5f);
-    on_item = at >= 0 && at < (float)answers && !(controls_by_touch() && fabsf(x - 0.5f) > 0.2f);
+    /* The words stand in the upper half of their lines. Half a line above and below them still counts. */
+    at = (y - MEMF(question + QUESTION_FIRST)) / line + 0.25f;
+    on_item = at > -0.5f && at < (float)answers + 0.5f && !(controls_by_touch() && fabsf(x - 0.5f) > 0.2f);
+    at = SDL_clamp(floorf(at), 0.0f, (float)answers - 1);
     if (!on_item || MEM32(question + QUESTION_CHOSEN) == (uint32_t)at)
         return;
     sound_of_moving(game);

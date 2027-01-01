@@ -168,6 +168,6 @@ Only an explorer has these:
 | page, question | +0x64 | its items, each entry an item and at +0x08 the next entry |
 | page, question | +0xB0 | the item that is chosen; virtual method +0xEC chooses another |
 | question in a window of its own | +0x18, +0x5C | the chosen answer, and how many there are |
-| question in a window of its own | +0x3C, +0x44 | how high the first answer stands, and the room all of them take, 0 to 1 |
+| question in a window of its own | +0x20, +0x30, +0x40 | the window, the text and the answers, each as width, height, x and y, 0 to 1. So +0x4C is how high the first answer stands, and +0x44 the room all of them take |
 | item | +0x74 | flags, 0x10: it can be chosen |
 | item | virtual method +0xD0 | its place: x, 0 and y, 0 to 1 |

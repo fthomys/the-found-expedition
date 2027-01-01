@@ -31,6 +31,10 @@ JUMPS, CROUCHES = {0x09, 0x1A}, {0x16, 0x34}
 SPINS = {0x29, 0x2A}
 STRIKES = {0x27, 0x28, 0x2A, 0x29, 0x31, 0x32, 0x3F}
 SLING, THROW, TOSS = {0x13}, {0x4A, 0x4B}, {0x4C, 0x7C}
+# How high "yes" stands when the game asks whether to save, to quit and to save over a place. The longer the text, the lower.
+# Those of France were never looked at.
+YES = {"germany": (0.642, 0.744, 0.694), "europe": (0.642, 0.642, 0.6625), "usa": (0.642, 0.642, 0.6625)}
+YES["france"] = YES["germany"]
 
 
 def as_float(word):
@@ -44,7 +48,7 @@ def turned(before, after):
 
 class Player:
     def __init__(self, version, group, level, options=(), folder=None):
-        self.xbe = Program(ROOT / "orig" / version / "default.xbe")
+        self.version, self.xbe = version, Program(ROOT / "orig" / version / "default.xbe")
         self.folder = folder or ROOT / "build" / "runs" / f"keys-{version}-{group}"
         self.session = Session(version, self.folder, self.xbe, options)
         self.notes = []
@@ -323,6 +327,35 @@ def switch(player):
     return bool(menu and goes_on and not JUMPS & after and jumps)
 
 
+# Seconds from the file to the "saved" on the page, which stays away for about three.
+SAVING = 5
+
+
+def leaves(player, click, pause, back):
+    """Saves from the pause menu and quits there. Both ask first, with "no" chosen."""
+    to_save, to_quit, _ = YES[player.version]
+    pause()
+    time.sleep(2)
+    click(0.38, 0.467)          # "save"
+    time.sleep(2.5)
+    click(0.5, to_save)
+    time.sleep(4)
+    click(0.62, 0.24)
+    if not player.saved():
+        return False
+    time.sleep(SAVING)
+    click(0.5, 0.9)
+    time.sleep(2)
+    back()
+    time.sleep(3)
+    click(0.38, 0.545)          # "quit"
+    time.sleep(2.5)
+    click(0.5, to_quit)
+    left = player.session.wait_for("GetHarryPointer", lambda harry: harry == 0, 15)
+    player.notes.append(f"left the level {left}")
+    return left
+
+
 def overwrites(player, click):
     """Saves in the first place twice; the second time the game asks, with "no" chosen."""
     def saved_at():
@@ -333,26 +366,37 @@ def overwrites(player, click):
     click(0.62, 0.24)
     if not player.saved():
         return False
-    time.sleep(3)
+    time.sleep(SAVING)
     before = saved_at()
     click(0.5, 0.9)             # "saved", with only an OK
     time.sleep(2)
     click(0.62, 0.24)
     time.sleep(2)
-    click(0.5, 0.6625)          # "yes"
+    click(0.5, YES[player.version][2])
     time.sleep(4)
     player.notes.append(f"the same place again {before != saved_at() and len(before) == len(saved_at())}")
     return before != saved_at() and len(before) == len(saved_at())
 
 
-def save(player):
-    """A click on a place saves there, and one on "yes" over what is there."""
+def clicks(player):
     def click(x, y):
         player.send(f"point {x} {y}")
         time.sleep(0.3)
         player.send("key mouse-left 80")
+    return click
 
-    return overwrites(player, click)
+
+def save(player):
+    """A click on a place saves there, and one on "yes" over what is there."""
+    return overwrites(player, clicks(player))
+
+
+def leave(player):
+    """The mouse saves from the pause menu, then quits."""
+    def escape():
+        player.send("key escape 100")
+
+    return leaves(player, clicks(player), escape, escape)
 
 
 def pause(player):
@@ -400,13 +444,14 @@ def climbs(player):
 
 
 CHECKS = {
-    "walk": ("a14", walks), "move": ("a14", moves), "learned": ("a14", learned), "save": ("a14", save), "camera": ("a14", camera), "pause": ("a14", pause), "buttons": ("a14", buttons),
+    "walk": ("a14", walks), "move": ("a14", moves), "learned": ("a14", learned), "save": ("a14", save), "leave": ("a14", leave), "camera": ("a14", camera), "pause": ("a14", pause), "buttons": ("a14", buttons),
     "switch": ("a14", switch),
     "things": ("a14", things), "sling": ("a14", sling), "throw": ("a14", throw), "raft": ("o02", paddles),
     "ice": ("o04", climbs),
 }
 # Those of a group run one after the other in one program.
-GROUPS = {"feet": ["walk", "move", "camera", "pause", "buttons", "switch"], "learned": ["learned", "save"], "hands": ["things", "sling", "throw"], "water": ["raft"], "ice": ["ice"]}
+GROUPS = {"feet": ["walk", "move", "camera", "pause", "buttons", "switch"], "learned": ["learned", "save"], "hands": ["things", "sling", "throw"], "water": ["raft"], "ice": ["ice"],
+          "leave": ["leave"]}
 
 
 def run(version, group, names, show, results):

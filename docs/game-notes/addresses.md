@@ -242,6 +242,8 @@ about are in [coverage.md](../coverage.md#functions-the-analysis-cannot-see).
 | 0x0041D3C0, 0x004225C8 | 0x00420608, 0x00425810 | of a place for a saved game, and of a place on the map |
 | 0x0047C5E0 | 0x0047FAC0 | points to the function that plays the sound of going to another item |
 | 0x0003FEC0 | 0x0003FEC0 | a question in a window of its own, every frame: answers with the number of the chosen one, -1 while there is none, -2 for back |
+| 0x00040790, 0x0003FFE0 | the same | lays such a question out, and draws it |
+| 0x0011F3C0 | 0x00121BA0 | a question of the pause menu, every frame: carries out the answer's command and does nothing for back |
 | 0x0006AA50 | 0x0006A9F0 | another kind of question, in a level; its chosen answer is at +0x1C |
 
 ## Sound

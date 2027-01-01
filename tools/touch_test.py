@@ -122,10 +122,19 @@ def buttons(player, hand):
     return good and pages == [True, False]
 
 
+def taps(hand):
+    # From the picture's height to the screen's, which leaves out the black lines above and below.
+    return lambda x, y: hand.tap((x, (480 * y - 14) / 452))
+
+
 def save(player, hand):
     """A tap on a place saves there, and one on "yes" over what is there."""
-    # From the picture's height to the screen's, which leaves out the black lines above and below.
-    return keys.overwrites(player, lambda x, y: hand.tap((x, (480 * y - 14) / 452)))
+    return keys.overwrites(player, taps(hand))
+
+
+def leave(player, hand):
+    """Taps save from the pause menu, then quit."""
+    return keys.leaves(player, taps(hand), lambda: hand.tap(AT["PAUSE"]), lambda: hand.tap(AT["BACK"]))
 
 
 def camera(player, hand):
@@ -284,11 +293,11 @@ def ice(player, hand):
 
 
 CHECKS = {"walk": ("a14", walk), "buttons": ("a14", buttons), "camera": ("a14", camera), "moves": ("a14", moves),
-          "save": ("a14", save),
+          "save": ("a14", save), "leave": ("a14", leave),
           "sling": ("a14", sling), "throw": ("a14", throw), "raft": ("o02", raft), "ice": ("o04", ice), "atari": (None, None)}
 # Those of a group run one after the other in one program.
 GROUPS = {"feet": ["walk", "camera", "buttons"], "moves": ["moves", "save"], "hands": ["sling", "throw"], "raft": ["raft"], "ice": ["ice"],
-          "atari": ["atari"]}
+          "atari": ["atari"], "leave": ["leave"]}
 
 
 def atari(version, folder):
